@@ -1,0 +1,38 @@
+name: Test and deploy radio
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: node --test tests/radio-local-assets.test.cjs
+      - run: docker build -t rc045-radio .
+      - name: Check PHP and Apache
+        run: |
+          docker run --rm rc045-radio sh -ec 'for f in *.php; do php -l "$f"; done'
+          docker run --rm -v "$PWD:/app:ro" -w /app rc045-radio php tests/radio-artwork-photo-select.php
+          docker run --rm -v "$PWD:/app:ro" -w /app rc045-radio php tests/radio-artwork-release-select.php
+          docker run -d --name radio -p 127.0.0.1:8080:80 rc045-radio
+          curl --retry 10 --retry-connrefused -fsSL http://127.0.0.1:8080/ -o /tmp/radio.html
+          cmp radio.html /tmp/radio.html
+  deploy:
+    needs: test
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger Coolify
+        env:
+          URL: ${{ secrets.COOLIFY_WEBHOOK }}
+          TOKEN: ${{ secrets.COOLIFY_TOKEN }}
+        run: |
+          if [ -z "$URL" ] || [ -z "$TOKEN" ]; then
+            echo 'Coolify deployment skipped: configure COOLIFY_WEBHOOK and COOLIFY_TOKEN.' >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          curl --fail-with-body --silent --show-error --max-time 30 --output /dev/null --header "Authorization: Bearer $TOKEN" "$URL"
