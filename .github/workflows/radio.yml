@@ -35,4 +35,4 @@ jobs:
             echo 'Coolify deployment skipped: configure COOLIFY_WEBHOOK and COOLIFY_TOKEN.' >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
-          curl --fail-with-body --silent --show-error --max-time 30 --output /dev/null --header "Authorization: Bearer $TOKEN" "$URL"
+          curl --request POST --fail-with-body --silent --show-error --max-time 30 --output /dev/null --header "Authorization: Bearer $TOKEN" "$URL"
