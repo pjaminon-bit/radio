@@ -1,0 +1,256 @@
+const { test, expect } = require('@playwright/test');
+
+const ROOT = process.env.RADIO_TEST_URL || 'http://127.0.0.1:8080';
+const CATALOG = process.env.RADIO_CATALOG_TEST_URL;
+const title = page => page.locator('#stationTitle');
+const card = (page, id) => page.locator('.station[data-station-id="' + id + '"]');
+const tab = (page, code) => page.locator('[data-radio-tab="' + code + '"]');
+const eq = (page, id) => card(page, id).locator('.station-equalizer');
+const errors = new WeakMap();
+
+// Keep external services, tracks and media deterministic. The application still
+// receives its normal media events and executes its own playback/UI handlers.
+// This is a UI regression test, not a real audio, AirPlay or Chromecast test.
+test.beforeEach(async ({ page }) => {
+  const pageErrors = [];
+  errors.set(page, pageErrors);
+  page.on('pageerror', error => pageErrors.push(error.message));
+  await page.addInitScript(() => {
+    const state = new WeakMap();
+    const isPaused = element => state.get(element) !== true;
+    Object.defineProperty(HTMLMediaElement.prototype, 'paused', {
+      configurable: true, get() { return isPaused(this); }
+    });
+    HTMLMediaElement.prototype.play = function () {
+      if (!isPaused(this)) return Promise.resolve();
+      state.set(this, true);
+      queueMicrotask(() => {
+        if (isPaused(this)) return;
+        this.dispatchEvent(new Event('play'));
+        this.dispatchEvent(new Event('playing'));
+      });
+      return Promise.resolve();
+    };
+    HTMLMediaElement.prototype.pause = function () {
+      if (isPaused(this)) return;
+      state.set(this, false);
+      this.dispatchEvent(new Event('pause'));
+    };
+    HTMLMediaElement.prototype.load = function () { this.pause(); };
+  });
+  await page.route('**/*', async route => {
+    const url = new URL(route.request().url());
+    const local = [ROOT, CATALOG].filter(Boolean).some(root => new URL(root).origin === url.origin);
+    if (!local) return route.abort();
+    if (url.pathname === '/be-nowplaying.php') {
+      return route.fulfill({ json: { artist: 'Testartiest', title: 'Testnummer', program: 'Testprogramma' } });
+    }
+    if (url.pathname.startsWith('/radio-artwork') && url.pathname.endsWith('.php')) {
+      return route.fulfill({ json: { image: null } });
+    }
+    return route.continue();
+  });
+});
+test.afterEach(async ({ page }) => {
+  expect(errors.get(page) || [], 'Unhandled JavaScript errors').toEqual([]);
+});
+
+async function seed(page, values, url = ROOT) {
+  // Runs again on reload, but does not overwrite choices made during the test.
+  await page.addInitScript(({ origin, values }) => {
+    if (location.origin !== origin || sessionStorage.getItem('radio-test-seeded')) return;
+    for (const [key, value] of Object.entries(values)) localStorage.setItem(key, value);
+    sessionStorage.setItem('radio-test-seeded', '1');
+  }, { origin: new URL(url).origin, values });
+  await page.goto(url + '/radio.html');
+  await expect(title(page)).not.toBeEmpty();
+}
+async function menu(page) {
+  const button = page.locator('#displaySettingsButton');
+  if (await button.getAttribute('aria-expanded') !== 'true') await button.click();
+  await expect(page.locator('#displaySettingsPanel')).toBeVisible();
+}
+async function openSearch(page) {
+  const input = page.locator('#stationSearchInput');
+  if (!(await input.isVisible())) await page.locator('#stationSearchToggle').click();
+  await expect(input).toBeVisible();
+  return input;
+}
+async function playing(page) {
+  await expect(page.locator('body')).toHaveClass(/\bis-playing\b/);
+  await expect(page.locator('#playButton')).toHaveAttribute('aria-label', 'Pauzeren');
+}
+
+for (const [id, code, name] of [
+  ['stubru', 'BE', 'Studio Brussel'],
+  ['538', 'NL', 'Radio 538'],
+  ['l1radio', 'LOCAL_NL', 'L1 Radio']
+]) {
+  test('restores station and region: ' + code, async ({ page }) => {
+    await seed(page, {'radio-station-id': id, 'radio-country-tab': code === 'NL' ? 'BE' : 'NL'});
+    await expect(title(page)).toHaveText(name);
+    await expect(tab(page, code)).toHaveAttribute('aria-selected', 'true');
+    await expect(card(page, id)).toBeVisible();
+    await expect(card(page, id).locator('.station-select')).toHaveAttribute('aria-current', 'true');
+    await tab(page, code === 'NL' ? 'BE' : 'NL').click();
+    await expect(title(page)).toHaveText(name);
+    await page.reload();
+    await expect(tab(page, code)).toHaveAttribute('aria-selected', 'true');
+  });
+}
+
+test('search across countries, playback state and pause', async ({ page }) => {
+  await seed(page, {'radio-station-id': 'npo1'});
+  const input = await openSearch(page);
+  await input.fill('Studio Brussel');
+  await card(page, 'stubru').locator('.station-select').click();
+  await expect(title(page)).toHaveText('Studio Brussel');
+  await expect(tab(page, 'BE')).toHaveAttribute('aria-selected', 'true');
+  await playing(page);
+  await expect(eq(page, 'stubru')).toBeVisible();
+  await expect(page.locator('#trackTitle')).toHaveText('Testnummer');
+  await page.locator('#playButton').click();
+  await expect(eq(page, 'stubru')).toBeHidden();
+  await expect(page.locator('#playButton')).toHaveAttribute('aria-label', 'Afspelen');
+  await page.reload();
+  await expect(title(page)).toHaveText('Studio Brussel');
+  await expect(tab(page, 'BE')).toHaveAttribute('aria-selected', 'true');
+});
+
+test('equalizer sits next to name, respects animation preference and reduced motion', async ({ page }) => {
+  await seed(page, {'radio-station-id': 'stubru', 'radio-animations-visible': 'true'});
+  await page.locator('#playButton').click();
+  await playing(page);
+  const indicator = eq(page, 'stubru');
+  await expect(indicator).toBeVisible();
+  await expect(card(page, 'stubru').locator('.station-name-line .station-equalizer')).toHaveCount(1);
+  await expect(card(page, 'stubru').locator('.station-logo-wrap .station-equalizer')).toHaveCount(0);
+  const bar = indicator.locator('span').first();
+  await expect(bar).toHaveCSS('animation-name', 'studio-on-air');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(bar).toHaveCSS('animation-name', 'none');
+  await expect(indicator).toBeVisible();
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await menu(page);
+  await page.locator('#settingsDisplayOptions summary').click();
+  await page.locator('#animationsToggle').uncheck();
+  await expect(bar).toHaveCSS('animation-name', 'none');
+  await page.reload();
+  await menu(page);
+  await page.locator('#settingsDisplayOptions summary').click();
+  await expect(page.locator('#animationsToggle')).not.toBeChecked();
+});
+
+test('station favorite and country favorite survive reload', async ({ page }) => {
+  await seed(page, {'radio-station-id': 'stubru'});
+  const favorite = card(page, 'stubru').locator('.favorite-button');
+  const countryFavorite = page.locator('[data-country-favorite]');
+  await favorite.click();
+  await expect(favorite).toHaveAttribute('aria-pressed', 'true');
+  await countryFavorite.click();
+  await expect(countryFavorite).toHaveAttribute('aria-pressed', 'true');
+  await page.reload();
+  await expect(favorite).toHaveAttribute('aria-pressed', 'true');
+  await expect(countryFavorite).toHaveAttribute('data-country-favorite', 'BE');
+  await expect(countryFavorite).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('custom station order can be changed and restored', async ({ page }) => {
+  await seed(page, {'radio-station-id': 'stubru'});
+  await menu(page);
+  await page.locator('#orderEnabled').check();
+  await page.locator('#orderEdit').click();
+  await expect(page.locator('#orderDialog')).toBeVisible();
+  await expect(page.locator('#orderGroup')).toHaveValue('BE');
+  const rows = page.locator('#orderList .order-row');
+  const name = await rows.first().locator('.order-name').textContent();
+  await rows.first().getByRole('button', { name: /omlaag$/ }).click();
+  await expect(rows.nth(1).locator('.order-name')).toHaveText(name);
+  await page.locator('#orderDone').click();
+  await page.reload();
+  await menu(page);
+  await expect(page.locator('#orderEnabled')).toBeChecked();
+  await page.locator('#orderEdit').click();
+  await expect(rows.nth(1).locator('.order-name')).toHaveText(name);
+  await page.locator('#orderReset').click();
+  await expect(rows.first().locator('.order-name')).toHaveText(name);
+});
+
+test('theme choice and build version are visible and persisted', async ({ page }) => {
+  await seed(page, {'radio-station-id': 'stubru', 'radio-theme': 'light'});
+  await menu(page);
+  await expect(page.locator('#radioBuildVersion')).toHaveText(/Versie (?:build-[a-f0-9]{12}|onbekend)/);
+  await page.locator('#darkModeToggle').check();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+});
+
+test('published catalog applies hidden stations, default and menu options', async ({ page }) => {
+  test.skip(!CATALOG, 'Requires isolated published catalog container');
+  await seed(page, {}, CATALOG);
+  await expect(title(page)).toHaveText('Studio Brussel');
+  await expect(tab(page, 'BE')).toHaveAttribute('aria-selected', 'true');
+  await expect(card(page, 'npo1')).toHaveCount(0);
+  await menu(page);
+  await expect(page.locator('[data-menu="order"]')).toBeHidden();
+});
+
+test('offline notice and miniplayer respond without changing selected station', async ({ page, context }) => {
+  await seed(page, {'radio-station-id': 'stubru'});
+  await page.locator('#playButton').click();
+  await playing(page);
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await expect(page.locator('#miniPlayer')).toHaveAttribute('aria-hidden', 'false');
+  await expect(page.locator('#miniPlayerStation')).toHaveText('Studio Brussel');
+  await context.setOffline(true);
+  await expect(page.locator('#radioOfflineNotice')).toBeVisible();
+  await expect(title(page)).toHaveText('Studio Brussel');
+  await context.setOffline(false);
+  await expect(page.locator('#radioOfflineNotice')).toBeHidden();
+});
+
+for (const width of [1440, 1024, 768, 390, 320]) {
+  for (const theme of ['light', 'dark']) {
+    test('layout and screenshot ' + width + ' ' + theme, async ({ page }, info) => {
+      await page.setViewportSize({ width, height: width <= 390 ? 844 : 900 });
+      await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
+      await seed(page, {'radio-station-id': 'stubru', 'radio-theme': theme});
+      await page.locator('#playButton').click();
+      await playing(page);
+      await expect(eq(page, 'stubru')).toBeVisible();
+      await expect(page.locator('#trackTitle')).toHaveText('Testnummer');
+      await page.evaluate(() => document.fonts.ready);
+      // Hard layout gate: no horizontal overflow, no overlap of equalizer with
+      // logo/title or favorite. Record wider layout metrics for manual review.
+      const layout = await page.evaluate(() => {
+        const rect = el => {
+          const r = el.getBoundingClientRect();
+          return {left:r.left, top:r.top, right:r.right, bottom:r.bottom, width:r.width, height:r.height};
+        };
+        const active = document.querySelector('.station.active:not([hidden])');
+        const parts = ['.station-logo-wrap','.station-name-text','.station-equalizer','.favorite-button'];
+        const boxes = Object.fromEntries(parts.map(selector => [selector, rect(active.querySelector(selector))]));
+        const overlap = (a,b) => Math.min(a.right,b.right)-Math.max(a.left,b.left)>1 &&
+          Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>1;
+        const collisions = parts.filter(selector => selector !== '.station-equalizer' &&
+          overlap(boxes[selector],boxes['.station-equalizer']));
+        return {viewport:document.documentElement.clientWidth, scrollWidth:document.documentElement.scrollWidth,
+          boxes, collisions};
+      });
+      await info.attach('layout', {body:JSON.stringify(layout,null,2), contentType:'application/json'});
+      await info.attach('radio-' + width + '-' + theme, {
+        body: await page.screenshot({ animations:'disabled', fullPage:true }),
+        contentType:'image/png'
+      });
+      expect(layout.scrollWidth, 'horizontal overflow').toBeLessThanOrEqual(layout.viewport + 1);
+      expect(layout.collisions, 'equalizer collision').toEqual([]);
+      // Record the settings panel as a separate review image.
+      await page.evaluate(() => window.scrollTo(0,0));
+      await menu(page);
+      await info.attach('settings-' + width + '-' + theme, {
+        body: await page.screenshot({ animations:'disabled' }), contentType:'image/png'
+      });
+    });
+  }
+}
