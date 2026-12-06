@@ -178,6 +178,58 @@ test('custom station order can be changed and restored', async ({ page }) => {
   await expect(rows.first().locator('.order-name')).toHaveText(name);
 });
 
+test('pointer drag updates the personal station order', async ({ page }) => {
+  await seed(page, {'radio-station-id': 'stubru'});
+  await menu(page);
+  await page.locator('#orderEnabled').check();
+  await page.locator('#orderEdit').click();
+  const rows = page.locator('#orderList .order-row');
+  const firstName = await rows.first().locator('.order-name').textContent();
+  const grip = rows.first().locator('.order-grip');
+  const target = rows.nth(1);
+  const a = await grip.boundingBox();
+  const b = await target.boundingBox();
+  expect(a).not.toBeNull();
+  expect(b).not.toBeNull();
+  await page.mouse.move(a.x+a.width/2,a.y+a.height/2);
+  await page.mouse.down();
+  await page.mouse.move(b.x+b.width/2,b.y+b.height/2,{steps:10});
+  await page.mouse.up();
+  await expect(rows.nth(1).locator('.order-name')).toHaveText(firstName);
+});
+
+test('missing build identifier does not prevent use of radio', async ({ page }) => {
+  await page.route('**/radio-version.json', route => route.fulfill({status:404,body:''}));
+  await seed(page, {'radio-station-id':'stubru'});
+  await menu(page);
+  await expect(page.locator('#radioBuildVersion')).toHaveText('Versie onbekend');
+  await page.locator('#displaySettingsButton').click();
+  await page.locator('#playButton').click();
+  await playing(page);
+});
+
+test('cover artwork loads and can be disabled independently of playback', async ({ page }) => {
+  const id = '00000000-0000-0000-0000-000000000001';
+  const image = 'https://coverartarchive.org/release-group/' + id + '/front-250';
+  // Test-only artwork, never added to or published with the actual application.
+  await page.route(image, route => route.fulfill({
+    contentType:'image/svg+xml',
+    body:'<svg xmlns="http://www.w3.org/2000/svg" width="250" height="250"><rect width="250" height="250" fill="#24354c"/><circle cx="125" cy="125" r="85" fill="#d6b77a"/><circle cx="125" cy="125" r="15" fill="#24354c"/></svg>'
+  }));
+  await page.route('**/radio-artwork.php?*', route => route.fulfill({
+    json:{image,kind:'album',creditUrl:'https://musicbrainz.org/release-group/'+id}
+  }));
+  await seed(page, {'radio-station-id':'stubru','radio-albumart-visible':'true'});
+  await page.locator('#playButton').click();
+  await playing(page);
+  await expect(page.locator('#stationArtwork')).toHaveClass(/has-track-artwork/);
+  await menu(page);
+  await page.locator('#settingsDisplayOptions summary').click();
+  await page.locator('#albumArtToggle').uncheck();
+  await expect(page.locator('#stationArtwork')).not.toHaveClass(/has-track-artwork/);
+  await playing(page);
+});
+
 test('theme choice and build version are visible and persisted', async ({ page }) => {
   await seed(page, {'radio-station-id': 'stubru', 'radio-theme': 'light'});
   await menu(page);
