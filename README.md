@@ -116,7 +116,7 @@ De bestaande SQLite-database in `/var/lib/radio` wordt additief uitgebreid. Er i
 
 **CSP-keuze:** geen nieuwe afdwingende Content Security Policy voor de publieke speler. Die heeft samengestelde inline scripts/CSS, een externe Google Cast SDK, dynamische HTTPS-media/metadata en CMS-configureerbare logo's en streams. Een strikte CSP vereist een aparte origin-inventarisatie, report-only metingen en echte Chromecast/AirPlay-tests. De CMS-policy is wel afdwingend. Geen CORS- of streamwijzigingen in deze fase.
 
-CI test de bestaande databasevorm, 50-versielimiet, validatie/rollback, conflicten en de echte HTTP/PHP/SQLite-API in een aparte wegwerpcontainer (loopback, gesimuleerde HTTPS-Origin, testwachtwoord en handmatig beheerde Secure-cookie). De CMS-browsertests laden de echte interfacebestanden in Chromium, Firefox en WebKit met een geïsoleerde API-fixture; ze toetsen bevestiging, behoud concept bij sessieverloop/conflict, lijstweergave en mobiele overflow. De live-CMS-database, echte TLS-proxy en fysieke Cast/AirPlay worden niet door deze fixtures getest.
+CI test de bestaande databasevorm, 50-versielimiet, validatie/rollback, conflicten en de echte HTTP/PHP/SQLite-API in een aparte wegwerpcontainer (loopback, gesimuleerde HTTPS-Origin, testwachtwoord en handmatig beheerde Secure-cookie). De CMS-browsertests laden de echte interfacebestanden in Chromium, Firefox en WebKit via een tijdelijke HTTPS-loopbackserver met een geïsoleerde API-fixture en een lokaal gegenereerd testcertificaat (OpenSSL vereist); ze toetsen bevestiging, behoud concept bij sessieverloop/conflict, lijstweergave en mobiele overflow. De live-CMS-database, echte TLS-proxy en fysieke Cast/AirPlay worden niet door deze fixtures getest.
 
 ### Eigen Radio Design Skill (fase 6)
 
