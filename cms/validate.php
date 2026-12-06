@@ -60,7 +60,7 @@ function validateCatalog(mixed $catalog): array {
         if (empty($s['hidden']) && empty($s['christmas'])) $visible[$id] = true;
     }
     unset($s);
-    check(is_array($settings) && !array_diff(array_keys($settings), ['defaultStation','showThemes','disabledMenu','christmasEnabled','seo']) && is_string($settings['defaultStation'] ?? null) && isset($visible[$settings['defaultStation']]), 'Kies een zichtbare standaardzender die geen kerstzender is.');
+    check(is_array($settings) && !array_diff(array_keys($settings), ['defaultStation','showThemes','disabledMenu','christmasEnabled','seo','branding']) && is_string($settings['defaultStation'] ?? null) && isset($visible[$settings['defaultStation']]), 'Kies een zichtbare standaardzender die geen kerstzender is.');
     check(is_bool($settings['showThemes'] ?? null), 'Kies of themakanalen standaard zichtbaar zijn.');
     check(!array_key_exists('christmasEnabled',$settings) || is_bool($settings['christmasEnabled']), 'Ongeldige globale kerstinstelling.');
     // Older restored catalogues remain exact except for this explicit off
@@ -86,6 +86,22 @@ function validateCatalog(mixed $catalog): array {
             }
         }
         $result['seo']=$seo;
+    }
+    if (array_key_exists('branding',$settings)) {
+        $branding=$settings['branding'];
+        check(is_array($branding) && !array_diff(array_keys($branding),array_keys(BRAND_DEFAULTS)), 'Onbekend merkveld.');
+        foreach ($branding as $key=>$value) {
+            if ($key==='indexable') $valid=is_bool($value);
+            elseif ($key==='publicOrigin') $valid=validPublicOrigin($value);
+            elseif (in_array($key,['logo','favicon','socialImage','icon192','icon512'],true)) $valid=brandAsset($value);
+            else {
+                $limit=['name'=>80,'homeTitle'=>160,'appName'=>100,'appShortName'=>40][$key];
+                $valid=is_string($value) && strlen($value)<=$limit && preg_match('//u',$value)===1 &&
+                    !preg_match('/[\x00-\x1f\x7f]/',$value) && ($key==='name'?trim($value)!=='':($value===''||trim($value)!==''));
+            }
+            check($valid,'Ongeldige merkinstelling: '.$key.'.');
+        }
+        $result['branding']=$branding;
     }
     return ['stations'=>$stations, 'settings'=>$result];
 }
