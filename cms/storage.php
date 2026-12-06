@@ -16,10 +16,27 @@ function database(): PDO {
     return $db;
 }
 
+// Compatibility projection for catalogs published before the seasonal feature.
+// No database write, revision change or destructive migration on page load.
+// The first new publication persists the setting and selected station records.
+function withChristmasDefaults(array $catalog): array {
+    if (array_key_exists('christmasEnabled',$catalog['settings'])) return $catalog;
+    $defaults = json_decode(file_get_contents(__DIR__ . '/defaults.json'),true,64,JSON_THROW_ON_ERROR);
+    $ids = array_fill_keys(array_column($catalog['stations'],'id'),true);
+    foreach ($defaults['stations'] as $station) {
+        if (empty($station['christmas']) || isset($ids[$station['id']])) continue;
+        if (count($catalog['stations']) >= 1000) break;
+        $catalog['stations'][] = $station;
+        $ids[$station['id']] = true;
+    }
+    $catalog['settings']['christmasEnabled'] = true;
+    return $catalog;
+}
+
 function readCatalog(): array {
     $row = database()->query('SELECT revision,data FROM catalog WHERE id=1')->fetch(PDO::FETCH_ASSOC);
     $json = $row ? $row['data'] : file_get_contents(__DIR__ . '/defaults.json');
-    return ['revision' => (int)($row['revision'] ?? 0), 'catalog' => json_decode($json, true, 64, JSON_THROW_ON_ERROR)];
+    return ['revision' => (int)($row['revision'] ?? 0), 'catalog' => withChristmasDefaults(json_decode($json, true, 64, JSON_THROW_ON_ERROR))];
 }
 // History is created additively, only by authenticated management operations.
 function ensureHistory(PDO $db): void {
@@ -78,6 +95,7 @@ function catalogHistory(): array {
 
 function writeCatalogRevision(PDO $db, array $current, array $catalog, ?int $restoredFrom = null): array {
     $revision = $current['revision'];
+    $catalog = withChristmasDefaults($catalog);
     $json = json_encode($catalog, ENCODE);
     // Capture the current legacy version on the first write, before replacing it.
     // Unknown historical publication dates remain null instead of inventing one.
@@ -131,7 +149,7 @@ function restoreCatalog(int $sourceRevision, int $revision): array|false|null {
             return null;
         }
         // A historical catalog must still meet current validation rules.
-        $catalog = validateCatalog(json_decode($json,true,64,JSON_THROW_ON_ERROR));
+        $catalog = validateCatalog(withChristmasDefaults(json_decode($json,true,64,JSON_THROW_ON_ERROR)));
         $state = writeCatalogRevision($db,$current,$catalog,$sourceRevision);
         $db->exec('COMMIT');
         return $state;

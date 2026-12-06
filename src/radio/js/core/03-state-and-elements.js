@@ -179,6 +179,11 @@ const sleepCustomError =
    ========================================================= */
 
 const disabledMenu = new Set(radioCatalog?.settings.disabledMenu || []);
+const RADIO_CHRISTMAS_VISIBILITY_KEY = "radio-christmas-visible";
+const christmasGloballyEnabled = radioCatalog?.settings.christmasEnabled !== false;
+if (!christmasGloballyEnabled) disabledMenu.add("christmas");
+let showChristmasStations = christmasGloballyEnabled &&
+  readRadioPreference(RADIO_CHRISTMAS_VISIBILITY_KEY) !== "false";
 let ownOrderEnabled = !disabledMenu.has("order") && readRadioPreference("radio-order-enabled") === "true";
 const savedStationOrders = readRadioJson("radio-station-orders", {});
 let stationOrders = Object.fromEntries(COUNTRIES.map(({code}) =>
@@ -226,14 +231,16 @@ let currentIndex =
   stations.findIndex(
     station =>
       station.id ===
-      storedStationId
+      storedStationId && (christmasGloballyEnabled || !station.christmas)
   );
 
 
 if (
   currentIndex < 0
 ) {
-  currentIndex = Math.max(0, stations.findIndex(s => s.id === radioCatalog?.settings.defaultStation));
+  const allowed = s => showChristmasStations || !s.christmas;
+  currentIndex = stations.findIndex(s => s.id === radioCatalog?.settings.defaultStation && allowed(s));
+  if (currentIndex < 0) currentIndex = Math.max(0, stations.findIndex(allowed));
 }
 
 

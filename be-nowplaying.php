@@ -134,6 +134,31 @@ $stations = array(
         'label' => 'Ketnet Hits'
     ),
 
+    // Fixed seasonal upstreams; not a user-controlled stream proxy.
+    'skychristmas' => array(
+        'kind' => 'christmas-icy',
+        'stream' => 'https://playerservices.streamtheworld.com/api/livestream-redirect/SRGSTR08.mp3',
+        'label' => 'Sky Radio Christmas'
+    ),
+
+    'qchristmas' => array(
+        'kind' => 'christmas-icy',
+        'stream' => 'https://stream.qmusic.nl/thema/mp3',
+        'label' => 'Qmusic Christmas'
+    ),
+
+    'joechristmas' => array(
+        'kind' => 'christmas-icy',
+        'stream' => 'https://audio-streaming.joe.be/joe-christmas.aac',
+        'label' => 'JOE Christmas'
+    ),
+
+    'nostalgiechristmas' => array(
+        'kind' => 'christmas-icy',
+        'stream' => 'https://stream.rcs.revma.com/hdv48cq4ehuvv',
+        'label' => 'Nostalgie Christmas'
+    ),
+
     'joebe' => array(
         'kind' => 'dpg',
         'track_url' => 'https://api.joe.be/2.4/tracks/plays?limit=1&next=true',
@@ -205,13 +230,13 @@ if ($config['kind'] === 'vrt-html' || $config['kind'] === 'vrt-radiomenu') {
         $trackSource = 'vrt-graphql';
     }
 
-} elseif ($config['kind'] === 'vrt-icy') {
+} elseif (in_array($config['kind'], array('vrt-icy','christmas-icy'), true)) {
     /* Losstaande ICY-bron voor nieuwe digitale muziekkanalen.
      * De bestaande VRT-playlistlogica blijft ongewijzigd. */
     $result = fetchVrtIcyTrack($config['stream'], $config['label']);
     if (isset($result['artist'], $result['title'])) {
         $track = array('artist' => $result['artist'], 'title' => $result['title']);
-        $trackSource = 'vrt-icy';
+        $trackSource = $config['kind'];
     } elseif (isset($result['error'])) {
         $errors[] = $result['error'];
     }

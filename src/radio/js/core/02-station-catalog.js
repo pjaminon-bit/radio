@@ -1754,6 +1754,58 @@ const stations = [
     stream: "https://d3isaxd2t6q8zm.cloudfront.net/icecast/omroepzeeland/omroepzeeland_radio",
     accent: "#117bbc",
     rgb: "17,123,188"
+  },
+
+  {
+    id: "skychristmas",
+    country: "NL",
+    name: "Sky Radio Christmas",
+    mark: "SKY",
+    logo: "/assets/radio/logos/skyradio.png",
+    stream: "https://playerservices.streamtheworld.com/api/livestream-redirect/SRGSTR08.mp3",
+    accent: "#ef3123",
+    rgb: "239,49,35",
+    christmas: true,
+    metadata: [{"type":"triton-track","mount":"SRGSTR08"},{"type":"be","station":"skychristmas"}]
+  },
+
+  {
+    id: "qchristmas",
+    country: "NL",
+    name: "Qmusic Christmas",
+    mark: "Q",
+    logo: "/assets/radio/logos/qmusic.png",
+    stream: "https://stream.qmusic.nl/thema/mp3",
+    accent: "#e71d4f",
+    rgb: "231,29,79",
+    christmas: true,
+    metadata: [{"type":"be","station":"qchristmas"}]
+  },
+
+  {
+    id: "joechristmas",
+    country: "BE",
+    name: "JOE Christmas",
+    mark: "JOE",
+    logo: "/assets/radio/logos/joenl.png",
+    stream: "https://audio-streaming.joe.be/joe-christmas.aac",
+    accent: "#265ed7",
+    rgb: "38,94,215",
+    christmas: true,
+    metadata: [{"type":"be","station":"joechristmas"}]
+  },
+
+  {
+    id: "nostalgiechristmas",
+    country: "BE",
+    name: "Nostalgie Christmas",
+    mark: "NOËL",
+    logo: "",
+    stream: "https://stream.rcs.revma.com/hdv48cq4ehuvv",
+    accent: "#a32136",
+    rgb: "163,33,54",
+    christmas: true,
+    metadata: [{"type":"be","station":"nostalgiechristmas"}]
   }
 
 ];

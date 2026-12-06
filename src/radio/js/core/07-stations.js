@@ -112,10 +112,25 @@ function getDisplayOrder() {
 }
 
 
+// Kerstmodus is een presentatie-overlay, nooit een wijziging van de
+// opgeslagen persoonlijke volgorde of favorieten.
+function getSeasonalCountryOrder(countryCode) {
+  const ordered = getCountryOrder(countryCode);
+  // Qmusic gebruikt één themafeed voor zomer en kerst. Verberg uitsluitend
+  // de dubbele zomerkaart wanneer het kerstseizoen globaal actief is.
+  const christmasAlias = christmasGloballyEnabled && ordered.find(({station}) =>
+    station.id === "qchristmas" && station.christmas === true)?.station;
+  const visible = ordered.filter(({station}) =>
+    (showChristmasStations || !station.christmas) &&
+    !(christmasAlias && station.id === "qsummer" && station.stream === christmasAlias.stream));
+  // Stable partition: preserve personal order and favorites within each group.
+  return visible.sort((a,b) => Number(!!b.station.christmas) - Number(!!a.station.christmas));
+}
+
 function getVisibleDisplayOrder() {
-  // Oude opgeslagen inklapkeuzes mogen geen zenders meer overslaan.
-  // De bestaande volgende/vorige-zenderbediening behoudt alle stations.
-  return getDisplayOrder();
+  // Themazenders blijven bereikbaar via vorige/volgende; uitgeschakelde
+  // kerstzenders en dubbele seizoensaliassen worden overgeslagen.
+  return getCountryDisplayOrder().flatMap(country => getSeasonalCountryOrder(country.code));
 }
 
 function toggleFavorite(
@@ -235,7 +250,7 @@ const RADIO_FAMILIES = [
 ];
 const radioFamilyForStation = new Map();
 const radioFamilyById = new Map();
-const visibleDutchStations = new Set(stations.filter(s => s.country === "NL").map(s => s.id));
+const visibleDutchStations = new Set(stations.filter(s => s.country === "NL" && !s.christmas).map(s => s.id));
 for (const family of RADIO_FAMILIES) {
   family.themes = family.themes.filter(id => visibleDutchStations.has(id));
   if (!family.themes.length || (family.main && !visibleDutchStations.has(family.main))) continue;
@@ -250,6 +265,17 @@ for (const family of RADIO_FAMILIES) {
 const RADIO_THEME_VISIBILITY_KEY = "radio-show-theme-stations";
 let showThemeStations = (readRadioPreference(RADIO_THEME_VISIBILITY_KEY) ?? String(radioCatalog?.settings.showThemes ?? true)) !== "false";
 const showThemeStationsToggle = document.getElementById("showThemeStationsToggle");
+const showChristmasStationsToggle = document.getElementById("showChristmasStationsToggle");
+if (showChristmasStationsToggle) {
+  showChristmasStationsToggle.checked = showChristmasStations;
+  showChristmasStationsToggle.disabled = !christmasGloballyEnabled;
+  showChristmasStationsToggle.addEventListener("change", () => {
+    if (!christmasGloballyEnabled) return;
+    showChristmasStations = showChristmasStationsToggle.checked;
+    saveRadioPreference(RADIO_CHRISTMAS_VISIBILITY_KEY, showChristmasStations);
+    renderStations();
+  });
+}
 const BE_THEME_STATION_IDS = new Set([
   "mnmhits", "dejarennul", "bruut", "untz",
   "vuurland", "radio2relax", "ketnethits"
@@ -624,14 +650,22 @@ function renderStations() {
     group.hidden=country.code!==selectedTab;
     const grid=document.createElement("div");
     grid.className="country-stations";
-    const ordered=getCountryOrder(country.code);
+    const ordered=getSeasonalCountryOrder(country.code);
+    const availableIds=new Set(ordered.map(({station})=>station.id));
     const alreadyShown=new Set();
     // De instelling geldt voor het normale overzicht, nooit voor de zoekfunctie.
     // Zodra iemand zoekt zijn alle themakanalen doorzoekbaar, ook als de
     // themakanalen in de standaardweergave uitgeschakeld zijn.
     for (const {station,index} of ordered) {
-      const family=country.code==="NL"
+      const originalFamily=country.code==="NL" && !station.christmas
         ? radioFamilyForStation.get(station.id) : null;
+      const availableThemes=originalFamily?.themes.filter(id=>availableIds.has(id)) || [];
+      const family=originalFamily && availableThemes.length
+        ? {...originalFamily,themes:availableThemes} : null;
+      if (station.christmas) {
+        grid.appendChild(createStationCard(station,index));
+        continue;
+      }
 
       if (!includeThemeStations) {
         // Alleen in het gewone overzicht: verberg alle thema's, behoud

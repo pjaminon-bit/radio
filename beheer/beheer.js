@@ -120,6 +120,7 @@ function settings() {
   }
   select.value=catalog.settings.defaultStation;
   byId('themes').checked=catalog.settings.showThemes;
+  byId('christmasEnabled').checked=catalog.settings.christmasEnabled!==false;
 }
 function moveButtons() {
   const group=catalog.stations.filter(s=>s.country===selected.country);
@@ -133,6 +134,7 @@ function load(station) {
   for (const key of ['id','name','country','province','mark','logo','stream','accent','rgb']) field(key).value=station[key]??'';
   field('id').readOnly=!isNew;
   field('hidden').checked=!!station.hidden;
+  field('christmas').checked=station.christmas===true;
   const advanced=Object.fromEntries(advancedKeys.filter(k=>k in station).map(k=>[k,station[k]]));
   field('advanced').value=JSON.stringify(advanced,null,2);
   byId('editorTitle').textContent=isNew?'Nieuwe zender':station.name;
@@ -153,6 +155,8 @@ function flush() {
     if (catalog.settings.defaultStation===selected.id) catalog.settings.defaultStation=next.id;
     for (const key of [...advancedKeys,'province']) delete selected[key];
     Object.assign(selected,next,advanced,{hidden:field('hidden').checked});
+    if (field('christmas').checked) selected.christmas=true;
+    else delete selected.christmas;
     settings(); moveButtons();
     return true;
   } catch(e) { message(e.message,true); return false; }
@@ -199,6 +203,7 @@ field('hidden').onchange=()=>{if(flush()) list();};
 byId('filter').oninput=list; byId('group').onchange=list;
 byId('defaultStation').onchange=e=>{catalog.settings.defaultStation=e.target.value;changed();};
 byId('themes').onchange=e=>{catalog.settings.showThemes=e.target.checked;changed();};
+byId('christmasEnabled').onchange=e=>{catalog.settings.christmasEnabled=e.target.checked;changed();};
 byId('preview').onclick=async()=>{
   const audio=byId('audio');
   try {

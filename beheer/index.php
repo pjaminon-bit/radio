@@ -37,10 +37,12 @@ header('X-Robots-Tag: noindex, nofollow');
 <label>Logo <small>HTTPS-URL of pad onder /assets/radio/logos/</small><input name="logo"></label>
 <div class="pair"><label>Logotekst<input name="mark" required maxlength="12"></label><label>Accentkleur<input name="accent" type="color"></label><label>RGB-kleur<input name="rgb" placeholder="33,88,73" required></label></div>
 <label class="check"><input type="checkbox" name="hidden">Verberg in de speler</label>
+<label class="check"><input type="checkbox" name="christmas">Kerstzender</label>
 <details><summary>Trackinformatie en programma</summary><label>Bronnen en filters (JSON)<small>Gebruik metadata, program, noise en preRollTrackGuardSeconds zoals bij een bestaande zender.</small><textarea name="advanced" rows="9" spellcheck="false"></textarea></label></details>
 </fieldset></form>
 <div class="actions"><button id="up">↑ Omhoog</button><button id="down">↓ Omlaag</button><button id="duplicate">Dupliceren</button><button class="danger" id="remove">Verwijderen</button></div></section>
 <section><h2>Spelerinstellingen</h2><label>Standaardzender<select id="defaultStation"></select></label>
+<label class="check"><input type="checkbox" id="christmasEnabled">Kerstzenders beschikbaar</label><small>Uit: de kerstzenders en de persoonlijke kerstoptie worden verborgen voor alle luisteraars. Aan: luisteraars kunnen ze zelf tonen of verbergen.</small>
 <label class="check"><input type="checkbox" id="themes">Themakanalen standaard tonen</label><small>Deze instellingen gelden voor luisteraars die nog geen eigen voorkeur hebben opgeslagen.</small></section><section><h2>Gebruikersmenu</h2>
 <p>Kies welke opties rechtsboven in de speler beschikbaar zijn. Zet je de eigen zendervolgorde uit, dan gebruikt iedereen de normale volgorde.</p>
 <div id="menuOptions"></div></section></div></div></div>

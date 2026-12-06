@@ -182,7 +182,7 @@
           toggle.setAttribute("aria-expanded",String(expanded && visibleFamily));
           toggle.setAttribute("aria-label",
             (expanded?"Verberg ":"Toon ")+
-            radioThemeCountLabel(family.themes.length)+" van "+family.name);
+            radioThemeCountLabel(themes.length)+" van "+family.name);
         }
       }
       group.hidden=query?visible===0:group.dataset.country!==radioCountryTab;

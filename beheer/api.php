@@ -79,7 +79,7 @@ try {
         if ($state === null) deny(404,'Deze versie is niet meer beschikbaar.');
         respond(200,$state);
     }
-    $catalog = validateCatalog($req['catalog'] ?? null);
+    $catalog = validateCatalog(withChristmasDefaults(validateCatalog($req['catalog'] ?? null)));
     if (!publish($catalog,$revision)) deny(409,$conflict);
     respond(200,['revision'=>$revision+1,'catalog'=>$catalog]);
 } catch (InvalidArgumentException $e) { deny(422,$e->getMessage()); }

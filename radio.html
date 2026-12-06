@@ -4049,6 +4049,11 @@ function readRadioStringSet(key) {
         <input id="showThemeStationsToggle" type="checkbox" checked>
       </label>
 
+      <label data-menu="christmas" class="artwork-toggle settings-row settings-main-row">
+        <span>Kerstzenders tonen</span>
+        <input id="showChristmasStationsToggle" type="checkbox" checked>
+      </label>
+
       <div data-menu="order">
         <label class="artwork-toggle settings-row settings-main-row">
           <span>Eigen zendervolgorde</span><input id="orderEnabled" type="checkbox">
@@ -6757,6 +6762,58 @@ const stations = [
     stream: "https://d3isaxd2t6q8zm.cloudfront.net/icecast/omroepzeeland/omroepzeeland_radio",
     accent: "#117bbc",
     rgb: "17,123,188"
+  },
+
+  {
+    id: "skychristmas",
+    country: "NL",
+    name: "Sky Radio Christmas",
+    mark: "SKY",
+    logo: "/assets/radio/logos/skyradio.png",
+    stream: "https://playerservices.streamtheworld.com/api/livestream-redirect/SRGSTR08.mp3",
+    accent: "#ef3123",
+    rgb: "239,49,35",
+    christmas: true,
+    metadata: [{"type":"triton-track","mount":"SRGSTR08"},{"type":"be","station":"skychristmas"}]
+  },
+
+  {
+    id: "qchristmas",
+    country: "NL",
+    name: "Qmusic Christmas",
+    mark: "Q",
+    logo: "/assets/radio/logos/qmusic.png",
+    stream: "https://stream.qmusic.nl/thema/mp3",
+    accent: "#e71d4f",
+    rgb: "231,29,79",
+    christmas: true,
+    metadata: [{"type":"be","station":"qchristmas"}]
+  },
+
+  {
+    id: "joechristmas",
+    country: "BE",
+    name: "JOE Christmas",
+    mark: "JOE",
+    logo: "/assets/radio/logos/joenl.png",
+    stream: "https://audio-streaming.joe.be/joe-christmas.aac",
+    accent: "#265ed7",
+    rgb: "38,94,215",
+    christmas: true,
+    metadata: [{"type":"be","station":"joechristmas"}]
+  },
+
+  {
+    id: "nostalgiechristmas",
+    country: "BE",
+    name: "Nostalgie Christmas",
+    mark: "NOËL",
+    logo: "",
+    stream: "https://stream.rcs.revma.com/hdv48cq4ehuvv",
+    accent: "#a32136",
+    rgb: "163,33,54",
+    christmas: true,
+    metadata: [{"type":"be","station":"nostalgiechristmas"}]
   }
 
 ];
@@ -6945,6 +7002,11 @@ const sleepCustomError =
    ========================================================= */
 
 const disabledMenu = new Set(radioCatalog?.settings.disabledMenu || []);
+const RADIO_CHRISTMAS_VISIBILITY_KEY = "radio-christmas-visible";
+const christmasGloballyEnabled = radioCatalog?.settings.christmasEnabled !== false;
+if (!christmasGloballyEnabled) disabledMenu.add("christmas");
+let showChristmasStations = christmasGloballyEnabled &&
+  readRadioPreference(RADIO_CHRISTMAS_VISIBILITY_KEY) !== "false";
 let ownOrderEnabled = !disabledMenu.has("order") && readRadioPreference("radio-order-enabled") === "true";
 const savedStationOrders = readRadioJson("radio-station-orders", {});
 let stationOrders = Object.fromEntries(COUNTRIES.map(({code}) =>
@@ -6992,14 +7054,16 @@ let currentIndex =
   stations.findIndex(
     station =>
       station.id ===
-      storedStationId
+      storedStationId && (christmasGloballyEnabled || !station.christmas)
   );
 
 
 if (
   currentIndex < 0
 ) {
-  currentIndex = Math.max(0, stations.findIndex(s => s.id === radioCatalog?.settings.defaultStation));
+  const allowed = s => showChristmasStations || !s.christmas;
+  currentIndex = stations.findIndex(s => s.id === radioCatalog?.settings.defaultStation && allowed(s));
+  if (currentIndex < 0) currentIndex = Math.max(0, stations.findIndex(allowed));
 }
 
 
@@ -8617,10 +8681,25 @@ function getDisplayOrder() {
 }
 
 
+// Kerstmodus is een presentatie-overlay, nooit een wijziging van de
+// opgeslagen persoonlijke volgorde of favorieten.
+function getSeasonalCountryOrder(countryCode) {
+  const ordered = getCountryOrder(countryCode);
+  // Qmusic gebruikt één themafeed voor zomer en kerst. Verberg uitsluitend
+  // de dubbele zomerkaart wanneer het kerstseizoen globaal actief is.
+  const christmasAlias = christmasGloballyEnabled && ordered.find(({station}) =>
+    station.id === "qchristmas" && station.christmas === true)?.station;
+  const visible = ordered.filter(({station}) =>
+    (showChristmasStations || !station.christmas) &&
+    !(christmasAlias && station.id === "qsummer" && station.stream === christmasAlias.stream));
+  // Stable partition: preserve personal order and favorites within each group.
+  return visible.sort((a,b) => Number(!!b.station.christmas) - Number(!!a.station.christmas));
+}
+
 function getVisibleDisplayOrder() {
-  // Oude opgeslagen inklapkeuzes mogen geen zenders meer overslaan.
-  // De bestaande volgende/vorige-zenderbediening behoudt alle stations.
-  return getDisplayOrder();
+  // Themazenders blijven bereikbaar via vorige/volgende; uitgeschakelde
+  // kerstzenders en dubbele seizoensaliassen worden overgeslagen.
+  return getCountryDisplayOrder().flatMap(country => getSeasonalCountryOrder(country.code));
 }
 
 function toggleFavorite(
@@ -8740,7 +8819,7 @@ const RADIO_FAMILIES = [
 ];
 const radioFamilyForStation = new Map();
 const radioFamilyById = new Map();
-const visibleDutchStations = new Set(stations.filter(s => s.country === "NL").map(s => s.id));
+const visibleDutchStations = new Set(stations.filter(s => s.country === "NL" && !s.christmas).map(s => s.id));
 for (const family of RADIO_FAMILIES) {
   family.themes = family.themes.filter(id => visibleDutchStations.has(id));
   if (!family.themes.length || (family.main && !visibleDutchStations.has(family.main))) continue;
@@ -8755,6 +8834,17 @@ for (const family of RADIO_FAMILIES) {
 const RADIO_THEME_VISIBILITY_KEY = "radio-show-theme-stations";
 let showThemeStations = (readRadioPreference(RADIO_THEME_VISIBILITY_KEY) ?? String(radioCatalog?.settings.showThemes ?? true)) !== "false";
 const showThemeStationsToggle = document.getElementById("showThemeStationsToggle");
+const showChristmasStationsToggle = document.getElementById("showChristmasStationsToggle");
+if (showChristmasStationsToggle) {
+  showChristmasStationsToggle.checked = showChristmasStations;
+  showChristmasStationsToggle.disabled = !christmasGloballyEnabled;
+  showChristmasStationsToggle.addEventListener("change", () => {
+    if (!christmasGloballyEnabled) return;
+    showChristmasStations = showChristmasStationsToggle.checked;
+    saveRadioPreference(RADIO_CHRISTMAS_VISIBILITY_KEY, showChristmasStations);
+    renderStations();
+  });
+}
 const BE_THEME_STATION_IDS = new Set([
   "mnmhits", "dejarennul", "bruut", "untz",
   "vuurland", "radio2relax", "ketnethits"
@@ -9129,14 +9219,22 @@ function renderStations() {
     group.hidden=country.code!==selectedTab;
     const grid=document.createElement("div");
     grid.className="country-stations";
-    const ordered=getCountryOrder(country.code);
+    const ordered=getSeasonalCountryOrder(country.code);
+    const availableIds=new Set(ordered.map(({station})=>station.id));
     const alreadyShown=new Set();
     // De instelling geldt voor het normale overzicht, nooit voor de zoekfunctie.
     // Zodra iemand zoekt zijn alle themakanalen doorzoekbaar, ook als de
     // themakanalen in de standaardweergave uitgeschakeld zijn.
     for (const {station,index} of ordered) {
-      const family=country.code==="NL"
+      const originalFamily=country.code==="NL" && !station.christmas
         ? radioFamilyForStation.get(station.id) : null;
+      const availableThemes=originalFamily?.themes.filter(id=>availableIds.has(id)) || [];
+      const family=originalFamily && availableThemes.length
+        ? {...originalFamily,themes:availableThemes} : null;
+      if (station.christmas) {
+        grid.appendChild(createStationCard(station,index));
+        continue;
+      }
 
       if (!includeThemeStations) {
         // Alleen in het gewone overzicht: verberg alle thema's, behoud
@@ -15004,7 +15102,7 @@ initialise();
           toggle.setAttribute("aria-expanded",String(expanded && visibleFamily));
           toggle.setAttribute("aria-label",
             (expanded?"Verberg ":"Toon ")+
-            radioThemeCountLabel(family.themes.length)+" van "+family.name);
+            radioThemeCountLabel(themes.length)+" van "+family.name);
         }
       }
       group.hidden=query?visible===0:group.dataset.country!==radioCountryTab;
