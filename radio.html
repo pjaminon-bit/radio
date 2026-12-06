@@ -3384,6 +3384,59 @@
       .station-select { padding-right: 54px; }
       .volume-slider { min-width: 48px; }
     }
+    .station-search-toggle { display: none; }
+    @media (max-width: 760px) {
+      .station-search-toggle {
+        display: grid;
+        place-items: center;
+        flex: 0 0 44px;
+        height: 44px;
+        padding: 0;
+        border: 0;
+        border-radius: 12px;
+        background: transparent;
+        color: var(--muted);
+        cursor: pointer;
+      }
+      .station-search-toggle[aria-expanded="true"] {
+        color: var(--text);
+        background: var(--panel-hover);
+      }
+      .station-toolbar .station-search { width: 100%; }
+      .station-toolbar:has(.station-search-toggle[aria-expanded="false"]) .station-search {
+        display: none;
+      }
+      .station-search-input { font-size: 16px; }
+      .country-stations { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .country-stations > .station > .station-select {
+        width: 100%;
+        height: 100%;
+        flex-direction: column;
+        align-items: flex-start;
+        justify-content: flex-start;
+        gap: 6px;
+        padding: 9px 10px;
+      }
+      .country-stations > .station .station-logo-wrap {
+        flex: none;
+        width: 36px;
+        height: 36px;
+      }
+      .country-stations > .station .station-name {
+        display: block;
+        flex: none;
+        width: 100%;
+      }
+      .country-stations > .station > .favorite-button,
+      .country-stations > .station > .station-family-toggle {
+        position: absolute;
+        top: 4px;
+        right: 3px;
+        margin: 0;
+        transform: none;
+      }
+      .country-stations > .station > .station-family-toggle { right: 47px; }
+    }
     @media (hover: none) {
       .station:hover { background: var(--panel); }
       .station.active:hover { background: rgba(var(--accent-rgb), .055); }
@@ -4366,9 +4419,17 @@
                   aria-label="Nederland toevoegen aan favorieten" aria-pressed="false"
                   title="Favoriet voor geselecteerde zendergroep">☆</button>
         </div>
+        <button id="stationSearchToggle" class="station-search-toggle" type="button"
+                aria-label="Radiostations zoeken" aria-expanded="false" aria-controls="stationSearch">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+            <circle cx="10.8" cy="10.8" r="6.8"/>
+            <path d="m16 16 4.5 4.5"/>
+          </svg>
+        </button>
       </nav>
 
-      <section class="station-search" role="search" aria-label="Radiostations zoeken">
+      <section id="stationSearch" class="station-search" role="search" aria-label="Radiostations zoeken">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
              stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
           <circle cx="10.8" cy="10.8" r="6.8"/>
@@ -14607,8 +14668,34 @@ initialise();
     }
   }
 
+  const searchToggle = document.getElementById("stationSearchToggle");
+  const mobileLayout = window.matchMedia("(max-width: 760px)");
+  function setSearchExpanded(expanded) {
+    searchToggle.setAttribute("aria-expanded", String(expanded));
+  }
+  function closeMobileSearch() {
+    if (input.value) {
+      input.value = "";
+      input.dispatchEvent(new Event("input"));
+    }
+    setSearchExpanded(false);
+    searchToggle.focus();
+  }
+  searchToggle.addEventListener("click", () => {
+    if (searchToggle.getAttribute("aria-expanded") === "true") {
+      closeMobileSearch();
+    } else {
+      setSearchExpanded(true);
+      input.focus();
+    }
+  });
+  mobileLayout.addEventListener("change", () => {
+    setSearchExpanded(mobileLayout.matches && (!!input.value || document.activeElement === input));
+  });
+
   function selectTab(code) {
     if (!validTabs.has(code)) return;
+    setSearchExpanded(false);
     activeTab = code;
     saveRadioPreference("radio-country-tab", code);
 
@@ -14734,7 +14821,11 @@ initialise();
   });
 
   input.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && input.value) {
+    if (event.key === "Escape" && mobileLayout.matches) {
+      event.preventDefault();
+      event.stopPropagation();
+      closeMobileSearch();
+    } else if (event.key === "Escape" && input.value) {
       event.stopPropagation();
       input.value = "";
       renderStations();
@@ -14753,6 +14844,7 @@ initialise();
       !["INPUT", "TEXTAREA", "SELECT"].includes(target?.tagName)
     ) {
       event.preventDefault();
+      if (mobileLayout.matches) setSearchExpanded(true);
       input.focus();
     }
   });
