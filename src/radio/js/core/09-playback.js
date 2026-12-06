@@ -134,8 +134,7 @@ function selectStation(
   audio.load();
 
 
-  status.textContent =
-    "Zender geselecteerd";
+  setRadioStatus("Zender geselecteerd");
 
 
   updateActiveStationCards();
@@ -300,7 +299,7 @@ function scheduleReconnect(reason, delay = 900) {
   ) return;
 
   if (reconnectAttempts >= MAX_RECONNECT_ATTEMPTS) {
-    status.textContent = "Verbinding verbroken · probeer opnieuw";
+    setRadioStatus("Verbinding verbroken · probeer opnieuw");
     return;
   }
 
@@ -331,7 +330,7 @@ function scheduleReconnect(reason, delay = 900) {
     reconnectInFlight = true;
     reconnectAttempts++;
     const token = ++playSequence;
-    status.textContent = "Opnieuw verbinden…";
+    setRadioStatus("Opnieuw verbinden…");
 
     try {
       // Zelfde audio-element, nooit een tweede lokale stream.
@@ -345,7 +344,7 @@ function scheduleReconnect(reason, delay = 900) {
 
       if (error?.name === "NotAllowedError") {
         playbackRequested = false;
-        status.textContent = "Tik op afspelen om verder te luisteren";
+        setRadioStatus("Tik op afspelen om verder te luisteren");
         return;
       }
       if (error?.name === "AbortError") {
@@ -362,7 +361,7 @@ function scheduleReconnect(reason, delay = 900) {
           scheduleReconnect("retry", 900);
         }
         else {
-          status.textContent = "Verbinding verbroken · probeer opnieuw";
+          setRadioStatus("Verbinding verbroken · probeer opnieuw");
         }
       }
     }
@@ -390,7 +389,7 @@ async function play() {
       return;
     }
     if (castPlayer.isPaused) castPlayerController.playOrPause();
-    status.textContent = "Cast · Live";
+    setRadioStatus("Cast · Live");
     return;
   }
 
@@ -401,7 +400,7 @@ async function play() {
   cancelReconnect();  // Handmatige Play vervangt een geplande herstelpoging.
 
   const token = ++playSequence;
-  status.textContent = "Verbinden…";
+  setRadioStatus("Verbinden…");
   let started;
   try { started = audio.play(); }
   catch (error) { started = Promise.reject(error); }
@@ -411,13 +410,13 @@ async function play() {
       if (token !== playSequence || !playbackRequested) return;
       if (error?.name === "NotAllowedError") {
         playbackRequested = false;
-        status.textContent = "Tik op afspelen om verder te luisteren";
+        setRadioStatus("Tik op afspelen om verder te luisteren");
         return;
       }
       if (error?.name === "AbortError") {
         return;
       }
-      status.textContent = "Stream tijdelijk niet beschikbaar";
+      setRadioStatus("Stream tijdelijk niet beschikbaar");
       scheduleReconnect("error", 1100);
     })
     .finally(() => {
@@ -458,10 +457,9 @@ function pause(
     }
 
 
-    status.textContent =
-      typeof message === "string"
+    setRadioStatus(typeof message === "string"
         ? `Cast · ${message}`
-        : "Cast · Gepauzeerd";
+        : "Cast · Gepauzeerd");
 
 
     return;
@@ -472,10 +470,9 @@ function pause(
   audio.pause();
 
 
-  status.textContent =
-    typeof message === "string"
+  setRadioStatus(typeof message === "string"
       ? message
-      : "Gepauzeerd";
+      : "Gepauzeerd");
 
 }
 
@@ -516,21 +513,10 @@ audio.addEventListener(
       0;
 
 
-    document.body
-      .classList
-      .add(
-        "is-playing"
-      );
+    setRadioPlayingPresentation(true);
 
 
-    playButton.setAttribute(
-      "aria-label",
-      "Pauzeren"
-    );
-
-
-    status.textContent =
-      "Live";
+    setRadioStatus("Live");
 
 
     activatePreRollTimer();
@@ -557,17 +543,7 @@ audio.addEventListener(
     }
 
 
-    document.body
-      .classList
-      .remove(
-        "is-playing"
-      );
-
-
-    playButton.setAttribute(
-      "aria-label",
-      "Afspelen"
-    );
+    setRadioPlayingPresentation(false);
 
 
     updateBrowserIdentity();
@@ -593,8 +569,7 @@ audio.addEventListener(
       playbackRequested
     ) {
 
-      status.textContent =
-        "Bufferen…";
+      setRadioStatus("Bufferen…");
       scheduleReconnect("waiting", 11000);
 
     }
@@ -620,8 +595,7 @@ audio.addEventListener(
       playbackRequested
     ) {
 
-      status.textContent =
-        "Stream buffert…";
+      setRadioStatus("Stream buffert…");
 
 
       scheduleReconnect("stalled", 7000);
@@ -677,8 +651,7 @@ audio.addEventListener(
       playbackRequested
     ) {
 
-      status.textContent =
-        "Stream tijdelijk niet beschikbaar";
+      setRadioStatus("Stream tijdelijk niet beschikbaar");
 
 
       scheduleReconnect(
@@ -692,8 +665,7 @@ audio.addEventListener(
     }
 
 
-    status.textContent =
-      "Stream tijdelijk niet beschikbaar";
+    setRadioStatus("Stream tijdelijk niet beschikbaar");
 
   }
 );
@@ -709,11 +681,8 @@ function clampRadioVolume(value) {
 }
 
 function saveLocalVolumePreferences() {
-  try {
-    localStorage.setItem("radio-volume", String(localVolume));
-    localStorage.setItem("radio-muted", String(audio.muted));
-  }
-  catch {}
+  saveRadioPreference("radio-volume", localVolume);
+  saveRadioPreference("radio-muted", audio.muted);
 }
 
 function isCastEffectivelyMuted() {

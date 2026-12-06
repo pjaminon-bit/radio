@@ -1,23 +1,6 @@
     /* Modern Radio Studio: een compacte tuner, geen marketing-hero.
        De gekozen zender bepaalt het accent; artwork blijft de hoofdvisual.
        Presentatielaag: geen wijzigingen in stream-, metadata- of CMS-logica. */
-    :root {
-      --studio-line: rgba(255,255,255,.12);
-      --studio-surface: #191d23;
-      --studio-active: rgba(var(--accent-rgb), .10);
-    }
-    :root[data-theme="light"] {
-      --studio-line: rgba(15,18,24,.13);
-      --studio-surface: #fff;
-      --studio-active: rgba(var(--accent-rgb), .075);
-    }
-    @media (prefers-color-scheme: light) {
-      :root[data-theme="system"] {
-        --studio-line: rgba(15,18,24,.13);
-        --studio-surface: #fff;
-        --studio-active: rgba(var(--accent-rgb), .075);
-      }
-    }
     .brand { font-weight: 750; letter-spacing: -.035em; }
     .brand-dot { width: 9px; height: 9px; }
     .player { padding-bottom: 20px; border-bottom: 1px solid var(--studio-line); }

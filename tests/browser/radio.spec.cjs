@@ -265,6 +265,95 @@ test('offline notice and miniplayer respond without changing selected station', 
   await expect(page.locator('#radioOfflineNotice')).toBeHidden();
 });
 
+
+test('blocked localStorage leaves radio and sleep timer usable', async ({ page }) => {
+  await page.addInitScript(() => {
+    for (const name of ['getItem','setItem','removeItem']) {
+      const original = Storage.prototype[name];
+      Storage.prototype[name] = function (...args) {
+        if (this === window.localStorage) throw new DOMException('Storage denied', 'SecurityError');
+        return original.apply(this, args);
+      };
+    }
+  });
+  // Do not seed localStorage: the browser deliberately rejects reads and writes.
+  await page.goto(ROOT + '/radio.html');
+  await expect(title(page)).not.toBeEmpty();
+  await expect(page.locator('#volume')).toHaveValue('0.75');
+  await tab(page, 'BE').click();
+  await card(page, 'stubru').locator('.station-select').click();
+  await playing(page);
+  await expect(eq(page, 'stubru')).toBeVisible();
+  const favorite = card(page, 'stubru').locator('.favorite-button');
+  await favorite.click();
+  await expect(favorite).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('#sleepButton').click();
+  await page.locator('.sleep-option[data-minutes="15"]').click();
+  await expect(page.locator('#sleepButton')).toHaveClass(/\bactive\b/);
+  await expect(page.locator('#sleepText')).toHaveText(/^(?:14:\d{2}|15:00)$/);
+  await page.locator('#sleepButton').click();
+  await page.locator('.sleep-option[data-minutes="0"]').click();
+  await expect(page.locator('#sleepButton')).not.toHaveClass(/\bactive\b/);
+  await playing(page);
+});
+
+test('malformed stored preferences do not break startup or subsequent changes', async ({ page }) => {
+  await seed(page, {
+    'radio-station-id':'stubru',
+    'radio-favorites':'"invalid"',
+    'radio-country-favorites':'{"bad":true}',
+    'radio-station-orders':'broken JSON',
+    'radio-wikipedia-cache-v1':'null',
+    'radio-sleep-until':'Infinity'
+  });
+  await expect(title(page)).toHaveText('Studio Brussel');
+  const favorite = card(page, 'stubru').locator('.favorite-button');
+  await expect(favorite).toHaveAttribute('aria-pressed','false');
+  await favorite.click();
+  await expect(favorite).toHaveAttribute('aria-pressed','true');
+  await expect(page.locator('#sleepButton')).not.toHaveClass(/\bactive\b/);
+  await page.locator('#playButton').click();
+  await playing(page);
+});
+
+test('local playback indicator follows buffering, recovery and pause', async ({ page }) => {
+  await seed(page, {'radio-station-id':'stubru'});
+  await page.locator('#playButton').click();
+  await playing(page);
+  await expect(page.locator('body')).toHaveAttribute('data-radio-live','true');
+  await expect(eq(page,'stubru')).toBeVisible();
+  await page.locator('#audio').evaluate(audio => audio.dispatchEvent(new Event('waiting')));
+  await expect(page.locator('body')).toHaveAttribute('data-radio-tone','progress');
+  await expect(eq(page,'stubru')).toBeHidden();
+  await page.locator('#audio').evaluate(audio => audio.dispatchEvent(new Event('playing')));
+  await expect(page.locator('body')).toHaveAttribute('data-radio-live','true');
+  await expect(eq(page,'stubru')).toBeVisible();
+  await page.locator('#playButton').click();
+  await expect(page.locator('#playButton')).toHaveAttribute('aria-label','Afspelen');
+  await expect(eq(page,'stubru')).toBeHidden();
+});
+
+test('consolidated theme tokens retain existing computed values', async ({ page }) => {
+  await seed(page, {'radio-station-id':'stubru','radio-theme':'light'});
+  const read = () => page.evaluate(() => {
+    const css = getComputedStyle(document.documentElement);
+    const token = key => css.getPropertyValue(key).trim().replace(/\s/g,'');
+    return [token('--bg'), token('--muted'), token('--panel'), token('--border'),
+      token('--studio-surface'), token('--ui-radius-control'), token('--ui-touch-target')];
+  });
+  expect(await read()).toEqual(['#f4f5f7','#566070','rgba(255,255,255,.78)','rgba(15,18,24,.13)','#fff','10px','44px']);
+  await menu(page);
+  await page.locator('#darkModeToggle').check();
+  expect(await read()).toEqual(['#101216','#a4abb6','rgba(255,255,255,.055)','rgba(255,255,255,.09)','#191d23','10px','44px']);
+  await page.evaluate(() => localStorage.removeItem('radio-theme'));
+  await page.emulateMedia({colorScheme:'light'});
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-theme','system');
+  expect(await read()).toEqual(['#f4f5f7','#566070','rgba(255,255,255,.78)','rgba(15,18,24,.13)','#fff','10px','44px']);
+  await page.emulateMedia({colorScheme:'dark'});
+  expect(await read()).toEqual(['#101216','#9297a2','rgba(255,255,255,.055)','rgba(255,255,255,.09)','#191d23','10px','44px']);
+});
+
 async function compareReviewedSnapshot(page, info, filename, options) {
   const baseline = path.join(__dirname, 'snapshots', info.project.name, filename);
   if (fs.existsSync(baseline) || process.env.RADIO_RECORD_BASELINES === '1') {

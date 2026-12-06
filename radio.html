@@ -29,23 +29,36 @@
   <meta name="apple-mobile-web-app-title" content="radio.">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 
-  <script>
-    (() => {
-      try {
-        const stored =
-          localStorage.getItem(
-            "radio-theme"
-          );
+  <script>/* Shared browser preferences. Storage failures must not stop radio playback.
+   Return values preserve the existing caller contract: null on read failure,
+   false on write/remove failure. No personal data leaves the browser. */
+function readRadioPreference(key) {
+  try { return localStorage.getItem(key); }
+  catch { return null; }
+}
+function saveRadioPreference(key, value) {
+  try { localStorage.setItem(key, String(value)); return true; }
+  catch { return false; }
+}
+function removeRadioPreference(key) {
+  try { localStorage.removeItem(key); return true; }
+  catch { return false; }
+}
+function readRadioJson(key, fallback) {
+  const value = readRadioPreference(key);
+  if (value === null) return fallback;
+  try { return JSON.parse(value) ?? fallback; }
+  catch { return fallback; }
+}
+function readRadioStringSet(key) {
+  const values = readRadioJson(key, []);
+  return new Set(Array.isArray(values) ? values.filter(value => typeof value === "string") : []);
+}
 
-        document.documentElement.dataset.theme =
-          ["light", "dark"].includes(stored)
-            ? stored
-            : "system";
-      }
-      catch {
-        document.documentElement.dataset.theme =
-          "system";
-      }
+    (() => {
+      const stored = readRadioPreference("radio-theme");
+      document.documentElement.dataset.theme = ["light", "dark"].includes(stored)
+        ? stored : "system";
     })();
   </script>
 
@@ -76,6 +89,24 @@
 
       --radius-xl: 32px;
       --radius-lg: 22px;
+
+      /* Shared UI tokens and studio surfaces. */
+      --ui-space-1: 4px;
+      --ui-space-2: 8px;
+      --ui-space-3: 12px;
+      --ui-space-4: 16px;
+      --ui-space-5: 24px;
+      --ui-space-6: 32px;
+      --ui-radius-control: 10px;
+      --ui-radius-card: 12px;
+      --ui-radius-surface: 16px;
+      --ui-touch-target: 44px;
+      --ui-motion-fast: 160ms ease;
+      --ui-motion-normal: 220ms ease;
+
+      --studio-line: rgba(255,255,255,.12);
+      --studio-surface: #191d23;
+      --studio-active: rgba(var(--accent-rgb), .10);
     }
 
 
@@ -84,12 +115,12 @@
 
       --bg: #f4f5f7;
 
-      --panel: rgba(255,255,255,.72);
+      --panel: rgba(255,255,255,.78);
       --panel-hover: rgba(255,255,255,.98);
-      --border: rgba(15,18,24,.09);
+      --border: rgba(15,18,24,.13);
 
       --text: #111318;
-      --muted: #6f7581;
+      --muted: #566070;
 
       --play-bg: #111318;
       --play-fg: #fff;
@@ -98,11 +129,16 @@
 
       --shadow:
         0 26px 65px rgba(26,32,44,.13);
+
+      --studio-line: rgba(15,18,24,.13);
+      --studio-surface: #fff;
+      --studio-active: rgba(var(--accent-rgb), .075);
     }
 
 
     :root[data-theme="dark"] {
       color-scheme: dark;
+      --muted: #a4abb6;
     }
 
 
@@ -112,12 +148,12 @@
 
         --bg: #f4f5f7;
 
-        --panel: rgba(255,255,255,.72);
+        --panel: rgba(255,255,255,.78);
         --panel-hover: rgba(255,255,255,.98);
-        --border: rgba(15,18,24,.09);
+        --border: rgba(15,18,24,.13);
 
         --text: #111318;
-        --muted: #6f7581;
+        --muted: #566070;
 
         --play-bg: #111318;
         --play-fg: #fff;
@@ -126,6 +162,10 @@
 
         --shadow:
           0 26px 65px rgba(26,32,44,.13);
+
+        --studio-line: rgba(15,18,24,.13);
+        --studio-surface: #fff;
+        --studio-active: rgba(var(--accent-rgb), .075);
       }
     }
 
@@ -3014,35 +3054,7 @@
        Alleen visuele vormgeving/toegankelijkheid/responsive.
        Geen wijzigingen in audio, streams, metadata of artworkcode.
        ============================================================= */
-    :root {
-      --ui-space-1: 4px;
-      --ui-space-2: 8px;
-      --ui-space-3: 12px;
-      --ui-space-4: 16px;
-      --ui-space-5: 24px;
-      --ui-space-6: 32px;
-      --ui-radius-control: 10px;
-      --ui-radius-card: 12px;
-      --ui-radius-surface: 16px;
-      --ui-touch-target: 44px;
-      --ui-motion-fast: 160ms ease;
-      --ui-motion-normal: 220ms ease;
-    }
-    :root[data-theme="light"] {
-      --muted: #566070;
-      --border: rgba(15,18,24,.13);
-      --panel: rgba(255,255,255,.78);
-      --panel-hover: rgba(255,255,255,.98);
-    }
-    :root[data-theme="dark"] { --muted: #a4abb6; }
-    @media (prefers-color-scheme: light) {
-      :root[data-theme="system"] {
-        --muted: #566070;
-        --border: rgba(15,18,24,.13);
-        --panel: rgba(255,255,255,.78);
-        --panel-hover: rgba(255,255,255,.98);
-      }
-    }
+    /* Gedeelde tokens staan in 01-foundation.css. */
 
     /* Header: instellingen samenvoegen zonder de bediening te vervangen. */
     body {
@@ -3182,10 +3194,6 @@
       background: var(--panel-hover);
     }
     .controls { margin-top: var(--ui-space-5); }
-    .control-row {
-      border-radius: var(--ui-radius-card);
-      box-shadow: 0 3px 12px rgba(0,0,0,.03);
-    }
     .volume-slider input { touch-action: pan-y; }
     .status { min-height: 0; }
     .status[data-tone="error"] { color: #d02d40; font-weight: 650; }
@@ -3197,16 +3205,13 @@
       justify-content: flex-start;
       flex-wrap: wrap;
       gap: var(--ui-space-3);
-      margin-bottom: var(--ui-space-4);
     }
-    .radio-country-tabs { border-radius: var(--ui-radius-card); }
     .radio-country-tab,
     .radio-country-favorite {
       transition:
         color var(--ui-motion-fast),
         background var(--ui-motion-fast);
     }
-    .station-search { border-radius: var(--ui-radius-control); }
     /* De zoekbalk heeft exact de buitenbreedte van één zenderkaart.
        Een kaart is de bron; niet de landkeuze. Bij weinig ruimte wrappen
        de toolbar-elementen in plaats van het zoekveld smaller te maken. */
@@ -3772,23 +3777,6 @@
     /* Modern Radio Studio: een compacte tuner, geen marketing-hero.
        De gekozen zender bepaalt het accent; artwork blijft de hoofdvisual.
        Presentatielaag: geen wijzigingen in stream-, metadata- of CMS-logica. */
-    :root {
-      --studio-line: rgba(255,255,255,.12);
-      --studio-surface: #191d23;
-      --studio-active: rgba(var(--accent-rgb), .10);
-    }
-    :root[data-theme="light"] {
-      --studio-line: rgba(15,18,24,.13);
-      --studio-surface: #fff;
-      --studio-active: rgba(var(--accent-rgb), .075);
-    }
-    @media (prefers-color-scheme: light) {
-      :root[data-theme="system"] {
-        --studio-line: rgba(15,18,24,.13);
-        --studio-surface: #fff;
-        --studio-active: rgba(var(--accent-rgb), .075);
-      }
-    }
     .brand { font-weight: 750; letter-spacing: -.035em; }
     .brand-dot { width: 9px; height: 9px; }
     .player { padding-bottom: 20px; border-bottom: 1px solid var(--studio-line); }
@@ -6708,6 +6696,16 @@ const stationsContainer =
 const status =
   document.getElementById("status");
 
+/* Playback presentation is shared by the local audio element and Cast.
+   The underlying player events remain the source of truth. */
+function setRadioPlayingPresentation(playing) {
+  document.body.classList.toggle("is-playing", playing);
+  playButton.setAttribute("aria-label", playing ? "Pauzeren" : "Afspelen");
+}
+function setRadioStatus(message) {
+  status.textContent = message;
+}
+
 /* Presentatie: LIVE wordt al op de hoes getoond; foutmeldingen blijven zichtbaar. */
 const syncVisualLiveStatus = () => {
   const message = status.textContent.trim();
@@ -6847,39 +6845,15 @@ const sleepCustomError =
    STATE
    ========================================================= */
 
-/* Voorkeuren: Safari/private-modus mag bij geblokkeerde opslag niet vastlopen. */
-function readRadioPreference(key) {
-  try { return localStorage.getItem(key); }
-  catch { return null; }
-}
-function saveRadioPreference(key, value) {
-  try { localStorage.setItem(key, String(value)); return true; }
-  catch { return false; }
-}
-
 const disabledMenu = new Set(radioCatalog?.settings.disabledMenu || []);
 let ownOrderEnabled = !disabledMenu.has("order") && readRadioPreference("radio-order-enabled") === "true";
-let stationOrders;
-try {
-  const saved = JSON.parse(readRadioPreference("radio-station-orders"));
-  stationOrders = Object.fromEntries(COUNTRIES.map(({code}) =>
-    [code, Array.isArray(saved?.[code]) ? saved[code].filter(id => typeof id === "string") : []]));
-} catch { stationOrders = {}; }
+const savedStationOrders = readRadioJson("radio-station-orders", {});
+let stationOrders = Object.fromEntries(COUNTRIES.map(({code}) =>
+  [code, Array.isArray(savedStationOrders?.[code]) ? savedStationOrders[code].filter(id => typeof id === "string") : []]));
 
 // Afbeeldingen optioneel; de keuze blijft ook na herstart van de browser staan.
 let albumArtEnabled = readRadioPreference("radio-albumart-visible") !== "false";
 albumArtToggle.checked = albumArtEnabled;
-
-// Trackinfo is standaard zichtbaar. Deze instelling raakt de herkenning niet.
-let trackInfoEnabled = readRadioPreference("radio-trackinfo-visible") !== "false";
-trackInfoToggle.checked = trackInfoEnabled;
-document.documentElement.dataset.trackInfoVisible = String(trackInfoEnabled);
-
-trackInfoToggle.addEventListener("change", () => {
-  trackInfoEnabled = trackInfoToggle.checked;
-  document.documentElement.dataset.trackInfoVisible = String(trackInfoEnabled);
-  saveRadioPreference("radio-trackinfo-visible", trackInfoEnabled);
-});
 
 // Presentatievoorkeuren: standaard aan, los van track- en programmaopvraging.
 function bindVisibilityToggle(toggle, storageKey, dataName) {
@@ -6892,6 +6866,7 @@ function bindVisibilityToggle(toggle, storageKey, dataName) {
     saveRadioPreference(storageKey, enabled);
   });
 }
+bindVisibilityToggle(trackInfoToggle, "radio-trackinfo-visible", "trackInfoVisible");
 bindVisibilityToggle(programInfoToggle, "radio-program-info-visible", "programInfoVisible");
 bindVisibilityToggle(musicServicesToggle, "radio-music-services-visible", "musicServicesVisible");
 bindVisibilityToggle(miniPlayerToggle, "radio-mini-player-visible", "miniPlayerVisible");
@@ -6945,14 +6920,8 @@ function followStationCountry(station) {
 
 /* Lees pas een opgeslagen waarde als deze bestaat:
    Number(null) werd 0 en zette het volume bij een eerste bezoek stil. */
-let savedVolume = null;
-let savedMuted = null;
-
-try {
-  savedVolume = localStorage.getItem("radio-volume");
-  savedMuted = localStorage.getItem("radio-muted");
-}
-catch {}
+const savedVolume = readRadioPreference("radio-volume");
+const savedMuted = readRadioPreference("radio-muted");
 
 const storedVolume =
   savedVolume === null
@@ -7036,24 +7005,7 @@ let airPlayAvailable = false;
 let castAvailable = false;
 
 
-let favoriteIds =
-  new Set();
-
-
-try {
-
-  favoriteIds =
-    new Set(
-      JSON.parse(
-        localStorage.getItem(
-          "radio-favorites"
-        ) ||
-        "[]"
-      )
-    );
-
-}
-catch {}
+const favoriteIds = readRadioStringSet("radio-favorites");
 
 // Migreer de oude Classics-favoriet zonder andere favorieten te wijzigen.
 if (favoriteIds.delete("kinkclassics")) {
@@ -7062,56 +7014,13 @@ if (favoriteIds.delete("kinkclassics")) {
 }
 
 
-let favoriteCountries =
-  new Set();
-
-
-try {
-
-  favoriteCountries =
-    new Set(
-      JSON.parse(
-        localStorage.getItem(
-          "radio-country-favorites"
-        ) ||
-        "[]"
-      )
-    );
-
-}
-catch {}
-
-
-let collapsedCountries =
-  new Set();
-
-
-try {
-
-  collapsedCountries =
-    new Set(
-      JSON.parse(
-        localStorage.getItem(
-          "radio-country-collapsed"
-        ) ||
-        "[]"
-      )
-    );
-
-}
-catch {}
-
+const favoriteCountries = readRadioStringSet("radio-country-favorites");
 
 const MAX_SLEEP_MINUTES =
   720;
 
 
-let sleepUntil =
-  Number(
-    localStorage.getItem(
-      "radio-sleep-until"
-    )
-  ) || 0;
+let sleepUntil = Number(readRadioPreference("radio-sleep-until")) || 0;
 
 
 if (
@@ -7127,9 +7036,7 @@ if (
   sleepUntil =
     0;
 
-  localStorage.removeItem(
-    "radio-sleep-until"
-  );
+  removeRadioPreference("radio-sleep-until");
 }
 
 
@@ -7137,26 +7044,12 @@ if (
    WIKIPEDIA CACHE
    ========================================================= */
 
-let wikiCache = {};
-
-
-try {
-
-  wikiCache =
-    JSON.parse(
-      localStorage.getItem(
-        WIKI_CACHE_KEY
-      ) ||
-      "{}"
-    );
-
-}
-catch {
-
-  wikiCache = {};
-
-}
-
+const storedWikiCache = readRadioJson(WIKI_CACHE_KEY, {});
+const wikiCache = Object.assign(Object.create(null),
+  storedWikiCache && typeof storedWikiCache === "object" && !Array.isArray(storedWikiCache)
+    ? Object.fromEntries(Object.entries(storedWikiCache).filter(([, item]) =>
+        item && typeof item === "object" && Number.isFinite(item.expires)))
+    : {});
 
 function readWikiCache(
   key
@@ -7232,17 +7125,7 @@ function writeWikiCache(
   }
 
 
-  try {
-
-    localStorage.setItem(
-      WIKI_CACHE_KEY,
-      JSON.stringify(
-        wikiCache
-      )
-    );
-
-  }
-  catch {}
+  saveRadioPreference(WIKI_CACHE_KEY, JSON.stringify(wikiCache));
 
 }
 
@@ -7829,26 +7712,12 @@ function updatePlaybackUiFromCast() {
     );
 
 
-  document.body
-    .classList
-    .toggle(
-      "is-playing",
-      playing
-    );
+  setRadioPlayingPresentation(playing);
 
 
-  playButton.setAttribute(
-    "aria-label",
-    playing
-      ? "Pauzeren"
-      : "Afspelen"
-  );
-
-
-  status.textContent =
-    playing
+  setRadioStatus(playing
       ? "Cast · Live"
-      : "Cast · Gepauzeerd";
+      : "Cast · Gepauzeerd");
 
 
   updateMuteUI();
@@ -7979,8 +7848,7 @@ async function loadCurrentStationOnCast(
     Boolean(autoplay);
 
 
-  status.textContent =
-    "Cast · Verbinden…";
+  setRadioStatus("Cast · Verbinden…");
 
 
   try {
@@ -8007,8 +7875,7 @@ async function loadCurrentStationOnCast(
 
   catch {
 
-    status.textContent =
-      "Cast kon stream niet starten";
+    setRadioStatus("Cast kon stream niet starten");
 
 
     return false;
@@ -8192,21 +8059,10 @@ function handleCastSessionStateChange(
       false;
 
 
-    document.body
-      .classList
-      .remove(
-        "is-playing"
-      );
+    setRadioPlayingPresentation(false);
 
 
-    playButton.setAttribute(
-      "aria-label",
-      "Afspelen"
-    );
-
-
-    status.textContent =
-      "Cast verbroken";
+    setRadioStatus("Cast verbroken");
 
 
     updateBrowserIdentity();
@@ -8562,16 +8418,7 @@ function applyTheme(
 
   if (persist) {
 
-    try {
-
-      localStorage.setItem(
-        THEME_KEY,
-        choice
-      );
-
-    }
-
-    catch {}
+    saveRadioPreference(THEME_KEY, choice);
 
   }
 
@@ -10014,8 +9861,7 @@ function selectStation(
   audio.load();
 
 
-  status.textContent =
-    "Zender geselecteerd";
+  setRadioStatus("Zender geselecteerd");
 
 
   updateActiveStationCards();
@@ -10180,7 +10026,7 @@ function scheduleReconnect(reason, delay = 900) {
   ) return;
 
   if (reconnectAttempts >= MAX_RECONNECT_ATTEMPTS) {
-    status.textContent = "Verbinding verbroken · probeer opnieuw";
+    setRadioStatus("Verbinding verbroken · probeer opnieuw");
     return;
   }
 
@@ -10211,7 +10057,7 @@ function scheduleReconnect(reason, delay = 900) {
     reconnectInFlight = true;
     reconnectAttempts++;
     const token = ++playSequence;
-    status.textContent = "Opnieuw verbinden…";
+    setRadioStatus("Opnieuw verbinden…");
 
     try {
       // Zelfde audio-element, nooit een tweede lokale stream.
@@ -10225,7 +10071,7 @@ function scheduleReconnect(reason, delay = 900) {
 
       if (error?.name === "NotAllowedError") {
         playbackRequested = false;
-        status.textContent = "Tik op afspelen om verder te luisteren";
+        setRadioStatus("Tik op afspelen om verder te luisteren");
         return;
       }
       if (error?.name === "AbortError") {
@@ -10242,7 +10088,7 @@ function scheduleReconnect(reason, delay = 900) {
           scheduleReconnect("retry", 900);
         }
         else {
-          status.textContent = "Verbinding verbroken · probeer opnieuw";
+          setRadioStatus("Verbinding verbroken · probeer opnieuw");
         }
       }
     }
@@ -10270,7 +10116,7 @@ async function play() {
       return;
     }
     if (castPlayer.isPaused) castPlayerController.playOrPause();
-    status.textContent = "Cast · Live";
+    setRadioStatus("Cast · Live");
     return;
   }
 
@@ -10281,7 +10127,7 @@ async function play() {
   cancelReconnect();  // Handmatige Play vervangt een geplande herstelpoging.
 
   const token = ++playSequence;
-  status.textContent = "Verbinden…";
+  setRadioStatus("Verbinden…");
   let started;
   try { started = audio.play(); }
   catch (error) { started = Promise.reject(error); }
@@ -10291,13 +10137,13 @@ async function play() {
       if (token !== playSequence || !playbackRequested) return;
       if (error?.name === "NotAllowedError") {
         playbackRequested = false;
-        status.textContent = "Tik op afspelen om verder te luisteren";
+        setRadioStatus("Tik op afspelen om verder te luisteren");
         return;
       }
       if (error?.name === "AbortError") {
         return;
       }
-      status.textContent = "Stream tijdelijk niet beschikbaar";
+      setRadioStatus("Stream tijdelijk niet beschikbaar");
       scheduleReconnect("error", 1100);
     })
     .finally(() => {
@@ -10338,10 +10184,9 @@ function pause(
     }
 
 
-    status.textContent =
-      typeof message === "string"
+    setRadioStatus(typeof message === "string"
         ? `Cast · ${message}`
-        : "Cast · Gepauzeerd";
+        : "Cast · Gepauzeerd");
 
 
     return;
@@ -10352,10 +10197,9 @@ function pause(
   audio.pause();
 
 
-  status.textContent =
-    typeof message === "string"
+  setRadioStatus(typeof message === "string"
       ? message
-      : "Gepauzeerd";
+      : "Gepauzeerd");
 
 }
 
@@ -10396,21 +10240,10 @@ audio.addEventListener(
       0;
 
 
-    document.body
-      .classList
-      .add(
-        "is-playing"
-      );
+    setRadioPlayingPresentation(true);
 
 
-    playButton.setAttribute(
-      "aria-label",
-      "Pauzeren"
-    );
-
-
-    status.textContent =
-      "Live";
+    setRadioStatus("Live");
 
 
     activatePreRollTimer();
@@ -10437,17 +10270,7 @@ audio.addEventListener(
     }
 
 
-    document.body
-      .classList
-      .remove(
-        "is-playing"
-      );
-
-
-    playButton.setAttribute(
-      "aria-label",
-      "Afspelen"
-    );
+    setRadioPlayingPresentation(false);
 
 
     updateBrowserIdentity();
@@ -10473,8 +10296,7 @@ audio.addEventListener(
       playbackRequested
     ) {
 
-      status.textContent =
-        "Bufferen…";
+      setRadioStatus("Bufferen…");
       scheduleReconnect("waiting", 11000);
 
     }
@@ -10500,8 +10322,7 @@ audio.addEventListener(
       playbackRequested
     ) {
 
-      status.textContent =
-        "Stream buffert…";
+      setRadioStatus("Stream buffert…");
 
 
       scheduleReconnect("stalled", 7000);
@@ -10557,8 +10378,7 @@ audio.addEventListener(
       playbackRequested
     ) {
 
-      status.textContent =
-        "Stream tijdelijk niet beschikbaar";
+      setRadioStatus("Stream tijdelijk niet beschikbaar");
 
 
       scheduleReconnect(
@@ -10572,8 +10392,7 @@ audio.addEventListener(
     }
 
 
-    status.textContent =
-      "Stream tijdelijk niet beschikbaar";
+    setRadioStatus("Stream tijdelijk niet beschikbaar");
 
   }
 );
@@ -10589,11 +10408,8 @@ function clampRadioVolume(value) {
 }
 
 function saveLocalVolumePreferences() {
-  try {
-    localStorage.setItem("radio-volume", String(localVolume));
-    localStorage.setItem("radio-muted", String(audio.muted));
-  }
-  catch {}
+  saveRadioPreference("radio-volume", localVolume);
+  saveRadioPreference("radio-muted", audio.muted);
 }
 
 function isCastEffectivelyMuted() {
@@ -13659,9 +13475,7 @@ function setSleepTimer(
       0;
 
 
-    localStorage.removeItem(
-      "radio-sleep-until"
-    );
+    removeRadioPreference("radio-sleep-until");
 
 
     updateSleepTimer();
@@ -13692,12 +13506,7 @@ function setSleepTimer(
     60000;
 
 
-  localStorage.setItem(
-    "radio-sleep-until",
-    String(
-      sleepUntil
-    )
-  );
+  saveRadioPreference("radio-sleep-until", sleepUntil);
 
 
   updateSleepTimer();
@@ -13738,9 +13547,7 @@ function updateSleepTimer() {
       0;
 
 
-    localStorage.removeItem(
-      "radio-sleep-until"
-    );
+    removeRadioPreference("radio-sleep-until");
 
 
     sleepButton
@@ -14164,8 +13971,7 @@ window.addEventListener(
 
     cancelReconnect();
 
-    status.textContent =
-      "Geen internetverbinding";
+    setRadioStatus("Geen internetverbinding");
 
   }
 );
@@ -14176,10 +13982,9 @@ window.addEventListener(
   () => {
 
 
-    status.textContent =
-      audio.paused
+    setRadioStatus(audio.paused
         ? "Internetverbinding hersteld"
-        : "Live";
+        : "Live");
 
 
     refreshMetadata();

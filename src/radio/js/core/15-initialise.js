@@ -8,8 +8,7 @@ window.addEventListener(
 
     cancelReconnect();
 
-    status.textContent =
-      "Geen internetverbinding";
+    setRadioStatus("Geen internetverbinding");
 
   }
 );
@@ -20,10 +19,9 @@ window.addEventListener(
   () => {
 
 
-    status.textContent =
-      audio.paused
+    setRadioStatus(audio.paused
         ? "Internetverbinding hersteld"
-        : "Live";
+        : "Live");
 
 
     refreshMetadata();

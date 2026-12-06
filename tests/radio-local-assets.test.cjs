@@ -129,3 +129,40 @@ test('herstelde zender bepaalt de regio; handmatig browsen verandert de zender n
   assert.match(html, /group\.dataset\.country!==radioCountryTab/);
   assert.match(html, /const code = radioCountryTab;/);
 });
+
+test('browser preferences tolerate unavailable storage and malformed JSON', () => {
+  const vm = require('node:vm');
+  const source = fs.readFileSync(path.join(root, 'src/radio/js/preferences.js'), 'utf8');
+  const values = new Map();
+  let denied = false;
+  const guard = () => { if (denied) throw Error('Storage unavailable'); };
+  const ctx = vm.createContext({localStorage: {
+    getItem(key) { guard(); return values.get(key) ?? null; },
+    setItem(key, value) { guard(); values.set(key, value); },
+    removeItem(key) { guard(); values.delete(key); }
+  }});
+  vm.runInContext(source, ctx);
+  const run = script => vm.runInContext(script, ctx);
+  assert.equal(run('readRadioPreference("volume")'), null);
+  assert.equal(run('saveRadioPreference("volume", 0.75)'), true);
+  assert.equal(values.get('volume'), '0.75');
+  assert.equal(run('removeRadioPreference("volume")'), true);
+  for (const value of ['null', 'broken JSON', '"invalid"', '{"a":1}']) {
+    values.set('favorites', value);
+    assert.equal(run('readRadioStringSet("favorites").size'), 0);
+  }
+  values.set('favorites', '["stubru",42,"538","stubru"]');
+  assert.equal(run('JSON.stringify([...readRadioStringSet("favorites")])'), '["stubru","538"]');
+  denied = true;
+  assert.equal(run('readRadioPreference("volume")'), null);
+  assert.equal(run('saveRadioPreference("volume", 1)'), false);
+  assert.equal(run('removeRadioPreference("volume")'), false);
+  assert.equal(run('readRadioJson("favorites", 7)'), 7);
+  assert.equal(run('readRadioStringSet("favorites").size'), 0);
+});
+
+test('the preference adapter is the only direct localStorage access in the player', () => {
+  const source = fs.readFileSync(path.join(root, 'src/radio/js/preferences.js'), 'utf8');
+  assert.ok(html.includes(source));
+  assert.doesNotMatch(html.replace(source, ''), /\blocalStorage\.(?:getItem|setItem|removeItem)\(/);
+});
