@@ -89,3 +89,15 @@ Extra regressietests controleren opslagfouten, corrupte voorkeuren, herstel na b
 - Actieve zender: één subtiel getint kader plus de equalizer in afspeelstand; geen extra verticale streep. Focus, favorieten, branding en actieve ARIA-status blijven intact. Aanwijzerreacties veranderen geen afmetingen.
 
 De algemene Taste Skill-gate voor marketingpagina's (schermvullende secties, hero's en dealt moments) is niet geschikt voor deze compacte radio-app; we gebruiken de bestaande appgerichte Playwright-gate, uitgebreid met de 820px tabletmaat, albumart/attributie, reduced motion en themafamilies op 320px. Screenshots worden als CI-artifact geleverd voor handmatige beoordeling; nog niet goedgekeurde baselines worden niet automatisch overschreven.
+
+### Performance (fase 4)
+
+De bestaande pollingintervallen (15 s trackinfo, 60 s programma), stale-drempels, bronvolgorde, NPO-cache van 10 s, artworkcache en PWA blijven ongewijzigd.
+
+- Metadata en programma delen één annuleringsscope per geselecteerde zender. Een echte zenderwissel annuleert oude GET-verzoeken en maakt een nieuwe scope. Generation guards blijven staan, ook in de fout-/fallbackroute. De audio, AirPlay en Chromecast staan buiten deze scope.
+- Identieke gelijktijdige smart GET-verzoeken binnen dezelfde scope delen één in-flight promise; de sleutel gebruikt de URL vóór de cachebuster. Na voltooiing of fout wordt het verzoek verwijderd. Er is geen nieuwe responsecache of lagere verversingsfrequentie. Voor NPO betekent dit dat track en programma bij gelijktijdig ophalen één netwerkverzoek kunnen delen.
+- Wikipedia-zoekopdrachten hebben een afzonderlijke scope per track. Afgebroken zoekopdrachten worden niet als ontbrekend resultaat opgeslagen; de bestaande geldige cache en bronkeuze blijven behouden.
+- Zoeken filtert bestaande zendertegels. Alleen de overgang tussen de normale catalogus en de tijdelijke volledige themacatalogus (bij verborgen thema's) vereist een herbouw. Favorieten, eigen volgorde en themainstellingen blijven op de bestaande wijze renderen.
+- De breedtemeting van het zoekveld en de positionering van uitgeklapte themapanelen worden elk maximaal één keer per animatieframe gepland. De dubbele filter-observer vervalt omdat renderStations het filter zelf al aanroept.
+
+Aanvullende Node- en browsertests controleren requestaantallen, annulering, timeout, scope-isolatie, behoud van de NPO-cache, Wikipedia-cache en hergebruik van dezelfde DOM-kaart tijdens het zoeken. De testfixture bewijst het gedrag met gecontroleerde responses; een gemeten laadtijdverbetering in productie is nog niet vastgesteld. Geen wijzigingen aan live audiostreams, afbeeldingsbronnen, Cast-protocol, serviceworker-cache of CMS-opslag.
