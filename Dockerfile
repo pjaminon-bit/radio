@@ -10,7 +10,7 @@ RUN a2enmod headers rewrite && php -r 'exit(extension_loaded("curl") && class_ex
  && install -d -o www-data -g www-data -m 0700 /var/lib/radio
 WORKDIR /var/www/html
 COPY --from=seed /build/radio.html ./radio.html
-COPY radio-sw.js radio-manifest.json .htaccess player.php ./
+COPY radio-sw.js radio-manifest.json robots.txt .htaccess player.php ./
 COPY be-nowplaying.php radio-artwork*.php ./
 COPY apple-touch-icon.png android-chrome-*.png ./
 COPY assets/radio/ assets/radio/

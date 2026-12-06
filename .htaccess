@@ -5,4 +5,6 @@ Options -Indexes
 RewriteEngine On
 RewriteRule ^$ player.php [END]
 RewriteRule ^radio\.html$ player.php [END]
+RewriteRule ^(?:kerstradio|nederlandse-radio|belgische-radio|regionale-radio)/?$ player.php [END]
+RewriteRule ^sitemap\.xml$ player.php [END]
 RewriteRule ^beheer/$ beheer/index.php [END]

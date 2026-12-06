@@ -1,4 +1,5 @@
 <?php
+require_once '/opt/radio/seo.php';
 header("Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; media-src https:; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
 header('Strict-Transport-Security: max-age=31536000');
 header('Cache-Control: no-store');
@@ -45,5 +46,21 @@ header('X-Robots-Tag: noindex, nofollow');
 <label class="check"><input type="checkbox" id="themes">Themakanalen standaard tonen</label>
 <label class="check"><input type="checkbox" id="christmasEnabled">Kerstzenders beschikbaar</label><small>Uit: kerstzenders en de gebruikersoptie verdwijnen voor iedereen na publicatie en opnieuw openen. Aan: luisteraars bepalen zelf of ze kerstzenders bovenaan zien.</small><small>Deze instellingen gelden voor luisteraars die nog geen eigen voorkeur hebben opgeslagen.</small></section><section><h2>Gebruikersmenu</h2>
 <p>Kies welke opties rechtsboven in de speler beschikbaar zijn. Zet je de eigen zendervolgorde uit, dan gebruikt iedereen de normale volgorde.</p>
-<div id="menuOptions"></div></section></div></div></div>
+<div id="menuOptions"></div></section>
+<section id="seoSettings"><h2>Zoekmachineoptimalisatie (SEO)</h2>
+<p class="muted">Bewerk de titel in zoekresultaten, de korte omschrijving en de zichtbare tekst per pagina. Gebruik gewone tekst, geen HTML. Publiceren werkt zoals bij zenders.</p>
+<?php foreach (SEO_PAGES as $path=>$page): ?>
+<details><summary><?=seoEscape($page['label'])?> · <?=seoEscape($path)?></summary>
+<?php foreach (['title'=>'Paginatitel','description'=>'Meta-omschrijving','heading'=>'Kop boven tekst','text'=>'Zichtbare tekst'] as $key=>$label): ?>
+<label><?=seoEscape($label)?> <small>Maximaal <?=SEO_LIMITS[$key]?> UTF-8 bytes</small>
+<?php if ($key==='text'): ?>
+<textarea rows="6" data-seo-path="<?=seoEscape($path)?>" data-seo-field="<?=$key?>" maxlength="<?=SEO_LIMITS[$key]?>"><?=seoEscape($page[$key])?></textarea>
+<?php else: ?>
+<input type="text" data-seo-path="<?=seoEscape($path)?>" data-seo-field="<?=$key?>" maxlength="<?=SEO_LIMITS[$key]?>" value="<?=seoEscape($page[$key])?>">
+<?php endif; ?>
+</label>
+<?php endforeach; ?>
+</details>
+<?php endforeach; ?>
+</section></div></div></div>
 </main></body></html>

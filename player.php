@@ -1,34 +1,51 @@
 <?php
 declare(strict_types=1);
 require_once '/opt/radio/storage.php';
-header('Content-Type: text/html; charset=utf-8');
+require_once '/opt/radio/seo.php';
 header('Cache-Control: private, no-cache, max-age=0, must-revalidate');
-// Keep old bookmarks and installed launch URLs working, without exposing
-// the internal PHP/HTML filename or depending on the TLS proxy's scheme.
-if (explode('?', $_SERVER['REQUEST_URI'] ?? '/', 2)[0] === '/radio.html') {
-    $query = $_SERVER['QUERY_STRING'] ?? '';
-    header('Location: /' . ($query === '' ? '' : '?' . $query), true, 302);
+$path=explode('?',$_SERVER['REQUEST_URI'] ?? '/',2)[0];
+if (in_array($path,['/radio.html','/player.php'],true) ||
+    ($path!=='/' && str_ends_with($path,'/') && isset(SEO_PAGES[rtrim($path,'/')]))) {
+    $target=in_array($path,['/radio.html','/player.php'],true)?'/':rtrim($path,'/');
+    $query=$_SERVER['QUERY_STRING'] ?? '';
+    header('Location: '.$target.($query===''?'':'?'.$query),true,301);
     exit;
 }
-$template = __DIR__ . '/radio.html';
-if (!is_file(CATALOG_DB)) { readfile($template); exit; }
 try {
-    $state = readCatalog();
-    if (!$state['revision']) { readfile($template); exit; }
-    $catalog = $state['catalog'];
-    $christmasEnabled = $catalog['settings']['christmasEnabled'] ?? false;
-    $catalog['stations'] = array_values(array_filter($catalog['stations'], fn($s) =>
-        empty($s['hidden']) && ($christmasEnabled || empty($s['christmas']))));
-    $json = json_encode($catalog, ENCODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
-    // Remove the bundled fallback list from published pages, including hidden stations.
-    $html = file_get_contents($template);
-    $start = strpos($html, 'const radioCatalog = null;');
-    $end = strpos($html, '/* End of bundled station catalog */', $start);
-    $after = strpos($html, "\n", $end);
-    if ($start === false || $end === false || $after === false) throw new RuntimeException('Template');
-    echo substr($html, 0, $start), 'const radioCatalog = ', $json, ";\nconst stations = radioCatalog.stations;", substr($html, $after);
+    $state=is_file(CATALOG_DB)?readCatalog():[
+        'revision'=>0,'catalog'=>json_decode(file_get_contents('/opt/radio/defaults.json'),true,64,JSON_THROW_ON_ERROR)
+    ];
+    $catalog=$state['catalog']; $pages=seoPages($catalog);
+    if ($path==='/sitemap.xml') {
+        header('Content-Type: application/xml; charset=utf-8');
+        echo seoSitemap($pages); return;
+    }
+    header('Content-Type: text/html; charset=utf-8');
+    if (!isset($pages[$path])) {
+        http_response_code(404); header('X-Robots-Tag: noindex');
+        echo '<!doctype html><html lang="nl"><meta charset="utf-8"><title>Zendergroep niet beschikbaar | radio.</title><h1>Zendergroep niet beschikbaar</h1><p>Deze zendergroep is momenteel niet beschikbaar. <a href="/">Bekijk alle radiozenders</a>.</p></html>';
+        return;
+    }
+    $html=file_get_contents(__DIR__.'/radio.html');
+    if ($html===false) throw new RuntimeException('Template');
+    if ($state['revision']) {
+        $christmasEnabled=$catalog['settings']['christmasEnabled'] ?? false;
+        $catalog['stations']=array_values(array_filter($catalog['stations'],fn($s)=>empty($s['hidden']) && ($christmasEnabled || empty($s['christmas']))));
+        unset($catalog['settings']['seo']);
+        $json=json_encode($catalog,ENCODE|JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT);
+        $start=strpos($html,'const radioCatalog = null;');
+        $end=$start===false?false:strpos($html,'/* End of bundled station catalog */',$start);
+        $after=$end===false?false:strpos($html,"\n",$end);
+        if ($start===false || $end===false || $after===false) throw new RuntimeException('Template');
+        $html=substr($html,0,$start).'const radioCatalog = '.$json.";\nconst stations = radioCatalog.stations;".substr($html,$after);
+    }
+    // Literal replacements in the generated template; user text is never evaluated.
+    $html=str_replace('<title>radio.</title>',seoHead($pages[$path],$path),$html,$headCount);
+    $html=str_replace('<!-- radio:seo-content -->',seoContent($pages,$path),$html,$bodyCount);
+    if ($headCount!==1 || $bodyCount!==1) throw new RuntimeException('SEO template');
+    echo $html;
 } catch (Throwable $e) {
     error_log('Radio: catalogus kon niet worden geladen.');
-    http_response_code(503);
+    http_response_code(503); header('Content-Type: text/plain; charset=utf-8');
     echo 'Radio is tijdelijk niet beschikbaar.';
 }
