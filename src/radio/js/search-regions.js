@@ -7,11 +7,11 @@
 
   const tabs = [...document.querySelectorAll("[data-radio-tab]")];
   const countryFavoriteButtons = [...document.querySelectorAll("[data-country-favorite]")];
-  const validTabs = new Set(["NL", "LOCAL_NL", "BE"]);
+  const validTabs = new Set(RADIO_DIRECTORY_GROUPS.map(group => group.code));
   // Eén actuele regio voor tabs, favorietenster en het zenderoverzicht.
 
   if (!input || !clear || !summary || !stationsRoot
-      || tabs.length !== 3 || countryFavoriteButtons.length !== 1) return;
+      || tabs.length !== RADIO_DIRECTORY_GROUPS.length || countryFavoriteButtons.length !== 1) return;
 
   // Neem de gemeten buitenbreedte van een zenderkaart als bron voor de
   // zoekbalk. Geen schattingen op basis van de landkeuze of vaste pixels.
@@ -56,7 +56,8 @@
 
   function updateTabs() {
     for (const tab of tabs) {
-      const selected = tab.dataset.radioTab === radioCountryTab;
+      tab.hidden = tab.dataset.radioTab === "CHRISTMAS" && !hasChristmasTab();
+      const selected = !tab.hidden && tab.dataset.radioTab === radioCountryTab;
       tab.setAttribute("aria-selected", String(selected));
       tab.tabIndex = selected ? 0 : -1;
     }
@@ -88,7 +89,7 @@
   });
 
   function selectTab(code) {
-    if (!validTabs.has(code)) return;
+    if (!validTabs.has(code) || (code === "CHRISTMAS" && !hasChristmasTab())) return;
     setSearchExpanded(false);
     radioCountryTab = code;
     saveRadioPreference("radio-country-tab", code);
@@ -111,12 +112,13 @@
     tab.addEventListener("keydown", event => {
       if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
       event.preventDefault();
-      const index = tabs.indexOf(tab);
+      const availableTabs = tabs.filter(item => !item.hidden);
+      const index = availableTabs.indexOf(tab);
       const next = event.key === "Home" ? 0
-        : event.key === "End" ? tabs.length - 1
-        : (index + (event.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length;
-      tabs[next].focus();
-      selectTab(tabs[next].dataset.radioTab);
+        : event.key === "End" ? availableTabs.length - 1
+        : (index + (event.key === "ArrowRight" ? 1 : -1) + availableTabs.length) % availableTabs.length;
+      availableTabs[next].focus();
+      selectTab(availableTabs[next].dataset.radioTab);
     });
   }
   for (const favorite of countryFavoriteButtons) {
@@ -136,11 +138,14 @@
 
   function applyFilter() {
     const query=normalise(input.value);
+    updateTabs();
     let totalMatches=0;
     for (const group of stationsRoot.querySelectorAll(".country-group")) {
       const country=normalise(
-        COUNTRIES.find(item=>item.code===group.dataset.country)?.name);
-      const entireCountry=Boolean(query && country.includes(query));
+        RADIO_DIRECTORY_GROUPS.find(item=>item.code===group.dataset.country)?.name);
+      const seasonal=group.dataset.country==="CHRISTMAS";
+      const entireCountry=Boolean(query && (country.includes(query) ||
+        (seasonal && ["christmas","xmas"].includes(query))));
       let visible=0;
       const grid=group.querySelector(".country-stations");
       if (!grid) continue;
@@ -150,7 +155,10 @@
         const familyId=card.dataset.radioFamily;
         const name=normalise(card.dataset.searchName ||
           card.querySelector(".station-name")?.textContent);
-        const matchesMain=!query || entireCountry || name.includes(query);
+        const stationCountry=seasonal && normalise(
+          COUNTRIES.find(item=>item.code===card.dataset.stationCountry)?.name);
+        const matchesMain=!query || entireCountry || name.includes(query) ||
+          Boolean(seasonal && stationCountry && stationCountry.includes(query));
         if (!familyId) {
           card.hidden=!matchesMain;
           if (matchesMain) visible++;

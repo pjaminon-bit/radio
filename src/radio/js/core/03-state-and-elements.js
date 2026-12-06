@@ -190,7 +190,12 @@ christmasToggle.addEventListener("change", () => {
   if (!christmasGloballyEnabled) return;
   showChristmasStations = christmasToggle.checked;
   saveRadioPreference(christmasPreferenceKey, showChristmasStations);
+  if (!hasChristmasTab() && radioCountryTab === "CHRISTMAS") {
+    radioCountryTab = initialRadioCountry(stations[currentIndex]);
+    saveRadioPreference("radio-country-tab", radioCountryTab);
+  }
   renderStations();
+  updateCountryFavoriteButtons();
 });
 let ownOrderEnabled = !disabledMenu.has("order") && readRadioPreference("radio-order-enabled") === "true";
 const savedStationOrders = readRadioJson("radio-station-orders", {});
@@ -250,7 +255,11 @@ if (
 
 
 // Bij opstarten volgt de regio de herstelde (of standaard-)zender.
+function hasChristmasTab() {
+  return showChristmasStations && stations.some(station => station.christmas === true);
+}
 function initialRadioCountry(station) {
+  if (station?.christmas === true && showChristmasStations) return "CHRISTMAS";
   return COUNTRIES.some(country => country.code === station?.country)
     ? station.country : "NL";
 }

@@ -160,7 +160,7 @@ test('herstelde zender bepaalt de regio; handmatig browsen verandert de zender n
     const saved = new Map([['radio-country-tab', country === 'NL' ? 'BE' : 'NL']]);
     const context = vm.createContext({
       COUNTRIES: ['NL','LOCAL_NL','BE'].map(code => ({code})),
-      stations: [{id:'restored',country}], currentIndex: 0,
+      stations: [{id:'restored',country}], currentIndex: 0, showChristmasStations:true,
       saveRadioPreference: (key,value) => saved.set(key,value),
       window: {}, validTabs: new Set(['NL','LOCAL_NL','BE']),
       input: {value:''}, setSearchExpanded() {}, renderStations() {},
@@ -296,22 +296,28 @@ test('metadata GET timeouts remain active with a parent cancellation scope', asy
   assert.equal(parent.signal.aborted,false);
 });
 
-test('Christmas display projection preserves personal ordering and hides seasonal channels when off', () => {
+test('Christmas directory separates countries without mutating personal ordering', () => {
   const vm=require('node:vm');
   const start=html.indexOf('function getSeasonalCountryOrder(');
   const end=html.indexOf('function getDisplayOrder(',start);
   assert.ok(start>=0&&end>start);
-  const base=[
-    {station:{id:'ordinary-a'},index:0},
-    {station:{id:'christmas-b',christmas:true},index:1},
-    {station:{id:'ordinary-c'},index:2},
-    {station:{id:'christmas-a',christmas:true},index:3}
-  ];
-  const ctx=vm.createContext({getCountryOrder:()=>base,showChristmasStations:true});
+  const base={
+    NL:[{station:{id:'ordinary-a'},index:0},{station:{id:'christmas-b',christmas:true},index:1},{station:{id:'ordinary-c'},index:2}],
+    LOCAL_NL:[],
+    BE:[{station:{id:'christmas-a',christmas:true},index:3},{station:{id:'ordinary-be'},index:4}]
+  };
+  const ctx=vm.createContext({
+    COUNTRIES:['NL','LOCAL_NL','BE'].map(code=>({code})),
+    getCountryOrder:code=>base[code],showChristmasStations:true
+  });
   vm.runInContext(html.slice(start,end),ctx);
-  const ids=()=>Array.from(ctx.getSeasonalCountryOrder('NL'),x=>x.station.id);
-  assert.deepEqual(ids(),['christmas-b','christmas-a','ordinary-a','ordinary-c']);
+  const ids=code=>Array.from(ctx.getSeasonalCountryOrder(code),x=>x.station.id);
+  assert.deepEqual(ids('CHRISTMAS'),['christmas-b','christmas-a']);
+  assert.deepEqual(ids('NL'),['ordinary-a','ordinary-c']);
+  assert.deepEqual(ids('BE'),['ordinary-be']);
   ctx.showChristmasStations=false;
-  assert.deepEqual(ids(),['ordinary-a','ordinary-c']);
-  assert.deepEqual(base.map(x=>x.station.id),['ordinary-a','christmas-b','ordinary-c','christmas-a']);
+  assert.deepEqual(ids('CHRISTMAS'),[]);
+  assert.deepEqual(ids('NL'),['ordinary-a','ordinary-c']);
+  assert.deepEqual(ids('BE'),['ordinary-be']);
+  assert.deepEqual(base.NL.map(x=>x.station.id),['ordinary-a','christmas-b','ordinary-c']);
 });
