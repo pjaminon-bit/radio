@@ -1,7 +1,35 @@
 const {test, expect} = require('@playwright/test');
+const https = require('node:https');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const {execFileSync} = require('node:child_process');
 
-const ROOT = process.env.RADIO_TEST_URL || 'http://127.0.0.1:8080';
-const ADMIN = 'https://radio-cms.test';
+const ROOT = new URL(process.env.RADIO_TEST_URL || 'http://127.0.0.1:8080');
+if (ROOT.protocol !== 'http:' || !['127.0.0.1','localhost','[::1]'].includes(ROOT.hostname)) {
+  throw new Error('CMS browser fixtures require an isolated HTTP loopback container');
+}
+// A real, ephemeral HTTPS loopback server avoids cross-scheme interception
+// bugs in WebKit. Only this test file trusts the generated test certificate.
+test.use({ignoreHTTPSErrors:true});
+const servers = new WeakMap();
+function localCertificate() {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(),'radio-cms-tls-'));
+  try {
+    const key = path.join(dir,'key.pem'), cert = path.join(dir,'cert.pem');
+    execFileSync('openssl',['req','-x509','-newkey','rsa:2048','-nodes',
+      '-days','1','-subj','/CN=localhost','-addext','subjectAltName=IP:127.0.0.1',
+      '-keyout',key,'-out',cert],{stdio:'ignore'});
+    return {key:fs.readFileSync(key),cert:fs.readFileSync(cert)};
+  } finally { fs.rmSync(dir,{recursive:true,force:true}); }
+}
+test.afterEach(async ({page})=>{
+  const server=servers.get(page);
+  if(server) await new Promise(resolve=>{
+    server.close(resolve);
+    server.closeAllConnections();
+  });
+});
 const station = (id,name,country,logo) => ({
   id,name,country,logo,mark:id.slice(0,2).toUpperCase(),accent:'#215849',
   rgb:'33,88,73',stream:'https://example.invalid/'+id+'.mp3'
@@ -14,9 +42,10 @@ const BASE = {
   settings:{defaultStation:'npo1',showThemes:true}
 };
 
-// Actual HTML/JS/CSS from the isolated container, with an in-browser API
-// fixture per test/browser. Backend security is tested separately against
-// the real PHP/SQLite HTTP endpoint; no production URL or credential is used.
+// Actual HTML/JS/CSS from the isolated container, served via an ephemeral
+// HTTPS loopback server with a separate in-memory API fixture per test.
+// Backend security is tested separately against the real PHP/SQLite HTTP
+// endpoint; no production URL or credential is used.
 async function fixture(page) {
   let authenticated=false, revision=1, csrf='fixture-csrf-1', expired=false;
   let catalog=structuredClone(BASE);
@@ -31,23 +60,37 @@ async function fixture(page) {
     visible_count:c.stations.filter(s=>!s.hidden).length
   }));
   const state=()=>({authenticated,csrf,...(authenticated?{catalog,revision}:{})});
-  await page.route('**/*',async route=>{
-    const url=new URL(route.request().url());
-    if(url.origin!==ADMIN) return route.abort();
+  const handle = async (request,response) => {
+    const url=new URL(request.url,'https://127.0.0.1');
+    const reply=(json,status=200)=>{
+      response.writeHead(status,{'content-type':'application/json; charset=utf-8','cache-control':'no-store'});
+      response.end(JSON.stringify(json));
+    };
     if(url.pathname!=='/beheer/api.php'){
-      // Load the real container assets with Node rather than rewriting the
-      // intercepted HTTPS browser request to HTTP (unsupported by WebKit).
-      const response=await fetch(new URL(url.pathname+url.search,ROOT),{redirect:'error'});
-      const headers=Object.fromEntries(response.headers);
-      // Node fetch may decompress the body; let Playwright set its length.
+      // Exact local paths only. Never fetch the browser's host, scheme or
+      // arbitrary URL. Keep the actual PHP page headers, including its CSP.
+      const allowed = ['/beheer/','/beheer/index.php','/beheer/beheer.css','/beheer/beheer.js'].includes(url.pathname)
+        || /^\/assets\/radio\/logos\/(?:themes\/)?[a-zA-Z0-9_-]+\.(?:png|svg)$/.test(url.pathname);
+      if(!allowed || request.method!=='GET') return reply({error:'Not found'},404);
+      const target = new URL(ROOT);
+      target.pathname=url.pathname;
+      target.search='';
+      target.hash='';
+      const upstream=await fetch(target,{redirect:'error'});
+      const headers=Object.fromEntries(upstream.headers);
       for(const key of ['content-length','content-encoding','transfer-encoding','connection']) delete headers[key];
-      return route.fulfill({status:response.status,headers,body:Buffer.from(await response.arrayBuffer())});
+      const bytes=Buffer.from(await upstream.arrayBuffer());
+      response.writeHead(upstream.status,headers);
+      response.end(bytes);
+      return;
     }
-    const reply=(json,status=200)=>route.fulfill({status,json,headers:{'cache-control':'no-store'}});
-    if(route.request().method()==='GET') return reply(state());
-    const req=route.request().postDataJSON();
+    if(request.method==='GET') return reply(state());
+    if(request.method!=='POST') return reply({error:'Onbekende methode.'},405);
+    const chunks=[];
+    for await(const chunk of request) chunks.push(chunk);
+    const req=JSON.parse(Buffer.concat(chunks).toString('utf8'));
     actions.push(req.action);
-    if(route.request().headers()['x-csrf-token']!==csrf) return reply({error:'Vernieuw de pagina.'},403);
+    if(request.headers['x-csrf-token']!==csrf) return reply({error:'Vernieuw de pagina.'},403);
     if(req.action==='login'){
       authenticated=true; expired=false; csrf+='-new';
       return reply(state());
@@ -63,8 +106,24 @@ async function fixture(page) {
     }
     if(req.action==='logout'){authenticated=false; return reply({ok:true});}
     return reply({error:'Onbekende actie.'},400);
+  };
+  const server=https.createServer(localCertificate(),(request,response)=>{
+    handle(request,response).catch(error=>{
+      errors.push('CMS fixture: '+error.message);
+      if(!response.headersSent) response.writeHead(500);
+      response.end();
+    });
   });
-  await page.goto(ADMIN+'/beheer/');
+  servers.set(page,server);
+  await new Promise((resolve,reject)=>{
+    server.once('error',reject);
+    server.listen(0,'127.0.0.1',resolve);
+  });
+  const origin='https://127.0.0.1:'+server.address().port;
+  const response=await page.goto(origin+'/beheer/');
+  expect(response.status()).toBe(200);
+  expect(response.headers()['content-security-policy']).toContain("default-src 'none'");
+  expect(new URL(page.url()).origin).toBe(origin);
   await expect(page.locator('#login')).toBeVisible();
   await expect(page.locator('#workspace')).toBeHidden();
   await page.locator('#login input[name=password]').fill('fixture-only-password');
