@@ -48,3 +48,12 @@ input,select,textarea{font-size:16px}
 .list-name{min-width:0;display:grid;gap:2px}
 .list-name small{font-size:12px}
 @media(max-width:680px){.publish-actions{width:100%}.publish-actions>button{flex:1 1 auto}.history-row{gap:8px}.history-row button{padding-inline:8px}}
+
+/* SEO labels and URL paths must not establish a minimum grid width. */
+#seoSettings, #seoSettings details, #seoSettings label { min-width:0; overflow-wrap:anywhere; }
+#seoSettings input, #seoSettings textarea { max-width:100%; }
+#seoSettings textarea { resize:vertical; }
+@media(max-width:680px){
+  .layout { grid-template-columns:minmax(0,1fr); }
+  .layout > * { min-width:0; }
+}

@@ -210,6 +210,9 @@ test('CMS SEO text is published and retained across station changes',async({page
   const f=await fixture(page);
   const title=page.locator('[data-seo-path="/"][data-seo-field="title"]');
   await title.locator('xpath=ancestor::details').locator('summary').click();
+  await page.setViewportSize({width:320,height:844});
+  await expect(title).toBeVisible();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1)).toBe(true);
   await title.fill('Online radio test');
   await expect(page.locator('#publication')).toHaveText('Ongepubliceerde wijzigingen');
   await page.locator('#publish').click();
