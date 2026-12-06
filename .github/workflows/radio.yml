@@ -18,13 +18,22 @@ jobs:
       - run: docker build -t rc045-radio .
       - name: Check PHP and Apache
         run: |
-          docker run --rm rc045-radio sh -ec 'for f in *.php; do php -l "$f"; done'
+          docker run --rm rc045-radio sh -ec 'for f in *.php beheer/*.php /opt/radio/*.php; do php -l "$f"; done'
           docker run --rm -v "$PWD:/app:ro" -w /app rc045-radio php tests/radio-catalog.php
+          docker run --rm -v "$PWD:/app:ro" -w /app rc045-radio php tests/radio-history.php
           docker run --rm -v "$PWD:/app:ro" -w /app rc045-radio php tests/radio-artwork-photo-select.php
           docker run --rm -v "$PWD:/app:ro" -w /app rc045-radio php tests/radio-artwork-release-select.php
           docker run -d --name radio -p 127.0.0.1:8080:80 rc045-radio
           curl --retry 10 --retry-all-errors --retry-delay 1 --max-time 5 -fsSL http://127.0.0.1:8080/ -o /tmp/radio.html
           cmp radio.html /tmp/radio.html
+      - name: Verify authenticated CMS API in disposable container
+        env:
+          RADIO_TEST_PASSWORD: radio-fixture-only-not-production-2026
+        run: |
+          docker run -d --name radio-admin -p 127.0.0.1:8082:80 rc045-radio
+          docker exec -u www-data -e RADIO_TEST_PASSWORD radio-admin php -r 'umask(0077); file_put_contents("/var/lib/radio/admin.hash",password_hash(getenv("RADIO_TEST_PASSWORD"),PASSWORD_ARGON2ID));'
+          curl --retry 10 --retry-all-errors --retry-delay 1 --max-time 5 -fsS http://127.0.0.1:8082/beheer/api.php -o /dev/null
+          python3 tests/radio-admin-api.py
       - name: Prepare isolated published-catalog fixture
         run: |
           docker run -d --name radio-catalog -p 127.0.0.1:8081:80 rc045-radio
@@ -55,7 +64,7 @@ jobs:
           retention-days: 14
       - name: Remove isolated test containers
         if: always()
-        run: docker rm -f radio radio-catalog || true
+        run: docker rm -f radio radio-catalog radio-admin || true
   deploy:
     needs: test
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
