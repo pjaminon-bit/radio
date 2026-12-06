@@ -85,10 +85,11 @@ function updateBrowserIdentity() {
     stations[currentIndex];
 
 
+  const brandName = document.querySelector('meta[name="radio-brand"]')?.content || "radio.";
   document.title =
     isPlaybackActive()
-      ? `▶ ${station.name} · radio.`
-      : (document.querySelector('meta[property="og:title"]')?.content || `${station.name} · radio.`);
+      ? `▶ ${station.name} · ${brandName}`
+      : (document.querySelector('meta[property="og:title"]')?.content || `${station.name} · ${brandName}`);
 
 
   const logo =
@@ -98,6 +99,7 @@ function updateBrowserIdentity() {
 
 
   if (
+    dynamicFavicon.dataset.brandFavicon !== 'fixed' &&
     logo &&
     !logo.startsWith("data:")
   ) {

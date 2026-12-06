@@ -118,7 +118,20 @@ for (const input of seoFields) {
     changed();
   });
 }
+const brandFields = [...byId('brandSettings').querySelectorAll('[data-brand-field]')];
+for (const input of brandFields) {
+  input.addEventListener('input',()=>{
+    catalog.settings.branding ??= {};
+    catalog.settings.branding[input.dataset.brandField]=input.type==='checkbox'?input.checked:input.value;
+    changed();
+  });
+}
 function settings() {
+  for (const input of brandFields) {
+    const value=catalog.settings.branding?.[input.dataset.brandField];
+    if (input.type==='checkbox') input.checked=value??input.defaultChecked;
+    else input.value=value??input.defaultValue;
+  }
   for (const input of seoFields) {
     input.value=catalog.settings.seo?.[input.dataset.seoPath]?.[input.dataset.seoField] ?? input.defaultValue;
   }

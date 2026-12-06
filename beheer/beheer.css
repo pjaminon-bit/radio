@@ -57,3 +57,6 @@ input,select,textarea{font-size:16px}
   .layout { grid-template-columns:minmax(0,1fr); }
   .layout > * { min-width:0; }
 }
+
+#brandSettings, #brandSettings details, #brandSettings label { min-width:0; overflow-wrap:anywhere; }
+#brandSettings input { max-width:100%; }

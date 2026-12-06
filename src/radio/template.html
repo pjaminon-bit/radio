@@ -17,10 +17,11 @@
   <link
     id="dynamicFavicon"
     rel="icon"
-    href="/android-chrome-192x192.png"
+    href="/android-chrome-192x192.png" data-brand-favicon=""
   >
 
   <title>radio.</title>
+  <!-- radio:brand-meta -->
 
   <!-- PWA uitsluitend voor de radiopagina; overige RC045-pagina's blijven ongemoeid. -->
   <link rel="manifest" href="/radio-manifest.json">
@@ -42,8 +43,8 @@
   <header>
 
     <div class="brand">
-      <span class="brand-dot"></span>
-      radio.
+      <!-- radio:brand-mark --><span class="brand-dot"></span>
+      <span class="brand-name"><!-- radio:brand-name -->radio.</span>
     </div>
 
     <div class="header-tools">
@@ -149,7 +150,7 @@
 
         <div class="pwa-install-area" id="pwaInstallArea" hidden>
           <button class="pwa-install-action" id="pwaInstallButton" type="button">
-            Installeer radio.
+            <!-- radio:install-name -->Installeer radio.
           </button>
           <p class="pwa-install-help" id="pwaInstallHelp" hidden></p>
         </div>
