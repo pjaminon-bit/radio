@@ -21,6 +21,7 @@ jobs:
           docker run --rm rc045-radio sh -ec 'for f in *.php beheer/*.php /opt/radio/*.php; do php -l "$f"; done'
           docker run --rm -v "$PWD:/app:ro" -w /app rc045-radio php tests/radio-catalog.php
           docker run --rm -v "$PWD:/app:ro" -w /app rc045-radio php tests/radio-history.php
+          docker run --rm -v "$PWD:/app:ro" -w /app rc045-radio php tests/radio-christmas.php
           docker run --rm -v "$PWD:/app:ro" -w /app rc045-radio php tests/radio-artwork-photo-select.php
           docker run --rm -v "$PWD:/app:ro" -w /app rc045-radio php tests/radio-artwork-release-select.php
           docker run -d --name radio -p 127.0.0.1:8080:80 rc045-radio
@@ -42,9 +43,16 @@ jobs:
       - name: Prepare isolated published-catalog fixture
         run: |
           docker run -d --name radio-catalog -p 127.0.0.1:8081:80 rc045-radio
-          docker exec -u www-data radio-catalog php -r 'require "/opt/radio/storage.php"; $c=readCatalog()["catalog"]; foreach ($c["stations"] as &$s) { if ($s["id"] === "npo1") $s["hidden"]=true; } unset($s); $c["settings"]["defaultStation"]="stubru"; $c["settings"]["disabledMenu"]=["order"]; if (!publish($c,0)) exit(1);'
+          docker exec -u www-data radio-catalog php -r 'require "/opt/radio/storage.php"; $c=readCatalog()["catalog"]; foreach ($c["stations"] as &$s) { if ($s["id"] === "npo1") $s["hidden"]=true; } unset($s); $c["settings"]["defaultStation"]="stubru"; $c["settings"]["christmasEnabled"]=false; $c["settings"]["disabledMenu"]=["order"]; if (!publish($c,0)) exit(1);'
           curl --retry 10 --retry-all-errors --retry-delay 1 --max-time 5 -fsS http://127.0.0.1:8081/ -o /tmp/radio-catalog.html
           curl -fsS http://127.0.0.1:8080/radio-version.json | grep -Eq '"build":"build-[a-f0-9]{12}"'
+      - name: Live Christmas stream, metadata and artwork diagnostics
+        if: github.event_name == 'pull_request' && github.head_ref == 'feature/christmas-channels'
+        continue-on-error: true
+        timeout-minutes: 2
+        run: |
+          docker exec radio cat /opt/radio/defaults.json > /tmp/radio-christmas-catalog.json
+          python3 tests/radio-christmas-live.py /tmp/radio-christmas-catalog.json
       - uses: actions/setup-node@v4
         with:
           node-version: '22'

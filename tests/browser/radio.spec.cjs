@@ -262,6 +262,112 @@ test('theme choice and build version are visible and persisted', async ({ page }
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 });
 
+const CHRISTMAS = [
+  ['skychristmas','NL','Sky Radio Christmas','https://playerservices.streamtheworld.com/api/livestream-redirect/SRGSTR08.mp3'],
+  ['qchristmas','NL','Qmusic Christmas','https://stream.qmusic.nl/thema/mp3'],
+  ['joechristmas','BE','JOE Christmas','https://audio-streaming.joe.be/joe-christmas.aac'],
+  ['nostalgiechristmas','BE','Nostalgie Christmas','https://stream.rcs.revma.com/hdv48cq4ehuvv']
+];
+
+test('Christmas channels lead each region independently of themes, personal order and favorites', async ({page})=>{
+  await seed(page,{'radio-station-id':'npo1','radio-show-theme-stations':'false',
+    'radio-order-enabled':'true','radio-station-orders':JSON.stringify({NL:['qmusic','npo1'],BE:['stubru']}),
+    'radio-favorites':JSON.stringify(['npo1','stubru'])});
+  const top=code=>page.locator('#radioPanel-'+code+' .country-stations > .station').evaluateAll(cards=>cards.slice(0,2).map(c=>c.dataset.stationId));
+  expect(await top('NL')).toEqual(['skychristmas','qchristmas']);
+  await tab(page,'BE').click();
+  expect(await top('BE')).toEqual(['joechristmas','nostalgiechristmas']);
+  await card(page,'joechristmas').locator('.station-select').click();
+  await playing(page);
+  await menu(page);
+  await expect(page.locator('#showChristmasStationsToggle')).toBeChecked();
+  const originalOrders=await page.evaluate(()=>localStorage.getItem('radio-station-orders'));
+  const originalFavorites=await page.evaluate(()=>localStorage.getItem('radio-favorites'));
+  await page.locator('#showChristmasStationsToggle').uncheck();
+  for(const [id] of CHRISTMAS) await expect(card(page,id)).toHaveCount(0);
+  await expect(title(page)).toHaveText('JOE Christmas');
+  await playing(page);
+  expect(await page.evaluate(()=>localStorage.getItem('radio-station-orders'))).toBe(originalOrders);
+  expect(await page.evaluate(()=>localStorage.getItem('radio-favorites'))).toBe(originalFavorites);
+  await page.reload();
+  await menu(page);
+  await expect(page.locator('#showChristmasStationsToggle')).not.toBeChecked();
+  await page.locator('#showChristmasStationsToggle').check();
+  for(const [id] of CHRISTMAS) await expect(card(page,id)).toHaveCount(1);
+  await tab(page,'NL').click();
+  // Summer and Christmas are the same Qmusic theme feed during this season.
+  const input=await openSearch(page);
+  await input.fill('Qmusic');
+  await expect(card(page,'qchristmas')).toBeVisible();
+  await expect(card(page,'qsummer')).toHaveCount(0);
+});
+
+test('global Christmas off overrides a saved preference and falls back from an old seasonal station', async ({page})=>{
+  test.skip(!CATALOG,'Requires isolated published catalog container');
+  await seed(page,{'radio-station-id':'skychristmas','radio-christmas-visible':'true'},CATALOG);
+  await expect(title(page)).toHaveText('Studio Brussel');
+  for(const [id] of CHRISTMAS) await expect(card(page,id)).toHaveCount(0);
+  await menu(page);
+  await expect(page.locator('[data-menu="christmas"]')).toBeHidden();
+  await expect(page.locator('#showChristmasStationsToggle')).toBeDisabled();
+  expect(await page.evaluate(()=>localStorage.getItem('radio-christmas-visible'))).toBe('true');
+  await tab(page,'NL').click();
+  await expect(card(page,'qsummer')).toHaveCount(1);
+});
+
+for (const [id,region,name,stream] of CHRISTMAS) {
+  test('Christmas metadata and album artwork: '+id,async ({page})=>{
+    const artist='Wham!';
+    const track='Last Christmas';
+    const image='https://coverartarchive.org/release-group/00000000-0000-0000-0000-000000000001/front-250';
+    let metadataRequests=0, artworkRequests=0;
+    await page.route('https://np.tritondigital.com/public/nowplaying?*',route=>{
+      const url=new URL(route.request().url());
+      if(url.searchParams.get('mountName')!=='SRGSTR08') return route.abort();
+      metadataRequests++;
+      return route.fulfill({contentType:'application/xml',body:
+        '<root><nowplaying-info><property>240000</property><property>'+ (Date.now()-1000) +
+        '</property><property>Last Christmas</property><property>Wham!</property></nowplaying-info></root>'});
+    });
+    await page.route('**/be-nowplaying.php?*',route=>{
+      const station=new URL(route.request().url()).searchParams.get('station');
+      if(station!==id)return route.fallback();
+      metadataRequests++;
+      return route.fulfill({json:{station,artist,title:track,program:'',image:''}});
+    });
+    await page.route(image,route=>route.fulfill({contentType:'image/svg+xml',body:
+      '<svg xmlns="http://www.w3.org/2000/svg" width="250" height="250"><rect width="250" height="250" fill="#822b40"/></svg>'}));
+    await page.route('**/radio-artwork.php?*',route=>{
+      const url=new URL(route.request().url());
+      if(url.searchParams.get('artist')===artist && url.searchParams.get('title')===track){
+        artworkRequests++;
+        return route.fulfill({json:{image,kind:'album',creditUrl:'https://musicbrainz.org/release-group/00000000-0000-0000-0000-000000000001'}});
+      }
+      return route.fulfill({json:{image:null}});
+    });
+    await seed(page,{'radio-station-id':id,'radio-christmas-visible':'true','radio-albumart-visible':'true'});
+    await expect(title(page)).toHaveText(name);
+    await expect(tab(page,region)).toHaveAttribute('aria-selected','true');
+    await expect(page.locator('#audio')).toHaveAttribute('src',stream);
+    await page.locator('#playButton').click();
+    await playing(page);
+    await expect(page.locator('#trackArtist')).toHaveText(artist);
+    await expect(page.locator('#trackTitle')).toHaveText(track);
+    await expect(page.locator('#stationArtwork')).toHaveClass(/has-track-artwork/);
+    await expect(page.locator('#trackArtworkBackground')).toHaveAttribute('src',image);
+    await expect(page.locator('#playerAmbientArt')).toHaveAttribute('src',image);
+    await expect(page.locator('#miniPlayerArtwork')).toHaveAttribute('src',image);
+    expect(metadataRequests).toBeGreaterThan(0);
+    expect(artworkRequests).toBeGreaterThan(0);
+    await menu(page);
+    await page.locator('#settingsDisplayOptions summary').click();
+    await page.locator('#albumArtToggle').uncheck();
+    await expect(page.locator('#stationArtwork')).not.toHaveClass(/has-track-artwork/);
+    await expect(page.locator('#miniPlayerArtwork')).toBeHidden();
+    await playing(page);
+  });
+}
+
 test('published catalog applies hidden stations, default and menu options', async ({ page }) => {
   test.skip(!CATALOG, 'Requires isolated published catalog container');
   await seed(page, {}, CATALOG);

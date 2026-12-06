@@ -75,6 +75,10 @@ state = admin.call("login", {"password": PASSWORD})
 assert state["authenticated"] and state["revision"] == 0
 assert admin.cookie != old_cookie and admin.csrf != old_csrf
 initial = state["catalog"]
+assert initial["settings"]["christmasEnabled"] is True
+assert {s["id"] for s in initial["stations"] if s.get("christmas")} == {
+    "skychristmas", "qchristmas", "joechristmas", "nostalgiechristmas"
+}
 history = admin.call("history")
 assert history["revision"] == 0 and len(history["history"]) == 1
 assert history["history"][0]["published_at"] is None
@@ -90,6 +94,12 @@ admin.call("publish", {"revision": 0, "catalog": invalid}, expected=422)
 invalid = copy.deepcopy(initial)
 invalid["stations"][0]["stream"] = "http://example.invalid/"
 admin.call("publish", {"revision": 0, "catalog": invalid}, expected=422)
+invalid = copy.deepcopy(initial)
+invalid["settings"]["christmasEnabled"] = "false"
+admin.call("publish", {"revision": 0, "catalog": invalid}, expected=422)
+invalid = copy.deepcopy(initial)
+invalid["stations"][0]["christmas"] = "true"
+admin.call("publish", {"revision": 0, "catalog": invalid}, expected=422)
 changed = copy.deepcopy(initial)
 hidden = copy.deepcopy(changed["stations"][0])
 hidden["id"] = "test-hidden-private"
@@ -97,6 +107,7 @@ hidden["name"] = "Private test station"
 hidden["hidden"] = True
 changed["stations"].append(hidden)
 changed["settings"]["showThemes"] = False
+changed["settings"]["christmasEnabled"] = False
 changed["settings"]["disabledMenu"] = ["order"]
 published = admin.call("publish", {"revision": 0, "catalog": changed})
 assert published["revision"] == 1 and published["catalog"] == changed
@@ -124,6 +135,7 @@ response = conn.getresponse()
 body = response.read().decode()
 assert response.status == 200 and "test-hidden-private" not in body
 assert '"disabledMenu":["order"]' in body
+assert '"christmasEnabled":false' in body
 conn.close()
 admin.call("logout")
 admin.call()

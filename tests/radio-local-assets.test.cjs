@@ -9,12 +9,13 @@ const html = fs.readFileSync(path.join(root, 'radio.html'), 'utf8');
 const start = html.indexOf('const stations = [');
 const end = html.indexOf('/* =========================================================\n   ELEMENTS', start);
 const stations = html.slice(start, end);
-const logos = [...stations.matchAll(/\{\s*id:\s*"([^"]+)"(?:(?!\n  \}).)*?logo:\s*"([^"]+)"/gs)]
+const logos = [...stations.matchAll(/\{\s*id:\s*"([^"]+)"(?:(?!\n  \}).)*?logo:\s*"([^"]*)"/gs)]
   .map(([,id,logo]) => ({id,logo}));
 
 test('alle stations gebruiken uitsluitend zelf gehoste PNG- of SVG-logo-assets', () => {
-  assert.ok(logos.length >= 96, 'ook de Nederlandse themazenders moeten bestaan');
+  assert.ok(logos.length >= 100, 'ook de Nederlandse themazenders en kerstzenders moeten bestaan');
   for (const {id,logo} of logos) {
+    if(id==='nostalgiechristmas'){assert.equal(logo,'','use text mark until an official local logo is available');continue;}
     assert.match(logo, /^\/assets\/radio\/logos\/(?:themes\/)?[a-z0-9-]+\.(?:png|svg)$/, id);
     assert.doesNotMatch(logo, /^https?:\/\//, id);
   }
@@ -22,7 +23,7 @@ test('alle stations gebruiken uitsluitend zelf gehoste PNG- of SVG-logo-assets',
 });
 
 test('alle gekoppelde lokale PNG- of SVG-bestanden bestaan en zijn geldig', () => {
-  for (const logo of new Set(logos.map(x => x.logo))) {
+  for (const logo of new Set(logos.map(x => x.logo).filter(Boolean))) {
     const file = path.join(root, logo.slice(1));
     const bytes = fs.readFileSync(file);
     assert.ok(bytes.length > 100, file);
@@ -79,6 +80,33 @@ test('45 nieuwe station- en themalogo’s zijn lokaal aanwezig en traceerbaar', 
   assert.equal(themed.length, 44);
   assert.ok(html.includes('logo:"/assets/radio/logos/themes/pinguin.png"'));
   assert.match(html, /\.station-theme-grid \.station-logo-wrap \{\s*display:grid/);
+});
+
+test('seasonal order is a non-destructive overlay with separate global and personal controls', () => {
+  const vm=require('node:vm');
+  const source=fs.readFileSync(path.join(root,'src/radio/js/core/07-stations.js'),'utf8');
+  const begin=source.indexOf('function getSeasonalCountryOrder(');
+  const end=source.indexOf('function toggleFavorite(',begin);
+  assert.ok(begin>=0 && end>begin);
+  const original=[
+    {station:{id:'ordinary',country:'NL'},index:0},
+    {station:{id:'qsummer',country:'NL',stream:'same'},index:1},
+    {station:{id:'other',country:'NL'},index:2},
+    {station:{id:'qchristmas',country:'NL',stream:'same',christmas:true},index:3},
+    {station:{id:'skychristmas',country:'NL',christmas:true},index:4}
+  ];
+  const ctx=vm.createContext({getCountryOrder:()=>original,christmasGloballyEnabled:true,showChristmasStations:true});
+  vm.runInContext(source.slice(begin,end),ctx);
+  const ordered=()=>Array.from(vm.runInContext('getSeasonalCountryOrder("NL")',ctx),x=>x.station.id);
+  assert.deepEqual(ordered(),['qchristmas','skychristmas','ordinary','other']);
+  ctx.showChristmasStations=false;
+  assert.deepEqual(ordered(),['ordinary','other']);
+  ctx.christmasGloballyEnabled=false;
+  assert.deepEqual(ordered(),['ordinary','qsummer','other']);
+  assert.deepEqual(original.map(x=>x.station.id),['ordinary','qsummer','other','qchristmas','skychristmas']);
+  ctx.christmasGloballyEnabled=true;ctx.showChristmasStations=true;
+  original[3].station.stream='different';
+  assert.deepEqual(ordered(),['qchristmas','skychristmas','ordinary','qsummer','other']);
 });
 
 test('radio PWA gebruikt de root-URL zonder app-identiteit of offlinefunctie te verliezen', () => {

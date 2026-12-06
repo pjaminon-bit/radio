@@ -129,7 +129,7 @@ async function fixture(page) {
   await page.locator('#login input[name=password]').fill('fixture-only-password');
   await page.getByRole('button',{name:'Inloggen',exact:true}).click();
   await expect(page.locator('#workspace')).toBeVisible();
-  return {actions,errors,expire:()=>{expired=true;},externalPublish:()=>{
+  return {actions,errors,currentCatalog:()=>structuredClone(catalog),expire:()=>{expired=true;},externalPublish:()=>{
     snapshots.set(++revision,structuredClone(catalog));
   }};
 }
@@ -188,5 +188,23 @@ test('CMS session expiry and publication conflicts retain unpublished edits',asy
   await page.locator('#historyToggle').click();
   await expect(page.locator('#historyStatus')).toContainText('nieuwere publicatie');
   await expect(page.getByRole('button',{name:'Herstel versie 0',exact:true})).toBeDisabled();
+  expect(f.errors).toEqual([]);
+});
+
+test('CMS global Christmas switch and per-station classification are publishable',async({page})=>{
+  const f=await fixture(page);
+  const global=page.locator('#christmasEnabled');
+  await expect(global).toBeChecked();
+  await global.uncheck();
+  await page.locator('#editor input[name=christmas]').check();
+  await page.locator('#publish').click();
+  await expect(page.locator('#publication')).toHaveText('Gepubliceerde versie 2');
+  expect(f.currentCatalog().settings.christmasEnabled).toBe(false);
+  expect(f.currentCatalog().stations[0].christmas).toBe(true);
+  await expect(global).not.toBeChecked();
+  await global.check();
+  await page.locator('#publish').click();
+  await expect(page.locator('#publication')).toHaveText('Gepubliceerde versie 3');
+  expect(f.currentCatalog().settings.christmasEnabled).toBe(true);
   expect(f.errors).toEqual([]);
 });
