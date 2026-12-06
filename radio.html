@@ -3826,27 +3826,48 @@
     }
     .station-logo-wrap { position: relative; border-radius: 8px; box-shadow: none; }
     .station-name { font-weight: 650; letter-spacing: -.012em; }
-    /* Een kleine afspeelindicator op de logohoek: geen extra kaartbreedte,
-       geen overlap met de favoriet- of familieknop. Geen audiometerclaim. */
-    body.is-playing[data-radio-live="true"] .station.active .station-logo-wrap::after {
-      content: "";
+    /* De equalizer is een afspeelindicator, geen meting van het audiosignaal.
+       Drie echte balken geven ook in Safari een duidelijke transformanimatie.
+       De ingeklapte bovenliggende zender toont de indicator voor themakanalen. */
+    .station-equalizer {
+      display: none;
       position: absolute;
-      bottom: 1px;
-      right: 1px;
-      width: 19px;
-      height: 19px;
-      border-radius: 4px;
-      border: 1px solid rgba(255,255,255,.35);
-      background:
-        linear-gradient(#fff,#fff) 4px 12px / 2px 3px no-repeat,
-        linear-gradient(#fff,#fff) 8px 7px / 2px 8px no-repeat,
-        linear-gradient(#fff,#fff) 12px 10px / 2px 5px no-repeat,
-        #101216;
-      animation: studio-on-air .85s ease-in-out infinite alternate;
+      bottom: 0;
+      right: 0;
+      z-index: 2;
+      width: 27px;
+      height: 27px;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 3px;
+      padding: 5px 4px;
+      border: 1px solid rgba(255,255,255,.65);
+      border-radius: 6px;
+      background: #101216;
+      color: #fff;
       pointer-events: none;
     }
+    body.is-playing:not([data-radio-tone="error"]):not([data-radio-tone="progress"])
+      .station.active .station-equalizer,
+    body.is-playing:not([data-radio-tone="error"]):not([data-radio-tone="progress"])
+      .station.station-family-playing:has(.station-family-toggle[aria-expanded="false"]) .station-equalizer {
+      display: flex;
+    }
+    .station-equalizer > span {
+      display: block;
+      width: 3px;
+      height: 15px;
+      border-radius: 2px;
+      background: currentColor;
+      transform-origin: center bottom;
+      animation: studio-on-air .65s ease-in-out infinite alternate;
+    }
+    .station-equalizer > span:nth-child(1) { transform: scaleY(.42); animation-delay: -.3s; }
+    .station-equalizer > span:nth-child(2) { transform: scaleY(.78); animation-delay: -.52s; animation-duration: .48s; }
+    .station-equalizer > span:nth-child(3) { transform: scaleY(.55); animation-delay: -.12s; animation-duration: .82s; }
     @keyframes studio-on-air {
-      to { background-size: 2px 7px, 2px 4px, 2px 9px, auto; background-position: 4px 8px, 8px 11px, 12px 6px, 0 0; }
+      from { transform: scaleY(.28); }
+      to { transform: scaleY(1); }
     }
     .mini-player-inner {
       border-radius: var(--ui-radius-surface);
@@ -3877,7 +3898,7 @@
       .station-toolbar { gap: 8px; }
     }
     @media (prefers-reduced-motion: reduce) {
-      body.is-playing[data-radio-live="true"] .station.active .station-logo-wrap::after { animation: none; }
+      .station-equalizer > span { animation: none; }
     }
 
   </style>
@@ -8899,6 +8920,14 @@ function decorateRadioFamilyCard(card,family) {
   return card;
 }
 
+function createStationEqualizer() {
+  const indicator = document.createElement("span");
+  indicator.className = "station-equalizer";
+  indicator.setAttribute("aria-hidden", "true");
+  for (let i = 0; i < 3; i++) indicator.append(document.createElement("span"));
+  return indicator;
+}
+
 function createRadioFamilyDirectoryCard(family) {
   const card=document.createElement("div");
   card.className="station";
@@ -8919,7 +8948,7 @@ function createRadioFamilyDirectoryCard(family) {
   logo.addEventListener("error",()=>{
     logo.style.display="none"; fallback.style.display="flex";
   });
-  surface.append(logo,fallback);
+  surface.append(logo,fallback,createStationEqualizer());
   const name=document.createElement("span");
   name.className="station-name";
   name.textContent=family.name;
@@ -9014,7 +9043,7 @@ function createStationCard(
   const fallback = document.createElement("span");
   fallback.className = "station-logo-fallback";
   fallback.textContent = station.mark;
-  surface.append(logo, fallback);
+  surface.append(logo, fallback, createStationEqualizer());
   const label = document.createElement("span");
   label.className = "station-name";
   label.textContent = displayName;
