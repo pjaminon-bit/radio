@@ -15,7 +15,7 @@ git diff --check
 
 The CI workflow checks byte-identical assembled source, JavaScript syntax, local assets, provider/stream references, preference handling, PWA shell rules, request sharing/timeouts, Docker build, PHP syntax, catalog validation/publication/history/restore, artwork selection and authenticated HTTP API. The isolated published catalog fixture must be present for complete browser coverage.
 
-For full CI reproduction, follow the current workflow steps, including the disposable radio-admin API container and radio-catalog fixture. Do not point fixtures at production. Use Node 22 and pinned Playwright; do not change the runner/browser versions without checking compatibility.
+For full CI reproduction, follow the current workflow steps, including the disposable radio-admin API container and radio-catalog fixture. Do not point fixtures at production. Use Node 22 and pinned Playwright; do not change the runner/browser versions without checking compatibility. The CMS browser fixture also needs OpenSSL: it serves real container assets over a temporary local HTTPS listener using a test-only certificate and an isolated mock API; it must never accept production endpoints.
 
 ## Browser matrix
 
