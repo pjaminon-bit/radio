@@ -10,13 +10,25 @@ expect(!is_file(CATALOG_DB), 'Use a fresh test volume.');
 $seed = readCatalog();
 $config = validateCatalog($seed['catalog']);
 expect($config === $seed['catalog'], 'Seed fields must round-trip without changes.');
-expect($seed['revision'] === 0 && count($config['stations']) === 96, 'Bundled catalog');
+expect($seed['revision'] === 0 && count($config['stations']) === 102, 'Bundled catalog');
+$seasonal = array_values(array_filter($config['stations'],fn($s)=>!empty($s['christmas'])));
+expect(count($seasonal)===6,'Six Christmas channels');
+expect(array_column($seasonal,'country')===['NL','NL','BE','BE','BE','BE'],'Country classification');
+expect($config['settings']['christmasEnabled']===true,'Default global setting');
+$invalid=$config;
+$invalid['settings']['defaultStation']=$seasonal[0]['id'];
+try { validateCatalog($invalid); throw new RuntimeException('Christmas default accepted'); }
+catch (InvalidArgumentException $expected) {}
+$invalid=$config;
+$invalid['settings']['christmasEnabled']='false';
+try { validateCatalog($invalid); throw new RuntimeException('Invalid Christmas flag accepted'); }
+catch (InvalidArgumentException $expected) {}
 $copy = $config['stations'][0];
 $copy['id'] = 'test-zender';
 $copy['country'] = 'BE';
 array_unshift($config['stations'], $copy);
 $config['stations'][1]['hidden'] = true;
-$config['settings'] = ['defaultStation'=>'test-zender','showThemes'=>false,'disabledMenu'=>['order','dark']];
+$config['settings'] = ['defaultStation'=>'test-zender','showThemes'=>false,'christmasEnabled'=>true,'disabledMenu'=>['order','dark']];
 expect(publish(validateCatalog($config),0), 'First publication');
 expect(!publish($seed['catalog'],0), 'Stale revision must fail');
 expect(readCatalog()['catalog'] === $config, 'Published order, settings and visibility');

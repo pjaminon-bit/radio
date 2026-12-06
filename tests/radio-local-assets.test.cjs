@@ -295,3 +295,23 @@ test('metadata GET timeouts remain active with a parent cancellation scope', asy
   assert.equal(child.aborted,true);
   assert.equal(parent.signal.aborted,false);
 });
+
+test('Christmas display projection preserves personal ordering and hides seasonal channels when off', () => {
+  const vm=require('node:vm');
+  const start=html.indexOf('function getSeasonalCountryOrder(');
+  const end=html.indexOf('function getDisplayOrder(',start);
+  assert.ok(start>=0&&end>start);
+  const base=[
+    {station:{id:'ordinary-a'},index:0},
+    {station:{id:'christmas-b',christmas:true},index:1},
+    {station:{id:'ordinary-c'},index:2},
+    {station:{id:'christmas-a',christmas:true},index:3}
+  ];
+  const ctx=vm.createContext({getCountryOrder:()=>base,showChristmasStations:true});
+  vm.runInContext(html.slice(start,end),ctx);
+  const ids=()=>Array.from(ctx.getSeasonalCountryOrder('NL'),x=>x.station.id);
+  assert.deepEqual(ids(),['christmas-b','christmas-a','ordinary-a','ordinary-c']);
+  ctx.showChristmasStations=false;
+  assert.deepEqual(ids(),['ordinary-a','ordinary-c']);
+  assert.deepEqual(base.map(x=>x.station.id),['ordinary-a','christmas-b','ordinary-c','christmas-a']);
+});

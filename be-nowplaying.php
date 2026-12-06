@@ -1030,7 +1030,7 @@ function fetchVrtIcyTrack($url, $stationLabel, $timeout = 7)
         return array('error' => 'icy_empty');
     }
     $block = substr($payload, $interval + 1, $length);
-    if (!preg_match("/StreamTitle\s*=\s*'([^']*)'/i", $block, $match)) {
+    if (!preg_match("/StreamTitle\s*=\s*'(.*?)'\s*;/is", $block, $match)) {
         return array('error' => 'icy_missing_title');
     }
     $raw = cleanText($match[1]);
