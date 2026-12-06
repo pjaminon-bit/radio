@@ -8,7 +8,8 @@ permissions:
   contents: read
 jobs:
   test:
-    runs-on: ubuntu-latest
+    # Match the supported OS for the pinned Playwright browser binaries.
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v6
       - run: node --test tests/radio-local-assets.test.cjs
