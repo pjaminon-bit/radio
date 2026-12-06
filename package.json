@@ -1,0 +1,12 @@
+{
+  "name": "radio-browser-tests",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "test:browser": "playwright test",
+    "test:unit": "node --test tests/radio-local-assets.test.cjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.56.1"
+  }
+}
