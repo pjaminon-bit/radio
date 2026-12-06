@@ -1,4 +1,6 @@
 const { test, expect } = require('@playwright/test');
+const fs = require('node:fs');
+const path = require('node:path');
 
 const ROOT = process.env.RADIO_TEST_URL || 'http://127.0.0.1:8080';
 const CATALOG = process.env.RADIO_CATALOG_TEST_URL;
@@ -179,7 +181,7 @@ test('custom station order can be changed and restored', async ({ page }) => {
 test('theme choice and build version are visible and persisted', async ({ page }) => {
   await seed(page, {'radio-station-id': 'stubru', 'radio-theme': 'light'});
   await menu(page);
-  await expect(page.locator('#radioBuildVersion')).toHaveText(/Versie (?:build-[a-f0-9]{12}|onbekend)/);
+  await expect(page.locator('#radioBuildVersion')).toHaveText(/Versie build-[a-f0-9]{12}/);
   await page.locator('#darkModeToggle').check();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await page.reload();
@@ -210,6 +212,17 @@ test('offline notice and miniplayer respond without changing selected station', 
   await context.setOffline(false);
   await expect(page.locator('#radioOfflineNotice')).toBeHidden();
 });
+
+async function compareReviewedSnapshot(page, info, filename, options) {
+  const baseline = path.join(__dirname, 'snapshots', info.project.name, filename);
+  if (fs.existsSync(baseline) || process.env.RADIO_RECORD_BASELINES === '1') {
+    await expect(page).toHaveScreenshot(filename, {
+      animations: 'disabled', maxDiffPixelRatio: 0.005, ...options
+    });
+  } else {
+    info.annotations.push({type:'visual baseline pending', description:filename});
+  }
+}
 
 for (const width of [1440, 1024, 768, 390, 320]) {
   for (const theme of ['light', 'dark']) {
@@ -244,6 +257,7 @@ for (const width of [1440, 1024, 768, 390, 320]) {
         body: await page.screenshot({ animations:'disabled', fullPage:true }),
         contentType:'image/png'
       });
+      await compareReviewedSnapshot(page, info, 'radio-' + width + '-' + theme + '.png', {fullPage:true});
       expect(layout.scrollWidth, 'horizontal overflow').toBeLessThanOrEqual(layout.viewport + 1);
       expect(layout.collisions, 'equalizer collision').toEqual([]);
       // Record the settings panel as a separate review image.
@@ -252,6 +266,8 @@ for (const width of [1440, 1024, 768, 390, 320]) {
       await info.attach('settings-' + width + '-' + theme, {
         body: await page.screenshot({ animations:'disabled' }), contentType:'image/png'
       });
+      await compareReviewedSnapshot(page, info, 'settings-' + width + '-' + theme + '.png',
+        {mask:[page.locator('#radioBuildVersion')]});
     });
   }
 }
