@@ -5,6 +5,4 @@ RedirectMatch 302 ^/$ /radio.html
 Options -Indexes
 RewriteEngine On
 RewriteRule ^radio\.html$ player.php [END]
-RewriteCond %{HTTPS} !=on
-RewriteCond %{HTTP:X-Forwarded-Proto} !^https$ [NC]
-RewriteRule ^beheer(?:/|$) - [F,END]
+RewriteRule ^beheer/$ beheer/index.php [END]

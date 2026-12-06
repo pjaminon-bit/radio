@@ -1,5 +1,6 @@
 <?php
 header("Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; media-src https:; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
+header('Strict-Transport-Security: max-age=31536000');
 header('Cache-Control: no-store');
 header('Referrer-Policy: no-referrer');
 header('X-Content-Type-Options: nosniff');
@@ -12,7 +13,7 @@ header('X-Robots-Tag: noindex, nofollow');
 <body><main>
 <header><div><a href="/radio.html">← Naar de speler</a><h1>RADIO <span>Beheer</span></h1></div><button id="logout" hidden>Uitloggen</button></header>
 <p id="status" role="status" aria-live="polite">Beheer laden…</p>
-<form id="login" hidden><label>Beheerwachtwoord<input name="password" type="password" autocomplete="current-password" maxlength="256" required></label><button class="primary">Inloggen</button></form>
+<form id="login" method="post" hidden><label>Beheerwachtwoord<input name="password" type="password" autocomplete="current-password" maxlength="256" required></label><button class="primary">Inloggen</button></form>
 <div id="workspace" hidden>
 <div class="publish"><strong id="publication"></strong><button id="publish" class="primary">Publiceren</button></div>
 <div class="layout"><aside>

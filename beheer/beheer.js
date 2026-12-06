@@ -186,4 +186,11 @@ byId('logout').onclick=async()=>{
   try { await request('logout'); dirty=false; location.reload(); } catch(e) { message(e.message,true); }
 };
 window.addEventListener('beforeunload',event=>{if(dirty){event.preventDefault();event.returnValue='';}});
-request().then(showState).catch(e=>message(e.message,true));
+// The browser knows the public scheme even when TLS terminates before Apache.
+if (location.protocol === 'https:') {
+  request().then(showState).catch(e=>message(e.message,true));
+} else {
+  const secure = new URL(location.href);
+  secure.protocol = 'https:';
+  location.replace(secure.href);
+}
