@@ -65,10 +65,10 @@
     .player-info { min-height: 0; }
     .player-info h1 {
       max-width: 700px;
-      font-size: clamp(34px, 4vw, 50px);
+      font-size: clamp(32px, 3.8vw, 44px);
       font-weight: 750;
-      line-height: 1.12;
-      letter-spacing: -.04em;
+      line-height: 1.16;
+      letter-spacing: -.035em;
       overflow-wrap: break-word;
       text-wrap: balance;
     }
@@ -104,7 +104,7 @@
       scroll-behavior: auto !important;
     }
     .track-artist {
-      font-size: clamp(19px, 2vw, 22px);
+      font-size: clamp(19px, 2vw, 23px);
       font-weight: 650;
       line-height: 1.28;
     }
@@ -184,18 +184,6 @@
     .station.active {
       border-color: rgba(var(--accent-rgb), .42);
       background: rgba(var(--accent-rgb), .055);
-    }
-    .station.active::before {
-      content: "";
-      position: absolute;
-      z-index: 1;
-      width: 3px;
-      left: 0;
-      top: 10px;
-      bottom: 10px;
-      border-radius: 0 4px 4px 0;
-      background: var(--accent);
-      pointer-events: none;
     }
     .station-select {
       min-height: 72px;
