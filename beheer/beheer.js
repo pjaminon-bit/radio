@@ -5,12 +5,16 @@ const field = name => form.elements.namedItem(name);
 const advancedKeys = ['metadata','program','noise','preRollTrackGuardSeconds'];
 const newStations = new WeakSet();
 let catalog, revision, csrf, selected, dirty = false, busy = false;
+let reauthPending = false, historyGeneration = 0;
 function message(text='', error=false) {
   byId('status').textContent = text;
   byId('status').dataset.error = String(error);
 }
 function publication() {
   byId('publication').textContent = dirty ? 'Ongepubliceerde wijzigingen' : 'Gepubliceerde versie ' + revision;
+  byId('draftSummary').textContent = catalog
+    ? catalog.stations.length+' zenders · '+catalog.stations.filter(s=>!s.hidden).length+' zichtbaar'
+    : '';
   byId('publish').disabled = !dirty || busy;
 }
 function changed() { dirty = true; publication(); }
@@ -20,10 +24,12 @@ async function request(action, data={}) {
   const response = await fetch('api.php',{...options, cache:'no-store', credentials:'same-origin'});
   const result = await response.json();
   if (!response.ok) {
-    if ((response.status===401 || response.status===403) && action==='publish') {
+    if ((response.status===401 || response.status===403) && ['publish','history','restore'].includes(action)) {
       const session=await request();
       csrf=session.csrf;
       if (!session.authenticated) {
+        reauthPending=true;
+        byId('workspace').hidden=byId('logout').hidden=true;
         byId('login').hidden=false;
         byId('login').elements.password.focus();
       }
@@ -39,6 +45,7 @@ function showState(state) {
   if (state.authenticated) {
     catalog=state.catalog; revision=state.revision; dirty=false;
     load(catalog.stations[0]); publication();
+    if (!byId('historyPanel').hidden) void refreshHistory();
   }
   message();
 }
@@ -52,11 +59,34 @@ function list() {
   const items=catalog.stations.filter(s=>(!group||s.country===group) && (s.name+' '+s.id).toLocaleLowerCase('nl').includes(term));
   const buttons=items.map(s=>{
     const button=document.createElement('button');
-    button.textContent=s.name+(s.hidden?' · verborgen':'');
+    button.type='button';
+    const logo=document.createElement('span');
+    logo.className='list-logo';
+    logo.setAttribute('aria-hidden','true');
+    logo.textContent=s.mark || 'R';
+    // Only local, known-format assets: no unsolicited external logo requests.
+    if (/^\/assets\/radio\/logos\/(?:themes\/)?[a-zA-Z0-9_-]+\.(?:png|svg)$/.test(s.logo || '')) {
+      const image=document.createElement('img');
+      image.src=s.logo; image.alt=''; image.width=36; image.height=36;
+      image.loading='lazy'; image.decoding='async';
+      image.onerror=()=>image.remove();
+      logo.append(image);
+    }
+    const name=document.createElement('span');
+    name.className='list-name';
+    const label=document.createElement('span');
+    label.textContent=s.name;
+    name.append(label);
+    if(s.hidden){
+      const hidden=document.createElement('small'); hidden.textContent='Verborgen';
+      name.append(hidden);
+    }
+    button.append(logo,name);
     button.setAttribute('aria-current',String(s===selected));
     button.onclick=()=>{ if (flush()) load(s); };
     return button;
   });
+  byId('listCount').textContent=items.length+' van '+catalog.stations.length+' zenders';
   byId('list').replaceChildren(...buttons);
   if (!items.length) byId('list').textContent='Geen zenders gevonden.';
 }
@@ -186,19 +216,92 @@ byId('publish').onclick=async()=>{
   try {
     const result=await request('publish',{revision,catalog});
     revision=result.revision; catalog=result.catalog; dirty=false;
-    load(catalog.stations.find(s=>s.id===id));
+    load(catalog.stations.find(s=>s.id===id) || catalog.stations[0]);
     message('Gepubliceerd. Luisteraars zien de wijzigingen zodra zij de speler opnieuw openen.');
+    if (!byId('historyPanel').hidden) void refreshHistory();
   } catch(e) { message(e.message,true); }
   finally { busy=false; byId('workspace').inert=false; publication(); }
 };
+function renderHistory(state) {
+  const rows=state.history.map(item=>{
+    const row=document.createElement('div'); row.className='history-row';
+    const text=document.createElement('div'); text.className='history-copy';
+    const title=document.createElement('strong');
+    const current=item.revision===state.revision;
+    title.textContent='Versie '+item.revision+(current?' · Actueel':'');
+    const date=document.createElement('small');
+    date.textContent=item.published_at===null?'Datum niet vastgelegd':
+      new Intl.DateTimeFormat('nl-NL',{dateStyle:'medium',timeStyle:'short'}).format(new Date(item.published_at*1000));
+    const details=document.createElement('small');
+    const kind=item.kind==='restore'?'Herstel van versie '+item.restored_from:
+      item.kind==='baseline'?'Beginsituatie':'Publicatie';
+    details.textContent=kind+' · '+item.station_count+' zenders ('+item.visible_count+' zichtbaar)';
+    text.append(title,date,details);
+    const button=document.createElement('button'); button.type='button';
+    button.textContent=current?'Actueel':'Herstellen';
+    button.disabled=current;
+    button.setAttribute('aria-label',current?'Actuele versie '+item.revision:'Herstel versie '+item.revision);
+    button.onclick=()=>void restoreVersion(item.revision);
+    row.append(text,button);
+    return row;
+  });
+  byId('historyList').replaceChildren(...rows);
+  byId('historyStatus').textContent=state.revision===revision?'':
+    'Er is een nieuwere publicatie. Herlaad beheer voordat je een versie herstelt.';
+  if(state.revision!==revision) for(const button of byId('historyList').querySelectorAll('button')) button.disabled=true;
+}
+
+async function refreshHistory() {
+  const generation=++historyGeneration;
+  byId('historyRefresh').disabled=true;
+  byId('historyStatus').textContent='Versies laden…';
+  byId('historyList').replaceChildren();
+  try {
+    const state=await request('history');
+    if(generation===historyGeneration) renderHistory(state);
+  } catch(e) {
+    if(generation===historyGeneration) byId('historyStatus').textContent=e.message;
+  } finally {
+    if(generation===historyGeneration) byId('historyRefresh').disabled=false;
+  }
+}
+async function restoreVersion(sourceRevision) {
+  if(busy) return;
+  const draftWarning=dirty?' Je ongepubliceerde wijzigingen worden bij succes verworpen.':'';
+  if(!confirm('Versie '+sourceRevision+' herstellen en direct publiceren?'+draftWarning)) return;
+  busy=true; publication(); byId('workspace').inert=true;
+  try {
+    const result=await request('restore',{revision,sourceRevision});
+    const id=selected?.id;
+    revision=result.revision; catalog=result.catalog; dirty=false;
+    load(catalog.stations.find(s=>s.id===id) || catalog.stations[0]);
+    message('Versie '+sourceRevision+' hersteld als nieuwe publicatie '+revision+'.');
+    void refreshHistory();
+  } catch(e) {
+    message(e.message,true);
+  } finally {
+    busy=false; byId('workspace').inert=false; publication();
+  }
+}
+byId('historyToggle').onclick=()=>{
+  const panel=byId('historyPanel');
+  panel.hidden=!panel.hidden;
+  byId('historyToggle').setAttribute('aria-expanded',String(!panel.hidden));
+  if(!panel.hidden) void refreshHistory();
+};
+byId('historyRefresh').onclick=()=>void refreshHistory();
+
 byId('login').onsubmit=async e=>{
   e.preventDefault();
   const pwd=e.target.elements.password;
   try { const state=await request('login',{password:pwd.value}); pwd.value='';
-    if (dirty && catalog) {
+    if (reauthPending && dirty && catalog) {
       csrf=state.csrf; byId('login').hidden=true;
+      byId('workspace').hidden=byId('logout').hidden=false;
       message('Opnieuw ingelogd. Je concept staat klaar om te publiceren.');
-    } else showState(state); }
+      if (!byId('historyPanel').hidden) void refreshHistory();
+    } else showState(state);
+    reauthPending=false; }
   catch(err) { message(err.message,true); }
 };
 byId('logout').onclick=async()=>{

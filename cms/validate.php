@@ -23,7 +23,7 @@ function provider(mixed $provider, bool $program): void {
     check($key === 'url' ? httpsUrl($v) : (is_string($v) && preg_match('/^[a-zA-Z0-9._-]{1,120}$/D',$v) === 1), 'Ongeldige bronwaarde.');
 }
 function validateCatalog(mixed $catalog): array {
-    check(is_array($catalog), 'Catalogus ontbreekt.');
+    check(is_array($catalog) && !array_diff(array_keys($catalog), ['stations','settings']), 'Catalogus ontbreekt of bevat onbekende velden.');
     $stations = $catalog['stations'] ?? null;
     $settings = $catalog['settings'] ?? null;
     check(is_array($stations) && array_is_list($stations) && count($stations) >= 1 && count($stations) <= 1000, 'Gebruik 1 tot 1000 zenders.');
@@ -56,7 +56,7 @@ function validateCatalog(mixed $catalog): array {
         if (empty($s['hidden'])) $visible[$id] = true;
     }
     unset($s);
-    check(is_array($settings) && is_string($settings['defaultStation'] ?? null) && isset($visible[$settings['defaultStation']]), 'Kies een zichtbare standaardzender.');
+    check(is_array($settings) && !array_diff(array_keys($settings), ['defaultStation','showThemes','disabledMenu']) && is_string($settings['defaultStation'] ?? null) && isset($visible[$settings['defaultStation']]), 'Kies een zichtbare standaardzender.');
     check(is_bool($settings['showThemes'] ?? null), 'Kies of themakanalen standaard zichtbaar zijn.');
     $result = ['defaultStation'=>$settings['defaultStation'], 'showThemes'=>$settings['showThemes']];
     if (array_key_exists('disabledMenu', $settings)) {

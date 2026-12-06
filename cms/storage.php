@@ -3,6 +3,7 @@ declare(strict_types=1);
 const DATA_DIR = '/var/lib/radio';
 const CATALOG_DB = DATA_DIR . '/catalog.sqlite';
 const ENCODE = JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR;
+const HISTORY_LIMIT = 50;
 
 function database(): PDO {
     static $db;
@@ -20,18 +21,120 @@ function readCatalog(): array {
     $json = $row ? $row['data'] : file_get_contents(__DIR__ . '/defaults.json');
     return ['revision' => (int)($row['revision'] ?? 0), 'catalog' => json_decode($json, true, 64, JSON_THROW_ON_ERROR)];
 }
+// History is created additively, only by authenticated management operations.
+function ensureHistory(PDO $db): void {
+    $db->exec("CREATE TABLE IF NOT EXISTS catalog_history (
+        revision INTEGER PRIMARY KEY,
+        data TEXT NOT NULL,
+        published_at INTEGER,
+        kind TEXT NOT NULL CHECK(kind IN ('baseline','publish','restore')),
+        restored_from INTEGER,
+        station_count INTEGER NOT NULL,
+        visible_count INTEGER NOT NULL
+    )");
+}
+
+function snapshot(PDO $db, int $revision, string $json, ?int $publishedAt, string $kind, ?int $restoredFrom = null): void {
+    $catalog = json_decode($json, true, 64, JSON_THROW_ON_ERROR);
+    $stations = $catalog['stations'];
+    $visible = count(array_filter($stations, fn($s) => empty($s['hidden'])));
+    $db->prepare('INSERT OR IGNORE INTO catalog_history
+        (revision,data,published_at,kind,restored_from,station_count,visible_count)
+        VALUES(?,?,?,?,?,?,?)')->execute([$revision,$json,$publishedAt,$kind,$restoredFrom,count($stations),$visible]);
+}
+
+function currentCatalogRow(PDO $db): array {
+    $row = $db->query('SELECT revision,data FROM catalog WHERE id=1')->fetch(PDO::FETCH_ASSOC);
+    if ($row) return ['revision'=>(int)$row['revision'],'data'=>$row['data']];
+    $json = file_get_contents(__DIR__ . '/defaults.json');
+    if ($json === false) throw new RuntimeException('Default catalog unavailable');
+    return ['revision'=>0,'data'=>$json];
+}
+
+function catalogHistory(): array {
+    $db = database();
+    ensureHistory($db);
+    // Keep the summary and current revision consistent, without modifying a legacy catalog.
+    $db->beginTransaction();
+    try {
+        $current = currentCatalogRow($db);
+        $rows = $db->query('SELECT revision,published_at,kind,restored_from,station_count,visible_count
+            FROM catalog_history ORDER BY revision DESC LIMIT '.HISTORY_LIMIT)->fetchAll(PDO::FETCH_ASSOC);
+        if (!$rows || (int)$rows[0]['revision'] !== $current['revision']) {
+            $stations = json_decode($current['data'],true,64,JSON_THROW_ON_ERROR)['stations'];
+            array_unshift($rows, [
+                'revision'=>$current['revision'],'published_at'=>null,'kind'=>'baseline','restored_from'=>null,
+                'station_count'=>count($stations),'visible_count'=>count(array_filter($stations,fn($s)=>empty($s['hidden'])))
+            ]);
+        }
+        $rows = array_slice($rows,0,HISTORY_LIMIT);
+        $db->commit();
+        return ['revision'=>$current['revision'],'history'=>$rows];
+    } catch (Throwable $e) {
+        $db->rollBack();
+        throw $e;
+    }
+}
+
+function writeCatalogRevision(PDO $db, array $current, array $catalog, ?int $restoredFrom = null): array {
+    $revision = $current['revision'];
+    $json = json_encode($catalog, ENCODE);
+    // Capture the current legacy version on the first write, before replacing it.
+    // Unknown historical publication dates remain null instead of inventing one.
+    snapshot($db,$revision,$current['data'],null,'baseline');
+    $db->prepare('INSERT OR REPLACE INTO catalog VALUES(1,?,?)')->execute([$revision+1,$json]);
+    snapshot($db,$revision+1,$json,time(),$restoredFrom === null ? 'publish' : 'restore',$restoredFrom);
+    $db->exec('DELETE FROM catalog_history WHERE revision NOT IN
+        (SELECT revision FROM catalog_history ORDER BY revision DESC LIMIT '.HISTORY_LIMIT.')');
+    return ['revision'=>$revision+1,'catalog'=>$catalog];
+}
+
 function publish(array $catalog, int $revision): bool {
     $db = database();
+    ensureHistory($db);
     $db->exec('BEGIN IMMEDIATE');
     try {
-        $current = (int)$db->query('SELECT revision FROM catalog WHERE id=1')->fetchColumn();
-        if ($current !== $revision) {
+        $current = currentCatalogRow($db);
+        if ($current['revision'] !== $revision) {
             $db->exec('ROLLBACK');
             return false;
         }
-        $db->prepare('INSERT OR REPLACE INTO catalog VALUES(1,?,?)')->execute([$revision+1,json_encode($catalog, ENCODE)]);
+        writeCatalogRevision($db,$current,$catalog);
         $db->exec('COMMIT');
         return true;
+    } catch (Throwable $e) {
+        $db->exec('ROLLBACK');
+        throw $e;
+    }
+}
+
+// false = optimistic concurrency conflict; null = revision no longer available.
+function restoreCatalog(int $sourceRevision, int $revision): array|false|null {
+    $db = database();
+    ensureHistory($db);
+    $db->exec('BEGIN IMMEDIATE');
+    try {
+        $current = currentCatalogRow($db);
+        if ($current['revision'] !== $revision) {
+            $db->exec('ROLLBACK');
+            return false;
+        }
+        if ($sourceRevision >= $revision) {
+            $db->exec('ROLLBACK');
+            return null;
+        }
+        $stmt = $db->prepare('SELECT data FROM catalog_history WHERE revision=?');
+        $stmt->execute([$sourceRevision]);
+        $json = $stmt->fetchColumn();
+        if ($json === false) {
+            $db->exec('ROLLBACK');
+            return null;
+        }
+        // A historical catalog must still meet current validation rules.
+        $catalog = validateCatalog(json_decode($json,true,64,JSON_THROW_ON_ERROR));
+        $state = writeCatalogRevision($db,$current,$catalog,$sourceRevision);
+        $db->exec('COMMIT');
+        return $state;
     } catch (Throwable $e) {
         $db->exec('ROLLBACK');
         throw $e;
