@@ -26,8 +26,9 @@ if (isset($_SERVER['REQUEST_METHOD']) && $_SERVER['REQUEST_METHOD'] !== 'GET') {
     respond(array('error' => 'method_not_allowed'));
 }
 
-$station = isset($_GET['station'])
-    ? strtolower(trim((string) $_GET['station']))
+$rawStation = $_GET['station'] ?? '';
+$station = is_string($rawStation) && strlen($rawStation) <= 64
+    ? strtolower(trim($rawStation))
     : '';
 
 $debug = isset($_GET['debug']) && $_GET['debug'] === '1';
@@ -250,8 +251,7 @@ if ($debug) {
     $response['debug'] = array(
         'kind' => $config['kind'],
         'errors' => $errors,
-        'attempts' => $attempts,
-        'phpVersion' => PHP_VERSION
+        'attempts' => $attempts
     );
 }
 
@@ -944,6 +944,8 @@ function fetchVrtIcyTrack($url, $stationLabel)
     }
 
     curl_setopt_array($ch, array(
+        CURLOPT_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS,
+        CURLOPT_REDIR_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS,
         CURLOPT_FOLLOWLOCATION => true,
         CURLOPT_MAXREDIRS => 3,
         CURLOPT_CONNECTTIMEOUT => 4,
@@ -1045,6 +1047,8 @@ function httpRequest($url, $method, $headers, $body, $timeout)
 
         $options = array(
             CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS,
+            CURLOPT_REDIR_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS,
             CURLOPT_FOLLOWLOCATION => true,
             CURLOPT_MAXREDIRS => 5,
             CURLOPT_CONNECTTIMEOUT => 4,

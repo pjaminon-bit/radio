@@ -1,5 +1,5 @@
 <?php
-header("Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; media-src https:; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
+header("Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; media-src https:; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
 header('Strict-Transport-Security: max-age=31536000');
 header('Cache-Control: no-store');
 header('Referrer-Policy: no-referrer');
@@ -15,11 +15,17 @@ header('X-Robots-Tag: noindex, nofollow');
 <p id="status" role="status" aria-live="polite">Beheer laden…</p>
 <form id="login" method="post" hidden><label>Beheerwachtwoord<input name="password" type="password" autocomplete="current-password" maxlength="256" required></label><button class="primary">Inloggen</button></form>
 <div id="workspace" hidden>
-<div class="publish"><strong id="publication"></strong><button id="publish" class="primary">Publiceren</button></div>
+<div class="publish"><div><strong id="publication"></strong><small id="draftSummary"></small></div><div class="publish-actions"><button id="historyToggle" type="button" aria-expanded="false" aria-controls="historyPanel">Versiehistorie</button><button id="publish" class="primary" type="button">Publiceren</button></div></div>
+<section id="historyPanel" hidden aria-labelledby="historyTitle">
+<h2 id="historyTitle">Versiehistorie</h2>
+<p class="muted">Herstel een eerdere publicatie inclusief zenders, volgorde en spelerinstellingen. Herstellen maakt een nieuwe publicatie. Maximaal 50 versies blijven beschikbaar.</p>
+<div id="historyStatus" role="status" aria-live="polite"></div><div id="historyList"></div>
+<button id="historyRefresh" type="button">Vernieuwen</button>
+</section>
 <div class="layout"><aside>
 <h2>Zenders</h2><label>Zoek een zender<input id="filter" type="search" placeholder="Naam of ID"></label>
 <label>Zendergroep<select id="group"><option value="">Alle zenders</option><option value="NL">Nederland</option><option value="LOCAL_NL">NL Lokaal</option><option value="BE">België</option></select></label>
-<button id="add">+ Zender toevoegen</button><div id="list"></div></aside>
+<button id="add" type="button">+ Zender toevoegen</button><p id="listCount" class="muted" aria-live="polite"></p><div id="list"></div></aside>
 <div><section><h2 id="editorTitle">Zender bewerken</h2>
 <form id="editor"><fieldset id="fields"><div class="pair">
 <label>Naam<input name="name" required maxlength="120"></label>

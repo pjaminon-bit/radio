@@ -1,0 +1,160 @@
+"""Integration tests against an isolated loopback RADIO container.
+The backend receives a simulated trusted HTTPS Origin and a manually managed
+Secure cookie; no production URL or production credentials are accepted.
+"""
+import copy
+import http.client
+import json
+import os
+from http.cookies import SimpleCookie
+
+HOST = "127.0.0.1:8082"
+ORIGIN = "https://" + HOST
+PASSWORD = os.environ["RADIO_TEST_PASSWORD"]
+
+
+class Client:
+    def __init__(self):
+        self.cookie = ""
+        self.csrf = ""
+
+    def call(self, action=None, data=None, *, expected=200, csrf=True,
+             origin=ORIGIN, raw=None, content_type="application/json"):
+        headers = {"Host": HOST}
+        if self.cookie:
+            headers["Cookie"] = self.cookie
+        body = None
+        method = "GET"
+        if action is not None or raw is not None:
+            method = "POST"
+            headers["Origin"] = origin
+            headers["Content-Type"] = content_type
+            if csrf:
+                headers["X-CSRF-Token"] = self.csrf
+            body = raw if raw is not None else json.dumps(
+                {"action": action, **(data or {})}
+            ).encode()
+        conn = http.client.HTTPConnection("127.0.0.1", 8082, timeout=20)
+        try:
+            conn.request(method, "/beheer/api.php", body=body, headers=headers)
+            response = conn.getresponse()
+            result = json.loads(response.read())
+            assert response.status == expected, (action, response.status, result)
+            assert "no-store" in response.getheader("Cache-Control", "")
+            assert response.getheader("X-Content-Type-Options") == "nosniff"
+            assert response.getheader("X-Frame-Options") == "DENY"
+            assert response.getheader("Referrer-Policy") == "no-referrer"
+            for key, value in response.getheaders():
+                if key.lower() == "set-cookie":
+                    cookies = SimpleCookie()
+                    cookies.load(value)
+                    if "__Secure-radioadmin" in cookies:
+                        morsel = cookies["__Secure-radioadmin"]
+                        assert morsel["secure"] and morsel["httponly"]
+                        assert morsel["path"] == "/beheer/"
+                        assert morsel["samesite"].lower() == "strict"
+                        self.cookie = "__Secure-radioadmin=" + morsel.value
+            if "csrf" in result:
+                self.csrf = result["csrf"]
+            return result
+        finally:
+            conn.close()
+
+
+admin = Client()
+state = admin.call()
+assert state["authenticated"] is False
+assert "catalog" not in state and "history" not in state
+admin.call("history", expected=401)
+admin.call("restore", {"revision": 1, "sourceRevision": 0}, expected=401)
+admin.call("login", {"password": PASSWORD}, csrf=False, expected=403)
+admin.call("login", {"password": PASSWORD}, origin="https://invalid.example", expected=403)
+admin.call("login", {"password": PASSWORD}, content_type="text/plain", expected=415)
+old_cookie, old_csrf = admin.cookie, admin.csrf
+state = admin.call("login", {"password": PASSWORD})
+assert state["authenticated"] and state["revision"] == 0
+assert admin.cookie != old_cookie and admin.csrf != old_csrf
+initial = state["catalog"]
+history = admin.call("history")
+assert history["revision"] == 0 and len(history["history"]) == 1
+assert history["history"][0]["published_at"] is None
+admin.call(raw=b"null", expected=400)
+admin.call(raw=b"[]", expected=400)
+admin.call(raw=b"{broken", expected=400)
+admin.call("history", csrf=False, expected=403)
+admin.call("history", origin="https://invalid.example", expected=403)
+admin.call("publish", {"revision": "0", "catalog": initial}, expected=400)
+invalid = copy.deepcopy(initial)
+invalid["settings"]["unexpected"] = True
+admin.call("publish", {"revision": 0, "catalog": invalid}, expected=422)
+invalid = copy.deepcopy(initial)
+invalid["stations"][0]["stream"] = "http://example.invalid/"
+admin.call("publish", {"revision": 0, "catalog": invalid}, expected=422)
+changed = copy.deepcopy(initial)
+hidden = copy.deepcopy(changed["stations"][0])
+hidden["id"] = "test-hidden-private"
+hidden["name"] = "Private test station"
+hidden["hidden"] = True
+changed["stations"].append(hidden)
+changed["settings"]["showThemes"] = False
+changed["settings"]["disabledMenu"] = ["order"]
+published = admin.call("publish", {"revision": 0, "catalog": changed})
+assert published["revision"] == 1 and published["catalog"] == changed
+history = admin.call("history")
+assert [row["revision"] for row in history["history"]] == [1, 0]
+assert history["history"][0]["station_count"] == len(changed["stations"])
+assert history["history"][0]["visible_count"] == len(changed["stations"]) - 1
+assert all("data" not in row and "catalog" not in row for row in history["history"])
+second = Client()
+second.call()
+second.call("login", {"password": PASSWORD})
+admin.call("restore", {"revision": 0, "sourceRevision": 0}, expected=400)
+admin.call("restore", {"revision": 1, "sourceRevision": -1}, expected=400)
+restored = admin.call("restore", {"revision": 1, "sourceRevision": 0})
+assert restored["revision"] == 2 and restored["catalog"] == initial
+second.call("restore", {"revision": 1, "sourceRevision": 0}, expected=409)
+second.call("publish", {"revision": 1, "catalog": changed}, expected=409)
+history = admin.call("history")
+assert history["history"][0]["kind"] == "restore"
+assert history["history"][0]["restored_from"] == 0
+admin.call("restore", {"revision": 2, "sourceRevision": 1})
+conn = http.client.HTTPConnection("127.0.0.1", 8082, timeout=20)
+conn.request("GET", "/radio.html")
+response = conn.getresponse()
+body = response.read().decode()
+assert response.status == 200 and "test-hidden-private" not in body
+assert '"disabledMenu":["order"]' in body
+conn.close()
+admin.call("logout")
+admin.call()
+admin.call("history", expected=401)
+admin.call("restore", {"revision": 3, "sourceRevision": 0}, expected=401)
+# Rate limiting is account-wide across sessions. A valid password is also
+# rejected while the bucket is blocked; do this last in the disposable DB.
+for attempt in range(10):
+    client = Client()
+    client.call()
+    client.call("login", {"password": "intentionally-wrong"}, expected=401)
+client = Client()
+client.call()
+client.call("login", {"password": PASSWORD}, expected=429)
+# Public endpoints reject malformed/method inputs without an upstream request.
+for method, path, status in [
+    ("GET", "/be-nowplaying.php?station%5B%5D=stubru", 400),
+    ("GET", "/be-nowplaying.php?station=not-a-known-station", 400),
+    ("POST", "/be-nowplaying.php?station=stubru", 405),
+    ("GET", "/radio-artwork.php?artist%5B%5D=x&title=foo", 200),
+    ("POST", "/radio-artwork.php?artist=test&title=test", 405),
+]:
+    conn = http.client.HTTPConnection("127.0.0.1", 8082, timeout=20)
+    conn.request(method, path)
+    response = conn.getresponse()
+    result = json.loads(response.read())
+    assert response.status == status, (path, response.status, result)
+    assert response.getheader("X-Content-Type-Options") == "nosniff"
+    if path.startswith("/radio-artwork"):
+        assert result["image"] is None
+    else:
+        assert "error" in result
+    conn.close()
+print("CMS HTTP API and public endpoint validation passed.")

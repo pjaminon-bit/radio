@@ -5,6 +5,10 @@ require '/opt/radio/validate.php';
 header('Cache-Control: no-store');
 header('Content-Type: application/json; charset=utf-8');
 header('X-Content-Type-Options: nosniff');
+header('Referrer-Policy: no-referrer');
+header('X-Frame-Options: DENY');
+header("Content-Security-Policy: default-src 'none'; frame-ancestors 'none'");
+header('X-Robots-Tag: noindex, nofollow');
 function respond(int $status, array $data): never {
     http_response_code($status);
     echo json_encode($data, ENCODE);
@@ -36,7 +40,8 @@ try {
     $body = file_get_contents('php://input',false,null,0,1048577);
     if (strlen($body)>1048576) deny(413,'Catalogus te groot.');
     $req = json_decode($body,true,32,JSON_THROW_ON_ERROR);
-    $op = $req['action'] ?? '';
+    if (!is_array($req) || array_is_list($req) || !is_string($req['action'] ?? null)) deny(400,'Ongeldige actie.');
+    $op = $req['action'];
     if ($op === 'login') {
         $password = $req['password'] ?? null;
         if (!is_string($password) || strlen($password)>256) deny(400,'Ongeldige invoer.');
@@ -61,11 +66,21 @@ try {
         setcookie(session_name(),'', ['expires'=>1,'path'=>'/beheer/','secure'=>true,'httponly'=>true,'samesite'=>'Strict']);
         respond(200,['ok'=>true]);
     }
-    if ($op !== 'publish') deny(400,'Onbekende actie.');
+    if ($op === 'history') respond(200,catalogHistory());
+    if (!in_array($op,['publish','restore'],true)) deny(400,'Onbekende actie.');
     $revision = $req['revision'] ?? null;
-    if (!is_int($revision) || $revision<0) deny(400,'Ongeldige versie.');
+    if (!is_int($revision) || $revision<0 || $revision>=PHP_INT_MAX) deny(400,'Ongeldige versie.');
+    $conflict = 'Een andere sessie heeft wijzigingen gepubliceerd. Herlaad voordat je opnieuw bewerkt.';
+    if ($op === 'restore') {
+        $source = $req['sourceRevision'] ?? null;
+        if (!is_int($source) || $source<0 || $source >= $revision) deny(400,'Ongeldige herstelversie.');
+        $state = restoreCatalog($source,$revision);
+        if ($state === false) deny(409,$conflict);
+        if ($state === null) deny(404,'Deze versie is niet meer beschikbaar.');
+        respond(200,$state);
+    }
     $catalog = validateCatalog($req['catalog'] ?? null);
-    if (!publish($catalog,$revision)) deny(409,'Een andere sessie heeft wijzigingen gepubliceerd. Herlaad voordat je opnieuw bewerkt.');
+    if (!publish($catalog,$revision)) deny(409,$conflict);
     respond(200,['revision'=>$revision+1,'catalog'=>$catalog]);
 } catch (InvalidArgumentException $e) { deny(422,$e->getMessage()); }
 catch (JsonException $e) { deny(400,'Ongeldige JSON.'); }
