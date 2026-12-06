@@ -42,7 +42,7 @@ Do not remove a working feature to solve layout, performance or compatibility. P
 - Share identical in-flight smart GETs only within the same request scope; do not turn live data into a permanent cache. Keep the 10-second NPO cache and existing bounded artwork/Wikipedia caching. A cancelled lookup is not a negative result. Do not create new external sources or arbitrary server-side URL fetching.
 - Prefer updating existing DOM nodes; rebuild the directory only when needed (catalog, preferences or ordering changes, or the temporary theme-search transition). Coalesce layout measurements per frame. Keep lazy loading for station logos.
 - Do not claim a production performance improvement without measured before/after conditions and metrics. Test request counts and behavior independently of real network variability.
-- PWA uses network-first no-store navigation and the last successful shell offline. Cache static shell assets only, not live audio, metadata, CMS responses or administrative content. Keep /radio-version.json uncached; its build ID is a content fingerprint, not a Git SHA.
+- Canonical player URL is /. Keep radio.html as the internal generated template and redirect legacy /radio.html links to / with their query string. CMS stays at /beheer/. Preserve the manifest ID (/radio.html) for existing installations; start URL and service-worker scope are /. PWA uses network-first no-store navigation and the last successful root shell offline. Cache static shell assets only, not live audio, metadata, CMS responses or administrative content. Keep /radio-version.json uncached; its build ID is a content fingerprint, not a Git SHA.
 
 ## CMS, security and data integrity
 

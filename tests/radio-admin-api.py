@@ -119,7 +119,7 @@ assert history["history"][0]["kind"] == "restore"
 assert history["history"][0]["restored_from"] == 0
 admin.call("restore", {"revision": 2, "sourceRevision": 1})
 conn = http.client.HTTPConnection("127.0.0.1", 8082, timeout=20)
-conn.request("GET", "/radio.html")
+conn.request("GET", "/")
 response = conn.getresponse()
 body = response.read().decode()
 assert response.status == 200 and "test-hidden-private" not in body
