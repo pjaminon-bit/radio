@@ -205,3 +205,16 @@ test('CMS global Christmas toggle publishes independently of theme preference',a
   expect(f.actions.filter(a=>a==='publish')).toHaveLength(1);
   expect(f.errors).toEqual([]);
 });
+
+test('CMS SEO text is published and retained across station changes',async({page})=>{
+  const f=await fixture(page);
+  const title=page.locator('[data-seo-path="/"][data-seo-field="title"]');
+  await title.locator('xpath=ancestor::details').locator('summary').click();
+  await title.fill('Online radio test');
+  await expect(page.locator('#publication')).toHaveText('Ongepubliceerde wijzigingen');
+  await page.locator('#publish').click();
+  await expect(page.locator('#publication')).toHaveText('Gepubliceerde versie 2');
+  await expect(title).toHaveValue('Online radio test');
+  await expect(page.locator('#publish')).toBeDisabled();
+  expect(f.errors).toEqual([]);
+});

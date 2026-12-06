@@ -99,6 +99,10 @@ changed["stations"].append(hidden)
 changed["settings"]["showThemes"] = False
 changed["settings"]["disabledMenu"] = ["order"]
 changed["settings"]["christmasEnabled"] = False
+changed["settings"]["seo"] = {"/": {"title": 'SEO test <script id="seo-xss">alert(1)</script>', "text": "Test & publicatie"}}
+invalid = copy.deepcopy(changed)
+invalid["settings"]["seo"]["/unknown"] = {"title": "Invalid"}
+admin.call("publish", {"revision": 0, "catalog": invalid}, expected=422)
 published = admin.call("publish", {"revision": 0, "catalog": changed})
 assert published["revision"] == 1 and published["catalog"] == changed
 history = admin.call("history")
@@ -127,7 +131,17 @@ assert response.status == 200 and "test-hidden-private" not in body
 assert '"disabledMenu":["order"]' in body
 assert '"christmasEnabled":false' in body
 assert '"id":"skychristmas"' not in body and '"id":"joechristmas"' not in body
+assert "SEO test &lt;script" in body and '<script id="seo-xss">' not in body
+assert "Test &amp; publicatie" in body
 conn.close()
+for path, status in [("/kerstradio",404),("/sitemap.xml",200)]:
+    conn = http.client.HTTPConnection("127.0.0.1",8082,timeout=20)
+    conn.request("GET",path)
+    response = conn.getresponse()
+    assert response.status == status
+    content = response.read().decode()
+    if path == "/sitemap.xml": assert "/kerstradio" not in content
+    conn.close()
 admin.call("logout")
 admin.call()
 admin.call("history", expected=401)
