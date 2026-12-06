@@ -1,3 +1,15 @@
 [submodule "taste-skill"]
 	path = .agents/vendor/taste-skill
 	url = https://github.com/Leonxlnx/taste-skill.git
+
+[submodule "naming-process"]
+	path = .agents/vendor/naming-process
+	url = https://github.com/vicnog/naming-process.git
+
+[submodule "veyraskills"]
+	path = .agents/vendor/veyraskills
+	url = https://github.com/veyralabsgroup/veyraskills.git
+
+[submodule "domain-research"]
+	path = .agents/vendor/domain-research
+	url = https://github.com/likw99/agent-skills.git

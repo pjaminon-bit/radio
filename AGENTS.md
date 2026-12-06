@@ -31,3 +31,13 @@ Lees bij zoekmachineoptimalisatie ook [.agents/skills/radio-seo/SKILL.md](.agent
 - Controleer de laatste head-commit: alle verplichte checks moeten daadwerkelijk geslaagd zijn voordat je adviseert te mergen. Geen tests verwijderen of overslaan om een merge mogelijk te maken.
 - Beschrijf openstaande visuele, live-, hardware- en beveiligingscontroles eerlijk. Een geslaagde Coolify-webhook is geen bewijs dat de live container al draait.
 - Werk uitsluitend met geïsoleerde testdatabases; raak het productievolume niet aan zonder expliciete opdracht.
+
+## Merknaam en domein
+
+Lees bij naamgeving [.agents/skills/radio-brand-naming/SKILL.md](.agents/skills/radio-brand-naming/SKILL.md). De drie MIT-bronnen zijn vastgelegd als git-submodules. Initialiseer alleen deze bronnen indien nodig:
+
+```sh
+git submodule update --init -- .agents/vendor/naming-process .agents/vendor/veyraskills .agents/vendor/domain-research
+```
+
+Geen externe scripts blind uitvoeren, geen domein registreren of merknaam publiceren zonder opdracht.
