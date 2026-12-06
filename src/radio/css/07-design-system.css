@@ -3,35 +3,7 @@
        Alleen visuele vormgeving/toegankelijkheid/responsive.
        Geen wijzigingen in audio, streams, metadata of artworkcode.
        ============================================================= */
-    :root {
-      --ui-space-1: 4px;
-      --ui-space-2: 8px;
-      --ui-space-3: 12px;
-      --ui-space-4: 16px;
-      --ui-space-5: 24px;
-      --ui-space-6: 32px;
-      --ui-radius-control: 10px;
-      --ui-radius-card: 12px;
-      --ui-radius-surface: 16px;
-      --ui-touch-target: 44px;
-      --ui-motion-fast: 160ms ease;
-      --ui-motion-normal: 220ms ease;
-    }
-    :root[data-theme="light"] {
-      --muted: #566070;
-      --border: rgba(15,18,24,.13);
-      --panel: rgba(255,255,255,.78);
-      --panel-hover: rgba(255,255,255,.98);
-    }
-    :root[data-theme="dark"] { --muted: #a4abb6; }
-    @media (prefers-color-scheme: light) {
-      :root[data-theme="system"] {
-        --muted: #566070;
-        --border: rgba(15,18,24,.13);
-        --panel: rgba(255,255,255,.78);
-        --panel-hover: rgba(255,255,255,.98);
-      }
-    }
+    /* Gedeelde tokens staan in 01-foundation.css. */
 
     /* Header: instellingen samenvoegen zonder de bediening te vervangen. */
     body {
@@ -171,10 +143,6 @@
       background: var(--panel-hover);
     }
     .controls { margin-top: var(--ui-space-5); }
-    .control-row {
-      border-radius: var(--ui-radius-card);
-      box-shadow: 0 3px 12px rgba(0,0,0,.03);
-    }
     .volume-slider input { touch-action: pan-y; }
     .status { min-height: 0; }
     .status[data-tone="error"] { color: #d02d40; font-weight: 650; }
@@ -186,16 +154,13 @@
       justify-content: flex-start;
       flex-wrap: wrap;
       gap: var(--ui-space-3);
-      margin-bottom: var(--ui-space-4);
     }
-    .radio-country-tabs { border-radius: var(--ui-radius-card); }
     .radio-country-tab,
     .radio-country-favorite {
       transition:
         color var(--ui-motion-fast),
         background var(--ui-motion-fast);
     }
-    .station-search { border-radius: var(--ui-radius-control); }
     /* De zoekbalk heeft exact de buitenbreedte van één zenderkaart.
        Een kaart is de bron; niet de landkeuze. Bij weinig ruimte wrappen
        de toolbar-elementen in plaats van het zoekveld smaller te maken. */

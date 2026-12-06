@@ -240,26 +240,12 @@ function updatePlaybackUiFromCast() {
     );
 
 
-  document.body
-    .classList
-    .toggle(
-      "is-playing",
-      playing
-    );
+  setRadioPlayingPresentation(playing);
 
 
-  playButton.setAttribute(
-    "aria-label",
-    playing
-      ? "Pauzeren"
-      : "Afspelen"
-  );
-
-
-  status.textContent =
-    playing
+  setRadioStatus(playing
       ? "Cast · Live"
-      : "Cast · Gepauzeerd";
+      : "Cast · Gepauzeerd");
 
 
   updateMuteUI();
@@ -390,8 +376,7 @@ async function loadCurrentStationOnCast(
     Boolean(autoplay);
 
 
-  status.textContent =
-    "Cast · Verbinden…";
+  setRadioStatus("Cast · Verbinden…");
 
 
   try {
@@ -418,8 +403,7 @@ async function loadCurrentStationOnCast(
 
   catch {
 
-    status.textContent =
-      "Cast kon stream niet starten";
+    setRadioStatus("Cast kon stream niet starten");
 
 
     return false;
@@ -603,21 +587,10 @@ function handleCastSessionStateChange(
       false;
 
 
-    document.body
-      .classList
-      .remove(
-        "is-playing"
-      );
+    setRadioPlayingPresentation(false);
 
 
-    playButton.setAttribute(
-      "aria-label",
-      "Afspelen"
-    );
-
-
-    status.textContent =
-      "Cast verbroken";
+    setRadioStatus("Cast verbroken");
 
 
     updateBrowserIdentity();

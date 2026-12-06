@@ -2,26 +2,12 @@
    WIKIPEDIA CACHE
    ========================================================= */
 
-let wikiCache = {};
-
-
-try {
-
-  wikiCache =
-    JSON.parse(
-      localStorage.getItem(
-        WIKI_CACHE_KEY
-      ) ||
-      "{}"
-    );
-
-}
-catch {
-
-  wikiCache = {};
-
-}
-
+const storedWikiCache = readRadioJson(WIKI_CACHE_KEY, {});
+const wikiCache = Object.assign(Object.create(null),
+  storedWikiCache && typeof storedWikiCache === "object" && !Array.isArray(storedWikiCache)
+    ? Object.fromEntries(Object.entries(storedWikiCache).filter(([, item]) =>
+        item && typeof item === "object" && Number.isFinite(item.expires)))
+    : {});
 
 function readWikiCache(
   key
@@ -97,17 +83,7 @@ function writeWikiCache(
   }
 
 
-  try {
-
-    localStorage.setItem(
-      WIKI_CACHE_KEY,
-      JSON.stringify(
-        wikiCache
-      )
-    );
-
-  }
-  catch {}
+  saveRadioPreference(WIKI_CACHE_KEY, JSON.stringify(wikiCache));
 
 }
 

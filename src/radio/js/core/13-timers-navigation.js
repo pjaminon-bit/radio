@@ -250,9 +250,7 @@ function setSleepTimer(
       0;
 
 
-    localStorage.removeItem(
-      "radio-sleep-until"
-    );
+    removeRadioPreference("radio-sleep-until");
 
 
     updateSleepTimer();
@@ -283,12 +281,7 @@ function setSleepTimer(
     60000;
 
 
-  localStorage.setItem(
-    "radio-sleep-until",
-    String(
-      sleepUntil
-    )
-  );
+  saveRadioPreference("radio-sleep-until", sleepUntil);
 
 
   updateSleepTimer();
@@ -329,9 +322,7 @@ function updateSleepTimer() {
       0;
 
 
-    localStorage.removeItem(
-      "radio-sleep-until"
-    );
+    removeRadioPreference("radio-sleep-until");
 
 
     sleepButton

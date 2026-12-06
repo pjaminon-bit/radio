@@ -29,6 +29,16 @@ const stationsContainer =
 const status =
   document.getElementById("status");
 
+/* Playback presentation is shared by the local audio element and Cast.
+   The underlying player events remain the source of truth. */
+function setRadioPlayingPresentation(playing) {
+  document.body.classList.toggle("is-playing", playing);
+  playButton.setAttribute("aria-label", playing ? "Pauzeren" : "Afspelen");
+}
+function setRadioStatus(message) {
+  status.textContent = message;
+}
+
 /* Presentatie: LIVE wordt al op de hoes getoond; foutmeldingen blijven zichtbaar. */
 const syncVisualLiveStatus = () => {
   const message = status.textContent.trim();
@@ -168,39 +178,15 @@ const sleepCustomError =
    STATE
    ========================================================= */
 
-/* Voorkeuren: Safari/private-modus mag bij geblokkeerde opslag niet vastlopen. */
-function readRadioPreference(key) {
-  try { return localStorage.getItem(key); }
-  catch { return null; }
-}
-function saveRadioPreference(key, value) {
-  try { localStorage.setItem(key, String(value)); return true; }
-  catch { return false; }
-}
-
 const disabledMenu = new Set(radioCatalog?.settings.disabledMenu || []);
 let ownOrderEnabled = !disabledMenu.has("order") && readRadioPreference("radio-order-enabled") === "true";
-let stationOrders;
-try {
-  const saved = JSON.parse(readRadioPreference("radio-station-orders"));
-  stationOrders = Object.fromEntries(COUNTRIES.map(({code}) =>
-    [code, Array.isArray(saved?.[code]) ? saved[code].filter(id => typeof id === "string") : []]));
-} catch { stationOrders = {}; }
+const savedStationOrders = readRadioJson("radio-station-orders", {});
+let stationOrders = Object.fromEntries(COUNTRIES.map(({code}) =>
+  [code, Array.isArray(savedStationOrders?.[code]) ? savedStationOrders[code].filter(id => typeof id === "string") : []]));
 
 // Afbeeldingen optioneel; de keuze blijft ook na herstart van de browser staan.
 let albumArtEnabled = readRadioPreference("radio-albumart-visible") !== "false";
 albumArtToggle.checked = albumArtEnabled;
-
-// Trackinfo is standaard zichtbaar. Deze instelling raakt de herkenning niet.
-let trackInfoEnabled = readRadioPreference("radio-trackinfo-visible") !== "false";
-trackInfoToggle.checked = trackInfoEnabled;
-document.documentElement.dataset.trackInfoVisible = String(trackInfoEnabled);
-
-trackInfoToggle.addEventListener("change", () => {
-  trackInfoEnabled = trackInfoToggle.checked;
-  document.documentElement.dataset.trackInfoVisible = String(trackInfoEnabled);
-  saveRadioPreference("radio-trackinfo-visible", trackInfoEnabled);
-});
 
 // Presentatievoorkeuren: standaard aan, los van track- en programmaopvraging.
 function bindVisibilityToggle(toggle, storageKey, dataName) {
@@ -213,6 +199,7 @@ function bindVisibilityToggle(toggle, storageKey, dataName) {
     saveRadioPreference(storageKey, enabled);
   });
 }
+bindVisibilityToggle(trackInfoToggle, "radio-trackinfo-visible", "trackInfoVisible");
 bindVisibilityToggle(programInfoToggle, "radio-program-info-visible", "programInfoVisible");
 bindVisibilityToggle(musicServicesToggle, "radio-music-services-visible", "musicServicesVisible");
 bindVisibilityToggle(miniPlayerToggle, "radio-mini-player-visible", "miniPlayerVisible");
@@ -266,14 +253,8 @@ function followStationCountry(station) {
 
 /* Lees pas een opgeslagen waarde als deze bestaat:
    Number(null) werd 0 en zette het volume bij een eerste bezoek stil. */
-let savedVolume = null;
-let savedMuted = null;
-
-try {
-  savedVolume = localStorage.getItem("radio-volume");
-  savedMuted = localStorage.getItem("radio-muted");
-}
-catch {}
+const savedVolume = readRadioPreference("radio-volume");
+const savedMuted = readRadioPreference("radio-muted");
 
 const storedVolume =
   savedVolume === null
@@ -357,24 +338,7 @@ let airPlayAvailable = false;
 let castAvailable = false;
 
 
-let favoriteIds =
-  new Set();
-
-
-try {
-
-  favoriteIds =
-    new Set(
-      JSON.parse(
-        localStorage.getItem(
-          "radio-favorites"
-        ) ||
-        "[]"
-      )
-    );
-
-}
-catch {}
+const favoriteIds = readRadioStringSet("radio-favorites");
 
 // Migreer de oude Classics-favoriet zonder andere favorieten te wijzigen.
 if (favoriteIds.delete("kinkclassics")) {
@@ -383,56 +347,13 @@ if (favoriteIds.delete("kinkclassics")) {
 }
 
 
-let favoriteCountries =
-  new Set();
-
-
-try {
-
-  favoriteCountries =
-    new Set(
-      JSON.parse(
-        localStorage.getItem(
-          "radio-country-favorites"
-        ) ||
-        "[]"
-      )
-    );
-
-}
-catch {}
-
-
-let collapsedCountries =
-  new Set();
-
-
-try {
-
-  collapsedCountries =
-    new Set(
-      JSON.parse(
-        localStorage.getItem(
-          "radio-country-collapsed"
-        ) ||
-        "[]"
-      )
-    );
-
-}
-catch {}
-
+const favoriteCountries = readRadioStringSet("radio-country-favorites");
 
 const MAX_SLEEP_MINUTES =
   720;
 
 
-let sleepUntil =
-  Number(
-    localStorage.getItem(
-      "radio-sleep-until"
-    )
-  ) || 0;
+let sleepUntil = Number(readRadioPreference("radio-sleep-until")) || 0;
 
 
 if (
@@ -448,9 +369,7 @@ if (
   sleepUntil =
     0;
 
-  localStorage.removeItem(
-    "radio-sleep-until"
-  );
+  removeRadioPreference("radio-sleep-until");
 }
 
 

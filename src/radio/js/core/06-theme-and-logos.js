@@ -211,16 +211,7 @@ function applyTheme(
 
   if (persist) {
 
-    try {
-
-      localStorage.setItem(
-        THEME_KEY,
-        choice
-      );
-
-    }
-
-    catch {}
+    saveRadioPreference(THEME_KEY, choice);
 
   }
 
