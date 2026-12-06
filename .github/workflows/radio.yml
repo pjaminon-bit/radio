@@ -12,6 +12,8 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v6
+      - name: Verify generated radio source and inline JavaScript
+        run: node scripts/build-radio.cjs --check
       - run: node --test tests/radio-local-assets.test.cjs
       - run: docker build -t rc045-radio .
       - name: Check PHP and Apache
