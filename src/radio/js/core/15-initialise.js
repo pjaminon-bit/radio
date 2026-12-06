@@ -109,6 +109,11 @@ function initialise() {
 
   updateMainLogo();
 
+  // A direct category URL opens its directory without selecting a new station.
+  const entryDirectory = document.querySelector('meta[name="radio-directory"]')?.content;
+  if (entryDirectory === "CHRISTMAS" ? hasChristmasTab() : COUNTRIES.some(c=>c.code===entryDirectory)) {
+    radioCountryTab = entryDirectory;
+  }
   renderStations();
 
   updateBrowserIdentity();

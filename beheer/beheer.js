@@ -108,7 +108,20 @@ for (const [key,name] of Object.entries(menuOptions)) {
   };
   label.append(input, name); byId('menuOptions').append(label);
 }
+const seoFields = [...byId('seoSettings').querySelectorAll('[data-seo-field]')];
+for (const input of seoFields) {
+  input.addEventListener('input',()=>{
+    const {seoPath:path,seoField:key}=input.dataset;
+    catalog.settings.seo ??= {};
+    catalog.settings.seo[path] ??= {};
+    catalog.settings.seo[path][key]=input.value;
+    changed();
+  });
+}
 function settings() {
+  for (const input of seoFields) {
+    input.value=catalog.settings.seo?.[input.dataset.seoPath]?.[input.dataset.seoField] ?? input.defaultValue;
+  }
   for (const input of byId('menuOptions').querySelectorAll('input')) {
     input.checked=!catalog.settings.disabledMenu?.includes(input.value);
   }

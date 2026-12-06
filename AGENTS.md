@@ -14,6 +14,10 @@ git submodule update --init -- .agents/vendor/taste-skill
 
 Lees bij visuele wijzigingen ook `.agents/skills/frontend-design/SKILL.md` en `.agents/skills/design-taste-frontend/SKILL.md`. Gebruik de bestaande projectbestanden en de vastgelegde upstreamversie; vervang de skills niet stilzwijgend.
 
+## SEO-projectskill
+
+Lees bij zoekmachineoptimalisatie ook [.agents/skills/radio-seo/SKILL.md](.agents/skills/radio-seo/SKILL.md). Deze verwijst naar de opgenomen upstream SEO-skills en de toepasselijke RADIO-regels.
+
 ## Radio bronbestanden
 
 - `src/radio/template.html`, `src/radio/css/` en `src/radio/js/` zijn de bewerkbare bronnen.

@@ -88,7 +88,7 @@ function updateBrowserIdentity() {
   document.title =
     isPlaybackActive()
       ? `▶ ${station.name} · radio.`
-      : `${station.name} · radio.`;
+      : (document.querySelector('meta[property="og:title"]')?.content || `${station.name} · radio.`);
 
 
   const logo =

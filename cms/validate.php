@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__.'/seo.php';
 function check(bool $valid, string $message): void {
     if (!$valid) throw new InvalidArgumentException($message);
 }
@@ -59,7 +60,7 @@ function validateCatalog(mixed $catalog): array {
         if (empty($s['hidden']) && empty($s['christmas'])) $visible[$id] = true;
     }
     unset($s);
-    check(is_array($settings) && !array_diff(array_keys($settings), ['defaultStation','showThemes','disabledMenu','christmasEnabled']) && is_string($settings['defaultStation'] ?? null) && isset($visible[$settings['defaultStation']]), 'Kies een zichtbare standaardzender die geen kerstzender is.');
+    check(is_array($settings) && !array_diff(array_keys($settings), ['defaultStation','showThemes','disabledMenu','christmasEnabled','seo']) && is_string($settings['defaultStation'] ?? null) && isset($visible[$settings['defaultStation']]), 'Kies een zichtbare standaardzender die geen kerstzender is.');
     check(is_bool($settings['showThemes'] ?? null), 'Kies of themakanalen standaard zichtbaar zijn.');
     check(!array_key_exists('christmasEnabled',$settings) || is_bool($settings['christmasEnabled']), 'Ongeldige globale kerstinstelling.');
     // Older restored catalogues remain exact except for this explicit off
@@ -72,6 +73,19 @@ function validateCatalog(mixed $catalog): array {
         check(is_array($disabled) && array_is_list($disabled) && count($disabled) <= count($keys), 'Ongeldige menuopties.');
         foreach ($disabled as $key) check(in_array($key,$keys,true), 'Onbekende menuoptie.');
         $result['disabledMenu'] = array_values(array_unique($disabled));
+    }
+    if (array_key_exists('seo',$settings)) {
+        $seo=$settings['seo'];
+        check(is_array($seo) && !array_diff(array_keys($seo),array_keys(SEO_PAGES)), 'Onbekende SEO-pagina.');
+        foreach ($seo as $path=>$fields) {
+            check(is_array($fields) && !array_diff(array_keys($fields),array_keys(SEO_LIMITS)), 'Onbekend SEO-veld.');
+            foreach ($fields as $key=>$value) {
+                $valid=is_string($value) && trim($value)!=='' && strlen($value)<=SEO_LIMITS[$key] && preg_match('//u',$value)===1;
+                if ($valid) $valid=!preg_match($key==='text'?'/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/':'/[\x00-\x1f\x7f]/',$value);
+                check($valid,'Ongeldige SEO-tekst voor '.$path.' ('.$key.').');
+            }
+        }
+        $result['seo']=$seo;
     }
     return ['stations'=>$stations, 'settings'=>$result];
 }
