@@ -35,8 +35,13 @@ async function fixture(page) {
     const url=new URL(route.request().url());
     if(url.origin!==ADMIN) return route.abort();
     if(url.pathname!=='/beheer/api.php'){
-      const response=await route.fetch({url:ROOT+url.pathname+url.search});
-      return route.fulfill({response});
+      // Load the real container assets with Node rather than rewriting the
+      // intercepted HTTPS browser request to HTTP (unsupported by WebKit).
+      const response=await fetch(new URL(url.pathname+url.search,ROOT),{redirect:'error'});
+      const headers=Object.fromEntries(response.headers);
+      // Node fetch may decompress the body; let Playwright set its length.
+      for(const key of ['content-length','content-encoding','transfer-encoding','connection']) delete headers[key];
+      return route.fulfill({status:response.status,headers,body:Buffer.from(await response.arrayBuffer())});
     }
     const reply=(json,status=200)=>route.fulfill({status,json,headers:{'cache-control':'no-store'}});
     if(route.request().method()==='GET') return reply(state());
