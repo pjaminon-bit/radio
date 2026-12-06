@@ -3826,44 +3826,59 @@
     }
     .station-logo-wrap { position: relative; border-radius: 8px; box-shadow: none; }
     .station-name { font-weight: 650; letter-spacing: -.012em; }
-    /* De equalizer is een afspeelindicator, geen meting van het audiosignaal.
-       Drie echte balken geven ook in Safari een duidelijke transformanimatie.
-       De ingeklapte bovenliggende zender toont de indicator voor themakanalen. */
+    /* De afspeelstatus hoort bij de zendernaam, niet bij het merklogo.
+       Een klein, ongekaderd ritmeteken in de tekstkleur; geen extra badge.
+       De titel kan op smalle kaarten afbreken, de drie balkjes blijven samen. */
+    .station .station-name {
+      display: block;
+      min-width: 0;
+      -webkit-line-clamp: unset;
+    }
+    .station-name-line {
+      display: flex;
+      align-items: center;
+      min-width: 0;
+      gap: 7px;
+    }
+    .station-name-text {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      line-clamp: 2;
+      overflow: hidden;
+      overflow-wrap: anywhere;
+      white-space: normal;
+      min-width: 0;
+      flex: 0 1 auto;
+    }
     .station-equalizer {
       display: none;
-      position: absolute;
-      bottom: 0;
-      right: 0;
-      z-index: 2;
-      width: 27px;
-      height: 27px;
+      flex: 0 0 15px;
+      width: 15px;
+      height: 14px;
       align-items: flex-end;
       justify-content: center;
-      gap: 3px;
-      padding: 5px 4px;
-      border: 1px solid rgba(255,255,255,.65);
-      border-radius: 6px;
-      background: #101216;
-      color: #fff;
+      gap: 2px;
+      color: var(--text);
       pointer-events: none;
     }
     body.is-playing:not([data-radio-tone="error"]):not([data-radio-tone="progress"])
       .station.active .station-equalizer,
     body.is-playing:not([data-radio-tone="error"]):not([data-radio-tone="progress"])
       .station.station-family-playing:has(.station-family-toggle[aria-expanded="false"]) .station-equalizer {
-      display: flex;
+      display: inline-flex;
     }
     .station-equalizer > span {
       display: block;
       width: 3px;
-      height: 15px;
+      height: 13px;
       border-radius: 2px;
       background: currentColor;
       transform-origin: center bottom;
-      animation: studio-on-air .65s ease-in-out infinite alternate;
+      animation: studio-on-air .7s ease-in-out infinite alternate;
     }
     .station-equalizer > span:nth-child(1) { transform: scaleY(.42); animation-delay: -.3s; }
-    .station-equalizer > span:nth-child(2) { transform: scaleY(.78); animation-delay: -.52s; animation-duration: .48s; }
+    .station-equalizer > span:nth-child(2) { transform: scaleY(.78); animation-delay: -.52s; animation-duration: .53s; }
     .station-equalizer > span:nth-child(3) { transform: scaleY(.55); animation-delay: -.12s; animation-duration: .82s; }
     @keyframes studio-on-air {
       from { transform: scaleY(.28); }
@@ -8940,6 +8955,16 @@ function createStationEqualizer() {
   return indicator;
 }
 
+function createStationNameLine(name) {
+  const line = document.createElement("span");
+  line.className = "station-name-line";
+  const text = document.createElement("span");
+  text.className = "station-name-text";
+  text.textContent = name;
+  line.append(text, createStationEqualizer());
+  return line;
+}
+
 function createRadioFamilyDirectoryCard(family) {
   const card=document.createElement("div");
   card.className="station";
@@ -8960,10 +8985,10 @@ function createRadioFamilyDirectoryCard(family) {
   logo.addEventListener("error",()=>{
     logo.style.display="none"; fallback.style.display="flex";
   });
-  surface.append(logo,fallback,createStationEqualizer());
+  surface.append(logo,fallback);
   const name=document.createElement("span");
   name.className="station-name";
-  name.textContent=family.name;
+  name.append(createStationNameLine(family.name));
   select.append(surface,name);
   select.addEventListener("click",()=>toggleRadioFamily(family.id));
   card.appendChild(select);
@@ -9055,10 +9080,10 @@ function createStationCard(
   const fallback = document.createElement("span");
   fallback.className = "station-logo-fallback";
   fallback.textContent = station.mark;
-  surface.append(logo, fallback, createStationEqualizer());
+  surface.append(logo, fallback);
   const label = document.createElement("span");
   label.className = "station-name";
-  label.textContent = displayName;
+  label.append(createStationNameLine(displayName));
   if (station.province) {
     const province = document.createElement("span");
     province.className = "station-province";
