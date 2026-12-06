@@ -1,5 +1,5 @@
 RedirectMatch 302 ^/$ /radio.html
-<FilesMatch "^(radio\.html|radio-sw\.js|radio-manifest\.json)$">
+<FilesMatch "^(radio\.html|radio-sw\.js|radio-manifest\.json|radio-version\.json)$">
   Header always set Cache-Control "private, no-cache, max-age=0, must-revalidate"
 </FilesMatch>
 Options -Indexes
