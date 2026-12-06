@@ -1,0 +1,136 @@
+
+    :root {
+      color-scheme: dark;
+
+      --bg: #101216;
+      --panel: rgba(255,255,255,.055);
+      --panel-hover: rgba(255,255,255,.09);
+      --border: rgba(255,255,255,.09);
+
+      --text: #f4f5f7;
+      --muted: #9297a2;
+
+      --accent: #e63946;
+      --accent-rgb: 230,57,70;
+
+      --logo-surface: #fff;
+
+      --play-bg: #f7f7f8;
+      --play-fg: #101216;
+
+      --menu-bg: #191d23;
+
+      --shadow:
+        0 30px 80px rgba(0,0,0,.35);
+
+      --radius-xl: 32px;
+      --radius-lg: 22px;
+    }
+
+
+    :root[data-theme="light"] {
+      color-scheme: light;
+
+      --bg: #f4f5f7;
+
+      --panel: rgba(255,255,255,.72);
+      --panel-hover: rgba(255,255,255,.98);
+      --border: rgba(15,18,24,.09);
+
+      --text: #111318;
+      --muted: #6f7581;
+
+      --play-bg: #111318;
+      --play-fg: #fff;
+
+      --menu-bg: #fff;
+
+      --shadow:
+        0 26px 65px rgba(26,32,44,.13);
+    }
+
+
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+    }
+
+
+    @media (prefers-color-scheme: light) {
+      :root[data-theme="system"] {
+        color-scheme: light;
+
+        --bg: #f4f5f7;
+
+        --panel: rgba(255,255,255,.72);
+        --panel-hover: rgba(255,255,255,.98);
+        --border: rgba(15,18,24,.09);
+
+        --text: #111318;
+        --muted: #6f7581;
+
+        --play-bg: #111318;
+        --play-fg: #fff;
+
+        --menu-bg: #fff;
+
+        --shadow:
+          0 26px 65px rgba(26,32,44,.13);
+      }
+    }
+
+
+    * {
+      box-sizing: border-box;
+    }
+
+
+    [hidden] {
+      display: none !important;
+    }
+
+
+    html {
+      -webkit-text-size-adjust: 100%;
+    }
+
+
+    body {
+      margin: 0;
+
+      min-height: 100vh;
+      min-height: 100svh;
+
+      font-family:
+        "Avenir Next",
+        "Segoe UI Variable",
+        "Segoe UI",
+        system-ui,
+        sans-serif;
+
+      color: var(--text);
+
+      background:
+        radial-gradient(
+          circle at 50% 10%,
+          rgba(var(--accent-rgb), .16),
+          transparent 40%
+        ),
+        var(--bg);
+
+      transition:
+        background .45s ease,
+        color .25s ease;
+    }
+
+
+    button,
+    input {
+      font: inherit;
+    }
+
+
+    button {
+      color: inherit;
+    }
+
+
