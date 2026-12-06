@@ -1,0 +1,62 @@
+<?php
+declare(strict_types=1);
+function check(bool $valid, string $message): void {
+    if (!$valid) throw new InvalidArgumentException($message);
+}
+function shortText(mixed $v, int $max = 160): bool {
+    return is_string($v) && trim($v) !== '' && strlen($v) <= $max && !preg_match('/[\x00-\x1f\x7f]/', $v);
+}
+function httpsUrl(mixed $url): bool {
+    if (!shortText($url, 2048) || !filter_var($url, FILTER_VALIDATE_URL)) return false;
+    $parts = parse_url($url);
+    return ($parts['scheme'] ?? '') === 'https' && isset($parts['host']) &&
+        !isset($parts['user']) && !isset($parts['pass']) && !str_contains($url, '\\');
+}
+function provider(mixed $provider, bool $program): void {
+    $fields = $program
+        ? ['npo-mini'=>'channel','npo-live'=>'url','npo5-home'=>'url','talpa-home'=>'url','mediahuis-home'=>'url','bnr'=>'url']
+        : ['npo-mini'=>'channel','triton'=>'mount','triton-track'=>'mount','dpg'=>'url','arrow'=>'url','be'=>'station'];
+    check(is_array($provider) && is_string($provider['type'] ?? null), 'De bron mist een type.');
+    $key = $fields[$provider['type']] ?? null;
+    check($key !== null && array_key_exists($key, $provider) && count($provider) === 2, 'Controleer het type en de velden van de bron.');
+    $v = $provider[$key];
+    check($key === 'url' ? httpsUrl($v) : (is_string($v) && preg_match('/^[a-zA-Z0-9._-]{1,120}$/D',$v) === 1), 'Ongeldige bronwaarde.');
+}
+function validateCatalog(mixed $catalog): array {
+    check(is_array($catalog), 'Catalogus ontbreekt.');
+    $stations = $catalog['stations'] ?? null;
+    $settings = $catalog['settings'] ?? null;
+    check(is_array($stations) && array_is_list($stations) && count($stations) >= 1 && count($stations) <= 1000, 'Gebruik 1 tot 1000 zenders.');
+    $ids = []; $visible = [];
+    foreach ($stations as &$s) {
+        check(is_array($s) && !array_diff(array_keys($s), ['id','name','country','mark','logo','stream','accent','rgb','metadata','program','noise','preRollTrackGuardSeconds','province','hidden']), 'Onbekend zenderveld.');
+        $id = $s['id'] ?? null;
+        check(is_string($id) && preg_match('/^[a-z0-9][a-z0-9_-]{0,63}$/D',$id) && !isset($ids[$id]), 'Elke zender heeft een unieke ID nodig met kleine letters, cijfers, _ of -.');
+        $ids[$id] = true;
+        check(shortText($s['name'] ?? null) && shortText($s['mark'] ?? null,24), "$id: naam en logotekst zijn verplicht.");
+        check(in_array($s['country'] ?? null, ['NL','LOCAL_NL','BE'],true), "$id: onbekende zendergroep.");
+        check(httpsUrl($s['stream'] ?? null), "$id: gebruik een HTTPS-stream.");
+        $logo = $s['logo'] ?? '';
+        check(is_string($logo) && ($logo === '' || httpsUrl($logo) || preg_match('#^/assets/radio/logos/(?:themes/)?[a-zA-Z0-9_-]+\.(?:png|svg)$#D',$logo)), "$id: ongeldig logo.");
+        check(is_string($s['accent'] ?? null) && preg_match('/^#[a-f0-9]{6}$/iD',$s['accent']), "$id: ongeldige accentkleur.");
+        $rgb = $s['rgb'] ?? '';
+        check(is_string($rgb) && preg_match('/^[0-9]{1,3}(,[0-9]{1,3}){2}$/D',$rgb) && max(array_map('intval',explode(',',$rgb))) <= 255, "$id: gebruik drie RGB-waarden van 0 tot 255.");
+        if (isset($s['province'])) check(shortText($s['province']), "$id: ongeldige provincie.");
+        if (isset($s['preRollTrackGuardSeconds'])) check(is_int($s['preRollTrackGuardSeconds']) && $s['preRollTrackGuardSeconds'] >= 0 && $s['preRollTrackGuardSeconds'] <= 600, "$id: gebruik 0 tot 600 seconden.");
+        if (isset($s['metadata'])) {
+            check(is_array($s['metadata']) && array_is_list($s['metadata']) && count($s['metadata']) <= 16, "$id: metadata moet een lijst zijn.");
+            foreach ($s['metadata'] as $p) provider($p,false);
+        }
+        if (isset($s['program'])) provider($s['program'], true);
+        if (isset($s['noise'])) {
+            check(is_array($s['noise']) && array_is_list($s['noise']) && count($s['noise']) <= 100, "$id: ongeldige lijst met filterwoorden.");
+            foreach ($s['noise'] as $word) check(shortText($word), "$id: ongeldig filterwoord.");
+        }
+        check(!array_key_exists('hidden',$s) || is_bool($s['hidden']), "$id: ongeldige zichtbaarheid.");
+        if (empty($s['hidden'])) $visible[$id] = true;
+    }
+    unset($s);
+    check(is_array($settings) && is_string($settings['defaultStation'] ?? null) && isset($visible[$settings['defaultStation']]), 'Kies een zichtbare standaardzender.');
+    check(is_bool($settings['showThemes'] ?? null), 'Kies of themakanalen standaard zichtbaar zijn.');
+    return ['stations'=>$stations, 'settings'=>['defaultStation'=>$settings['defaultStation'], 'showThemes'=>$settings['showThemes']]];
+}

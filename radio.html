@@ -4734,6 +4734,7 @@ const COUNTRIES = [
    STATIONS
    ========================================================= */
 
+const radioCatalog = null; // Ingevuld bij publicatie vanuit beheer
 const stations = [
 
   {
@@ -6490,6 +6491,8 @@ const stations = [
 ];
 
 
+/* End of bundled station catalog */
+
 /* =========================================================
    ELEMENTS
    ========================================================= */
@@ -6726,7 +6729,7 @@ let currentIndex =
 if (
   currentIndex < 0
 ) {
-  currentIndex = 0;
+  currentIndex = Math.max(0, stations.findIndex(s => s.id === radioCatalog?.settings.defaultStation));
 }
 
 
@@ -8623,7 +8626,10 @@ const RADIO_FAMILIES = [
 ];
 const radioFamilyForStation = new Map();
 const radioFamilyById = new Map();
+const visibleDutchStations = new Set(stations.filter(s => s.country === "NL").map(s => s.id));
 for (const family of RADIO_FAMILIES) {
+  family.themes = family.themes.filter(id => visibleDutchStations.has(id));
+  if (!family.themes.length || (family.main && !visibleDutchStations.has(family.main))) continue;
   radioFamilyById.set(family.id, family);
   for (const id of [family.main,...family.themes]) {
     if (id) radioFamilyForStation.set(id,family);
@@ -8633,7 +8639,7 @@ for (const family of RADIO_FAMILIES) {
    bestaande gebruikers dezelfde zenders blijven zien. Audio en metadata
    blijven onafhankelijk van deze puur visuele voorkeur. */
 const RADIO_THEME_VISIBILITY_KEY = "radio-show-theme-stations";
-let showThemeStations = readRadioPreference(RADIO_THEME_VISIBILITY_KEY) !== "false";
+let showThemeStations = (readRadioPreference(RADIO_THEME_VISIBILITY_KEY) ?? String(radioCatalog?.settings.showThemes ?? true)) !== "false";
 const showThemeStationsToggle = document.getElementById("showThemeStationsToggle");
 const BE_THEME_STATION_IDS = new Set([
   "mnmhits", "dejarennul", "bruut", "untz",
@@ -8833,48 +8839,28 @@ function createStationCard(
   if (index === currentIndex) select.setAttribute("aria-current", "true");
 
 
-  select.innerHTML = `
-
-    <span class="station-logo-wrap">
-
-      <img
-        class="station-logo"
-        src="${getStationLogo(station)}"
-        alt=""
-        width="42" height="42" decoding="async"
-        loading="lazy"
-      >
-
-      <span
-        class="station-logo-fallback"
-      >
-        ${station.mark}
-      </span>
-
-    </span>
-
-
-    <span class="station-name">
-      ${displayName}
-      ${station.province
-        ? `<span class="station-province">${station.province}</span>`
-        : ""}
-    </span>
-
-  `;
-
-
-  const logo =
-    select.querySelector(
-      ".station-logo"
-    );
-
-
-  const fallback =
-    select.querySelector(
-      ".station-logo-fallback"
-    );
-
+  const surface = document.createElement("span");
+  surface.className = "station-logo-wrap";
+  const logo = document.createElement("img");
+  logo.className = "station-logo";
+  logo.alt = "";
+  logo.width = logo.height = 42;
+  logo.loading = "lazy";
+  logo.decoding = "async";
+  const fallback = document.createElement("span");
+  fallback.className = "station-logo-fallback";
+  fallback.textContent = station.mark;
+  surface.append(logo, fallback);
+  const label = document.createElement("span");
+  label.className = "station-name";
+  label.textContent = displayName;
+  if (station.province) {
+    const province = document.createElement("span");
+    province.className = "station-province";
+    province.textContent = station.province;
+    label.append(province);
+  }
+  select.append(surface, label);
 
   logo.addEventListener(
     "error",
@@ -8890,6 +8876,8 @@ function createStationCard(
     }
   );
 
+
+  logo.src = getStationLogo(station);
 
   select.addEventListener(
     "click",
@@ -12551,19 +12539,9 @@ function stripHtml(
   value
 ) {
 
-  const div =
-    document.createElement(
-      "div"
-    );
-
-
-  div.innerHTML =
-    value || "";
-
-
-  return cleanText(
-    div.textContent || ""
-  );
+  const template = document.createElement("template");
+  template.innerHTML = value || "";
+  return cleanText(template.content.textContent || "");
 
 }
 
