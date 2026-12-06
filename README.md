@@ -42,3 +42,31 @@ De compacte radio-interface volgt de relevante principes van frontend-design en 
 ### Buildversie
 
 Onderaan het instellingenmenu staat een build-ID, afgeleid van de inhoud van de gebouwde applicatie. Dit is geen Git-commit-ID. Hij verandert bij een code- of assetwijziging en wordt niet gecachet. De productiecatalogus en persoonlijke voorkeuren maken geen deel uit van de hash. Bij een niet-beschikbare versie blijft de radio gewoon werken en staat er “Versie onbekend”.
+
+## Bronnen en technische opbouw (fase 2)
+
+`radio.html` is de gegenereerde, zelfvoorzienende productiepagina. Bewerk voortaan de bestanden onder `src/radio/`, niet alleen de gegenereerde pagina:
+
+| Bron | Verantwoordelijkheid |
+| --- | --- |
+| `template.html` | HTML, scriptvolgorde en include-markeringen |
+| `css/01-foundation.css` | Basiskleuren en themavariabelen |
+| `css/02-header-player.css` en `03-controls.css` | Header, speler en bediening |
+| `css/04-stations.css`, `05-miniplayer-responsive.css`, `06-search-region.css` | Zendertegels, themafamilies, miniplayer, zoek- en regiobediening |
+| `css/07-design-system.css` | Gedeelde spacing, radii, motion, componentregels en responsive overrides |
+| `css/08-settings-privacy.css`, `09-studio-refinements.css` | Instellingen, privacy en laatste ontwerpverfijningen |
+| `js/core/01-*.js` t/m `15-*.js` | Configuratie, catalogus, status, playback, artwork, metadata, programma's, Cast, timers, Media Session en initialisatie |
+| `js/*.js` | Afzonderlijke scripts voor bootstrap, miniplayer, zoeken, volgorde, PWA, instellingen en privacy |
+
+Gebruik na een wijziging:
+
+```sh
+npm run build:radio
+npm run check:radio
+npm run test:unit
+git diff -- radio.html src/radio/
+```
+
+De builder werkt met Node zonder externe pakketten, voegt de bronfragmenten letterlijk samen en controleert de syntaxis van alle inline scripts. Commit de bronwijziging én de gegenereerde pagina. CI en Docker weigeren een verouderde gegenereerde pagina; ongebruikte, ontbrekende of dubbele includes worden eveneens geweigerd. De bestaande PHP-catalogusinjectie en PWA-cache blijven werken met één HTML-document. Bronbestanden en builder komen niet in de publieke documentroot.
+
+De genummerde core-bestanden zijn bronmodules die samen één klassiek script blijven; ze zijn nog geen afzonderlijke ES-modules. Ook de CSS-volgorde blijft bewust intact. Dit bewaart de bestaande cascade en gedeelde JavaScript-scope. Verwijder pas later specifieke overrides of verander tokens nadat browser- en visuele regressiecontroles het effect hebben vastgesteld. Voeg nieuwe componentregels bij voorkeur toe in het bijbehorende bronbestand, niet als een willekeurige override onderaan de pagina.
