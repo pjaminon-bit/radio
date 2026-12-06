@@ -3,6 +3,8 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
+    "build:radio": "node scripts/build-radio.cjs",
+    "check:radio": "node scripts/build-radio.cjs --check",
     "test:browser": "playwright test",
     "test:unit": "node --test tests/radio-local-assets.test.cjs"
   },

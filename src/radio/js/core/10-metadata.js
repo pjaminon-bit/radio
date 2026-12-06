@@ -1,0 +1,1348 @@
+/* =========================================================
+   TRACK SPLIT
+   ========================================================= */
+
+function splitTrack(
+  value
+) {
+
+  const text =
+    cleanText(
+      value
+    );
+
+
+  if (!text) {
+
+    return null;
+
+  }
+
+
+  const separators = [
+    " - ",
+    " – ",
+    " — ",
+    " | "
+  ];
+
+
+  for (
+    const separator
+    of separators
+  ) {
+
+    const position =
+      text.indexOf(
+        separator
+      );
+
+
+    if (
+      position <= 0
+    ) {
+
+      continue;
+
+    }
+
+
+    const artist =
+      cleanText(
+        text.slice(
+          0,
+          position
+        )
+      );
+
+
+    const title =
+      cleanText(
+        text.slice(
+          position +
+          separator.length
+        )
+      );
+
+
+    if (
+      artist &&
+      title
+    ) {
+
+      return {
+        artist,
+        title
+      };
+
+    }
+
+  }
+
+
+  return null;
+
+}
+
+
+/* =========================================================
+   STATION NOISE
+   ========================================================= */
+
+function isStationNoise(
+  value,
+  station
+) {
+
+  const text =
+    cleanText(
+      value
+    )
+    .toLowerCase();
+
+
+  if (!text) {
+
+    return true;
+
+  }
+
+
+  for (
+    const noise
+    of station.noise || []
+  ) {
+
+    const lowered =
+      noise.toLowerCase();
+
+
+    if (
+      text === lowered ||
+      text.startsWith(
+        lowered +
+        " - "
+      )
+    ) {
+
+      return true;
+
+    }
+
+  }
+
+
+  return false;
+
+}
+
+
+function isHardNoTrack(
+  value
+) {
+
+  const text =
+    cleanText(
+      value
+    );
+
+
+  if (!text) {
+
+    return true;
+
+  }
+
+
+  return (
+    /^(ad break|ad start|commercial break|dynamic break)/i
+      .test(text) ||
+
+    /\breclame\b/i
+      .test(text) ||
+
+    /\bnieuws\b/i
+      .test(text)
+  );
+
+}
+
+
+/* =========================================================
+   NPO MINIPLAYER
+   ========================================================= */
+
+const npoMiniCache =
+  new Map();
+
+
+async function getNpoMiniData(
+  provider
+) {
+
+  const channel =
+    provider.channel;
+
+
+  if (!channel) {
+
+    return null;
+
+  }
+
+
+  const cached =
+    npoMiniCache.get(
+      channel
+    );
+
+
+  if (
+    cached &&
+    Date.now() -
+      cached.at <
+      10000
+  ) {
+
+    return cached.data;
+
+  }
+
+
+  const data =
+    await fetchJsonSmart(
+      "https://www.nporadio2.nl/api/miniplayer/info?channel=" +
+      encodeURIComponent(
+        channel
+      )
+    );
+
+
+  npoMiniCache.set(
+    channel,
+    {
+      at:
+        Date.now(),
+
+      data
+    }
+  );
+
+
+  return data;
+
+}
+
+
+function parseNpoLocalDate(
+  value
+) {
+
+  const text =
+    cleanText(
+      value
+    );
+
+
+  if (!text) {
+
+    return 0;
+
+  }
+
+
+  const parsed =
+    Date.parse(
+      text.replace(
+        " ",
+        "T"
+      )
+    );
+
+
+  return Number.isFinite(parsed)
+    ? parsed
+    : 0;
+
+}
+
+
+async function getNpoMiniMetadata(
+  provider
+) {
+
+  const response =
+    await getNpoMiniData(
+      provider
+    );
+
+
+  const track =
+    response
+      ?.data
+      ?.radioTrackPlays
+      ?.data
+      ?.[0];
+
+
+  if (!track) {
+
+    return {
+      noTrack: true
+    };
+
+  }
+
+
+  const from =
+    parseNpoLocalDate(
+      track.from
+    );
+
+
+  const until =
+    parseNpoLocalDate(
+      track.until
+    );
+
+
+  const now =
+    Date.now();
+
+
+  if (
+    from &&
+    until &&
+    (
+      now < from - 5000 ||
+      now > until + 7000
+    )
+  ) {
+
+    return {
+      noTrack: true
+    };
+
+  }
+
+
+  const artist =
+    cleanText(
+      track.artist
+    );
+
+
+  const title =
+    cleanText(
+      track.song
+    );
+
+
+  if (
+    !artist ||
+    !title
+  ) {
+
+    return {
+      noTrack: true
+    };
+
+  }
+
+
+  return {
+    artist,
+    title
+  };
+
+}
+
+
+async function getNpoMiniProgram(
+  provider,
+  station
+) {
+
+  const response =
+    await getNpoMiniData(
+      provider
+    );
+
+
+  const broadcast =
+    response
+      ?.data
+      ?.radioBroadcasts
+      ?.data
+      ?.[0];
+
+
+  return cleanProgramValue(
+    broadcast?.name,
+    station
+  );
+
+}
+
+
+/* =========================================================
+   DPG TRACKS
+   ========================================================= */
+
+async function getDpgMetadata(
+  provider
+) {
+
+  const data =
+    await fetchJsonSmart(
+      provider.url
+    );
+
+
+  const track =
+    data
+      ?.played_tracks
+      ?.[0];
+
+
+  if (!track) {
+
+    return null;
+
+  }
+
+
+  const title =
+    cleanText(
+      track.title
+    );
+
+
+  const artist =
+    cleanText(
+      track.artist?.name
+    );
+
+
+  if (
+    !title ||
+    !artist
+  ) {
+
+    return {
+      noTrack: true
+    };
+
+  }
+
+
+  const start =
+    Date.parse(
+      track.played_at ||
+      ""
+    );
+
+
+  const duration =
+    Number(
+      track.duration
+    ) * 1000;
+
+
+  if (
+    Number.isFinite(start) &&
+    Number.isFinite(duration) &&
+    duration > 0
+  ) {
+
+    const now =
+      Date.now();
+
+
+    if (
+      now <
+        start - 5000 ||
+      now >
+        start +
+        duration +
+        15000
+    ) {
+
+      return {
+        noTrack: true
+      };
+
+    }
+
+  }
+
+
+  return {
+    artist,
+    title
+  };
+
+}
+
+
+/* =========================================================
+   ARROW TRACKS
+   ========================================================= */
+
+async function getArrowMetadata(
+  provider
+) {
+
+  const data =
+    await fetchJsonSmart(
+      provider.url
+    );
+
+
+  const artist =
+    cleanText(
+      data?.artist
+    );
+
+
+  const title =
+    cleanText(
+      data?.title
+    );
+
+
+  if (
+    !artist ||
+    !title
+  ) {
+
+    return null;
+
+  }
+
+
+  const generic =
+    artist.toLowerCase() ===
+      "arrow classic rock" &&
+    /^(radio|live)$/i.test(
+      title
+    );
+
+
+  if (generic) {
+
+    return {
+      noTrack: true
+    };
+
+  }
+
+
+  return {
+    artist,
+    title
+  };
+
+}
+
+
+/* =========================================================
+   BELGIAN METADATA
+   ========================================================= */
+
+const BELGIAN_METADATA_ENDPOINT =
+  "/be-nowplaying.php";
+
+
+async function getBelgianMetadata(
+  provider
+) {
+
+  if (
+    !provider?.station
+  ) {
+
+    return null;
+
+  }
+
+
+  const url =
+    BELGIAN_METADATA_ENDPOINT +
+    "?station=" +
+    encodeURIComponent(
+      provider.station
+    );
+
+
+  const data =
+    await fetchJsonSmart(
+      url
+    );
+
+
+  if (
+    !data ||
+    data.error
+  ) {
+
+    return null;
+
+  }
+
+
+  const program =
+    cleanText(
+      data.program
+    );
+
+
+  const image =
+    cleanText(
+      data.image
+    );
+
+
+  if (
+    data.noTrack
+  ) {
+
+    return {
+      noTrack: true,
+      program,
+      image
+    };
+
+  }
+
+
+  const artist =
+    cleanText(
+      data.artist
+    );
+
+
+  const title =
+    cleanText(
+      data.title
+    );
+
+
+  if (
+    !artist ||
+    !title
+  ) {
+
+    return {
+      noTrack: true,
+      program,
+      image
+    };
+
+  }
+
+
+  return {
+    artist,
+    title,
+    program,
+    image
+  };
+
+}
+
+
+/* =========================================================
+   TRITON HELPERS
+   ========================================================= */
+
+function parseEpochMilliseconds(
+  value
+) {
+
+  const number =
+    Number(
+      String(value || "")
+        .trim()
+    );
+
+
+  if (
+    !Number.isFinite(number)
+  ) {
+
+    return 0;
+
+  }
+
+
+  return (
+    number >
+    100000000000
+  )
+    ? number
+    : number * 1000;
+
+}
+
+
+function parseDurationMilliseconds(
+  value
+) {
+
+  const number =
+    Number(
+      String(value || "")
+        .trim()
+    );
+
+
+  if (
+    !Number.isFinite(number) ||
+    number <= 0
+  ) {
+
+    return 0;
+
+  }
+
+
+  return (
+    number < 1000
+  )
+    ? number * 1000
+    : number;
+
+}
+
+
+/* =========================================================
+   538 TRITON
+   ========================================================= */
+
+async function getTritonMetadata(
+  provider
+) {
+
+  const url =
+    "https://np.tritondigital.com/public/nowplaying" +
+    "?mountName=" +
+    encodeURIComponent(
+      provider.mount
+    ) +
+    "&numberToFetch=8";
+
+
+  const xml =
+    await fetchTextDirect(
+      url +
+      "&rnd=" +
+      Date.now()
+    );
+
+
+  const doc =
+    new DOMParser()
+      .parseFromString(
+        xml,
+        "application/xml"
+      );
+
+
+  if (
+    doc.querySelector(
+      "parsererror"
+    )
+  ) {
+
+    return null;
+
+  }
+
+
+  const block =
+    doc.querySelector(
+      "nowplaying-info"
+    );
+
+
+  if (!block) {
+
+    return null;
+
+  }
+
+
+  const props =
+    [
+      ...block.querySelectorAll(
+        "property"
+      )
+    ]
+    .map(
+      property =>
+        cleanText(
+          property.textContent
+        )
+    );
+
+
+  if (
+    !props.length
+  ) {
+
+    return null;
+
+  }
+
+
+  const type =
+    (
+      props[0] ||
+      ""
+    )
+    .toLowerCase();
+
+
+  const duration =
+    parseDurationMilliseconds(
+      props[1]
+    );
+
+
+  const start =
+    parseEpochMilliseconds(
+      props[2]
+    );
+
+
+  const title =
+    cleanText(
+      props[3]
+    );
+
+
+  const artist =
+    cleanText(
+      props[4]
+    );
+
+
+  if (
+    /break|advert|commercial|spot|promo/
+      .test(type)
+  ) {
+
+    return {
+      noTrack: true
+    };
+
+  }
+
+
+  if (
+    start &&
+    duration
+  ) {
+
+    const now =
+      Date.now();
+
+
+    const end =
+      start +
+      duration;
+
+
+    if (
+      now <
+        start - 5000 ||
+      now >
+        end + 5000
+    ) {
+
+      return {
+        noTrack: true
+      };
+
+    }
+
+  }
+
+
+  if (
+    !artist ||
+    !title ||
+    artist.toLowerCase() ===
+      "null" ||
+    title.toLowerCase() ===
+      "null"
+  ) {
+
+    return {
+      noTrack: true
+    };
+
+  }
+
+
+  return {
+    artist,
+    title
+  };
+
+}
+
+
+/* =========================================================
+   SKY RADIO DIRECT TRITON
+   ========================================================= */
+
+async function getTritonTrackMetadata(
+  provider
+) {
+
+  /*
+   * Rechtstreeks naar de publieke
+   * Triton endpoint.
+   */
+
+  const url =
+    "https://np.tritondigital.com/public/nowplaying" +
+    "?mountName=" +
+    encodeURIComponent(
+      provider.mount
+    ) +
+    "&numberToFetch=2" +
+    "&eventType=track" +
+    "&rnd=" +
+    Date.now();
+
+
+  const xml =
+    await fetchTextDirect(
+      url
+    );
+
+
+  const doc =
+    new DOMParser()
+      .parseFromString(
+        xml,
+        "application/xml"
+      );
+
+
+  if (
+    doc.querySelector(
+      "parsererror"
+    )
+  ) {
+
+    return null;
+
+  }
+
+
+  const block =
+    doc.querySelector(
+      "nowplaying-info"
+    );
+
+
+  if (!block) {
+
+    return {
+      noTrack: true
+    };
+
+  }
+
+
+  /*
+   * SKYRADIO eventType=track:
+   *
+   * 0 = duur (ms)
+   * 1 = starttijd epoch (ms)
+   * 2 = titel
+   * 3 = artiest
+   * 4 = ISRC
+   */
+
+  const props =
+    [
+      ...block.querySelectorAll(
+        "property"
+      )
+    ]
+    .map(
+      property =>
+        cleanText(
+          property.textContent
+        )
+    );
+
+
+  if (
+    props.length < 4
+  ) {
+
+    return {
+      noTrack: true
+    };
+
+  }
+
+
+  const duration =
+    parseDurationMilliseconds(
+      props[0]
+    );
+
+
+  const start =
+    parseEpochMilliseconds(
+      props[1]
+    );
+
+
+  const title =
+    cleanText(
+      props[2]
+    );
+
+
+  const artist =
+    cleanText(
+      props[3]
+    );
+
+
+  if (
+    !title ||
+    !artist
+  ) {
+
+    return {
+      noTrack: true
+    };
+
+  }
+
+
+  /*
+   * eventType=track geeft de laatste
+   * song terug, óók als er daarna
+   * inmiddels reclame is gestart.
+   *
+   * Daarom is het tijdvenster leidend.
+   */
+
+  if (
+    start &&
+    duration
+  ) {
+
+    const now =
+      Date.now();
+
+
+    const end =
+      start +
+      duration;
+
+
+    if (
+      now <
+        start - 4000 ||
+      now >
+        end + 7000
+    ) {
+
+      return {
+        noTrack: true
+      };
+
+    }
+
+  }
+
+
+  return {
+    artist,
+    title
+  };
+
+}
+
+
+/* =========================================================
+   TRACK ROUTER
+   ========================================================= */
+
+async function resolveMetadataProvider(
+  provider,
+  station
+) {
+
+  switch (
+    provider.type
+  ) {
+
+    case "npo-mini":
+
+      return await getNpoMiniMetadata(
+        provider
+      );
+
+
+    case "triton":
+
+      return await getTritonMetadata(
+        provider
+      );
+
+
+    case "triton-track":
+
+      return await getTritonTrackMetadata(
+        provider
+      );
+
+
+    case "dpg":
+
+      return await getDpgMetadata(
+        provider
+      );
+
+
+    case "arrow":
+
+      return await getArrowMetadata(
+        provider
+      );
+
+
+    case "be":
+
+      return await getBelgianMetadata(
+        provider
+      );
+
+
+    default:
+
+      return null;
+
+  }
+
+}
+
+
+/* =========================================================
+   REFRESH TRACK
+   ========================================================= */
+
+// Houd de bestaande bronnen, validatie en intervallen intact.
+// Alleen achtergrondverversing tijdens afspelen; geen polling bij verborgen pauze.
+function shouldRefreshInBackground() {
+  return document.visibilityState !== "hidden" || isPlaybackActive();
+}
+
+// Eén verzoek per zender/generatie; een zenderwissel mag meteen verversen.
+let metadataRefreshFlight = null;
+function refreshMetadata() {
+  if (!shouldRefreshInBackground()) return Promise.resolve();
+
+  const flight = metadataRefreshFlight;
+  if (
+    flight &&
+    flight.generation === metadataGeneration &&
+    flight.stationIndex === currentIndex
+  ) return flight.promise;
+
+  const next = {
+    generation: metadataGeneration,
+    stationIndex: currentIndex,
+    promise: null
+  };
+  metadataRefreshFlight = next;
+  next.promise = performMetadataRefresh().finally(() => {
+    if (metadataRefreshFlight === next) metadataRefreshFlight = null;
+  });
+  return next.promise;
+}
+
+async function performMetadataRefresh() {
+
+  if (
+    isContentSuppressed()
+  ) {
+
+    clearTrack();
+
+    return;
+
+  }
+
+
+  const generation =
+    metadataGeneration;
+
+
+  const stationIndex =
+    currentIndex;
+
+
+  const station =
+    stations[
+      stationIndex
+    ];
+
+
+  if (
+    !station.metadata?.length
+  ) {
+
+    clearTrack();
+
+    return;
+
+  }
+
+
+  let resolved =
+    false;
+
+
+  for (
+    const provider
+    of station.metadata
+  ) {
+
+    if (
+      generation !==
+        metadataGeneration ||
+      stationIndex !==
+        currentIndex
+    ) {
+
+      return;
+
+    }
+
+
+    try {
+
+      const result =
+        await resolveMetadataProvider(
+          provider,
+          station
+        );
+
+
+      if (
+        generation !==
+          metadataGeneration ||
+        stationIndex !==
+          currentIndex
+      ) {
+
+        return;
+
+      }
+
+
+      if (
+        result &&
+        Object.prototype.hasOwnProperty.call(
+          result,
+          "program"
+        )
+      ) {
+
+        if (
+          result.program
+        ) {
+
+          setProgram(
+            result.program
+          );
+
+        }
+
+        else {
+
+          clearProgram();
+
+        }
+
+      }
+
+
+      if (
+        result?.noTrack
+      ) {
+
+        clearTrack();
+
+        return;
+
+      }
+
+
+      if (
+        result?.title
+      ) {
+
+        setTrack(
+          result.artist || "",
+          result.title
+        );
+
+
+        return;
+
+      }
+
+
+      if (result) {
+
+        resolved =
+          true;
+
+      }
+
+    }
+
+    catch {}
+
+
+  }
+
+
+  if (
+    !resolved &&
+    currentTrack.title &&
+    Date.now() -
+      currentTrackUpdatedAt >
+      TRACK_STALE_MS
+  ) {
+
+    clearTrack();
+
+  }
+
+
+  if (
+    !currentTrack.title
+  ) {
+
+    clearTrack();
+
+  }
+
+}
+
+

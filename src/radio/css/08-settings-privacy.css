@@ -1,0 +1,311 @@
+    /* PWA-installatie blijft in het bestaande instellingenmenu, niet in de player. */
+    .pwa-install-area[hidden], .pwa-install-help[hidden], .radio-offline-notice[hidden] {
+      display: none !important;
+    }
+    .pwa-install-area { display: none; }
+    .pwa-install-action {
+      min-height: 44px;
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--panel);
+      color: var(--text);
+      font: inherit;
+      font-weight: 650;
+      text-align: left;
+      cursor: pointer;
+    }
+    .pwa-install-action:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 3px;
+    }
+    .pwa-install-help {
+      margin: 8px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.5;
+    }
+    .radio-offline-notice {
+      margin: 0 0 var(--ui-space-4);
+      padding: 10px 14px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--panel);
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+    @media (max-width: 760px) {
+      .pwa-install-area:not([hidden]) {
+        display: block;
+        width: 100%;
+        border-top: 1px solid var(--border);
+        padding-top: var(--ui-space-3);
+      }
+    }
+
+    /* Op iOS is systeemvolume niet zichtbaar voor JavaScript.
+       Toon daarom een compacte, gecentreerde iconenbalk in plaats van
+       een slider of een tekst die zonder context in de weg staat.
+       Bij Chromecast vervalt deze klasse en komt de slider terug. */
+    .control-row.native-volume-mode {
+      width: fit-content;
+      max-width: 100%;
+      justify-content: center;
+      gap: 0;
+      margin-inline: auto;
+      padding: 5px 7px;
+    }
+    .control-row.native-volume-mode .volume-group {
+      flex: 0 0 auto;
+      width: auto;
+      gap: 0;
+    }
+    .control-row.native-volume-mode .utility-group {
+      margin-left: 4px;
+      padding-left: 6px;
+    }
+
+    /* Consistente instellingen op mobiel en desktop.
+       Drie identieke rijen, gelijke schakelaars en één uitklapmenu. */
+    .display-settings-button {
+      display: grid;
+      place-items: center;
+      width: 44px;
+      height: 44px;
+      flex: 0 0 44px;
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      color: var(--text);
+      background: var(--panel);
+      cursor: pointer;
+    }
+    .display-settings-button svg { width: 22px; height: 22px; }
+    .display-settings-panel {
+      display: none;
+      position: absolute;
+      z-index: 100;
+      top: calc(100% + 10px);
+      right: 0;
+      width: min(302px, calc(100vw - 24px));
+      padding: 8px 12px;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      background: var(--menu-bg);
+      box-shadow: 0 18px 50px rgba(0,0,0,.18);
+    }
+    .header-tools.settings-open .display-settings-panel {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 0;
+    }
+    .display-settings-panel {
+      max-height: min(76vh, 680px);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+    }
+    .display-settings-panel .settings-group-label {
+      margin: 7px 3px 5px;
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 1.5;
+      font-weight: 750;
+      letter-spacing: .055em;
+      text-transform: uppercase;
+    }
+    .display-settings-panel .settings-group-secondary {
+      margin-top: 15px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+    .display-settings-panel .settings-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      min-height: 54px;
+      padding: 5px 3px;
+      gap: 16px;
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 1.35;
+      text-align: left;
+      white-space: normal;
+      cursor: pointer;
+    }
+    .display-settings-panel .settings-row + .settings-row {
+      border-top: 1px solid var(--border);
+    }
+    .display-settings-panel .settings-row > span {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+    .display-settings-panel .settings-row input[type="checkbox"] {
+      width: 44px;
+      height: 26px;
+      flex: 0 0 44px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: rgba(128,128,128,.27);
+      transition: background .18s ease, border-color .18s ease;
+    }
+    .display-settings-panel .settings-row input[type="checkbox"]::before {
+      top: 2px;
+      left: 2px;
+      width: 20px;
+      height: 20px;
+      box-shadow: 0 1px 3px rgba(0,0,0,.19);
+    }
+    .display-settings-panel .settings-row input[type="checkbox"]:checked {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+    .display-settings-panel .settings-row input[type="checkbox"]:checked::before {
+      transform: translateX(18px);
+    }
+    .display-settings-panel .pwa-install-area:not([hidden]) {
+      display: block;
+      padding-top: 12px;
+      margin-top: 2px;
+      width: 100%;
+      border-top: 1px solid var(--border);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .display-settings-panel .settings-row input[type="checkbox"],
+      .display-settings-panel .settings-row input[type="checkbox"]::before {
+        transition: none;
+      }
+    }
+
+    /* Compacte instellingen: één zenderschakelaar en uitklapbare presentatieopties.
+       De bestaande zeven individuele voorkeuren blijven onafhankelijk beschikbaar. */
+    .display-settings-panel .settings-main-row {
+      min-height: 56px;
+    }
+    .display-settings-panel .settings-main-row + .settings-main-row {
+      border-top: 1px solid var(--border);
+    }
+    .display-settings-panel .settings-details {
+      width: 100%;
+      border-top: 1px solid var(--border);
+    }
+    .settings-details-summary {
+      display: flex;
+      width: 100%;
+      min-height: 52px;
+      padding: 12px 3px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 650;
+      cursor: pointer;
+      list-style: none;
+      user-select: none;
+    }
+    .settings-details-summary::-webkit-details-marker {
+      display: none;
+    }
+    .settings-details-summary svg {
+      width: 18px;
+      height: 18px;
+      flex: 0 0 18px;
+      color: var(--muted);
+      transition: transform .18s ease;
+    }
+    .settings-details[open] .settings-details-summary svg {
+      transform: rotate(180deg);
+    }
+    .settings-details-content {
+      border-top: 1px solid var(--border);
+      padding: 8px 0 12px;
+    }
+    .display-settings-panel .settings-details-content .settings-group-label {
+      margin-top: 8px;
+      margin-bottom: 4px;
+    }
+    .display-settings-panel .settings-details-content .settings-group-secondary {
+      margin-top: 10px;
+      padding-top: 12px;
+    }
+    .display-settings-panel .settings-details-content .settings-row {
+      min-height: 48px;
+    }
+    .settings-details-summary:focus-visible {
+      outline: 2px solid var(--text);
+      outline-offset: 2px;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .settings-details-summary svg { transition: none; }
+    }
+
+
+    /* Discrete privacyvermelding zonder tracking of consent-overlay. */
+    .radio-footer { display:flex; flex-wrap:wrap; justify-content:center; align-items:center;
+      gap:0 16px; opacity:1; text-align:center; }
+    .radio-footer-shortcuts { opacity:.7; }
+    /* De sticky miniplayer mag de privacy-link niet overdekken bij scrollen. */
+    body.mini-player-visible .radio-footer {
+      padding-bottom: max(112px, calc(96px + env(safe-area-inset-bottom)));
+    }
+    .radio-privacy-link { appearance:none; display:inline-flex; align-items:center; justify-content:center;
+      min-height:44px; padding:5px; border:0; background:transparent; color:var(--muted);
+      font:inherit; font-size:12px; font-weight:650; text-decoration:underline;
+      text-underline-offset:3px; cursor:pointer; }
+    .radio-privacy-link:hover { color:var(--text); }
+    .radio-privacy-dialog { position:fixed; width:min(560px,calc(100vw - 28px));
+      max-height:min(82vh,720px); max-height:min(82dvh,720px); padding:0; margin:auto;
+      overflow:hidden; border:1px solid var(--border); border-radius:20px;
+      background:var(--menu-bg); color:var(--text); font:inherit; font-size:13px;
+      line-height:1.65; box-shadow:0 24px 75px rgba(0,0,0,.28); }
+    .radio-privacy-dialog::backdrop { background:rgba(0,0,0,.5); }
+    .radio-privacy-header { display:flex; align-items:center; justify-content:space-between;
+      gap:12px; padding:12px 16px; border-bottom:1px solid var(--border); }
+    .radio-privacy-header h2 { margin:0; color:var(--text); font-size:17px; font-weight:750; }
+    .radio-privacy-close { display:grid; place-items:center; width:44px; height:44px;
+      flex:0 0 44px; padding:0; border:0; border-radius:12px; background:transparent;
+      color:var(--muted); font-size:28px; cursor:pointer; }
+    .radio-privacy-close:hover { color:var(--text); background:var(--panel-hover); }
+    .radio-privacy-body { max-height:min(56vh,490px); max-height:min(56dvh,490px);
+      padding:12px 16px; overflow-y:auto; overscroll-behavior:contain;
+      -webkit-overflow-scrolling:touch; }
+    .radio-privacy-body h3 { margin:14px 0 5px; color:var(--text); font-size:13px; font-weight:750; }
+    .radio-privacy-body p { margin:0 0 11px; color:var(--muted); }
+    .radio-privacy-body code { overflow-wrap:anywhere; font-size:.94em; }
+    .radio-privacy-actions { padding:12px 16px; border-top:1px solid var(--border); text-align:right; }
+    .radio-privacy-dismiss { min-height:44px; padding:9px 16px; border:1px solid var(--border);
+      border-radius:11px; background:var(--panel); color:var(--text); font:inherit;
+      font-weight:700; cursor:pointer; }
+    .radio-privacy-dismiss:hover { background:var(--panel-hover); }
+    .radio-privacy-link:focus-visible,.radio-privacy-dialog button:focus-visible {
+      outline:2px solid var(--text); outline-offset:3px; }
+    @media (max-width:420px) {
+      .radio-privacy-header,.radio-privacy-actions { padding:9px 12px; }
+      .radio-privacy-body { padding:10px 12px; }
+    }
+
+    .header-tools [hidden] { display: none !important; }
+    .order-action, #orderGroup, .order-row button {
+      font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--border);
+      border-radius: 9px; padding: 6px 12px; min-height: 44px; cursor: pointer;
+    }
+    .order-body { padding: 12px 16px; }
+    .order-body p, #orderStatus { font-size: 13px; color: var(--muted); }
+    #orderGroup { max-width: 100%; margin-left: 8px; }
+    #orderList { padding: 0; margin: 10px 0; max-height: 44vh; overflow-y: auto; overscroll-behavior: contain; }
+    .order-row { display: flex; align-items: center; gap: 4px; padding: 2px 0; border-bottom: 1px solid var(--border); }
+    .order-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+    .order-grip, .order-row button { display: grid; place-items: center; min-width: 44px; height: 44px; user-select: none; }
+    .order-grip { cursor: grab; touch-action: none; color: var(--muted); font-size: 21px; }
+    .order-row button:disabled { opacity: .35; }
+    .order-row.dragging { opacity: .6; }
+    .order-row.before { box-shadow: inset 0 2px var(--accent); }
+    .order-row.after { box-shadow: inset 0 -2px var(--accent); }
+    #orderStatus { display: block; margin-top: 6px; }
+

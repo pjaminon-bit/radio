@@ -1,0 +1,649 @@
+/* =========================================================
+   FAVORITES / COUNTRIES
+   ========================================================= */
+
+function getCountryDisplayOrder() {
+
+  return [...COUNTRIES]
+    .sort(
+      (a, b) => {
+
+        const af =
+          favoriteCountries.has(
+            a.code
+          );
+
+
+        const bf =
+          favoriteCountries.has(
+            b.code
+          );
+
+
+        if (
+          af !== bf
+        ) {
+
+          return af
+            ? -1
+            : 1;
+
+        }
+
+
+        return (
+          COUNTRIES.indexOf(a) -
+          COUNTRIES.indexOf(b)
+        );
+
+      }
+    );
+
+}
+
+
+function getCountryOrder(
+  countryCode
+) {
+
+  const ids = ownOrderEnabled ? stationOrders[countryCode] || [] : [];
+  const ranks = new Map(ids.map((id, rank) => [id, rank]));
+
+  return stations
+    .map(
+      (station, index) => ({
+        station,
+        index
+      })
+    )
+    .filter(
+      item =>
+        item.station.country ===
+        countryCode
+    )
+    .sort(
+      (a, b) => {
+
+        const rankA = ranks.get(a.station.id) ?? Infinity;
+        const rankB = ranks.get(b.station.id) ?? Infinity;
+        if (rankA !== rankB) return rankA - rankB;
+
+        const af =
+          favoriteIds.has(
+            a.station.id
+          );
+
+
+        const bf =
+          favoriteIds.has(
+            b.station.id
+          );
+
+
+        if (
+          af !== bf
+        ) {
+
+          return af
+            ? -1
+            : 1;
+
+        }
+
+
+        return a.index - b.index;
+
+      }
+    );
+
+}
+
+
+function getDisplayOrder() {
+
+  return getCountryDisplayOrder()
+    .flatMap(
+      country =>
+        getCountryOrder(
+          country.code
+        )
+    );
+
+}
+
+
+function getVisibleDisplayOrder() {
+  // Oude opgeslagen inklapkeuzes mogen geen zenders meer overslaan.
+  // De bestaande volgende/vorige-zenderbediening behoudt alle stations.
+  return getDisplayOrder();
+}
+
+function toggleFavorite(
+  index
+) {
+
+  const id =
+    stations[index].id;
+
+
+  if (
+    favoriteIds.has(id)
+  ) {
+
+    favoriteIds.delete(id);
+
+  }
+
+  else {
+
+    favoriteIds.add(id);
+
+  }
+
+
+  saveRadioPreference("radio-favorites", JSON.stringify([...favoriteIds]));
+
+
+  renderStations();
+
+}
+
+
+function toggleCountryFavorite(
+  code
+) {
+
+  if (
+    favoriteCountries.has(
+      code
+    )
+  ) {
+
+    favoriteCountries.delete(
+      code
+    );
+
+  }
+
+  else {
+
+    favoriteCountries.add(
+      code
+    );
+
+  }
+
+
+  saveRadioPreference("radio-country-favorites", JSON.stringify([...favoriteCountries]));
+
+
+  renderStations();
+  updateCountryFavoriteButtons();
+
+}
+
+
+function updateCountryFavoriteButtons() {
+  // De ster bedient alleen de geselecteerde regio, maar bewaart de
+  // bestaande aparte favorieten van NL, NL Lokaal en BE ongewijzigd.
+  const button = document.querySelector("[data-country-favorite]");
+  if (!button) return;
+  const code = radioCountryTab;
+  const country = COUNTRIES.find(item => item.code === code);
+  const active = favoriteCountries.has(code);
+
+  button.dataset.countryFavorite = code;
+  button.classList.toggle("active", active);
+  button.setAttribute("aria-pressed", String(active));
+  button.textContent = active ? "★" : "☆";
+  button.setAttribute("aria-label", active
+    ? `${country.name} uit favorieten`
+    : `${country.name} toevoegen aan favorieten`);
+}
+
+
+/* =========================================================
+   RENDER STATIONS
+   ========================================================= */
+
+/* Radiofamilies beïnvloeden alleen het overzicht, nooit de audiobronnen. */
+const RADIO_FAMILIES = [
+  { id:"538", name:"Radio 538", main:"538", prefix:"538 ", themes:[
+    "538dance","538nonstop","538greatest","53890s","538ibiza","538party","538hitzone","538top50"
+  ] },
+  { id:"qmusic", name:"Qmusic", main:"qmusic", prefix:"Qmusic ", themes:[
+    "qnonstop","qeasynl","qenergynl","qfouteuur","qtop40","q90s00s","q10s","qsummer"
+  ] },
+  { id:"radio10", name:"Radio 10", main:"radio10", prefix:"Radio 10 ", themes:[
+    "radio1080s","radio1090s","radio10nonstop","radio10disco","radio10soul"
+  ] },
+  { id:"slam", name:"SLAM!", main:"slam", prefix:"SLAM! ", themes:[
+    "slammix","slamnonstop","slam00s","slam10s","slamboom","slamjuize"
+  ] },
+  { id:"100nl", name:"100% NL", main:"100nl", prefix:"100% NL ", themes:[
+    "100feest","100nonstop","1007080","1009000"
+  ] },
+  { id:"veronica", name:"Radio Veronica", main:"veronica", prefix:"Radio Veronica ",
+    themes:["veronicanonstop"] },
+  { id:"pinguin", name:"Pinguin Radio", main:null, prefix:"Pinguin ",
+    logo:"/assets/radio/logos/themes/pinguin.png",
+    themes:["pinguinpop","pinguinclassics","pinguingroove","pinguinblues"] },
+  { id:"kink", name:"KINK", main:"kink", prefix:"KINK ",
+    themes:["kink80s","kink90s","kinkdistortion"] },
+  { id:"skyradio", name:"Sky Radio", main:"skyradio", prefix:"Sky Radio ",
+    themes:["skyhits","skylovesongs"] }
+];
+const radioFamilyForStation = new Map();
+const radioFamilyById = new Map();
+const visibleDutchStations = new Set(stations.filter(s => s.country === "NL").map(s => s.id));
+for (const family of RADIO_FAMILIES) {
+  family.themes = family.themes.filter(id => visibleDutchStations.has(id));
+  if (!family.themes.length || (family.main && !visibleDutchStations.has(family.main))) continue;
+  radioFamilyById.set(family.id, family);
+  for (const id of [family.main,...family.themes]) {
+    if (id) radioFamilyForStation.set(id,family);
+  }
+}
+/* Toon of verberg themakanalen in de zenderlijst. Standaard aan zodat
+   bestaande gebruikers dezelfde zenders blijven zien. Audio en metadata
+   blijven onafhankelijk van deze puur visuele voorkeur. */
+const RADIO_THEME_VISIBILITY_KEY = "radio-show-theme-stations";
+let showThemeStations = (readRadioPreference(RADIO_THEME_VISIBILITY_KEY) ?? String(radioCatalog?.settings.showThemes ?? true)) !== "false";
+const showThemeStationsToggle = document.getElementById("showThemeStationsToggle");
+const BE_THEME_STATION_IDS = new Set([
+  "mnmhits", "dejarennul", "bruut", "untz",
+  "vuurland", "radio2relax", "ketnethits"
+]);
+let expandedRadioFamily = null;
+const searchCollapsedRadioFamilies = new Set();
+
+if (showThemeStationsToggle) {
+  showThemeStationsToggle.checked = showThemeStations;
+  showThemeStationsToggle.addEventListener("change", () => {
+    showThemeStations = showThemeStationsToggle.checked;
+    saveRadioPreference(RADIO_THEME_VISIBILITY_KEY, showThemeStations);
+    if (!showThemeStations) {
+      expandedRadioFamily = null;
+      searchCollapsedRadioFamilies.clear();
+    }
+    renderStations();
+  });
+}
+
+function shortRadioThemeName(station,family) {
+  return station.name.startsWith(family.prefix)
+    ? station.name.slice(family.prefix.length) : station.name;
+}
+
+function refreshRadioFamilyVisibility() {
+  if (typeof window.refreshGroupedRadioSearch === "function")
+    window.refreshGroupedRadioSearch();
+}
+
+function toggleRadioFamily(id,forceClose=false) {
+  const query = document.getElementById("stationSearchInput")?.value.trim();
+  if (query) {
+    const panel = document.getElementById("radioThemePanel-"+id);
+    if (forceClose || (panel && !panel.hidden)) searchCollapsedRadioFamilies.add(id);
+    else searchCollapsedRadioFamilies.delete(id);
+  } else {
+    expandedRadioFamily = forceClose || expandedRadioFamily===id ? null : id;
+  }
+  refreshRadioFamilyVisibility();
+}
+
+function positionRadioThemePanels() {
+  // Plaats paneel onder de betreffende volledige tegelrij, ook na resize.
+  for (const grid of document.querySelectorAll(".country-stations")) {
+    const panels = [...grid.children].filter(el =>
+      el.classList.contains("station-theme-panel") && !el.hidden);
+    for (const panel of panels) {
+      const anchor = [...grid.children].find(el =>
+        el.classList.contains("station") &&
+        el.dataset.radioFamily===panel.dataset.themePanel);
+      if (!anchor || anchor.hidden) continue;
+      const top = anchor.getBoundingClientRect().top;
+      const cards = [...grid.children].filter(el =>
+        el.classList.contains("station") && !el.hidden);
+      const row = cards.filter(el => Math.abs(el.getBoundingClientRect().top-top)<3);
+      const last = row[row.length-1] || anchor;
+      if (panel.previousElementSibling!==last) last.after(panel);
+    }
+  }
+}
+window.addEventListener("resize",() =>
+  window.requestAnimationFrame(positionRadioThemePanels));
+
+function radioThemeCountLabel(count) {
+  return count+" "+(count===1?"themazender":"themazenders");
+}
+
+function decorateRadioFamilyCard(card,family) {
+  card.classList.add("station-family");
+  card.dataset.radioFamily=family.id;
+  card.dataset.searchName=family.name;
+  const toggle=document.createElement("button");
+  toggle.type="button";
+  toggle.className="station-family-toggle";
+  toggle.setAttribute("aria-controls","radioThemePanel-"+family.id);
+  toggle.setAttribute("aria-expanded","false");
+  toggle.setAttribute("aria-label",
+    "Toon "+radioThemeCountLabel(family.themes.length)+" van "+family.name);
+  const chevron=document.createElement("span");
+  chevron.className="station-family-chevron";
+  chevron.setAttribute("aria-hidden","true");
+  chevron.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+  toggle.append(chevron);
+  toggle.addEventListener("click",()=>toggleRadioFamily(family.id));
+  // Knoppenvolgorde: zender afspelen, themazenders uitklappen, favoriet.
+  card.insertBefore(toggle,card.querySelector(".favorite-button"));
+  const active=stations[currentIndex];
+  if (family.themes.includes(active?.id)) {
+    card.classList.add("station-family-playing");
+  }
+  return card;
+}
+
+function createStationEqualizer() {
+  const indicator = document.createElement("span");
+  indicator.className = "station-equalizer";
+  indicator.setAttribute("aria-hidden", "true");
+  for (let i = 0; i < 3; i++) indicator.append(document.createElement("span"));
+  return indicator;
+}
+
+function createStationNameLine(name) {
+  const line = document.createElement("span");
+  line.className = "station-name-line";
+  const text = document.createElement("span");
+  text.className = "station-name-text";
+  text.textContent = name;
+  line.append(text, createStationEqualizer());
+  return line;
+}
+
+function createRadioFamilyDirectoryCard(family) {
+  const card=document.createElement("div");
+  card.className="station";
+  const select=document.createElement("button");
+  select.type="button";
+  select.className="station-select";
+  select.setAttribute("aria-label","Bekijk kanalen van "+family.name);
+  const surface=document.createElement("span");
+  surface.className="station-logo-wrap";
+  const logo=document.createElement("img");
+  logo.className="station-logo";
+  logo.src=family.logo;
+  logo.alt="";
+  logo.width=42; logo.height=42; logo.loading="lazy";
+  const fallback=document.createElement("span");
+  fallback.className="station-logo-fallback";
+  fallback.textContent="P";
+  logo.addEventListener("error",()=>{
+    logo.style.display="none"; fallback.style.display="flex";
+  });
+  surface.append(logo,fallback);
+  const name=document.createElement("span");
+  name.className="station-name";
+  name.append(createStationNameLine(family.name));
+  select.append(surface,name);
+  select.addEventListener("click",()=>toggleRadioFamily(family.id));
+  card.appendChild(select);
+  return decorateRadioFamilyCard(card,family);
+}
+
+function createRadioThemePanel(family,orderedItems) {
+  const panel=document.createElement("section");
+  panel.className="station-theme-panel";
+  panel.dataset.themePanel=family.id;
+  panel.id="radioThemePanel-"+family.id;
+  panel.setAttribute("aria-label","Themakanalen van "+family.name);
+  panel.hidden=true;
+  const heading=document.createElement("div");
+  heading.className="station-theme-heading";
+  const title=document.createElement("span");
+  title.textContent=family.name+" · themakanalen";
+  const close=document.createElement("button");
+  close.className="station-theme-close";
+  close.type="button";
+  close.textContent="Sluiten ×";
+  close.setAttribute("aria-label","Sluit themakanalen van "+family.name);
+  close.addEventListener("click",()=>toggleRadioFamily(family.id,true));
+  heading.append(title,close);
+  const themeGrid=document.createElement("div");
+  themeGrid.className="station-theme-grid";
+  for (const item of orderedItems) {
+    if (!family.themes.includes(item.station.id)) continue;
+    themeGrid.appendChild(createStationCard(
+      item.station,item.index,shortRadioThemeName(item.station,family)));
+  }
+  panel.append(heading,themeGrid);
+  return panel;
+}
+
+function createStationCard(
+  station,
+  index,
+  displayName = station.name
+) {
+
+  const card =
+    document.createElement(
+      "div"
+    );
+
+
+  card.className =
+    "station";
+
+
+  card.dataset.stationId =
+    station.id;
+  card.dataset.searchName = station.name;
+
+
+  card.classList.toggle(
+    "active",
+    index === currentIndex
+  );
+
+
+  const select =
+    document.createElement(
+      "button"
+    );
+
+
+  select.type =
+    "button";
+
+
+  select.className =
+    "station-select";
+
+
+  select.setAttribute("aria-label", `Luister naar ${station.name}`);
+  if (index === currentIndex) select.setAttribute("aria-current", "true");
+
+
+  const surface = document.createElement("span");
+  surface.className = "station-logo-wrap";
+  const logo = document.createElement("img");
+  logo.className = "station-logo";
+  logo.alt = "";
+  logo.width = logo.height = 42;
+  logo.loading = "lazy";
+  logo.decoding = "async";
+  const fallback = document.createElement("span");
+  fallback.className = "station-logo-fallback";
+  fallback.textContent = station.mark;
+  surface.append(logo, fallback);
+  const label = document.createElement("span");
+  label.className = "station-name";
+  label.append(createStationNameLine(displayName));
+  if (station.province) {
+    const province = document.createElement("span");
+    province.className = "station-province";
+    province.textContent = station.province;
+    label.append(province);
+  }
+  select.append(surface, label);
+
+  logo.addEventListener(
+    "error",
+    () => {
+
+      logo.style.display =
+        "none";
+
+
+      fallback.style.display =
+        "flex";
+
+    }
+  );
+
+
+  logo.src = getStationLogo(station);
+
+  select.addEventListener(
+    "click",
+    () => {
+
+      selectStation(
+        index,
+        true
+      );
+
+    }
+  );
+
+
+  const favorite =
+    document.createElement(
+      "button"
+    );
+
+
+  const isFavorite =
+    favoriteIds.has(
+      station.id
+    );
+
+
+  favorite.type =
+    "button";
+
+
+  favorite.className =
+    "favorite-button";
+
+
+  favorite.classList.toggle("active", isFavorite);
+  favorite.setAttribute("aria-pressed", String(isFavorite));
+
+
+  favorite.textContent =
+    isFavorite
+      ? "★"
+      : "☆";
+
+
+  favorite.setAttribute(
+    "aria-label",
+
+    isFavorite
+      ? `${station.name} uit favorieten`
+      : `${station.name} toevoegen aan favorieten`
+  );
+
+
+  favorite.addEventListener(
+    "click",
+    event => {
+
+      event.stopPropagation();
+
+      toggleFavorite(
+        index
+      );
+
+    }
+  );
+
+
+  card.appendChild(
+    select
+  );
+
+
+  card.appendChild(
+    favorite
+  );
+
+
+  return card;
+
+}
+
+
+function renderStations() {
+  // Thema's verdwijnen alleen uit het overzicht; hun eigen station-ID blijft bestaan.
+  const stationFragment=document.createDocumentFragment();
+  const selectedTab=radioCountryTab;
+
+  for (const country of COUNTRIES) {
+    const group=document.createElement("section");
+    group.className="country-group";
+    group.dataset.country=country.code;
+    group.id="radioPanel-"+country.code;
+    group.setAttribute("role","tabpanel");
+    group.setAttribute("aria-labelledby","radioTab-"+country.code);
+    group.hidden=country.code!==selectedTab;
+    const grid=document.createElement("div");
+    grid.className="country-stations";
+    const ordered=getCountryOrder(country.code);
+    const alreadyShown=new Set();
+    // De instelling geldt voor het normale overzicht, nooit voor de zoekfunctie.
+    // Zodra iemand zoekt zijn alle themakanalen doorzoekbaar, ook als de
+    // themakanalen in de standaardweergave uitgeschakeld zijn.
+    const includeThemeStations = showThemeStations ||
+      Boolean(document.getElementById("stationSearchInput")?.value.trim());
+
+    for (const {station,index} of ordered) {
+      const family=country.code==="NL"
+        ? radioFamilyForStation.get(station.id) : null;
+
+      if (!includeThemeStations) {
+        // Alleen in het gewone overzicht: verberg alle thema's, behoud
+        // de hoofdzenders. Zoekresultaten gebruiken wél de complete lijst.
+        if (family && family.main !== station.id) continue;
+        if (country.code==="BE" && BE_THEME_STATION_IDS.has(station.id)) continue;
+        grid.appendChild(createStationCard(station,index));
+        continue;
+      }
+
+      if (!family) {
+        grid.appendChild(createStationCard(station,index));
+        continue;
+      }
+      if (alreadyShown.has(family.id)) continue;
+      alreadyShown.add(family.id);
+      const main=family.main
+        ? ordered.find(item=>item.station.id===family.main) : null;
+      const card=main
+        ? decorateRadioFamilyCard(createStationCard(main.station,main.index),family)
+        : createRadioFamilyDirectoryCard(family);
+      const panel=createRadioThemePanel(family,ordered);
+      grid.append(card,panel);
+    }
+    group.appendChild(grid);
+    stationFragment.appendChild(group);
+  }
+  stationsContainer.replaceChildren(stationFragment);
+  const favs=favoriteIds.size;
+  stationCount.textContent=
+    favs ? `${favs} ${favs===1?"favoriet":"favorieten"}` : "";
+  refreshRadioFamilyVisibility();
+}
+
