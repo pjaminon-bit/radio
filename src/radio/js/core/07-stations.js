@@ -99,14 +99,20 @@ function getCountryOrder(
 }
 
 
+// Christmas priority is a display/navigation projection only. Never write it
+// into the stored personal order or disturb the order editor's base list.
+function getSeasonalCountryOrder(countryCode) {
+  return getCountryOrder(countryCode)
+    .filter(({station}) => !station.christmas || showChristmasStations)
+    .sort((a,b) => Number(Boolean(b.station.christmas)) - Number(Boolean(a.station.christmas)));
+}
+
 function getDisplayOrder() {
 
   return getCountryDisplayOrder()
     .flatMap(
       country =>
-        getCountryOrder(
-          country.code
-        )
+        getSeasonalCountryOrder(country.code)
     );
 
 }
@@ -624,7 +630,7 @@ function renderStations() {
     group.hidden=country.code!==selectedTab;
     const grid=document.createElement("div");
     grid.className="country-stations";
-    const ordered=getCountryOrder(country.code);
+    const ordered=getSeasonalCountryOrder(country.code);
     const alreadyShown=new Set();
     // De instelling geldt voor het normale overzicht, nooit voor de zoekfunctie.
     // Zodra iemand zoekt zijn alle themakanalen doorzoekbaar, ook als de

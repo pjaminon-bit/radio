@@ -262,14 +262,104 @@ test('theme choice and build version are visible and persisted', async ({ page }
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 });
 
+test('Christmas stations are pinned per country and preference never changes the personal order', async ({page}) => {
+  const personal = {NL:['npo2','npo1'],BE:['stubru','mnm']};
+  await seed(page, {'radio-station-id':'npo1','radio-order-enabled':'true',
+    'radio-station-orders':JSON.stringify(personal),'radio-show-theme-stations':'false'});
+  const ids = code => page.locator('#radioPanel-'+code+' .country-stations > .station').evaluateAll(nodes=>nodes.map(el=>el.dataset.stationId));
+  expect((await ids('NL')).slice(0,2)).toEqual(['skychristmas','qchristmas']);
+  expect((await ids('BE')).slice(0,4)).toEqual(['joechristmas','nostalgiechristmas','noordzeekerstbe','beonexmas']);
+  await expect(card(page,'538dance')).toHaveCount(0);
+  await menu(page);
+  await page.locator('#showChristmasStationsToggle').uncheck();
+  await expect(card(page,'skychristmas')).toHaveCount(0);
+  expect((await ids('NL')).slice(0,2)).toEqual(['npo2','npo1']);
+  expect((await ids('BE')).slice(0,2)).toEqual(['stubru','mnm']);
+  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('radio-station-orders')))).toEqual(personal);
+  await page.reload();
+  await menu(page);
+  await expect(page.locator('#showChristmasStationsToggle')).not.toBeChecked();
+  const search = await openSearch(page);
+  await search.fill('Christmas');
+  await expect(card(page,'skychristmas')).toHaveCount(0);
+  await search.fill('');
+  await menu(page);
+  await page.locator('#showChristmasStationsToggle').check();
+  await expect(card(page,'skychristmas')).toBeVisible();
+  expect((await ids('NL')).slice(0,2)).toEqual(['skychristmas','qchristmas']);
+  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('radio-station-orders')))).toEqual(personal);
+  await expect(title(page)).toHaveText('NPO Radio 1');
+});
+
+test('each Christmas channel uses its own stream, track metadata and album art', async ({page}) => {
+  test.setTimeout(90000);
+  const seasonal=[
+    ['skychristmas','Sky Radio Christmas','NL','https://playerservices.streamtheworld.com/api/livestream-redirect/SRGSTR08.mp3'],
+    ['qchristmas','Qmusic Christmas','NL','https://stream.qmusic.nl/thema/mp3'],
+    ['joechristmas','JOE Christmas','BE','https://audio-streaming.joe.be/joe-christmas.aac'],
+    ['nostalgiechristmas','Nostalgie Christmas','BE','https://stream.rcs.revma.com/hdv48cq4ehuvv'],
+    ['noordzeekerstbe','Kerstradio Noordzee','BE','https://stream.noordzee105.be/krn'],
+    ['beonexmas','Be One Xmas','BE','https://live.radiostudio.be/beonexmas']
+  ];
+  const imageBase='https://coverartarchive.org/release-group/';
+  const artist='Testartiest';
+  // Each response has a unique track and cover so stale cross-station
+  // metadata or artwork cannot satisfy the next assertion.
+  await page.route('**/be-nowplaying.php?*',route=>{
+    const station=new URL(route.request().url()).searchParams.get('station');
+    return route.fulfill({json:{artist,title:'Kerst '+station}});
+  });
+  await page.route('https://np.tritondigital.com/public/nowplaying?*',route=>{
+    const mount=new URL(route.request().url()).searchParams.get('mountName');
+    if(mount!=='SRGSTR08') return route.abort();
+    return route.fulfill({contentType:'application/xml',headers:{'access-control-allow-origin':'*'},
+      body:'<root><nowplaying-info><property>240000</property><property>'+Date.now()+'</property><property>Kerst skychristmas</property><property>'+artist+'</property></nowplaying-info></root>'});
+  });
+  await page.route('**/radio-artwork.php?*',route=>{
+    const url=new URL(route.request().url());
+    const id=seasonal.findIndex(([id])=>url.searchParams.get('title')==='Kerst '+id);
+    if(id<0||url.searchParams.get('artist')!==artist) return route.fulfill({json:{image:null}});
+    const uuid='00000000-0000-0000-0000-'+String(id+1).padStart(12,'0');
+    return route.fulfill({json:{image:imageBase+uuid+'/front-250',kind:'album',creditUrl:'https://musicbrainz.org/release-group/'+uuid}});
+  });
+  await page.route('https://coverartarchive.org/release-group/**',route=>route.fulfill({
+    contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="250" height="250"><rect width="250" height="250" fill="#204839"/></svg>'
+  }));
+  await seed(page, {'radio-station-id':'npo1','radio-albumart-visible':'true','radio-show-christmas-stations':'true'});
+  for(const [i,[id,name,country,stream]] of seasonal.entries()){
+    if(await tab(page,country).getAttribute('aria-selected')!=='true')await tab(page,country).click();
+    await card(page,id).locator('.station-select').click();
+    await playing(page);
+    await expect(title(page)).toHaveText(name);
+    await expect(page.locator('#audio')).toHaveAttribute('src',stream);
+    await expect(page.locator('#trackArtist')).toHaveText(artist);
+    await expect(page.locator('#trackTitle')).toHaveText('Kerst '+id);
+    const image=imageBase+'00000000-0000-0000-0000-'+String(i+1).padStart(12,'0')+'/front-250';
+    await expect(page.locator('#stationArtwork')).toHaveClass(/has-track-artwork/);
+    await expect(page.locator('#trackArtworkBackground')).toHaveAttribute('src',image);
+    await expect(page.locator('#playerAmbientArt')).toHaveAttribute('src',image);
+    await expect(page.locator('#miniPlayerArtwork')).toHaveAttribute('src',image);
+  }
+  await menu(page);
+  await page.locator('#showChristmasStationsToggle').uncheck();
+  await expect(card(page,'beonexmas')).toHaveCount(0);
+  await expect(title(page)).toHaveText('Be One Xmas');
+  await playing(page);
+  await page.reload();
+  await expect(title(page)).toHaveText('NPO Radio 1');
+});
+
 test('published catalog applies hidden stations, default and menu options', async ({ page }) => {
   test.skip(!CATALOG, 'Requires isolated published catalog container');
-  await seed(page, {}, CATALOG);
+  await seed(page, {'radio-show-christmas-stations':'true'}, CATALOG);
   await expect(title(page)).toHaveText('Studio Brussel');
   await expect(tab(page, 'BE')).toHaveAttribute('aria-selected', 'true');
   await expect(card(page, 'npo1')).toHaveCount(0);
   await menu(page);
   await expect(page.locator('[data-menu="order"]')).toBeHidden();
+  await expect(page.locator('[data-menu="christmas"]')).toBeHidden();
+  await expect(card(page,'skychristmas')).toHaveCount(0);
+  await expect(card(page,'joechristmas')).toHaveCount(0);
 });
 
 test('offline notice and miniplayer respond without changing selected station', async ({ page, context }) => {

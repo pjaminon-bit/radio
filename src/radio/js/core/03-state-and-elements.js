@@ -179,6 +179,19 @@ const sleepCustomError =
    ========================================================= */
 
 const disabledMenu = new Set(radioCatalog?.settings.disabledMenu || []);
+const christmasGloballyEnabled = radioCatalog?.settings.christmasEnabled !== false;
+if (!christmasGloballyEnabled) disabledMenu.add("christmas");
+const christmasPreferenceKey = "radio-show-christmas-stations";
+let showChristmasStations = christmasGloballyEnabled && readRadioPreference(christmasPreferenceKey) !== "false";
+const christmasToggle = document.getElementById("showChristmasStationsToggle");
+christmasToggle.checked = showChristmasStations;
+christmasToggle.disabled = !christmasGloballyEnabled;
+christmasToggle.addEventListener("change", () => {
+  if (!christmasGloballyEnabled) return;
+  showChristmasStations = christmasToggle.checked;
+  saveRadioPreference(christmasPreferenceKey, showChristmasStations);
+  renderStations();
+});
 let ownOrderEnabled = !disabledMenu.has("order") && readRadioPreference("radio-order-enabled") === "true";
 const savedStationOrders = readRadioJson("radio-station-orders", {});
 let stationOrders = Object.fromEntries(COUNTRIES.map(({code}) =>
@@ -225,8 +238,7 @@ if (previousStationId === "kinkclassics") {
 let currentIndex =
   stations.findIndex(
     station =>
-      station.id ===
-      storedStationId
+      station.id === storedStationId && (!station.christmas || showChristmasStations)
   );
 
 

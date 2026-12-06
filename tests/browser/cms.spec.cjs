@@ -39,7 +39,7 @@ const BASE = {
     station('npo1','NPO Radio 1','NL','/assets/radio/logos/npo1.png'),
     station('stubru','Studio Brussel','BE','/assets/radio/logos/stubru.png')
   ],
-  settings:{defaultStation:'npo1',showThemes:true}
+  settings:{defaultStation:'npo1',showThemes:true,christmasEnabled:true}
 };
 
 // Actual HTML/JS/CSS from the isolated container, served via an ephemeral
@@ -188,5 +188,20 @@ test('CMS session expiry and publication conflicts retain unpublished edits',asy
   await page.locator('#historyToggle').click();
   await expect(page.locator('#historyStatus')).toContainText('nieuwere publicatie');
   await expect(page.getByRole('button',{name:'Herstel versie 0',exact:true})).toBeDisabled();
+  expect(f.errors).toEqual([]);
+});
+
+test('CMS global Christmas toggle publishes independently of theme preference',async({page})=>{
+  const f=await fixture(page);
+  await expect(page.locator('#christmasEnabled')).toBeChecked();
+  await expect(page.locator('#themes')).toBeChecked();
+  await page.locator('#christmasEnabled').uncheck();
+  await expect(page.locator('#publication')).toHaveText('Ongepubliceerde wijzigingen');
+  await expect(page.locator('#themes')).toBeChecked();
+  await page.locator('#publish').click();
+  await expect(page.locator('#publication')).toHaveText('Gepubliceerde versie 2');
+  await expect(page.locator('#christmasEnabled')).not.toBeChecked();
+  await expect(page.locator('#themes')).toBeChecked();
+  expect(f.actions.filter(a=>a==='publish')).toHaveLength(1);
   expect(f.errors).toEqual([]);
 });

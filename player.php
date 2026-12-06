@@ -16,7 +16,9 @@ try {
     $state = readCatalog();
     if (!$state['revision']) { readfile($template); exit; }
     $catalog = $state['catalog'];
-    $catalog['stations'] = array_values(array_filter($catalog['stations'], fn($s) => empty($s['hidden'])));
+    $christmasEnabled = $catalog['settings']['christmasEnabled'] ?? false;
+    $catalog['stations'] = array_values(array_filter($catalog['stations'], fn($s) =>
+        empty($s['hidden']) && ($christmasEnabled || empty($s['christmas']))));
     $json = json_encode($catalog, ENCODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
     // Remove the bundled fallback list from published pages, including hidden stations.
     $html = file_get_contents($template);

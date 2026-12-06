@@ -98,12 +98,13 @@ hidden["hidden"] = True
 changed["stations"].append(hidden)
 changed["settings"]["showThemes"] = False
 changed["settings"]["disabledMenu"] = ["order"]
+changed["settings"]["christmasEnabled"] = False
 published = admin.call("publish", {"revision": 0, "catalog": changed})
 assert published["revision"] == 1 and published["catalog"] == changed
 history = admin.call("history")
 assert [row["revision"] for row in history["history"]] == [1, 0]
 assert history["history"][0]["station_count"] == len(changed["stations"])
-assert history["history"][0]["visible_count"] == len(changed["stations"]) - 1
+assert history["history"][0]["visible_count"] == sum(not s.get("hidden") and not s.get("christmas") for s in changed["stations"])
 assert all("data" not in row and "catalog" not in row for row in history["history"])
 second = Client()
 second.call()
@@ -124,6 +125,8 @@ response = conn.getresponse()
 body = response.read().decode()
 assert response.status == 200 and "test-hidden-private" not in body
 assert '"disabledMenu":["order"]' in body
+assert '"christmasEnabled":false' in body
+assert '"id":"skychristmas"' not in body and '"id":"joechristmas"' not in body
 conn.close()
 admin.call("logout")
 admin.call()
