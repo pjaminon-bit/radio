@@ -32,6 +32,7 @@ class Page(HTMLParser):
 def get(path):
     with urllib.request.urlopen(BASE+path, timeout=10) as response:
         assert response.status == 200
+        assert response.getheader('X-Robots-Tag') == 'noindex, follow', 'Default is pre-launch mode'
         return response.read().decode()
 
 titles, descriptions = set(), set()

@@ -79,6 +79,20 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
+  // The manifest is CMS-controlled. Update it online even without a new
+  // image build; retain its last valid response when offline.
+  if (url.pathname === "/radio-manifest.json") {
+    event.respondWith(fetch(request, { cache: "no-store" }).then(async response => {
+      if (response.ok) {
+        try {
+          const cache = await caches.open(CACHE_NAME);
+          await cache.put("/radio-manifest.json", response.clone());
+        } catch { /* a cache error must not discard an online manifest */ }
+      }
+      return response;
+    }).catch(async () => (await caches.match("/radio-manifest.json")) || Response.error()));
+    return;
+  }
   // Alleen statische PWA-bestanden: geen audio, API's of metadata.
   if (SHELL_FILES.includes(url.pathname) && url.pathname !== "/") {
     event.respondWith(

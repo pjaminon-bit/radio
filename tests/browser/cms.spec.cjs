@@ -221,3 +221,25 @@ test('CMS SEO text is published and retained across station changes',async({page
   await expect(page.locator('#publish')).toBeDisabled();
   expect(f.errors).toEqual([]);
 });
+
+test('CMS brand settings publish together and fit the mobile screen',async({page})=>{
+  const f=await fixture(page);
+  await page.setViewportSize({width:320,height:844});
+  const section=page.locator('#brandSettings');
+  await section.locator('details').first().locator('summary').click();
+  const name=section.locator('[data-brand-field="name"]');
+  const domain=section.locator('[data-brand-field="publicOrigin"]');
+  const indexable=section.locator('[data-brand-field="indexable"]');
+  await expect(name).toHaveValue('radio.');
+  await expect(indexable).not.toBeChecked();
+  await name.fill('Mijn radio');
+  await domain.fill('https://radio.example.test');
+  await indexable.check();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1)).toBe(true);
+  await page.locator('#publish').click();
+  await expect(page.locator('#publication')).toHaveText('Gepubliceerde versie 2');
+  await expect(name).toHaveValue('Mijn radio');
+  await expect(domain).toHaveValue('https://radio.example.test');
+  await expect(indexable).toBeChecked();
+  expect(f.errors).toEqual([]);
+});

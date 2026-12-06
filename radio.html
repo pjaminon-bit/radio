@@ -17,10 +17,11 @@
   <link
     id="dynamicFavicon"
     rel="icon"
-    href="/android-chrome-192x192.png"
+    href="/android-chrome-192x192.png" data-brand-favicon=""
   >
 
   <title>radio.</title>
+  <!-- radio:brand-meta -->
 
   <!-- PWA uitsluitend voor de radiopagina; overige RC045-pagina's blijven ongemoeid. -->
   <link rel="manifest" href="/radio-manifest.json">
@@ -4013,6 +4014,13 @@ function readRadioStringSet(key) {
 .radio-seo summary { cursor: pointer; min-height: var(--ui-touch-target); padding-block: var(--ui-space-2); }
 .radio-seo ul { columns: 2; padding-inline-start: var(--ui-space-5); font-size: .9rem; }
 @media (max-width: 520px) { .radio-seo ul { columns: 1; } }
+
+/* Brand marks retain the compact header even with a longer CMS name. */
+.brand { min-width:0; }
+.brand-dot,.brand-logo { flex:none; }
+.brand-logo { object-fit:contain; width:32px; height:32px; }
+.brand-name { min-width:0; overflow-wrap:anywhere; }
+.header-tools { flex-shrink:0; }
 </style>
 </head>
 
@@ -4024,8 +4032,8 @@ function readRadioStringSet(key) {
   <header>
 
     <div class="brand">
-      <span class="brand-dot"></span>
-      radio.
+      <!-- radio:brand-mark --><span class="brand-dot"></span>
+      <span class="brand-name"><!-- radio:brand-name -->radio.</span>
     </div>
 
     <div class="header-tools">
@@ -4131,7 +4139,7 @@ function readRadioStringSet(key) {
 
         <div class="pwa-install-area" id="pwaInstallArea" hidden>
           <button class="pwa-install-action" id="pwaInstallButton" type="button">
-            Installeer radio.
+            <!-- radio:install-name -->Installeer radio.
           </button>
           <p class="pwa-install-help" id="pwaInstallHelp" hidden></p>
         </div>
@@ -8506,10 +8514,11 @@ function updateBrowserIdentity() {
     stations[currentIndex];
 
 
+  const brandName = document.querySelector('meta[name="radio-brand"]')?.content || "radio.";
   document.title =
     isPlaybackActive()
-      ? `▶ ${station.name} · radio.`
-      : (document.querySelector('meta[property="og:title"]')?.content || `${station.name} · radio.`);
+      ? `▶ ${station.name} · ${brandName}`
+      : (document.querySelector('meta[property="og:title"]')?.content || `${station.name} · ${brandName}`);
 
 
   const logo =
@@ -8519,6 +8528,7 @@ function updateBrowserIdentity() {
 
 
   if (
+    dynamicFavicon.dataset.brandFavicon !== 'fixed' &&
     logo &&
     !logo.startsWith("data:")
   ) {
@@ -15469,7 +15479,8 @@ if ("serviceWorker" in navigator && window.isSecureContext) {
   let pendingPrompt = null;
   const refreshInstall = () => {
     installArea.hidden = disabledMenu.has("install") || standalone() || (!isIOS && !pendingPrompt);
-    installButton.textContent = isIOS ? "Zet radio. op beginscherm" : "Installeer radio.";
+    const appName = document.querySelector('meta[name="radio-app-name"]')?.content || "radio.";
+    installButton.textContent = isIOS ? `Zet ${appName} op beginscherm` : `Installeer ${appName}`;
     if (installArea.hidden) help.hidden = true;
   };
 

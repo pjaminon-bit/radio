@@ -242,3 +242,10 @@
 .radio-seo summary { cursor: pointer; min-height: var(--ui-touch-target); padding-block: var(--ui-space-2); }
 .radio-seo ul { columns: 2; padding-inline-start: var(--ui-space-5); font-size: .9rem; }
 @media (max-width: 520px) { .radio-seo ul { columns: 1; } }
+
+/* Brand marks retain the compact header even with a longer CMS name. */
+.brand { min-width:0; }
+.brand-dot,.brand-logo { flex:none; }
+.brand-logo { object-fit:contain; width:32px; height:32px; }
+.brand-name { min-width:0; overflow-wrap:anywhere; }
+.header-tools { flex-shrink:0; }

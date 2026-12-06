@@ -15,15 +15,26 @@ try {
     $state=is_file(CATALOG_DB)?readCatalog():[
         'revision'=>0,'catalog'=>json_decode(file_get_contents('/opt/radio/defaults.json'),true,64,JSON_THROW_ON_ERROR)
     ];
-    $catalog=$state['catalog']; $pages=seoPages($catalog);
+    $catalog=$state['catalog']; $brand=radioBrand($catalog); $pages=seoPages($catalog);
+    $indexable=brandIndexable($brand,$_SERVER['HTTP_HOST'] ?? '');
+    if (!$indexable) header('X-Robots-Tag: noindex, follow');
+    if ($path==='/robots.txt') {
+        header('Content-Type: text/plain; charset=utf-8');
+        echo "User-agent: *\nAllow: /\nSitemap: ".$brand['publicOrigin']."/sitemap.xml\n"; return;
+    }
+    if ($path==='/radio-manifest.json') {
+        header('Content-Type: application/manifest+json; charset=utf-8');
+        $manifest=json_decode(file_get_contents(__DIR__.'/radio-manifest.json'),true,32,JSON_THROW_ON_ERROR);
+        echo json_encode(brandManifest($brand,$manifest),ENCODE); return;
+    }
     if ($path==='/sitemap.xml') {
         header('Content-Type: application/xml; charset=utf-8');
-        echo seoSitemap($pages); return;
+        echo seoSitemap($pages,$brand); return;
     }
     header('Content-Type: text/html; charset=utf-8');
     if (!isset($pages[$path])) {
         http_response_code(404); header('X-Robots-Tag: noindex');
-        echo '<!doctype html><html lang="nl"><meta charset="utf-8"><title>Zendergroep niet beschikbaar | radio.</title><h1>Zendergroep niet beschikbaar</h1><p>Deze zendergroep is momenteel niet beschikbaar. <a href="/">Bekijk alle radiozenders</a>.</p></html>';
+        echo '<!doctype html><html lang="nl"><meta charset="utf-8"><title>Zendergroep niet beschikbaar | '.seoEscape($brand['name']).'</title><h1>Zendergroep niet beschikbaar</h1><p>Deze zendergroep is momenteel niet beschikbaar. <a href="/">Bekijk alle radiozenders</a>.</p></html>';
         return;
     }
     $html=file_get_contents(__DIR__.'/radio.html');
@@ -31,7 +42,7 @@ try {
     if ($state['revision']) {
         $christmasEnabled=$catalog['settings']['christmasEnabled'] ?? false;
         $catalog['stations']=array_values(array_filter($catalog['stations'],fn($s)=>empty($s['hidden']) && ($christmasEnabled || empty($s['christmas']))));
-        unset($catalog['settings']['seo']);
+        unset($catalog['settings']['seo'],$catalog['settings']['branding']);
         $json=json_encode($catalog,ENCODE|JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT);
         $start=strpos($html,'const radioCatalog = null;');
         $end=$start===false?false:strpos($html,'/* End of bundled station catalog */',$start);
@@ -40,10 +51,24 @@ try {
         $html=substr($html,0,$start).'const radioCatalog = '.$json.";\nconst stations = radioCatalog.stations;".substr($html,$after);
     }
     // Literal replacements in the generated template; user text is never evaluated.
-    $html=str_replace('<title>radio.</title>',seoHead($pages[$path],$path),$html,$headCount);
+    $html=str_replace('<title>radio.</title>',seoHead($pages[$path],$path,$brand),$html,$headCount);
     $html=str_replace('<!-- radio:seo-content -->',seoContent($pages,$path),$html,$bodyCount);
     if ($headCount!==1 || $bodyCount!==1) throw new RuntimeException('SEO template');
-    echo $html;
+    // Fixed template markers, escaped once. No user-provided HTML.
+    $name=seoEscape($brand['name']);
+    $favicon=seoEscape($brand['favicon']!==''?$brand['favicon']:'/android-chrome-192x192.png');
+    $apple=seoEscape($brand['icon192']!==''?$brand['icon192']:'/apple-touch-icon.png');
+    $logo=$brand['logo']===''?'<span class="brand-dot"></span>':'<img class="brand-logo" src="'.seoEscape($brand['logo']).'" alt="" width="32" height="32">';
+    $replacements=[
+        '<!-- radio:brand-mark --><span class="brand-dot"></span>'=>$logo,
+        '<!-- radio:brand-name -->radio.'=>$name,
+        '<!-- radio:install-name -->Installeer radio.'=>'Installeer '.seoEscape(brandAppName($brand)),
+        'href="/android-chrome-192x192.png" data-brand-favicon=""'=>'href="'.$favicon.'" data-brand-favicon="'.($brand['favicon']!==''?'fixed':'').'"',
+        'href="/apple-touch-icon.png"'=>'href="'.$apple.'"',
+        'name="apple-mobile-web-app-title" content="radio."'=>'name="apple-mobile-web-app-title" content="'.seoEscape(brandShortName($brand)).'"',
+        '<!-- radio:brand-meta -->'=>'<meta name="radio-brand" content="'.$name.'"><meta name="radio-app-name" content="'.seoEscape(brandAppName($brand)).'">'
+    ];
+    echo strtr($html,$replacements);
 } catch (Throwable $e) {
     error_log('Radio: catalogus kon niet worden geladen.');
     http_response_code(503); header('Content-Type: text/plain; charset=utf-8');

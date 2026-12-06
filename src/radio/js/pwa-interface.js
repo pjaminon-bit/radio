@@ -15,7 +15,8 @@
   let pendingPrompt = null;
   const refreshInstall = () => {
     installArea.hidden = disabledMenu.has("install") || standalone() || (!isIOS && !pendingPrompt);
-    installButton.textContent = isIOS ? "Zet radio. op beginscherm" : "Installeer radio.";
+    const appName = document.querySelector('meta[name="radio-app-name"]')?.content || "radio.";
+    installButton.textContent = isIOS ? `Zet ${appName} op beginscherm` : `Installeer ${appName}`;
     if (installArea.hidden) help.hidden = true;
   };
 

@@ -47,8 +47,30 @@ header('X-Robots-Tag: noindex, nofollow');
 <label class="check"><input type="checkbox" id="christmasEnabled">Kerstzenders beschikbaar</label><small>Uit: kerstzenders en de gebruikersoptie verdwijnen voor iedereen na publicatie en opnieuw openen. Aan: luisteraars bepalen zelf of ze kerstzenders bovenaan zien.</small><small>Deze instellingen gelden voor luisteraars die nog geen eigen voorkeur hebben opgeslagen.</small></section><section><h2>Gebruikersmenu</h2>
 <p>Kies welke opties rechtsboven in de speler beschikbaar zijn. Zet je de eigen zendervolgorde uit, dan gebruikt iedereen de normale volgorde.</p>
 <div id="menuOptions"></div></section>
+<section id="brandSettings"><h2>Merknaam en domein</h2>
+<p class="muted">De publieke naam en het definitieve HTTPS-domein bepalen de website, zoekresultaten en app-identiteit. De technische host blijft werken. Zet indexering pas aan nadat het publieke domein met behoud van de Host-header is aangesloten.</p>
+<details><summary>Merk en publicatie</summary>
+<label>Merknaam<input data-brand-field="name" maxlength="80" value="<?=seoEscape(BRAND_DEFAULTS['name'])?>"></label>
+<label>Publieke URL <small>Alleen https://domein.nl, zonder pad of afsluitende slash.</small><input type="url" data-brand-field="publicOrigin" maxlength="261" value="<?=seoEscape(BRAND_DEFAULTS['publicOrigin'])?>"></label>
+<label class="check"><input type="checkbox" data-brand-field="indexable">Indexering door zoekmachines toestaan</label>
+<label>Standaard SEO-titel homepage <small>Optioneel; gebruik {brand} voor de merknaam. Een eigen titel bij de SEO-homepage heeft voorrang.</small><input data-brand-field="homeTitle" maxlength="160" placeholder="Online radio luisteren | {brand}"></label>
+</details>
+<details><summary>Logo, favicon en social media</summary>
+<p class="muted">Gebruik een bereikbare HTTPS-afbeeldings-URL of een bestaand lokaal afbeeldingspad onder /assets/radio/. Leeg betekent standaard. De server downloadt geen externe afbeeldingen.</p>
+<?php foreach (['logo'=>'Logo naast merknaam','favicon'=>'Favicon (vast in browsertab)','socialImage'=>'Afbeelding bij delen (bij voorkeur 1200 × 630)'] as $key=>$label): ?>
+<label><?=seoEscape($label)?><input data-brand-field="<?=$key?>" maxlength="2048" placeholder="https://…"></label>
+<?php endforeach; ?>
+</details>
+<details><summary>Installeerbare webapp (PWA)</summary>
+<label>Appnaam <small>Leeg: merknaam.</small><input data-brand-field="appName" maxlength="100"></label>
+<label>Korte appnaam <small>Leeg: merknaam. Houd deze kort voor het beginscherm.</small><input data-brand-field="appShortName" maxlength="40"></label>
+<label>App-icoon 192 × 192 (ook Apple-beginscherm)<input data-brand-field="icon192" maxlength="2048" placeholder="https://…"></label>
+<label>App-icoon 512 × 512<input data-brand-field="icon512" maxlength="2048" placeholder="https://…"></label>
+<p class="muted">Gebruik echte vierkante PNG-iconen in de opgegeven afmetingen; installatie en voorkeuren zijn per domein.</p>
+</details>
+</section>
 <section id="seoSettings"><h2>Zoekmachineoptimalisatie (SEO)</h2>
-<p class="muted">Bewerk de titel in zoekresultaten, de korte omschrijving en de zichtbare tekst per pagina. Gebruik gewone tekst, geen HTML. Publiceren werkt zoals bij zenders.</p>
+<p class="muted">Bewerk de titel in zoekresultaten, de korte omschrijving en de zichtbare tekst per pagina. Gebruik gewone tekst, geen HTML. Met {brand} wordt de ingestelde merknaam automatisch ingevuld. Publiceren werkt zoals bij zenders.</p>
 <?php foreach (SEO_PAGES as $path=>$page): ?>
 <details><summary><?=seoEscape($page['label'])?> · <?=seoEscape($path)?></summary>
 <?php foreach (['title'=>'Paginatitel','description'=>'Meta-omschrijving','heading'=>'Kop boven tekst','text'=>'Zichtbare tekst'] as $key=>$label): ?>
