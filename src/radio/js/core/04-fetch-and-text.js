@@ -210,124 +210,71 @@ function documentHeadings(
    FETCH
    ========================================================= */
 
-async function fetchTextWithTimeout(
-  url,
-  timeout =
-    REQUEST_TIMEOUT
-) {
+// Cancel only metadata/program requests; audio and casting have their own lifecycle.
+function cancelStationRequests() {
+  stationRequestController.abort();
+  stationRequestController = new AbortController();
+}
+function invalidateWikipediaRequests() {
+  wikipediaGeneration++;
+  wikipediaRequestController.abort();
+  wikipediaRequestController = new AbortController();
+}
 
-  const controller =
-    new AbortController();
+// Deduplicate simultaneous GETs within the same station/lookup lifetime.
+// No completed response is cached here: providers keep their existing TTLs.
+const radioRequestFlights = new WeakMap();
+function shareRadioRequest(signal, key, start) {
+  if (!signal) return start();
+  if (signal.aborted) return Promise.reject(new DOMException("Request superseded", "AbortError"));
+  let flights = radioRequestFlights.get(signal);
+  if (!flights) {
+    flights = new Map();
+    radioRequestFlights.set(signal, flights);
+  }
+  if (flights.has(key)) return flights.get(key);
+  const pending = start().finally(() => {
+    if (flights.get(key) === pending) flights.delete(key);
+  });
+  flights.set(key, pending);
+  return pending;
+}
 
-
-  const timer =
-    window.setTimeout(
-      () =>
-        controller.abort(),
-      timeout
-    );
-
-
+async function fetchTextWithTimeout(url, timeout = REQUEST_TIMEOUT, signal) {
+  const controller = new AbortController();
+  const abort = () => controller.abort();
+  if (signal?.aborted) abort();
+  else signal?.addEventListener("abort", abort, { once: true });
+  const timer = window.setTimeout(abort, timeout);
   try {
-
-    const response =
-      await fetch(
-        url,
-        {
-          signal:
-            controller.signal,
-
-          cache:
-            "no-store"
-        }
-      );
-
-
-    if (
-      !response.ok
-    ) {
-
-      throw new Error(
-        `HTTP ${response.status}`
-      );
-
-    }
-
-
-    return await response.text();
-
+    const response = await fetch(url, { signal: controller.signal, cache: "no-store" });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const text = await response.text();
+    if (controller.signal.aborted) throw new DOMException("Request cancelled", "AbortError");
+    return text;
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener("abort", abort);
   }
-
-  finally {
-
-    clearTimeout(
-      timer
-    );
-
-  }
-
 }
 
-
-async function fetchTextDirect(
-  url
-) {
-
-  return await fetchTextWithTimeout(
-    url,
-    REQUEST_TIMEOUT
-  );
-
+function fetchTextDirect(url, signal) {
+  return fetchTextWithTimeout(url, REQUEST_TIMEOUT, signal);
 }
 
-
-async function fetchTextSmart(
-  url,
-  cacheBust = false
-) {
-
-  let target =
-    url;
-
-
-  if (
-    cacheBust
-  ) {
-
-    target +=
-      (
-        target.includes("?")
-          ? "&"
-          : "?"
-      ) +
-      "_radio=" +
-      Math.floor(
-        Date.now() /
-        15000
-      );
-
-  }
-
-
-  return await fetchTextWithTimeout(
-    target,
-    REQUEST_TIMEOUT
-  );
-
+function fetchTextSmart(url, cacheBust = false, signal) {
+  // Key the original URL before adding the 15-second cache buster, so
+  // simultaneous callers also share a request across a clock boundary.
+  return shareRadioRequest(signal, JSON.stringify([url, cacheBust]), () => {
+    const target = cacheBust
+      ? url + (url.includes("?") ? "&" : "?") + "_radio=" + Math.floor(Date.now() / 15000)
+      : url;
+    return fetchTextWithTimeout(target, REQUEST_TIMEOUT, signal);
+  });
 }
 
-
-async function fetchJsonSmart(
-  url
-) {
-
-  return JSON.parse(
-    await fetchTextSmart(
-      url,
-      true
-    )
-  );
-
+async function fetchJsonSmart(url, signal) {
+  return JSON.parse(await fetchTextSmart(url, true, signal));
 }
 
 
@@ -409,13 +356,15 @@ async function fetchJsonPost(
 
 
 async function fetchDocument(
-  url
+  url,
+  signal
 ) {
 
   const html =
     await fetchTextSmart(
       url,
-      true
+      true,
+      signal
     );
 
 

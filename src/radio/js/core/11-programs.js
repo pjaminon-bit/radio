@@ -70,12 +70,14 @@ function cleanProgramValue(
 
 async function getNpoLiveProgram(
   provider,
-  station
+  station,
+  signal
 ) {
 
   const doc =
     await fetchDocument(
-      provider.url
+      provider.url,
+      signal
     );
 
 
@@ -171,12 +173,14 @@ async function getNpoLiveProgram(
 
 async function getNpo5Program(
   provider,
-  station
+  station,
+  signal
 ) {
 
   const doc =
     await fetchDocument(
-      provider.url
+      provider.url,
+      signal
     );
 
 
@@ -230,12 +234,14 @@ async function getNpo5Program(
 
 async function getTalpaProgram(
   provider,
-  station
+  station,
+  signal
 ) {
 
   const doc =
     await fetchDocument(
-      provider.url
+      provider.url,
+      signal
     );
 
 
@@ -319,12 +325,14 @@ async function getTalpaProgram(
 
 async function getMediahuisProgram(
   provider,
-  station
+  station,
+  signal
 ) {
 
   const doc =
     await fetchDocument(
-      provider.url
+      provider.url,
+      signal
     );
 
 
@@ -378,12 +386,14 @@ async function getMediahuisProgram(
 
 async function getBnrProgram(
   provider,
-  station
+  station,
+  signal
 ) {
 
   const doc =
     await fetchDocument(
-      provider.url
+      provider.url,
+      signal
     );
 
 
@@ -441,7 +451,8 @@ async function getBnrProgram(
 
 async function resolveProgram(
   provider,
-  station
+  station,
+  signal
 ) {
 
   switch (
@@ -452,7 +463,8 @@ async function resolveProgram(
 
       return await getNpoMiniProgram(
         provider,
-        station
+        station,
+        signal
       );
 
 
@@ -460,7 +472,8 @@ async function resolveProgram(
 
       return await getNpoLiveProgram(
         provider,
-        station
+        station,
+        signal
       );
 
 
@@ -468,7 +481,8 @@ async function resolveProgram(
 
       return await getNpo5Program(
         provider,
-        station
+        station,
+        signal
       );
 
 
@@ -476,7 +490,8 @@ async function resolveProgram(
 
       return await getTalpaProgram(
         provider,
-        station
+        station,
+        signal
       );
 
 
@@ -484,7 +499,8 @@ async function resolveProgram(
 
       return await getMediahuisProgram(
         provider,
-        station
+        station,
+        signal
       );
 
 
@@ -492,7 +508,8 @@ async function resolveProgram(
 
       return await getBnrProgram(
         provider,
-        station
+        station,
+        signal
       );
 
 
@@ -526,13 +543,13 @@ function refreshProgram() {
     promise: null
   };
   programRefreshFlight = next;
-  next.promise = performProgramRefresh().finally(() => {
+  next.promise = performProgramRefresh(stationRequestController.signal).finally(() => {
     if (programRefreshFlight === next) programRefreshFlight = null;
   });
   return next.promise;
 }
 
-async function performProgramRefresh() {
+async function performProgramRefresh(signal) {
 
   if (
     isContentSuppressed()
@@ -604,7 +621,8 @@ async function performProgramRefresh() {
     const value =
       await resolveProgram(
         station.program,
-        station
+        station,
+        signal
       );
 
 
@@ -654,6 +672,7 @@ async function performProgramRefresh() {
   catch {
 
     if (
+      !signal.aborted &&
       generation ===
         programGeneration &&
       stationIndex ===

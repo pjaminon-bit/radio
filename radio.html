@@ -7055,6 +7055,10 @@ let programGeneration = 0;
 
 let wikipediaGeneration = 0;
 
+// One cancellation scope per selected station and one per track lookup.
+let stationRequestController = new AbortController();
+let wikipediaRequestController = new AbortController();
+
 
 let currentTrack = {
   artist: "",
@@ -7351,124 +7355,71 @@ function documentHeadings(
    FETCH
    ========================================================= */
 
-async function fetchTextWithTimeout(
-  url,
-  timeout =
-    REQUEST_TIMEOUT
-) {
+// Cancel only metadata/program requests; audio and casting have their own lifecycle.
+function cancelStationRequests() {
+  stationRequestController.abort();
+  stationRequestController = new AbortController();
+}
+function invalidateWikipediaRequests() {
+  wikipediaGeneration++;
+  wikipediaRequestController.abort();
+  wikipediaRequestController = new AbortController();
+}
 
-  const controller =
-    new AbortController();
+// Deduplicate simultaneous GETs within the same station/lookup lifetime.
+// No completed response is cached here: providers keep their existing TTLs.
+const radioRequestFlights = new WeakMap();
+function shareRadioRequest(signal, key, start) {
+  if (!signal) return start();
+  if (signal.aborted) return Promise.reject(new DOMException("Request superseded", "AbortError"));
+  let flights = radioRequestFlights.get(signal);
+  if (!flights) {
+    flights = new Map();
+    radioRequestFlights.set(signal, flights);
+  }
+  if (flights.has(key)) return flights.get(key);
+  const pending = start().finally(() => {
+    if (flights.get(key) === pending) flights.delete(key);
+  });
+  flights.set(key, pending);
+  return pending;
+}
 
-
-  const timer =
-    window.setTimeout(
-      () =>
-        controller.abort(),
-      timeout
-    );
-
-
+async function fetchTextWithTimeout(url, timeout = REQUEST_TIMEOUT, signal) {
+  const controller = new AbortController();
+  const abort = () => controller.abort();
+  if (signal?.aborted) abort();
+  else signal?.addEventListener("abort", abort, { once: true });
+  const timer = window.setTimeout(abort, timeout);
   try {
-
-    const response =
-      await fetch(
-        url,
-        {
-          signal:
-            controller.signal,
-
-          cache:
-            "no-store"
-        }
-      );
-
-
-    if (
-      !response.ok
-    ) {
-
-      throw new Error(
-        `HTTP ${response.status}`
-      );
-
-    }
-
-
-    return await response.text();
-
+    const response = await fetch(url, { signal: controller.signal, cache: "no-store" });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const text = await response.text();
+    if (controller.signal.aborted) throw new DOMException("Request cancelled", "AbortError");
+    return text;
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener("abort", abort);
   }
-
-  finally {
-
-    clearTimeout(
-      timer
-    );
-
-  }
-
 }
 
-
-async function fetchTextDirect(
-  url
-) {
-
-  return await fetchTextWithTimeout(
-    url,
-    REQUEST_TIMEOUT
-  );
-
+function fetchTextDirect(url, signal) {
+  return fetchTextWithTimeout(url, REQUEST_TIMEOUT, signal);
 }
 
-
-async function fetchTextSmart(
-  url,
-  cacheBust = false
-) {
-
-  let target =
-    url;
-
-
-  if (
-    cacheBust
-  ) {
-
-    target +=
-      (
-        target.includes("?")
-          ? "&"
-          : "?"
-      ) +
-      "_radio=" +
-      Math.floor(
-        Date.now() /
-        15000
-      );
-
-  }
-
-
-  return await fetchTextWithTimeout(
-    target,
-    REQUEST_TIMEOUT
-  );
-
+function fetchTextSmart(url, cacheBust = false, signal) {
+  // Key the original URL before adding the 15-second cache buster, so
+  // simultaneous callers also share a request across a clock boundary.
+  return shareRadioRequest(signal, JSON.stringify([url, cacheBust]), () => {
+    const target = cacheBust
+      ? url + (url.includes("?") ? "&" : "?") + "_radio=" + Math.floor(Date.now() / 15000)
+      : url;
+    return fetchTextWithTimeout(target, REQUEST_TIMEOUT, signal);
+  });
 }
 
-
-async function fetchJsonSmart(
-  url
-) {
-
-  return JSON.parse(
-    await fetchTextSmart(
-      url,
-      true
-    )
-  );
-
+async function fetchJsonSmart(url, signal) {
+  return JSON.parse(await fetchTextSmart(url, true, signal));
 }
 
 
@@ -7550,13 +7501,15 @@ async function fetchJsonPost(
 
 
 async function fetchDocument(
-  url
+  url,
+  signal
 ) {
 
   const html =
     await fetchTextSmart(
       url,
-      true
+      true,
+      signal
     );
 
 
@@ -8863,8 +8816,17 @@ function positionRadioThemePanels() {
     }
   }
 }
-window.addEventListener("resize",() =>
-  window.requestAnimationFrame(positionRadioThemePanels));
+// Resize, filter changes and observers may all run in one frame.
+let radioPanelFramePending = false;
+function scheduleRadioThemePanelPosition() {
+  if (radioPanelFramePending) return;
+  radioPanelFramePending = true;
+  window.requestAnimationFrame(() => {
+    radioPanelFramePending = false;
+    positionRadioThemePanels();
+  });
+}
+window.addEventListener("resize", scheduleRadioThemePanelPosition);
 
 function radioThemeCountLabel(count) {
   return count+" "+(count===1?"themazender":"themazenders");
@@ -9139,10 +9101,23 @@ function createStationCard(
 }
 
 
+let renderedIncludeThemeStations = null;
+function shouldIncludeRadioThemes() {
+  return showThemeStations ||
+    Boolean(document.getElementById("stationSearchInput")?.value.trim());
+}
+function syncSearchCatalog() {
+  if (renderedIncludeThemeStations === shouldIncludeRadioThemes()) return false;
+  renderStations();
+  return true;
+}
+
 function renderStations() {
   // Thema's verdwijnen alleen uit het overzicht; hun eigen station-ID blijft bestaan.
   const stationFragment=document.createDocumentFragment();
   const selectedTab=radioCountryTab;
+  const includeThemeStations = shouldIncludeRadioThemes();
+  renderedIncludeThemeStations = includeThemeStations;
 
   for (const country of COUNTRIES) {
     const group=document.createElement("section");
@@ -9159,9 +9134,6 @@ function renderStations() {
     // De instelling geldt voor het normale overzicht, nooit voor de zoekfunctie.
     // Zodra iemand zoekt zijn alle themakanalen doorzoekbaar, ook als de
     // themakanalen in de standaardweergave uitgeschakeld zijn.
-    const includeThemeStations = showThemeStations ||
-      Boolean(document.getElementById("stationSearchInput")?.value.trim());
-
     for (const {station,index} of ordered) {
       const family=country.code==="NL"
         ? radioFamilyForStation.get(station.id) : null;
@@ -9545,7 +9517,7 @@ function setTrackLoading() {
 
   clearTrackArtwork();
 
-  wikipediaGeneration++;
+  invalidateWikipediaRequests();
 
   resetWikipediaLinks();
   updateMusicServiceLinks("", "");
@@ -9570,7 +9542,7 @@ function clearTrack() {
 
   clearTrackArtwork();
 
-  wikipediaGeneration++;
+  invalidateWikipediaRequests();
 
   resetWikipediaLinks();
   updateMusicServiceLinks("", "");
@@ -9897,7 +9869,8 @@ function selectStation(
 
   programGeneration++;
 
-  wikipediaGeneration++;
+  cancelStationRequests();
+  invalidateWikipediaRequests();
 
 
   clearTimeout(
@@ -10799,7 +10772,8 @@ const npoMiniCache =
 
 
 async function getNpoMiniData(
-  provider
+  provider,
+  signal
 ) {
 
   const channel =
@@ -10836,10 +10810,12 @@ async function getNpoMiniData(
       "https://www.nporadio2.nl/api/miniplayer/info?channel=" +
       encodeURIComponent(
         channel
-      )
+      ),
+      signal
     );
 
 
+  if (signal?.aborted) throw new DOMException("Request superseded", "AbortError");
   npoMiniCache.set(
     channel,
     {
@@ -10890,12 +10866,14 @@ function parseNpoLocalDate(
 
 
 async function getNpoMiniMetadata(
-  provider
+  provider,
+  signal
 ) {
 
   const response =
     await getNpoMiniData(
-      provider
+      provider,
+      signal
     );
 
 
@@ -10982,12 +10960,14 @@ async function getNpoMiniMetadata(
 
 async function getNpoMiniProgram(
   provider,
-  station
+  station,
+  signal
 ) {
 
   const response =
     await getNpoMiniData(
-      provider
+      provider,
+      signal
     );
 
 
@@ -11012,12 +10992,14 @@ async function getNpoMiniProgram(
    ========================================================= */
 
 async function getDpgMetadata(
-  provider
+  provider,
+  signal
 ) {
 
   const data =
     await fetchJsonSmart(
-      provider.url
+      provider.url,
+      signal
     );
 
 
@@ -11112,12 +11094,14 @@ async function getDpgMetadata(
    ========================================================= */
 
 async function getArrowMetadata(
-  provider
+  provider,
+  signal
 ) {
 
   const data =
     await fetchJsonSmart(
-      provider.url
+      provider.url,
+      signal
     );
 
 
@@ -11177,7 +11161,8 @@ const BELGIAN_METADATA_ENDPOINT =
 
 
 async function getBelgianMetadata(
-  provider
+  provider,
+  signal
 ) {
 
   if (
@@ -11199,7 +11184,8 @@ async function getBelgianMetadata(
 
   const data =
     await fetchJsonSmart(
-      url
+      url,
+      signal
     );
 
 
@@ -11343,7 +11329,8 @@ function parseDurationMilliseconds(
    ========================================================= */
 
 async function getTritonMetadata(
-  provider
+  provider,
+  signal
 ) {
 
   const url =
@@ -11359,7 +11346,8 @@ async function getTritonMetadata(
     await fetchTextDirect(
       url +
       "&rnd=" +
-      Date.now()
+      Date.now(),
+      signal
     );
 
 
@@ -11521,7 +11509,8 @@ async function getTritonMetadata(
    ========================================================= */
 
 async function getTritonTrackMetadata(
-  provider
+  provider,
+  signal
 ) {
 
   /*
@@ -11543,7 +11532,8 @@ async function getTritonTrackMetadata(
 
   const xml =
     await fetchTextDirect(
-      url
+      url,
+      signal
     );
 
 
@@ -11704,7 +11694,8 @@ async function getTritonTrackMetadata(
 
 async function resolveMetadataProvider(
   provider,
-  station
+  station,
+  signal
 ) {
 
   switch (
@@ -11714,42 +11705,48 @@ async function resolveMetadataProvider(
     case "npo-mini":
 
       return await getNpoMiniMetadata(
-        provider
+        provider,
+        signal
       );
 
 
     case "triton":
 
       return await getTritonMetadata(
-        provider
+        provider,
+        signal
       );
 
 
     case "triton-track":
 
       return await getTritonTrackMetadata(
-        provider
+        provider,
+        signal
       );
 
 
     case "dpg":
 
       return await getDpgMetadata(
-        provider
+        provider,
+        signal
       );
 
 
     case "arrow":
 
       return await getArrowMetadata(
-        provider
+        provider,
+        signal
       );
 
 
     case "be":
 
       return await getBelgianMetadata(
-        provider
+        provider,
+        signal
       );
 
 
@@ -11790,13 +11787,13 @@ function refreshMetadata() {
     promise: null
   };
   metadataRefreshFlight = next;
-  next.promise = performMetadataRefresh().finally(() => {
+  next.promise = performMetadataRefresh(stationRequestController.signal).finally(() => {
     if (metadataRefreshFlight === next) metadataRefreshFlight = null;
   });
   return next.promise;
 }
 
-async function performMetadataRefresh() {
+async function performMetadataRefresh(signal) {
 
   if (
     isContentSuppressed()
@@ -11860,7 +11857,8 @@ async function performMetadataRefresh() {
       const result =
         await resolveMetadataProvider(
           provider,
-          station
+          station,
+          signal
         );
 
 
@@ -11938,11 +11936,14 @@ async function performMetadataRefresh() {
 
     }
 
-    catch {}
+    catch {
+      if (signal.aborted) return;
+    }
 
 
   }
 
+  if (signal.aborted || generation !== metadataGeneration || stationIndex !== currentIndex) return;
 
   if (
     !resolved &&
@@ -12040,12 +12041,14 @@ function cleanProgramValue(
 
 async function getNpoLiveProgram(
   provider,
-  station
+  station,
+  signal
 ) {
 
   const doc =
     await fetchDocument(
-      provider.url
+      provider.url,
+      signal
     );
 
 
@@ -12141,12 +12144,14 @@ async function getNpoLiveProgram(
 
 async function getNpo5Program(
   provider,
-  station
+  station,
+  signal
 ) {
 
   const doc =
     await fetchDocument(
-      provider.url
+      provider.url,
+      signal
     );
 
 
@@ -12200,12 +12205,14 @@ async function getNpo5Program(
 
 async function getTalpaProgram(
   provider,
-  station
+  station,
+  signal
 ) {
 
   const doc =
     await fetchDocument(
-      provider.url
+      provider.url,
+      signal
     );
 
 
@@ -12289,12 +12296,14 @@ async function getTalpaProgram(
 
 async function getMediahuisProgram(
   provider,
-  station
+  station,
+  signal
 ) {
 
   const doc =
     await fetchDocument(
-      provider.url
+      provider.url,
+      signal
     );
 
 
@@ -12348,12 +12357,14 @@ async function getMediahuisProgram(
 
 async function getBnrProgram(
   provider,
-  station
+  station,
+  signal
 ) {
 
   const doc =
     await fetchDocument(
-      provider.url
+      provider.url,
+      signal
     );
 
 
@@ -12411,7 +12422,8 @@ async function getBnrProgram(
 
 async function resolveProgram(
   provider,
-  station
+  station,
+  signal
 ) {
 
   switch (
@@ -12422,7 +12434,8 @@ async function resolveProgram(
 
       return await getNpoMiniProgram(
         provider,
-        station
+        station,
+        signal
       );
 
 
@@ -12430,7 +12443,8 @@ async function resolveProgram(
 
       return await getNpoLiveProgram(
         provider,
-        station
+        station,
+        signal
       );
 
 
@@ -12438,7 +12452,8 @@ async function resolveProgram(
 
       return await getNpo5Program(
         provider,
-        station
+        station,
+        signal
       );
 
 
@@ -12446,7 +12461,8 @@ async function resolveProgram(
 
       return await getTalpaProgram(
         provider,
-        station
+        station,
+        signal
       );
 
 
@@ -12454,7 +12470,8 @@ async function resolveProgram(
 
       return await getMediahuisProgram(
         provider,
-        station
+        station,
+        signal
       );
 
 
@@ -12462,7 +12479,8 @@ async function resolveProgram(
 
       return await getBnrProgram(
         provider,
-        station
+        station,
+        signal
       );
 
 
@@ -12496,13 +12514,13 @@ function refreshProgram() {
     promise: null
   };
   programRefreshFlight = next;
-  next.promise = performProgramRefresh().finally(() => {
+  next.promise = performProgramRefresh(stationRequestController.signal).finally(() => {
     if (programRefreshFlight === next) programRefreshFlight = null;
   });
   return next.promise;
 }
 
-async function performProgramRefresh() {
+async function performProgramRefresh(signal) {
 
   if (
     isContentSuppressed()
@@ -12574,7 +12592,8 @@ async function performProgramRefresh() {
     const value =
       await resolveProgram(
         station.program,
-        station
+        station,
+        signal
       );
 
 
@@ -12624,6 +12643,7 @@ async function performProgramRefresh() {
   catch {
 
     if (
+      !signal.aborted &&
       generation ===
         programGeneration &&
       stationIndex ===
@@ -12719,7 +12739,8 @@ function wikipediaUrl(
 
 async function wikipediaSearch(
   language,
-  query
+  query,
+  signal
 ) {
 
   const url =
@@ -12739,7 +12760,8 @@ async function wikipediaSearch(
   const text =
     await fetchTextWithTimeout(
       url,
-      REQUEST_TIMEOUT
+      REQUEST_TIMEOUT,
+      signal
     );
 
 
@@ -12839,7 +12861,8 @@ function scoreWikipediaArtist(
 
 
 async function findWikipediaArtist(
-  artist
+  artist,
+  signal
 ) {
 
   if (!artist) {
@@ -12880,7 +12903,8 @@ async function findWikipediaArtist(
       const results =
         await wikipediaSearch(
           language,
-          `"${artist}"`
+          `"${artist}"`,
+          signal
         );
 
 
@@ -12924,10 +12948,14 @@ async function findWikipediaArtist(
 
     }
 
-    catch {}
+    catch {
+      if (signal.aborted) return null;
+    }
 
   }
 
+  // Cancellation is not a negative search result and must not poison the cache.
+  if (signal.aborted) return null;
 
   const match =
     best &&
@@ -13061,7 +13089,8 @@ function scoreWikipediaTrack(
 
 async function findWikipediaTrack(
   artist,
-  title
+  title,
+  signal
 ) {
 
   if (
@@ -13132,7 +13161,8 @@ async function findWikipediaTrack(
       const results =
         await wikipediaSearch(
           search.language,
-          search.query
+          search.query,
+          signal
         );
 
 
@@ -13180,10 +13210,14 @@ async function findWikipediaTrack(
 
     }
 
-    catch {}
+    catch {
+      if (signal.aborted) return null;
+    }
 
   }
 
+  // Cancellation is not a negative search result and must not poison the cache.
+  if (signal.aborted) return null;
 
   const match =
     best &&
@@ -13253,11 +13287,10 @@ async function updateWikipediaLinks(
   title
 ) {
 
-  wikipediaGeneration++;
+  invalidateWikipediaRequests();
 
-
-  const generation =
-    wikipediaGeneration;
+  const signal = wikipediaRequestController.signal;
+  const generation = wikipediaGeneration;
 
 
   if (
@@ -13285,18 +13318,21 @@ async function updateWikipediaLinks(
     await Promise.all([
 
       findWikipediaArtist(
-        artist
+        artist,
+        signal
       ),
 
       findWikipediaTrack(
         artist,
-        title
+        title,
+        signal
       )
 
     ]);
 
 
   if (
+    signal.aborted ||
     generation !==
       wikipediaGeneration ||
     currentTrack.artist !==
@@ -14818,18 +14854,26 @@ initialise();
       toolbar.style.setProperty("--radio-station-card-width", width + "px");
     }
   }
+  let searchWidthFramePending = false;
+  const scheduleSearchWidth = () => {
+    if (searchWidthFramePending) return;
+    searchWidthFramePending = true;
+    requestAnimationFrame(() => {
+      searchWidthFramePending = false;
+      syncSearchWidth();
+    });
+  };
   if (toolbar) {
     // De grid kan van kolomaantal wisselen door resize, zoom en tabwisseling.
     // Na opnieuw renderen van de zenders wordt de kaart opnieuw gemeten.
-    const scheduleSync = () => requestAnimationFrame(syncSearchWidth);
     syncSearchWidth();
     if (typeof ResizeObserver === "function") {
-      new ResizeObserver(scheduleSync).observe(stationsRoot);
+      new ResizeObserver(scheduleSearchWidth).observe(stationsRoot);
     }
-    new MutationObserver(scheduleSync).observe(stationsRoot,
+    new MutationObserver(scheduleSearchWidth).observe(stationsRoot,
       { childList: true, subtree: true });
-    window.addEventListener("resize", scheduleSync);
-    document.fonts?.ready.then(scheduleSync);
+    window.addEventListener("resize", scheduleSearchWidth);
+    document.fonts?.ready.then(scheduleSearchWidth);
   }
 
   function updateTabs() {
@@ -14875,7 +14919,7 @@ initialise();
     // keren we terug naar het geselecteerde land.
     if (input.value) {
       input.value = "";
-      renderStations();
+      syncSearchCatalog();
     }
     updateTabs();
     updateCountryFavoriteButtons();
@@ -14971,26 +15015,22 @@ initialise();
     summary.textContent=!query?"":totalMatches===0
       ?"Geen radiostations gevonden"
       :"Zoekresultaten uit alle zendergroepen";
-    window.requestAnimationFrame(positionRadioThemePanels);
-    window.requestAnimationFrame(syncSearchWidth);
+    scheduleRadioThemePanelPosition();
+    scheduleSearchWidth();
   }
   window.refreshGroupedRadioSearch=applyFilter;
 
   input.addEventListener("input", () => {
     searchCollapsedRadioFamilies.clear();
-    // Bij uitgeschakelde themakanalen moet de zoekfunctie de volledige lijst
-    // tijdelijk opnieuw opbouwen. De audioplayer en huidige zender veranderen niet.
-    if (!showThemeStations || !normalise(input.value)) {
-      renderStations();
-    }
-    applyFilter();
+    // Rebuild only when entering/leaving the temporary all-themes catalog.
+    // Successive keystrokes filter the existing cards in place.
+    if (!syncSearchCatalog()) applyFilter();
   });
 
   clear.addEventListener("click", () => {
     searchCollapsedRadioFamilies.clear();
     input.value = "";
-    renderStations();
-    applyFilter();
+    if (!syncSearchCatalog()) applyFilter();
     input.focus();
   });
 
@@ -15002,8 +15042,7 @@ initialise();
     } else if (event.key === "Escape" && input.value) {
       event.stopPropagation();
       input.value = "";
-      renderStations();
-      applyFilter();
+      if (!syncSearchCatalog()) applyFilter();
     }
   });
 
@@ -15023,10 +15062,8 @@ initialise();
     }
   });
 
-  // Favorieten en zenderwissels genereren kaarten opnieuw.
-  // Pas daarna het tab-/zoekfilter opnieuw toe.
-  const observer = new MutationObserver(applyFilter);
-  observer.observe(stationsRoot, { childList: true });
+  // renderStations() already invokes refreshGroupedRadioSearch synchronously.
+  // A second MutationObserver filter would repeat the work on every rebuild.
   applyFilter();
 })();
 </script>

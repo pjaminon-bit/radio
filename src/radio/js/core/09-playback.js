@@ -67,7 +67,8 @@ function selectStation(
 
   programGeneration++;
 
-  wikipediaGeneration++;
+  cancelStationRequests();
+  invalidateWikipediaRequests();
 
 
   clearTimeout(
