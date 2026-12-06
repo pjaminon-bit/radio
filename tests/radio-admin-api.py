@@ -100,6 +100,26 @@ changed["settings"]["showThemes"] = False
 changed["settings"]["disabledMenu"] = ["order"]
 changed["settings"]["christmasEnabled"] = False
 changed["settings"]["seo"] = {"/": {"title": 'SEO test <script id="seo-xss">alert(1)</script>', "text": "Test & publicatie"}}
+changed["settings"]["branding"] = {
+    "name": 'Radio & Muziek <test>', "publicOrigin": "https://radio.example.test", "indexable": True,
+    "homeTitle": "Live luisteren | {brand}", "logo": "https://assets.example.test/logo.png",
+    "favicon": "/android-chrome-192x192.png", "socialImage": "https://assets.example.test/share.png",
+    "appName": "Mijn radio", "appShortName": "Radio",
+    "icon192": "https://assets.example.test/192.png", "icon512": "https://assets.example.test/512.png",
+}
+for key, value in [
+    ("publicOrigin", "https://example.test/path"),
+    ("publicOrigin", "https://example.test@evil.test"),
+    ("publicOrigin", "http://example.test"),
+    ("publicOrigin", "https://example.test:443"),
+    ("favicon", "javascript:alert(1)"),
+    ("logo", "//evil.test/logo.png"),
+    ("indexable", "true"),
+    ("name", ""),
+]:
+    invalid = copy.deepcopy(changed)
+    invalid["settings"]["branding"][key] = value
+    admin.call("publish", {"revision": 0, "catalog": invalid}, expected=422)
 invalid = copy.deepcopy(changed)
 invalid["settings"]["seo"]["/unknown"] = {"title": "Invalid"}
 admin.call("publish", {"revision": 0, "catalog": invalid}, expected=422)
@@ -142,6 +162,43 @@ for path, status in [("/kerstradio",404),("/sitemap.xml",200)]:
     content = response.read().decode()
     if path == "/sitemap.xml": assert "/kerstradio" not in content
     conn.close()
+# Verify both public and technical-host requests using the real HTTP app,
+# never use public DNS or a production database.
+def public_response(path, host, forwarded=None):
+    headers = {"Host": host}
+    if forwarded: headers["X-Forwarded-Host"] = forwarded
+    conn = http.client.HTTPConnection("127.0.0.1",8082,timeout=20)
+    conn.request("GET",path,headers=headers)
+    response=conn.getresponse()
+    content=response.read().decode()
+    result=(response.status,response.getheader("X-Robots-Tag"),content)
+    conn.close()
+    return result
+
+origin="https://radio.example.test"
+status, robots, html=public_response("/nederlandse-radio","radio.example.test")
+assert status==200 and robots is None
+assert '<link rel="canonical" href="'+origin+'/nederlandse-radio">' in html
+assert 'Radio &amp; Muziek &lt;test&gt;' in html and '<test>' not in html
+assert '<img class="brand-logo" src="https://assets.example.test/logo.png"' in html
+assert 'data-brand-favicon="fixed"' in html
+assert 'content="https://assets.example.test/share.png"' in html
+assert 'name="apple-mobile-web-app-title" content="Radio"' in html
+status, robots, html=public_response("/nederlandse-radio","radio.holox.nl","radio.example.test")
+assert status==200 and robots=="noindex, follow"
+assert '<link rel="canonical" href="'+origin+'/nederlandse-radio">' in html
+status, robots, html=public_response("/nederlandse-radio","attacker.example")
+assert status==200 and robots=="noindex, follow"
+assert "attacker.example" not in html
+status, _, xml=public_response("/sitemap.xml","radio.example.test")
+assert status==200 and origin+"/nederlandse-radio" in xml and "radio.holox.nl" not in xml
+status, _, robots_text=public_response("/robots.txt","radio.example.test")
+assert status==200 and "Sitemap: "+origin+"/sitemap.xml" in robots_text
+status, _, body=public_response("/radio-manifest.json","radio.example.test")
+manifest=json.loads(body)
+assert status==200 and manifest["name"]=="Mijn radio" and manifest["short_name"]=="Radio"
+assert manifest["id"]=="/radio.html" and manifest["scope"]=="/" and manifest["start_url"]=="/"
+assert [i["src"] for i in manifest["icons"]]==["https://assets.example.test/192.png","https://assets.example.test/512.png"]
 admin.call("logout")
 admin.call()
 admin.call("history", expected=401)

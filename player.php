@@ -34,7 +34,7 @@ try {
     header('Content-Type: text/html; charset=utf-8');
     if (!isset($pages[$path])) {
         http_response_code(404); header('X-Robots-Tag: noindex');
-        echo '<!doctype html><html lang="nl"><meta charset="utf-8"><title>Zendergroep niet beschikbaar | radio.</title><h1>Zendergroep niet beschikbaar</h1><p>Deze zendergroep is momenteel niet beschikbaar. <a href="/">Bekijk alle radiozenders</a>.</p></html>';
+        echo '<!doctype html><html lang="nl"><meta charset="utf-8"><title>Zendergroep niet beschikbaar | '.seoEscape($brand['name']).'</title><h1>Zendergroep niet beschikbaar</h1><p>Deze zendergroep is momenteel niet beschikbaar. <a href="/">Bekijk alle radiozenders</a>.</p></html>';
         return;
     }
     $html=file_get_contents(__DIR__.'/radio.html');

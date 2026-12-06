@@ -146,6 +146,13 @@ test('root service worker preserves network-first shell, legacy redirect and off
   }
   assert.equal(navigation('/','cors'),undefined);
   assert.equal(navigation('/','navigate','POST'),undefined);
+  offline=false; response=network;
+  assert.equal(await navigation('/radio-manifest.json','cors'),network);
+  assert.equal(fetches.at(-1).cache,'no-store');
+  assert.equal(puts.at(-1)[0],'/radio-manifest.json');
+  offline=true;
+  assert.equal(await navigation('/radio-manifest.json','cors'),cached);
+  assert.equal(matches.at(-1),'/radio-manifest.json');
 });
 
 test('herstelde zender bepaalt de regio; handmatig browsen verandert de zender niet', () => {
