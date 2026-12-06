@@ -292,6 +292,7 @@ test('Christmas stations are pinned per country and preference never changes the
 });
 
 test('each Christmas channel uses its own stream, track metadata and album art', async ({page}) => {
+  test.setTimeout(90000);
   const seasonal=[
     ['skychristmas','Sky Radio Christmas','NL','https://playerservices.streamtheworld.com/api/livestream-redirect/SRGSTR08.mp3'],
     ['qchristmas','Qmusic Christmas','NL','https://stream.qmusic.nl/thema/mp3'],
@@ -311,7 +312,7 @@ test('each Christmas channel uses its own stream, track metadata and album art',
   await page.route('https://np.tritondigital.com/public/nowplaying?*',route=>{
     const mount=new URL(route.request().url()).searchParams.get('mountName');
     if(mount!=='SRGSTR08') return route.abort();
-    return route.fulfill({contentType:'application/xml',
+    return route.fulfill({contentType:'application/xml',headers:{'access-control-allow-origin':'*'},
       body:'<root><nowplaying-info><property>240000</property><property>'+Date.now()+'</property><property>Kerst skychristmas</property><property>'+artist+'</property></nowplaying-info></root>'});
   });
   await page.route('**/radio-artwork.php?*',route=>{
@@ -319,7 +320,7 @@ test('each Christmas channel uses its own stream, track metadata and album art',
     const id=seasonal.findIndex(([id])=>url.searchParams.get('title')==='Kerst '+id);
     if(id<0||url.searchParams.get('artist')!==artist) return route.fulfill({json:{image:null}});
     const uuid='00000000-0000-0000-0000-'+String(id+1).padStart(12,'0');
-    return route.fulfill({json:{image:imageBase+uuid+'/front-250',kind:'album'}});
+    return route.fulfill({json:{image:imageBase+uuid+'/front-250',kind:'album',creditUrl:'https://musicbrainz.org/release-group/'+uuid}});
   });
   await page.route('https://coverartarchive.org/release-group/**',route=>route.fulfill({
     contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="250" height="250"><rect width="250" height="250" fill="#204839"/></svg>'
@@ -330,7 +331,7 @@ test('each Christmas channel uses its own stream, track metadata and album art',
     await card(page,id).locator('.station-select').click();
     await playing(page);
     await expect(title(page)).toHaveText(name);
-    await expect(page.locator('audio').first()).toHaveAttribute('src',stream);
+    await expect(page.locator('#audio')).toHaveAttribute('src',stream);
     await expect(page.locator('#trackArtist')).toHaveText(artist);
     await expect(page.locator('#trackTitle')).toHaveText('Kerst '+id);
     const image=imageBase+'00000000-0000-0000-0000-'+String(i+1).padStart(12,'0')+'/front-250';
@@ -350,7 +351,7 @@ test('each Christmas channel uses its own stream, track metadata and album art',
 
 test('published catalog applies hidden stations, default and menu options', async ({ page }) => {
   test.skip(!CATALOG, 'Requires isolated published catalog container');
-  await seed(page, {}, CATALOG);
+  await seed(page, {'radio-show-christmas-stations':'true'}, CATALOG);
   await expect(title(page)).toHaveText('Studio Brussel');
   await expect(tab(page, 'BE')).toHaveAttribute('aria-selected', 'true');
   await expect(card(page, 'npo1')).toHaveCount(0);

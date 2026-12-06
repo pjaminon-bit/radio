@@ -13,7 +13,7 @@ function message(text='', error=false) {
 function publication() {
   byId('publication').textContent = dirty ? 'Ongepubliceerde wijzigingen' : 'Gepubliceerde versie ' + revision;
   byId('draftSummary').textContent = catalog
-    ? catalog.stations.length+' zenders · '+catalog.stations.filter(s=>!s.hidden).length+' zichtbaar'
+    ? catalog.stations.length+' zenders · '+catalog.stations.filter(s=>!s.hidden && (!s.christmas || catalog.settings.christmasEnabled!==false)).length+' zichtbaar'
     : '';
   byId('publish').disabled = !dirty || busy;
 }

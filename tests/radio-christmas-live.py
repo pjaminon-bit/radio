@@ -6,6 +6,7 @@ Never claim a missing album or unavailable stream as a passing live test.
 """
 import json
 import os
+import time
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
@@ -49,7 +50,16 @@ def metadata(key):
                 doc = ET.fromstring(response.read(200000))
             props = [p.text or "" for p in doc.findall(".//nowplaying-info/property")]
             if len(props) >= 4 and props[2] and props[3]:
-                return props[3], props[2], "Triton"
+                duration = float(props[0])
+                start = float(props[1])
+                if duration < 1000:
+                    duration *= 1000
+                if start < 100000000000:
+                    start *= 1000
+                now = time.time() * 1000
+                if start - 4000 <= now <= start + duration + 7000:
+                    return props[3], props[2], "Triton"
+                return "", "", "Triton track outside current playback window"
         except Exception:
             pass
     data = json_url(ROOT + "/be-nowplaying.php?station=" + key + "&debug=1")

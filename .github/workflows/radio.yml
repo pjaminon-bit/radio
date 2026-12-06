@@ -46,6 +46,13 @@ jobs:
           docker exec -u www-data radio-catalog php -r 'require "/opt/radio/storage.php"; $c=readCatalog()["catalog"]; foreach ($c["stations"] as &$s) { if ($s["id"] === "npo1") $s["hidden"]=true; } unset($s); $c["settings"]["defaultStation"]="stubru"; $c["settings"]["disabledMenu"]=["order"]; $c["settings"]["christmasEnabled"]=false; if (!publish($c,0)) exit(1);'
           curl --retry 10 --retry-all-errors --retry-delay 1 --max-time 5 -fsS http://127.0.0.1:8081/ -o /tmp/radio-catalog.html
           curl -fsS http://127.0.0.1:8080/radio-version.json | grep -Eq '"build":"build-[a-f0-9]{12}"'
+      - name: Live Christmas stream, track and artwork diagnostics
+        # The real providers may be temporarily unavailable/geoblocked or
+        # have no matching licensed album cover. Log the actual outcome,
+        # without disabling the deterministic browser and database gates.
+        if: success()
+        run: python3 tests/radio-christmas-live.py
+        timeout-minutes: 4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -58,12 +65,6 @@ jobs:
           RADIO_TEST_URL: http://127.0.0.1:8080
           RADIO_CATALOG_TEST_URL: http://127.0.0.1:8081
         run: npm run test:browser
-      - name: Live Christmas stream, track and artwork diagnostics
-        # The real providers may be temporarily unavailable/geoblocked or
-        # have no matching licensed album cover. Log the actual outcome,
-        # without disabling the deterministic browser and database gates.
-        if: success()
-        run: python3 tests/radio-christmas-live.py
       - name: Upload browser reports, screenshots and traces
         if: always()
         uses: actions/upload-artifact@v4

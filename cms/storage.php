@@ -22,7 +22,7 @@ function readCatalog(): array {
     $row = currentCatalogRow($db);
     return ['revision'=>$row['revision'],'catalog'=>json_decode($row['data'],true,64,JSON_THROW_ON_ERROR)];
 }
-// History is created additively, only by authenticated management operations.
+// History is created additively by management operations and the versioned upgrade.
 function ensureHistory(PDO $db): void {
     $db->exec("CREATE TABLE IF NOT EXISTS catalog_history (
         revision INTEGER PRIMARY KEY,
@@ -38,7 +38,7 @@ function ensureHistory(PDO $db): void {
 function snapshot(PDO $db, int $revision, string $json, ?int $publishedAt, string $kind, ?int $restoredFrom = null): void {
     $catalog = json_decode($json, true, 64, JSON_THROW_ON_ERROR);
     $stations = $catalog['stations'];
-    $visible = count(array_filter($stations, fn($s) => empty($s['hidden'])));
+    $visible = count(array_filter($stations, fn($s) => empty($s['hidden']) && (empty($s['christmas']) || !empty($catalog['settings']['christmasEnabled']))));
     $db->prepare('INSERT OR IGNORE INTO catalog_history
         (revision,data,published_at,kind,restored_from,station_count,visible_count)
         VALUES(?,?,?,?,?,?,?)')->execute([$revision,$json,$publishedAt,$kind,$restoredFrom,count($stations),$visible]);
@@ -73,6 +73,7 @@ function migrateChristmasCatalog(PDO $db): void {
         $defaults = json_decode(file_get_contents(__DIR__ . '/defaults.json'),true,64,JSON_THROW_ON_ERROR);
         $ids = array_fill_keys(array_column($catalog['stations'],'id'),true);
         foreach ($defaults['stations'] as $station) {
+            if (count($catalog['stations']) >= 1000) break;
             if (!empty($station['christmas']) && !isset($ids[$station['id']])) {
                 $catalog['stations'][] = $station;
                 $ids[$station['id']] = true;
@@ -98,10 +99,11 @@ function catalogHistory(): array {
         $rows = $db->query('SELECT revision,published_at,kind,restored_from,station_count,visible_count
             FROM catalog_history ORDER BY revision DESC LIMIT '.HISTORY_LIMIT)->fetchAll(PDO::FETCH_ASSOC);
         if (!$rows || (int)$rows[0]['revision'] !== $current['revision']) {
-            $stations = json_decode($current['data'],true,64,JSON_THROW_ON_ERROR)['stations'];
+            $catalog = json_decode($current['data'],true,64,JSON_THROW_ON_ERROR);
+            $stations = $catalog['stations'];
             array_unshift($rows, [
                 'revision'=>$current['revision'],'published_at'=>null,'kind'=>'baseline','restored_from'=>null,
-                'station_count'=>count($stations),'visible_count'=>count(array_filter($stations,fn($s)=>empty($s['hidden'])))
+                'station_count'=>count($stations),'visible_count'=>count(array_filter($stations,fn($s)=>empty($s['hidden']) && (empty($s['christmas']) || !empty($catalog['settings']['christmasEnabled']))))
             ]);
         }
         $rows = array_slice($rows,0,HISTORY_LIMIT);
