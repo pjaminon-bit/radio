@@ -1,0 +1,739 @@
+    .app {
+      width:
+        min(
+          1120px,
+          calc(100% - 32px)
+        );
+
+      min-height: 100svh;
+
+      margin: 0 auto;
+
+      display: flex;
+      flex-direction: column;
+
+      padding:
+        max(24px, env(safe-area-inset-top))
+        0
+        max(24px, env(safe-area-inset-bottom));
+    }
+
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+
+      margin-bottom:
+        clamp(30px, 6vh, 70px);
+    }
+
+
+    .brand {
+      display: flex;
+      align-items: center;
+
+      gap: 11px;
+
+      font-size: 20px;
+      font-weight: 760;
+
+      letter-spacing: -.04em;
+    }
+
+
+    .brand-dot {
+      width: 11px;
+      height: 11px;
+
+      border-radius: 50%;
+
+      background: var(--accent);
+
+      box-shadow: none;
+    }
+
+
+    .station-count {
+      color: var(--muted);
+
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+
+    .header-tools {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+
+      gap: 14px;
+    }
+
+
+    /* Compacte, onthouden keuze naast de bestaande themawissel. */
+    .artwork-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      white-space: nowrap;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 650;
+      cursor: pointer;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .artwork-toggle input {
+      appearance: none;
+      -webkit-appearance: none;
+      position: relative;
+      width: 34px;
+      height: 20px;
+      flex: 0 0 34px;
+      margin: 0;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: rgba(128,128,128,.27);
+      cursor: pointer;
+      transition: background .2s ease;
+    }
+
+    .artwork-toggle input::before {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 1px 4px rgba(0,0,0,.18);
+      transition: transform .2s ease;
+    }
+
+    .artwork-toggle input:checked {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .artwork-toggle input:checked::before {
+      transform: translateX(14px);
+    }
+
+    .artwork-toggle input:focus-visible {
+      outline: 2px solid var(--text);
+      outline-offset: 3px;
+    }
+
+    @media (max-width: 420px) {
+      .header-tools {
+        gap: 9px;
+      }
+      .artwork-toggle {
+        gap: 6px;
+        font-size: 10px;
+      }
+    }
+
+    .theme-switcher {
+      position: relative;
+
+      width: 64px;
+      height: 32px;
+
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      align-items: center;
+
+      padding: 2px;
+
+      border: 1px solid var(--border);
+      border-radius: 999px;
+
+      background: rgba(128,128,128,.08);
+
+      isolation: isolate;
+    }
+
+
+    .theme-slider-knob {
+      position: absolute;
+
+      top: 3px;
+      left: 3px;
+
+      z-index: 0;
+
+      width: 26px;
+      height: 26px;
+
+      border-radius: 50%;
+
+      background: var(--text);
+
+      box-shadow:
+        0 2px 8px rgba(0,0,0,.12);
+
+      pointer-events: none;
+
+      transform: translateX(0);
+
+      transition:
+        transform .22s ease,
+        background .22s ease;
+    }
+
+
+    .theme-switcher[data-state="dark"]
+    .theme-slider-knob {
+      transform: translateX(29px);
+    }
+
+
+    .theme-option {
+      appearance: none;
+
+      position: relative;
+      z-index: 1;
+
+      width: 28px;
+      height: 28px;
+
+      display: grid;
+      place-items: center;
+
+      padding: 0;
+
+      border: 0;
+      border-radius: 50%;
+
+      color: var(--muted);
+      background: transparent;
+
+      cursor: pointer;
+
+      opacity: .7;
+
+      transition:
+        color .18s ease,
+        opacity .18s ease;
+    }
+
+
+    .theme-option svg {
+      width: 16px;
+      height: 16px;
+    }
+
+
+    .theme-option:hover {
+      color: var(--text);
+      opacity: 1;
+    }
+
+
+    .theme-option.active {
+      color: var(--bg);
+      opacity: 1;
+    }
+
+
+    main {
+      flex: 1;
+
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+    }
+
+
+    .player {
+      min-height: 285px;
+      display: grid;
+
+      grid-template-columns:
+        minmax(200px, 285px)
+        minmax(0, 1fr);
+
+      gap:
+        clamp(28px, 5vw, 64px);
+
+      align-items: center;
+
+      margin-bottom:
+        clamp(34px, 6vh, 58px);
+    }
+
+
+    .artwork {
+      position: relative;
+
+      aspect-ratio: 1;
+
+      display: grid;
+      place-items: center;
+
+      overflow: hidden;
+
+      border-radius:
+        var(--radius-xl);
+
+      background:
+        linear-gradient(
+          145deg,
+          rgba(var(--accent-rgb), .98),
+          rgba(var(--accent-rgb), .42)
+        );
+
+      box-shadow:
+        0 34px 80px rgba(var(--accent-rgb), .16),
+        inset 0 1px 0 rgba(255,255,255,.2);
+    }
+
+
+    /* Album- of artiestenafbeelding is een aparte laag achter het logo. */
+    .artwork-photo {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0;
+      transition: opacity .55s ease;
+      pointer-events: none;
+    }
+
+    .artwork.has-track-artwork .artwork-photo {
+      opacity: 1;
+    }
+
+    .artwork-tint {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      background: linear-gradient(180deg, rgba(0,0,0,.08), transparent 52%, rgba(0,0,0,.12));
+      opacity: 0;
+      transition: opacity .55s ease;
+      pointer-events: none;
+    }
+
+    .artwork.has-track-artwork .artwork-tint {
+      opacity: 1;
+    }
+
+    .artwork-credit {
+      position: absolute;
+      bottom: 15px;
+      left: 15px;
+      z-index: 3;
+      max-width: calc(100% - 105px);
+      padding: 4px 7px;
+      border-radius: 8px;
+      background: rgba(0,0,0,.45);
+      color: white;
+      text-decoration: none;
+      font-size: 9px;
+      font-weight: 650;
+      line-height: 1.3;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+
+    .artwork-credit[hidden] {
+      display: none;
+    }
+
+    .artwork-credit:focus-visible {
+      outline: 2px solid #fff;
+      outline-offset: 3px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .artwork-photo, .artwork-tint {
+        transition: none;
+      }
+    }
+
+    .artwork::before,
+    .artwork::after {
+      content: "";
+
+      position: absolute;
+      z-index: 1;
+      transition: opacity .3s ease;
+
+      border-radius: 50%;
+
+      border:
+        1px solid rgba(255,255,255,.14);
+
+      pointer-events: none;
+    }
+
+
+    .artwork::before {
+      width: 76%;
+      height: 76%;
+    }
+
+
+    .artwork::after {
+      width: 48%;
+      height: 48%;
+    }
+
+    .artwork.has-track-artwork::before,
+    .artwork.has-track-artwork::after {
+      opacity: 0;
+    }
+
+
+    .main-logo-surface {
+      position: absolute;
+      z-index: 2;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+
+      width: 58%;
+      aspect-ratio: 1;
+
+      display: grid;
+      place-items: center;
+
+      padding: 11%;
+
+      border-radius: 26%;
+
+      background:
+        var(--logo-surface);
+
+      box-shadow:
+        0 18px 45px rgba(0,0,0,.17),
+        inset 0 0 0 1px rgba(0,0,0,.04);
+      transition:
+        top .38s ease,
+        left .38s ease,
+        transform .38s ease,
+        width .38s ease,
+        border-radius .38s ease,
+        background .38s ease;
+    }
+
+
+    /* Tijdens albumart blijft de hoes centraal: alleen een klein zenderbadge
+       linksboven, zonder prominent wit vlak midden op de artwork. */
+    .artwork.has-track-artwork .main-logo-surface {
+      top: 12px;
+      left: 12px;
+      transform: none;
+      width: clamp(44px, 18%, 54px);
+      padding: 7px;
+      border-radius: 14px;
+      background: rgba(255,255,255,.89);
+      box-shadow: 0 5px 18px rgba(0,0,0,.18);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+
+    .artwork.has-track-artwork .station-mark {
+      font-size: 18px;
+      letter-spacing: -.04em;
+    }
+
+    .main-station-logo {
+      width: 100%;
+      height: 100%;
+
+      display: block;
+
+      object-fit: contain;
+
+      transition:
+        opacity .2s ease,
+        transform .25s ease;
+    }
+
+
+    .station-mark {
+      display: none;
+
+      color: #111318;
+
+      font-size:
+        clamp(42px, 6vw, 74px);
+
+      font-weight: 850;
+
+      line-height: 1;
+      letter-spacing: -.075em;
+    }
+
+
+    /* LIVE behoudt altijd dezelfde compacte maat, met of zonder artwork. */
+    .playing-indicator {
+      position: absolute;
+
+      right: 12px;
+      bottom: 12px;
+
+      z-index: 3;
+
+      height: 24px;
+
+      padding: 0 8px;
+
+      display: flex;
+      align-items: center;
+      gap: 5px;
+
+      border-radius: 999px;
+
+      color: #fff;
+
+      background:
+        rgba(0,0,0,.36);
+
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+
+      font-size: 9px;
+      font-weight: 750;
+
+      letter-spacing: .05em;
+
+      opacity: .72;
+    }
+
+
+    .live-dot {
+      width: 5px;
+      height: 5px;
+
+      border-radius: 50%;
+
+      background: #fff;
+    }
+
+
+    body.is-playing .live-dot {
+      animation:
+        pulse 1.5s infinite;
+    }
+
+
+    @keyframes pulse {
+      50% {
+        opacity: .25;
+        transform: scale(.8);
+      }
+    }
+
+
+    .player-info {
+      min-width: 0;
+      min-height: 218px;
+    }
+
+
+    h1 {
+      margin: 0;
+
+      max-width: 720px;
+
+      font-size:
+        clamp(40px, 6vw, 72px);
+
+      font-weight: 790;
+
+      line-height: .98;
+      letter-spacing: -.065em;
+
+      text-wrap: balance;
+    }
+
+
+    .program-title {
+      width: fit-content;
+      max-width: 100%;
+
+      margin-top: 15px;
+
+      color: var(--muted);
+
+      font-size:
+        clamp(14px, 1.7vw, 17px);
+
+      font-weight: 620;
+
+      line-height: 1.3;
+
+      letter-spacing: -.015em;
+
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+
+    .track {
+      margin-top: 14px;
+    }
+
+
+    .track-artist,
+    .track-title {
+      display: block;
+
+      width: fit-content;
+      max-width: 100%;
+
+      text-decoration: none;
+
+      cursor: default;
+
+      transition:
+        color .16s ease,
+        opacity .16s ease;
+    }
+
+
+    .track-artist {
+      color: var(--text);
+
+      font-size:
+        clamp(16px, 2vw, 20px);
+
+      font-weight: 650;
+
+      letter-spacing: -.025em;
+
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+
+    .track-title {
+      margin-top: 4px;
+
+      color: var(--muted);
+
+      font-size:
+        clamp(14px, 1.7vw, 17px);
+
+      font-weight: 500;
+
+      letter-spacing: -.015em;
+
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+
+    /* Muziekdiensten staan naast het bestaande tracktitelveld. */
+    .track-title-row {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      max-width: 100%;
+      min-width: 0;
+    }
+
+    .track-title-row .track-title {
+      min-width: 0;
+    }
+
+    .music-service-links {
+      display: inline-flex;
+      flex: 0 0 auto;
+      align-items: center;
+      gap: 7px;
+      margin-top: 4px;
+    }
+
+    .music-service-links[hidden],
+    .music-service-link[hidden] {
+      display: none;
+    }
+
+    .music-service-link {
+      display: inline-flex;
+      flex: 0 0 22px;
+      align-items: center;
+      justify-content: center;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      opacity: .65;
+      transition: opacity .16s ease;
+    }
+
+    .music-service-link img {
+      display: block;
+      width: 16.5px;
+      height: 16.5px;
+    }
+
+    .music-service-link:hover,
+    .music-service-link:focus-visible {
+      opacity: 1;
+    }
+
+    .music-service-link:focus-visible {
+      outline: 2px solid var(--text);
+      outline-offset: 4px;
+    }
+
+    .track.single .track-artist {
+      display: none;
+    }
+
+
+    .track-link.has-wiki {
+      cursor: pointer;
+
+      text-decoration-line: underline;
+      text-decoration-style: dotted;
+      text-decoration-thickness: 1px;
+
+      text-underline-offset: 4px;
+
+      text-decoration-color:
+        rgba(var(--accent-rgb), .6);
+    }
+
+
+    .track-link.has-wiki::after {
+      content: " ↗";
+
+      font-size: .68em;
+      font-weight: 700;
+
+      opacity: .48;
+
+      vertical-align: .1em;
+    }
+
+
+    .track-link.has-wiki:hover {
+      color: var(--accent);
+
+      text-decoration-color:
+        var(--accent);
+    }
+
+
+    .track-link.has-wiki:hover::after {
+      opacity: .9;
+    }
+
+
