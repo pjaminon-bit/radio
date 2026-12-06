@@ -166,3 +166,76 @@ test('the preference adapter is the only direct localStorage access in the playe
   assert.ok(html.includes(source));
   assert.doesNotMatch(html.replace(source, ''), /\blocalStorage\.(?:getItem|setItem|removeItem)\(/);
 });
+
+test('scoped GET flights share work, expire on settlement and cancel independently', async () => {
+  const vm = require('node:vm');
+  const source = fs.readFileSync(path.join(root, 'src/radio/js/core/04-fetch-and-text.js'), 'utf8');
+  const start = source.indexOf('const radioRequestFlights =');
+  const end = source.indexOf('async function fetchJsonPost(', start);
+  assert.ok(start >= 0 && end > start);
+  const calls = [];
+  const ctx = vm.createContext({
+    AbortController, DOMException, REQUEST_TIMEOUT: 6500,
+    window: {setTimeout}, clearTimeout,
+    fetch(url, options) {
+      return new Promise((resolve, reject) => {
+        const record = {
+          url, signal: options.signal, cache: options.cache,
+          finish: text => resolve({ok: true, text: async () => text})
+        };
+        calls.push(record);
+        if (options.signal.aborted) reject(new DOMException('Aborted','AbortError'));
+        else options.signal.addEventListener('abort', () =>
+          reject(new DOMException('Aborted','AbortError')), {once:true});
+      });
+    }
+  });
+  vm.runInContext(source.slice(start,end),ctx);
+  const old = new AbortController();
+  const next = new AbortController();
+  const url = 'https://example.invalid/metadata?channel=1';
+  const fetchText = ctx.fetchTextSmart;
+  const first = fetchText(url,true,old.signal);
+  const shared = fetchText(url,true,old.signal);
+  assert.equal(first,shared);
+  assert.equal(calls.length,1);
+  assert.equal(calls[0].cache,'no-store');
+  assert.match(calls[0].url,/&_radio=\d+$/);
+  const rejected = assert.rejects(first,{name:'AbortError'});
+  const fresh = fetchText(url,true,next.signal);
+  assert.equal(calls.length,2);
+  old.abort();
+  await rejected;
+  assert.equal(calls[0].signal.aborted,true);
+  assert.equal(calls[1].signal.aborted,false);
+  calls[1].finish('new response');
+  assert.equal(await fresh,'new response');
+  const later = fetchText(url,true,next.signal);
+  assert.equal(calls.length,3,'no completed response cached by shared flight');
+  calls[2].finish('later response');
+  assert.equal(await later,'later response');
+  await assert.rejects(fetchText(url,true,old.signal),{name:'AbortError'});
+  assert.equal(calls.length,3,'an already cancelled scope must not issue another request');
+});
+
+test('metadata GET timeouts remain active with a parent cancellation scope', async () => {
+  const vm = require('node:vm');
+  const source = fs.readFileSync(path.join(root,'src/radio/js/core/04-fetch-and-text.js'),'utf8');
+  const begin = source.indexOf('async function fetchTextWithTimeout(');
+  const end = source.indexOf('function fetchTextDirect(',begin);
+  const parent = new AbortController();
+  let child;
+  const ctx = vm.createContext({
+    AbortController, DOMException, REQUEST_TIMEOUT:6500,
+    window:{setTimeout},clearTimeout,
+    fetch(url,{signal}) {
+      child = signal;
+      return new Promise((resolve,reject) => signal.addEventListener('abort',() =>
+        reject(new DOMException('Timed out','AbortError')),{once:true}));
+    }
+  });
+  vm.runInContext(source.slice(begin,end),ctx);
+  await assert.rejects(ctx.fetchTextWithTimeout('https://example.invalid/',5,parent.signal),{name:'AbortError'});
+  assert.equal(child.aborted,true);
+  assert.equal(parent.signal.aborted,false);
+});
