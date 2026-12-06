@@ -91,3 +91,41 @@ test('radio PWA ververst HTML na een deployment zonder offlinefunctie te verliez
   assert.match(htaccess, /radio\\\.html\|radio-sw\\\.js\|radio-manifest\\\.json/);
   assert.match(htaccess, /private, no-cache, max-age=0, must-revalidate/);
 });
+
+test('herstelde zender bepaalt de regio; handmatig browsen verandert de zender niet', () => {
+  const vm = require('node:vm');
+  const begin = html.indexOf('function initialRadioCountry(station) {');
+  const end = html.indexOf('/* Lees pas een opgeslagen waarde', begin);
+  assert.ok(begin >= 0 && end > begin);
+  const tabStart = html.indexOf('  function selectTab(code) {');
+  const tabEnd = html.indexOf('  window.selectRadioCountryTab = selectTab;', tabStart);
+  assert.ok(tabStart >= 0 && tabEnd > tabStart);
+  for (const country of ['NL', 'LOCAL_NL', 'BE']) {
+    const saved = new Map([['radio-country-tab', country === 'NL' ? 'BE' : 'NL']]);
+    const context = vm.createContext({
+      COUNTRIES: ['NL','LOCAL_NL','BE'].map(code => ({code})),
+      stations: [{id:'restored',country}], currentIndex: 0,
+      saveRadioPreference: (key,value) => saved.set(key,value),
+      window: {}, validTabs: new Set(['NL','LOCAL_NL','BE']),
+      input: {value:''}, setSearchExpanded() {}, renderStations() {},
+      updateTabs() {}, updateCountryFavoriteButtons() {}, applyFilter() {}
+    });
+    vm.runInContext(html.slice(begin,end) + '\n' +
+      html.slice(tabStart,tabEnd) + '\nwindow.selectRadioCountryTab = selectTab;', context);
+    assert.equal(vm.runInContext('radioCountryTab',context), country);
+    assert.equal(saved.get('radio-country-tab'), country);
+    vm.runInContext('selectTab("NL")',context);
+    assert.equal(vm.runInContext('radioCountryTab',context), 'NL');
+    assert.equal(vm.runInContext('stations[currentIndex].country',context),country);
+    vm.runInContext('followStationCountry({country:"BE"})',context);
+    assert.equal(vm.runInContext('radioCountryTab',context),'BE');
+    assert.equal(saved.get('radio-country-tab'),'BE');
+    vm.runInContext('followStationCountry({country:"LOCAL_NL"})',context);
+    assert.equal(vm.runInContext('radioCountryTab',context),'LOCAL_NL');
+  }
+  assert.match(html, /followStationCountry\(stations\[currentIndex\]\);/);
+  assert.match(html, /updateActiveStationCards\(\);\s*followStationCountry\(station\);/);
+  assert.match(html, /const selectedTab=radioCountryTab;/);
+  assert.match(html, /group\.dataset\.country!==radioCountryTab/);
+  assert.match(html, /const code = radioCountryTab;/);
+});

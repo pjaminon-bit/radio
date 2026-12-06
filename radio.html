@@ -6911,6 +6911,20 @@ if (
 }
 
 
+// Bij opstarten volgt de regio de herstelde (of standaard-)zender.
+function initialRadioCountry(station) {
+  return COUNTRIES.some(country => country.code === station?.country)
+    ? station.country : "NL";
+}
+let radioCountryTab = initialRadioCountry(stations[currentIndex]);
+saveRadioPreference("radio-country-tab", radioCountryTab);
+
+// Handmatig browsen blijft onafhankelijk tot de gebruiker een zender kiest.
+function followStationCountry(station) {
+  const code = initialRadioCountry(station);
+  if (code !== radioCountryTab) window.selectRadioCountryTab?.(code);
+}
+
 /* Lees pas een opgeslagen waarde als deze bestaat:
    Number(null) werd 0 en zette het volume bij een eerste bezoek stil. */
 let savedVolume = null;
@@ -8762,9 +8776,7 @@ function updateCountryFavoriteButtons() {
   // bestaande aparte favorieten van NL, NL Lokaal en BE ongewijzigd.
   const button = document.querySelector("[data-country-favorite]");
   if (!button) return;
-  const storedCode = readRadioPreference("radio-country-tab");
-  const code = COUNTRIES.some(country => country.code === storedCode)
-    ? storedCode : "NL";
+  const code = radioCountryTab;
   const country = COUNTRIES.find(item => item.code === code);
   const active = favoriteCountries.has(code);
 
@@ -9156,8 +9168,7 @@ function createStationCard(
 function renderStations() {
   // Thema's verdwijnen alleen uit het overzicht; hun eigen station-ID blijft bestaan.
   const stationFragment=document.createDocumentFragment();
-  const storedTab=readRadioPreference("radio-country-tab");
-  const selectedTab=COUNTRIES.some(c=>c.code===storedTab)?storedTab:"NL";
+  const selectedTab=radioCountryTab;
 
   for (const country of COUNTRIES) {
     const group=document.createElement("section");
@@ -9872,6 +9883,7 @@ function selectStation(
     index === currentIndex &&
     audio.src
   ) {
+    followStationCountry(stations[currentIndex]);
 
     if (
       autoPlay &&
@@ -9979,6 +9991,7 @@ function selectStation(
 
 
   updateActiveStationCards();
+  followStationCountry(station);
 
   updateBrowserIdentity();
 
@@ -14806,8 +14819,7 @@ initialise();
   const tabs = [...document.querySelectorAll("[data-radio-tab]")];
   const countryFavoriteButtons = [...document.querySelectorAll("[data-country-favorite]")];
   const validTabs = new Set(["NL", "LOCAL_NL", "BE"]);
-  let activeTab = readRadioPreference("radio-country-tab");
-  if (!validTabs.has(activeTab)) activeTab = "NL";
+  // Eén actuele regio voor tabs, favorietenster en het zenderoverzicht.
 
   if (!input || !clear || !summary || !stationsRoot
       || tabs.length !== 3 || countryFavoriteButtons.length !== 1) return;
@@ -14847,7 +14859,7 @@ initialise();
 
   function updateTabs() {
     for (const tab of tabs) {
-      const selected = tab.dataset.radioTab === activeTab;
+      const selected = tab.dataset.radioTab === radioCountryTab;
       tab.setAttribute("aria-selected", String(selected));
       tab.tabIndex = selected ? 0 : -1;
     }
@@ -14881,7 +14893,7 @@ initialise();
   function selectTab(code) {
     if (!validTabs.has(code)) return;
     setSearchExpanded(false);
-    activeTab = code;
+    radioCountryTab = code;
     saveRadioPreference("radio-country-tab", code);
 
     // Het zoekresultaat toont alle landen. Bij handmatig tabwisselen
@@ -14894,6 +14906,8 @@ initialise();
     updateCountryFavoriteButtons();
     applyFilter();
   }
+
+  window.selectRadioCountryTab = selectTab;
 
   for (const tab of tabs) {
     tab.addEventListener("click", () => selectTab(tab.dataset.radioTab));
@@ -14974,7 +14988,7 @@ initialise();
             radioThemeCountLabel(family.themes.length)+" van "+family.name);
         }
       }
-      group.hidden=query?visible===0:group.dataset.country!==activeTab;
+      group.hidden=query?visible===0:group.dataset.country!==radioCountryTab;
       totalMatches+=visible;
     }
     clear.hidden=!input.value;
