@@ -264,10 +264,6 @@ function initialRadioCountry(station) {
     ? station.country : "NL";
 }
 let radioCountryTab = initialRadioCountry(stations[currentIndex]);
-const entryDirectory = document.querySelector('meta[name="radio-directory"]')?.content;
-if (entryDirectory === "CHRISTMAS" ? hasChristmasTab() : COUNTRIES.some(c=>c.code===entryDirectory)) {
-  radioCountryTab = entryDirectory;
-}
 saveRadioPreference("radio-country-tab", radioCountryTab);
 
 // Handmatig browsen blijft onafhankelijk tot de gebruiker een zender kiest.
