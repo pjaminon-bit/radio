@@ -416,6 +416,109 @@ test('theme family on a narrow phone stays usable with clear controls', async ({
   await expect(panel).toBeHidden();
 });
 
+
+test('NPO track and program share one request and station change aborts it', async ({page}) => {
+  await page.addInitScript(() => {
+    const original = window.fetch.bind(window);
+    window.__npoFixture = [];
+    window.fetch = (input, options) => {
+      const url = new URL(String(input),location.href);
+      if (url.hostname !== 'www.nporadio2.nl' || url.pathname !== '/api/miniplayer/info') {
+        return original(input,options);
+      }
+      const record = {channel:url.searchParams.get('channel'),aborted:false};
+      window.__npoFixture.push(record);
+      return new Promise((resolve,reject) => {
+        const cancel = () => {
+          record.aborted = true;
+          reject(new DOMException('Superseded','AbortError'));
+        };
+        record.finish = data => resolve(new Response(JSON.stringify(data),{
+          status:200,headers:{'Content-Type':'application/json'}
+        }));
+        if (options.signal.aborted) cancel();
+        else options.signal.addEventListener('abort',cancel,{once:true});
+      });
+    };
+  });
+  await seed(page, {'radio-station-id':'npo1'});
+  const records = () => page.evaluate(() => window.__npoFixture.map(({channel,aborted}) => ({channel,aborted})));
+  await expect.poll(records).toEqual([{channel:'npo-radio-1',aborted:false}]);
+  await card(page,'npo2').locator('.station-select').click();
+  await expect(title(page)).toHaveText('NPO Radio 2');
+  await expect.poll(records).toEqual([
+    {channel:'npo-radio-1',aborted:true},
+    {channel:'npo-radio-2',aborted:false}
+  ]);
+  await page.evaluate(() => {
+    window.__npoFixture.find(item=>item.channel==='npo-radio-2').finish({
+      data:{
+        radioTrackPlays:{data:[{artist:'Testartiest',song:'Nieuw nummer'}]},
+        radioBroadcasts:{data:[{name:'Testprogramma Radio 2'}]}
+      }
+    });
+  });
+  await expect(page.locator('#trackTitle')).toHaveText('Nieuw nummer');
+  await expect(page.locator('#programTitle')).toHaveText('Testprogramma Radio 2');
+  await page.evaluate(() => Promise.all([refreshMetadata(),refreshProgram()]));
+  expect(await records()).toHaveLength(2); // existing ten-second NPO cache
+  await playing(page);
+});
+
+test('superseded Wikipedia lookups are cancelled without caching a false miss', async ({page}) => {
+  await page.addInitScript(() => {
+    const original = window.fetch.bind(window);
+    window.__wikiFixture = [];
+    window.fetch = (input,options) => {
+      const url = new URL(String(input),location.href);
+      if (!url.hostname.endsWith('.wikipedia.org')) return original(input,options);
+      const record = {query:url.searchParams.get('srsearch'),aborted:false};
+      window.__wikiFixture.push(record);
+      return new Promise((resolve,reject) => {
+        const cancel = () => {
+          record.aborted = true;
+          reject(new DOMException('Superseded','AbortError'));
+        };
+        if (options.signal.aborted) cancel();
+        else options.signal.addEventListener('abort',cancel,{once:true});
+      });
+    };
+  });
+  await seed(page, {'radio-station-id':'stubru','radio-albumart-visible':'false'});
+  await expect(page.locator('#trackTitle')).toHaveText('Testnummer');
+  const records = () => page.evaluate(() => window.__wikiFixture.map(({query,aborted}) => ({query,aborted})));
+  await expect.poll(async () => (await records()).length).toBe(2);
+  await page.evaluate(() => setTrack('Nieuwe artiest','Nieuw nummer'));
+  await expect(page.locator('#trackTitle')).toHaveText('Nieuw nummer');
+  await expect.poll(async () => (await records()).filter(x=>x.aborted).length).toBe(2);
+  await expect.poll(async () => (await records()).length).toBe(4);
+  await page.evaluate(() => clearTrack());
+  await expect.poll(async () => (await records()).every(x=>x.aborted)).toBe(true);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('radio-wikipedia-cache-v1') || '{}'))).toEqual({});
+});
+
+test('typing reuses station cards even when theme channels are disabled', async ({page}) => {
+  await seed(page, {'radio-station-id':'npo1','radio-show-theme-stations':'false'});
+  const input = await openSearch(page);
+  await expect(card(page,'538dance')).toHaveCount(0);
+  await input.fill('538');
+  await expect(card(page,'538dance')).toBeVisible();
+  await page.evaluate(() => {
+    window.__existingRadioCard = document.querySelector('.station[data-station-id="538dance"]');
+  });
+  await input.fill('538 dance');
+  await expect(card(page,'538dance')).toBeVisible();
+  expect(await page.evaluate(() => window.__existingRadioCard ===
+    document.querySelector('.station[data-station-id="538dance"]'))).toBe(true);
+  await input.fill('538');
+  expect(await page.evaluate(() => window.__existingRadioCard ===
+    document.querySelector('.station[data-station-id="538dance"]'))).toBe(true);
+  await input.fill('');
+  await expect(card(page,'538dance')).toHaveCount(0);
+  await expect(title(page)).toHaveText('NPO Radio 1');
+  await expect(tab(page,'NL')).toHaveAttribute('aria-selected','true');
+});
+
 async function compareReviewedSnapshot(page, info, filename, options) {
   const baseline = path.join(__dirname, 'snapshots', info.project.name, filename);
   if (fs.existsSync(baseline) || process.env.RADIO_RECORD_BASELINES === '1') {

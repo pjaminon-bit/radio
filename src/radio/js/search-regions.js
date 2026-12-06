@@ -32,18 +32,26 @@
       toolbar.style.setProperty("--radio-station-card-width", width + "px");
     }
   }
+  let searchWidthFramePending = false;
+  const scheduleSearchWidth = () => {
+    if (searchWidthFramePending) return;
+    searchWidthFramePending = true;
+    requestAnimationFrame(() => {
+      searchWidthFramePending = false;
+      syncSearchWidth();
+    });
+  };
   if (toolbar) {
     // De grid kan van kolomaantal wisselen door resize, zoom en tabwisseling.
     // Na opnieuw renderen van de zenders wordt de kaart opnieuw gemeten.
-    const scheduleSync = () => requestAnimationFrame(syncSearchWidth);
     syncSearchWidth();
     if (typeof ResizeObserver === "function") {
-      new ResizeObserver(scheduleSync).observe(stationsRoot);
+      new ResizeObserver(scheduleSearchWidth).observe(stationsRoot);
     }
-    new MutationObserver(scheduleSync).observe(stationsRoot,
+    new MutationObserver(scheduleSearchWidth).observe(stationsRoot,
       { childList: true, subtree: true });
-    window.addEventListener("resize", scheduleSync);
-    document.fonts?.ready.then(scheduleSync);
+    window.addEventListener("resize", scheduleSearchWidth);
+    document.fonts?.ready.then(scheduleSearchWidth);
   }
 
   function updateTabs() {
@@ -89,7 +97,7 @@
     // keren we terug naar het geselecteerde land.
     if (input.value) {
       input.value = "";
-      renderStations();
+      syncSearchCatalog();
     }
     updateTabs();
     updateCountryFavoriteButtons();
@@ -185,26 +193,22 @@
     summary.textContent=!query?"":totalMatches===0
       ?"Geen radiostations gevonden"
       :"Zoekresultaten uit alle zendergroepen";
-    window.requestAnimationFrame(positionRadioThemePanels);
-    window.requestAnimationFrame(syncSearchWidth);
+    scheduleRadioThemePanelPosition();
+    scheduleSearchWidth();
   }
   window.refreshGroupedRadioSearch=applyFilter;
 
   input.addEventListener("input", () => {
     searchCollapsedRadioFamilies.clear();
-    // Bij uitgeschakelde themakanalen moet de zoekfunctie de volledige lijst
-    // tijdelijk opnieuw opbouwen. De audioplayer en huidige zender veranderen niet.
-    if (!showThemeStations || !normalise(input.value)) {
-      renderStations();
-    }
-    applyFilter();
+    // Rebuild only when entering/leaving the temporary all-themes catalog.
+    // Successive keystrokes filter the existing cards in place.
+    if (!syncSearchCatalog()) applyFilter();
   });
 
   clear.addEventListener("click", () => {
     searchCollapsedRadioFamilies.clear();
     input.value = "";
-    renderStations();
-    applyFilter();
+    if (!syncSearchCatalog()) applyFilter();
     input.focus();
   });
 
@@ -216,8 +220,7 @@
     } else if (event.key === "Escape" && input.value) {
       event.stopPropagation();
       input.value = "";
-      renderStations();
-      applyFilter();
+      if (!syncSearchCatalog()) applyFilter();
     }
   });
 
@@ -237,9 +240,7 @@
     }
   });
 
-  // Favorieten en zenderwissels genereren kaarten opnieuw.
-  // Pas daarna het tab-/zoekfilter opnieuw toe.
-  const observer = new MutationObserver(applyFilter);
-  observer.observe(stationsRoot, { childList: true });
+  // renderStations() already invokes refreshGroupedRadioSearch synchronously.
+  // A second MutationObserver filter would repeat the work on every rebuild.
   applyFilter();
 })();

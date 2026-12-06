@@ -74,7 +74,8 @@ function wikipediaUrl(
 
 async function wikipediaSearch(
   language,
-  query
+  query,
+  signal
 ) {
 
   const url =
@@ -94,7 +95,8 @@ async function wikipediaSearch(
   const text =
     await fetchTextWithTimeout(
       url,
-      REQUEST_TIMEOUT
+      REQUEST_TIMEOUT,
+      signal
     );
 
 
@@ -194,7 +196,8 @@ function scoreWikipediaArtist(
 
 
 async function findWikipediaArtist(
-  artist
+  artist,
+  signal
 ) {
 
   if (!artist) {
@@ -235,7 +238,8 @@ async function findWikipediaArtist(
       const results =
         await wikipediaSearch(
           language,
-          `"${artist}"`
+          `"${artist}"`,
+          signal
         );
 
 
@@ -279,10 +283,14 @@ async function findWikipediaArtist(
 
     }
 
-    catch {}
+    catch {
+      if (signal.aborted) return null;
+    }
 
   }
 
+  // Cancellation is not a negative search result and must not poison the cache.
+  if (signal.aborted) return null;
 
   const match =
     best &&
@@ -416,7 +424,8 @@ function scoreWikipediaTrack(
 
 async function findWikipediaTrack(
   artist,
-  title
+  title,
+  signal
 ) {
 
   if (
@@ -487,7 +496,8 @@ async function findWikipediaTrack(
       const results =
         await wikipediaSearch(
           search.language,
-          search.query
+          search.query,
+          signal
         );
 
 
@@ -535,10 +545,14 @@ async function findWikipediaTrack(
 
     }
 
-    catch {}
+    catch {
+      if (signal.aborted) return null;
+    }
 
   }
 
+  // Cancellation is not a negative search result and must not poison the cache.
+  if (signal.aborted) return null;
 
   const match =
     best &&
@@ -608,11 +622,10 @@ async function updateWikipediaLinks(
   title
 ) {
 
-  wikipediaGeneration++;
+  invalidateWikipediaRequests();
 
-
-  const generation =
-    wikipediaGeneration;
+  const signal = wikipediaRequestController.signal;
+  const generation = wikipediaGeneration;
 
 
   if (
@@ -640,18 +653,21 @@ async function updateWikipediaLinks(
     await Promise.all([
 
       findWikipediaArtist(
-        artist
+        artist,
+        signal
       ),
 
       findWikipediaTrack(
         artist,
-        title
+        title,
+        signal
       )
 
     ]);
 
 
   if (
+    signal.aborted ||
     generation !==
       wikipediaGeneration ||
     currentTrack.artist !==

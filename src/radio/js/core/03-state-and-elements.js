@@ -289,6 +289,10 @@ let programGeneration = 0;
 
 let wikipediaGeneration = 0;
 
+// One cancellation scope per selected station and one per track lookup.
+let stationRequestController = new AbortController();
+let wikipediaRequestController = new AbortController();
+
 
 let currentTrack = {
   artist: "",

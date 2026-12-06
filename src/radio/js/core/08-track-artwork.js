@@ -344,7 +344,7 @@ function setTrackLoading() {
 
   clearTrackArtwork();
 
-  wikipediaGeneration++;
+  invalidateWikipediaRequests();
 
   resetWikipediaLinks();
   updateMusicServiceLinks("", "");
@@ -369,7 +369,7 @@ function clearTrack() {
 
   clearTrackArtwork();
 
-  wikipediaGeneration++;
+  invalidateWikipediaRequests();
 
   resetWikipediaLinks();
   updateMusicServiceLinks("", "");

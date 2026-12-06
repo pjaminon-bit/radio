@@ -177,7 +177,8 @@ const npoMiniCache =
 
 
 async function getNpoMiniData(
-  provider
+  provider,
+  signal
 ) {
 
   const channel =
@@ -214,10 +215,12 @@ async function getNpoMiniData(
       "https://www.nporadio2.nl/api/miniplayer/info?channel=" +
       encodeURIComponent(
         channel
-      )
+      ),
+      signal
     );
 
 
+  if (signal?.aborted) throw new DOMException("Request superseded", "AbortError");
   npoMiniCache.set(
     channel,
     {
@@ -268,12 +271,14 @@ function parseNpoLocalDate(
 
 
 async function getNpoMiniMetadata(
-  provider
+  provider,
+  signal
 ) {
 
   const response =
     await getNpoMiniData(
-      provider
+      provider,
+      signal
     );
 
 
@@ -360,12 +365,14 @@ async function getNpoMiniMetadata(
 
 async function getNpoMiniProgram(
   provider,
-  station
+  station,
+  signal
 ) {
 
   const response =
     await getNpoMiniData(
-      provider
+      provider,
+      signal
     );
 
 
@@ -390,12 +397,14 @@ async function getNpoMiniProgram(
    ========================================================= */
 
 async function getDpgMetadata(
-  provider
+  provider,
+  signal
 ) {
 
   const data =
     await fetchJsonSmart(
-      provider.url
+      provider.url,
+      signal
     );
 
 
@@ -490,12 +499,14 @@ async function getDpgMetadata(
    ========================================================= */
 
 async function getArrowMetadata(
-  provider
+  provider,
+  signal
 ) {
 
   const data =
     await fetchJsonSmart(
-      provider.url
+      provider.url,
+      signal
     );
 
 
@@ -555,7 +566,8 @@ const BELGIAN_METADATA_ENDPOINT =
 
 
 async function getBelgianMetadata(
-  provider
+  provider,
+  signal
 ) {
 
   if (
@@ -577,7 +589,8 @@ async function getBelgianMetadata(
 
   const data =
     await fetchJsonSmart(
-      url
+      url,
+      signal
     );
 
 
@@ -721,7 +734,8 @@ function parseDurationMilliseconds(
    ========================================================= */
 
 async function getTritonMetadata(
-  provider
+  provider,
+  signal
 ) {
 
   const url =
@@ -737,7 +751,8 @@ async function getTritonMetadata(
     await fetchTextDirect(
       url +
       "&rnd=" +
-      Date.now()
+      Date.now(),
+      signal
     );
 
 
@@ -899,7 +914,8 @@ async function getTritonMetadata(
    ========================================================= */
 
 async function getTritonTrackMetadata(
-  provider
+  provider,
+  signal
 ) {
 
   /*
@@ -921,7 +937,8 @@ async function getTritonTrackMetadata(
 
   const xml =
     await fetchTextDirect(
-      url
+      url,
+      signal
     );
 
 
@@ -1082,7 +1099,8 @@ async function getTritonTrackMetadata(
 
 async function resolveMetadataProvider(
   provider,
-  station
+  station,
+  signal
 ) {
 
   switch (
@@ -1092,42 +1110,48 @@ async function resolveMetadataProvider(
     case "npo-mini":
 
       return await getNpoMiniMetadata(
-        provider
+        provider,
+        signal
       );
 
 
     case "triton":
 
       return await getTritonMetadata(
-        provider
+        provider,
+        signal
       );
 
 
     case "triton-track":
 
       return await getTritonTrackMetadata(
-        provider
+        provider,
+        signal
       );
 
 
     case "dpg":
 
       return await getDpgMetadata(
-        provider
+        provider,
+        signal
       );
 
 
     case "arrow":
 
       return await getArrowMetadata(
-        provider
+        provider,
+        signal
       );
 
 
     case "be":
 
       return await getBelgianMetadata(
-        provider
+        provider,
+        signal
       );
 
 
@@ -1168,13 +1192,13 @@ function refreshMetadata() {
     promise: null
   };
   metadataRefreshFlight = next;
-  next.promise = performMetadataRefresh().finally(() => {
+  next.promise = performMetadataRefresh(stationRequestController.signal).finally(() => {
     if (metadataRefreshFlight === next) metadataRefreshFlight = null;
   });
   return next.promise;
 }
 
-async function performMetadataRefresh() {
+async function performMetadataRefresh(signal) {
 
   if (
     isContentSuppressed()
@@ -1238,7 +1262,8 @@ async function performMetadataRefresh() {
       const result =
         await resolveMetadataProvider(
           provider,
-          station
+          station,
+          signal
         );
 
 
@@ -1316,11 +1341,14 @@ async function performMetadataRefresh() {
 
     }
 
-    catch {}
+    catch {
+      if (signal.aborted) return;
+    }
 
 
   }
 
+  if (signal.aborted || generation !== metadataGeneration || stationIndex !== currentIndex) return;
 
   if (
     !resolved &&

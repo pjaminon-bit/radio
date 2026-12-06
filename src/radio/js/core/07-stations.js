@@ -311,8 +311,17 @@ function positionRadioThemePanels() {
     }
   }
 }
-window.addEventListener("resize",() =>
-  window.requestAnimationFrame(positionRadioThemePanels));
+// Resize, filter changes and observers may all run in one frame.
+let radioPanelFramePending = false;
+function scheduleRadioThemePanelPosition() {
+  if (radioPanelFramePending) return;
+  radioPanelFramePending = true;
+  window.requestAnimationFrame(() => {
+    radioPanelFramePending = false;
+    positionRadioThemePanels();
+  });
+}
+window.addEventListener("resize", scheduleRadioThemePanelPosition);
 
 function radioThemeCountLabel(count) {
   return count+" "+(count===1?"themazender":"themazenders");
@@ -587,10 +596,23 @@ function createStationCard(
 }
 
 
+let renderedIncludeThemeStations = null;
+function shouldIncludeRadioThemes() {
+  return showThemeStations ||
+    Boolean(document.getElementById("stationSearchInput")?.value.trim());
+}
+function syncSearchCatalog() {
+  if (renderedIncludeThemeStations === shouldIncludeRadioThemes()) return false;
+  renderStations();
+  return true;
+}
+
 function renderStations() {
   // Thema's verdwijnen alleen uit het overzicht; hun eigen station-ID blijft bestaan.
   const stationFragment=document.createDocumentFragment();
   const selectedTab=radioCountryTab;
+  const includeThemeStations = shouldIncludeRadioThemes();
+  renderedIncludeThemeStations = includeThemeStations;
 
   for (const country of COUNTRIES) {
     const group=document.createElement("section");
@@ -607,9 +629,6 @@ function renderStations() {
     // De instelling geldt voor het normale overzicht, nooit voor de zoekfunctie.
     // Zodra iemand zoekt zijn alle themakanalen doorzoekbaar, ook als de
     // themakanalen in de standaardweergave uitgeschakeld zijn.
-    const includeThemeStations = showThemeStations ||
-      Boolean(document.getElementById("stationSearchInput")?.value.trim());
-
     for (const {station,index} of ordered) {
       const family=country.code==="NL"
         ? radioFamilyForStation.get(station.id) : null;
