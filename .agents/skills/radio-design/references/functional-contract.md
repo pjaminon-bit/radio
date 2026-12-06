@@ -1,0 +1,54 @@
+# RADIO functional and technical contract
+
+Paths are relative to the repository root unless stated otherwise. The implementation and tests, not this document alone, are the source of truth. If they differ, inspect the discrepancy; don't silently change existing behavior to match prose.
+
+## Source ownership
+
+| Area | Source |
+| --- | --- |
+| HTML and script order | src/radio/template.html |
+| Theme tokens | src/radio/css/01-foundation.css |
+| Player, controls, station directory | src/radio/css/02-header-player.css, 03-controls.css, 04-stations.css |
+| Responsive/miniplayer, search/regions | src/radio/css/05-miniplayer-responsive.css, 06-search-region.css |
+| Shared component rules, settings, studio refinements | src/radio/css/07-design-system.css, 08-settings-privacy.css, 09-studio-refinements.css |
+| Preferences | src/radio/js/preferences.js; theme-bootstrap.js |
+| Station catalog, state, fetch, Cast/AirPlay | src/radio/js/core/01-config.js through 05-cast-airplay.js |
+| Theme/logo, station directory | src/radio/js/core/06-theme-and-logos.js, 07-stations.js |
+| Artwork, audio, metadata, program and Wikipedia | src/radio/js/core/08-track-artwork.js through 12-wikipedia.js |
+| Timers, navigation, Media Session, initialization | src/radio/js/core/13-timers-navigation.js through 15-initialise.js |
+| Miniplayer, search, PWA, order, settings, privacy | src/radio/js/*.js |
+| CMS editor | beheer/index.php, beheer/beheer.js, beheer/beheer.css |
+| CMS API/storage/validation | beheer/api.php, cms/storage.php, cms/validate.php |
+| Catalog injection / seed / shell | player.php, cms/seed.cjs, radio-sw.js, radio-manifest.json |
+| Public provider adapters | be-nowplaying.php, radio-artwork*.php |
+
+The builder scripts/build-radio.cjs assembles the inline CSS/JS and template into radio.html. Edit src/radio/ and regenerate; do not make a fix exclusively in the generated file. Core fragments share one classic JavaScript scope. Preserve script order, CSS cascade, exact catalog marker boundaries used by player.php and cms/seed.cjs, and local asset URLs. Avoid framework migrations, new remote fonts and unnecessary dependencies. A structural refactor should be byte-equivalent where behavior and appearance are not meant to change.
+
+## Functionality that must remain available
+
+- Select/play/pause, volume/mute, previous/next station, sleep timer, buffering, error and reconnect handling; preserve media and Cast events, AirPlay, keyboard actions and Media Session.
+- Restore the saved station by stable station ID, with its correct NL / NL Lokaal / BE region. Manual browsing of a different tab or search results does not change the playing station. Search spans all regions and includes temporarily hidden theme channels as before.
+- Station and country favorites, theme families, expanded/collapsed panels, personal order (including keyboard-accessible move controls and pointer drag), all relevant local settings, CMS-controlled menu options and default station. Keep IDs stable; renaming an existing station must not invalidate favorites/order.
+- Track and program data, pre-roll suppression, existing provider selection/fallbacks, music service links (Spotify, Apple Music, Deezer, Tidal), Wikipedia links, album artwork, artist photo attribution and independent visibility choices.
+- Main player and synchronized miniplayer; light/dark/system appearance, reduced motion and animation preference, installable PWA, offline shell and privacy information.
+- Authenticated CMS: add, duplicate, edit, move, hide and remove stations; stream preview; global settings and menu availability; publish with conflict protection; history and restore.
+
+Do not remove a working feature to solve layout, performance or compatibility. Preserve the storage keys and semantics in preferences.js and callers. Browser storage may be blocked or malformed; failure cannot prevent playback. Use the central adapter; personal preferences never become part of the shared CMS history.
+
+## Network and performance invariants
+
+- Current defaults in 01-config.js: track refresh 15 s, program refresh 60 s, request timeout 6500 ms. Existing stale thresholds, provider order and pre-roll guards remain in effect. Hidden paused pages do not poll; active listening and foreground resumption retain refresh behavior.
+- Keep request scopes independent: abort superseded station metadata/program requests; abort obsolete Wikipedia/track requests; artwork has its own generation/controller. Never abort the audio or casting transport with a metadata controller.
+- Share identical in-flight smart GETs only within the same request scope; do not turn live data into a permanent cache. Keep the 10-second NPO cache and existing bounded artwork/Wikipedia caching. A cancelled lookup is not a negative result. Do not create new external sources or arbitrary server-side URL fetching.
+- Prefer updating existing DOM nodes; rebuild the directory only when needed (catalog, preferences or ordering changes, or the temporary theme-search transition). Coalesce layout measurements per frame. Keep lazy loading for station logos.
+- Do not claim a production performance improvement without measured before/after conditions and metrics. Test request counts and behavior independently of real network variability.
+- PWA uses network-first no-store navigation and the last successful shell offline. Cache static shell assets only, not live audio, metadata, CMS responses or administrative content. Keep /radio-version.json uncached; its build ID is a content fingerprint, not a Git SHA.
+
+## CMS, security and data integrity
+
+- Existing production catalog and persistent /var/lib/radio volume must not be changed by code/CI tests. Use fresh disposable containers and fixture credentials. Never write secrets, live database content or real user settings to Git or test reports.
+- Keep immutable existing station IDs, supported groups/provider schemas, HTTPS stream/logo validation, a visible default station and disabled menu settings. Global controls take precedence where designed; otherwise personal preferences take precedence over defaults. No arbitrary server-side stream/logo fetch.
+- Preserve HTTPS, secure HttpOnly SameSite=Strict session cookies, CSRF and same-origin checks, account-wide login rate limits, session expiration, no-store API responses and strict CMS CSP. Do not loosen a control to make a test pass.
+- Publish and restore atomically with optimistic revision checks. Retain at most 50 catalog revisions including current publication. Restore creates a new revision; validate historical data before writing, retain draft on failure or cancellation, and require explicit confirmation before overwriting a draft with a restoration. Do not invent dates for the legacy baseline.
+- Take a consistent backup of the existing volume before changes that affect persistent storage. History is not a backup; previously overwritten pre-history versions cannot be recovered. Avoid destructive migration, reset, volume deletion and manual DB writes unless separately authorized.
+- Public player CSP changes need separate origin inventory, report-only measurements and real external stream/Cast/AirPlay verification; do not impose an untested restrictive policy. Preserve the CMS policy. Keep public adapter input allowlisting, protocol constraints and work budgets. Do not claim a full security or DoS audit from regression tests.

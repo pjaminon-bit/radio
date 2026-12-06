@@ -15,7 +15,7 @@ Bestaande zender-ID’s koppelen favorieten, de laatst beluisterde zender en ing
 
 ## Browserkwaliteit (fase 1)
 
-Elke pull request en iedere wijziging op main doorloopt nu, naast de bestaande Node/PHP-tests, Playwright in Chromium, Firefox en WebKit. De workflow start twee geïsoleerde containers: de standaardcatalogus en een gepubliceerde testcatalogus met een verborgen zender en een uitgezet gebruikersmenu-item. De productieomgeving en de persistente catalogus worden niet gebruikt. Coolify wordt pas aangeroepen als de testjob slaagt.
+Elke pull request en iedere wijziging op main doorloopt nu, naast de bestaande Node/PHP-tests, Playwright in Chromium, Firefox en WebKit. De workflow start drie geïsoleerde containers: de standaardcatalogus, een gepubliceerde testcatalogus met een verborgen zender en een uitgezet gebruikersmenu-item, en een aparte CMS/API-testcontainer. De productieomgeving en de persistente catalogus worden niet gebruikt. Coolify wordt pas aangeroepen als de testjob slaagt.
 
 Lokaal (Node 22 en Docker):
 
@@ -31,7 +31,7 @@ docker rm -f radio
 
 De browserfixture simuleert media-events en vaste trackinformatie; externe requests worden geblokkeerd. Dat test de echte UI, niet de beschikbaarheid van radiozenders, fysieke AirPlay/Chromecast, echte audiodecodering of de serviceworker-cache (die in deze suite bewust geblokkeerd wordt). De bestaande serviceworker-brontests blijven actief. De catalogustest wordt lokaal overgeslagen tenzij RADIO_CATALOG_TEST_URL naar een geïsoleerde gepubliceerde fixture verwijst.
 
-De layouttests controleren horizontale overflow en overlap van de actieve equalizer met het logo, de naam of favoriet. Ze maken screenshots van de speler en instellingen in licht/donker op 1440, 1024, 768, 390 en 320 pixels. GitHub Actions publiceert het rapport, screenshots en traces bij succes of mislukking.
+De layouttests controleren horizontale overflow en overlap van de actieve equalizer met het logo, de naam of favoriet. Ze maken screenshots van de speler en instellingen in licht/donker op 1440, 1024, 820, 768, 390 en 320 pixels. GitHub Actions publiceert het rapport, screenshots en traces bij succes of mislukking.
 
 ### Visuele referenties
 
@@ -50,10 +50,10 @@ Onderaan het instellingenmenu staat een build-ID, afgeleid van de inhoud van de 
 | Bron | Verantwoordelijkheid |
 | --- | --- |
 | `template.html` | HTML, scriptvolgorde en include-markeringen |
-| `css/01-foundation.css` | Basiskleuren en themavariabelen |
+| `css/01-foundation.css` | Basiskleuren, themavariabelen, gedeelde spacing, radii en motion-tokens |
 | `css/02-header-player.css` en `03-controls.css` | Header, speler en bediening |
 | `css/04-stations.css`, `05-miniplayer-responsive.css`, `06-search-region.css` | Zendertegels, themafamilies, miniplayer, zoek- en regiobediening |
-| `css/07-design-system.css` | Gedeelde spacing, radii, motion, componentregels en responsive overrides |
+| `css/07-design-system.css` | Gedeelde componentregels en responsive overrides |
 | `css/08-settings-privacy.css`, `09-studio-refinements.css` | Instellingen, privacy en laatste ontwerpverfijningen |
 | `js/core/01-*.js` t/m `15-*.js` | Configuratie, catalogus, status, playback, artwork, metadata, programma's, Cast, timers, Media Session en initialisatie |
 | `js/*.js` | Afzonderlijke scripts voor bootstrap, miniplayer, zoeken, volgorde, PWA, instellingen en privacy |
@@ -117,3 +117,11 @@ De bestaande SQLite-database in `/var/lib/radio` wordt additief uitgebreid. Er i
 **CSP-keuze:** geen nieuwe afdwingende Content Security Policy voor de publieke speler. Die heeft samengestelde inline scripts/CSS, een externe Google Cast SDK, dynamische HTTPS-media/metadata en CMS-configureerbare logo's en streams. Een strikte CSP vereist een aparte origin-inventarisatie, report-only metingen en echte Chromecast/AirPlay-tests. De CMS-policy is wel afdwingend. Geen CORS- of streamwijzigingen in deze fase.
 
 CI test de bestaande databasevorm, 50-versielimiet, validatie/rollback, conflicten en de echte HTTP/PHP/SQLite-API in een aparte wegwerpcontainer (loopback, gesimuleerde HTTPS-Origin, testwachtwoord en handmatig beheerde Secure-cookie). De CMS-browsertests laden de echte interfacebestanden in Chromium, Firefox en WebKit met een geïsoleerde API-fixture; ze toetsen bevestiging, behoud concept bij sessieverloop/conflict, lijstweergave en mobiele overflow. De live-CMS-database, echte TLS-proxy en fysieke Cast/AirPlay worden niet door deze fixtures getest.
+
+### Eigen Radio Design Skill (fase 6)
+
+De projectspecifieke skill staat in [.agents/skills/radio-design/SKILL.md](.agents/skills/radio-design/SKILL.md). AGENTS.md verwijst er verplicht naar bij iedere projectwijziging. De twee upstream designskills blijven geïnstalleerd en worden voor ontwerpwerk aanvullend geraadpleegd.
+
+De skill legt de compacte radiotuner-identiteit, bestaande ontwerpvariabelen, componentregels, [functionele en technische contracten](.agents/skills/radio-design/references/functional-contract.md) en de [kwaliteits- en mergegate](.agents/skills/radio-design/references/quality-gate.md) vast. De pull-requesttemplate vraagt om controleerbare testresultaten en expliciete vermelding van nog niet geverifieerde onderdelen. Een checklist is geen technische branch protection: merges kunnen afhankelijk van GitHub-instellingen nog mogelijk zijn voordat CI gereed is. De bestaande workflow blijft deployment blokkeren bij falende tests. Deze fase wijzigt geen productiecode, catalogus, beveiligingsconfiguratie, testasserties of Coolify-instellingen.
+
+Bij toekomstige wijzigingen: lees de skill, pas de eigenaar van de broncode aan, genereer radio.html indien van toepassing, draai de relevante tests, beoordeel visuele wijzigingen en merge pas na groene CI. Houd de skill bij wanneer een bewuste wijziging het projectcontract verandert.
