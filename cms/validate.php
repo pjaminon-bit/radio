@@ -29,7 +29,7 @@ function validateCatalog(mixed $catalog): array {
     check(is_array($stations) && array_is_list($stations) && count($stations) >= 1 && count($stations) <= 1000, 'Gebruik 1 tot 1000 zenders.');
     $ids = []; $visible = [];
     foreach ($stations as &$s) {
-        check(is_array($s) && !array_diff(array_keys($s), ['id','name','country','mark','logo','stream','accent','rgb','metadata','program','noise','preRollTrackGuardSeconds','province','hidden']), 'Onbekend zenderveld.');
+        check(is_array($s) && !array_diff(array_keys($s), ['id','name','country','mark','logo','stream','accent','rgb','metadata','program','noise','preRollTrackGuardSeconds','province','hidden','christmas']), 'Onbekend zenderveld.');
         $id = $s['id'] ?? null;
         check(is_string($id) && preg_match('/^[a-z0-9][a-z0-9_-]{0,63}$/D',$id) && !isset($ids[$id]), 'Elke zender heeft een unieke ID nodig met kleine letters, cijfers, _ of -.');
         $ids[$id] = true;
@@ -53,12 +53,19 @@ function validateCatalog(mixed $catalog): array {
             foreach ($s['noise'] as $word) check(shortText($word), "$id: ongeldig filterwoord.");
         }
         check(!array_key_exists('hidden',$s) || is_bool($s['hidden']), "$id: ongeldige zichtbaarheid.");
-        if (empty($s['hidden'])) $visible[$id] = true;
+        check(!array_key_exists('christmas',$s) || is_bool($s['christmas']), "$id: ongeldige kerstzenderinstelling.");
+        check(empty($s['christmas']) || in_array($s['country'],['NL','BE'],true), "$id: kerstzenders horen bij Nederland of België.");
+        // The global/user toggle must always leave a normal default station.
+        if (empty($s['hidden']) && empty($s['christmas'])) $visible[$id] = true;
     }
     unset($s);
-    check(is_array($settings) && !array_diff(array_keys($settings), ['defaultStation','showThemes','disabledMenu']) && is_string($settings['defaultStation'] ?? null) && isset($visible[$settings['defaultStation']]), 'Kies een zichtbare standaardzender.');
+    check(is_array($settings) && !array_diff(array_keys($settings), ['defaultStation','showThemes','disabledMenu','christmasEnabled']) && is_string($settings['defaultStation'] ?? null) && isset($visible[$settings['defaultStation']]), 'Kies een zichtbare standaardzender die geen kerstzender is.');
     check(is_bool($settings['showThemes'] ?? null), 'Kies of themakanalen standaard zichtbaar zijn.');
-    $result = ['defaultStation'=>$settings['defaultStation'], 'showThemes'=>$settings['showThemes']];
+    check(!array_key_exists('christmasEnabled',$settings) || is_bool($settings['christmasEnabled']), 'Ongeldige globale kerstinstelling.');
+    // Older restored catalogues remain exact except for this explicit off
+    // value. This prevents a restore from silently reimporting new channels.
+    $result = ['defaultStation'=>$settings['defaultStation'], 'showThemes'=>$settings['showThemes'],
+        'christmasEnabled'=>$settings['christmasEnabled'] ?? false];
     if (array_key_exists('disabledMenu', $settings)) {
         $keys = ['order','dark','themes','track','program','services','art','artist','mini','animations','install'];
         $disabled = $settings['disabledMenu'];

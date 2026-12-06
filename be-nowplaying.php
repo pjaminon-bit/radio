@@ -34,6 +34,42 @@ $station = is_string($rawStation) && strlen($rawStation) <= 64
 $debug = isset($_GET['debug']) && $_GET['debug'] === '1';
 
 $stations = array(
+    'skychristmas' => array(
+        'kind' => 'christmas-icy',
+        'stream' => 'https://playerservices.streamtheworld.com/api/livestream-redirect/SRGSTR08.mp3',
+        'label' => 'Sky Radio Christmas'
+    ),
+
+    'qchristmas' => array(
+        'kind' => 'christmas-icy',
+        'stream' => 'https://stream.qmusic.nl/thema/mp3',
+        'label' => 'Qmusic Christmas'
+    ),
+
+    'joechristmas' => array(
+        'kind' => 'christmas-icy',
+        'stream' => 'https://audio-streaming.joe.be/joe-christmas.aac',
+        'label' => 'JOE Christmas'
+    ),
+
+    'nostalgiechristmas' => array(
+        'kind' => 'christmas-icy',
+        'stream' => 'https://stream.rcs.revma.com/hdv48cq4ehuvv',
+        'label' => 'Nostalgie Christmas'
+    ),
+
+    'noordzeekerstbe' => array(
+        'kind' => 'christmas-icy',
+        'stream' => 'https://stream.noordzee105.be/krn',
+        'label' => 'Kerstradio Noordzee'
+    ),
+
+    'beonexmas' => array(
+        'kind' => 'christmas-icy',
+        'stream' => 'https://live.radiostudio.be/beonexmas',
+        'label' => 'Be One Xmas'
+    ),
+
     'stubru' => array(
         'kind' => 'vrt-html',
         'page' => '/kanalen/studio-brussel',
@@ -205,13 +241,13 @@ if ($config['kind'] === 'vrt-html' || $config['kind'] === 'vrt-radiomenu') {
         $trackSource = 'vrt-graphql';
     }
 
-} elseif ($config['kind'] === 'vrt-icy') {
+} elseif (in_array($config['kind'], array('vrt-icy','christmas-icy'), true)) {
     /* Losstaande ICY-bron voor nieuwe digitale muziekkanalen.
      * De bestaande VRT-playlistlogica blijft ongewijzigd. */
-    $result = fetchVrtIcyTrack($config['stream'], $config['label']);
+    $result = fetchVrtIcyTrack($config['stream'], $config['label'], $config['kind'] === 'christmas-icy' ? 5 : 7);
     if (isset($result['artist'], $result['title'])) {
         $track = array('artist' => $result['artist'], 'title' => $result['title']);
-        $trackSource = 'vrt-icy';
+        $trackSource = $config['kind'] === 'christmas-icy' ? 'christmas-icy' : 'vrt-icy';
     } elseif (isset($result['error'])) {
         $errors[] = $result['error'];
     }
@@ -929,7 +965,7 @@ function fetchHtmlPage($url)
 
 /* VRT digitale streams: lees hoogstens één actueel ICY-metadatablok.
  * Geen bruikbaar StreamTitle => noTrack; nooit een oude playlist teruggeven. */
-function fetchVrtIcyTrack($url, $stationLabel)
+function fetchVrtIcyTrack($url, $stationLabel, $timeout = 7)
 {
     if (!function_exists('curl_init')) {
         return array('error' => 'icy_curl_unavailable');
@@ -949,7 +985,7 @@ function fetchVrtIcyTrack($url, $stationLabel)
         CURLOPT_FOLLOWLOCATION => true,
         CURLOPT_MAXREDIRS => 3,
         CURLOPT_CONNECTTIMEOUT => 4,
-        CURLOPT_TIMEOUT => 7,
+        CURLOPT_TIMEOUT => $timeout,
         CURLOPT_HTTPHEADER => array('Icy-MetaData: 1', 'Accept: */*'),
         CURLOPT_USERAGENT => 'rc045-radio/1.0',
         CURLOPT_SSL_VERIFYPEER => true,
