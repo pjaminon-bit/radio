@@ -2810,28 +2810,59 @@ function readRadioStringSet(key) {
       mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 1 5 9h4l-6 6h5l-6 5h8v3h4v-3h8l-6-5h5l-6-6h4z'/%3E%3C/svg%3E") center / contain no-repeat;
     }
 
-    /* Seasonal background covers the entire page, including long station lists.
-       The selection itself is the source of truth; hidden tabs never activate it. */
+    /* A seasonal invitation even before selection; keep the existing touch target. */
+    #radioTab-CHRISTMAS {
+      color: #fff8e6;
+      background: linear-gradient(145deg, #286344, #174730);
+      border-color: #bda36b;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.12);
+    }
+    #radioTab-CHRISTMAS::before { color: #ffda84; }
+    #radioTab-CHRISTMAS:hover:not([aria-selected="true"]) {
+      color: #fff8e6;
+      background: linear-gradient(145deg, #347650, #20573b);
+      border-color: #f0c77b;
+    }
+    #radioTab-CHRISTMAS[aria-selected="true"] {
+      color: #fff8e6;
+      background: linear-gradient(145deg, #a82f42, #762034);
+      border-color: #f0ca82;
+      box-shadow: 0 0 0 1px rgba(240,202,130,.32), 0 3px 14px rgba(128,28,44,.28);
+    }
+
+    /* Static snow and festive lighting only while the visible seasonal tab is selected. */
     body:has(#radioTab-CHRISTMAS[aria-selected="true"]:not([hidden])) {
-      --christmas-bg: #14251e;
-      --christmas-green: rgba(42, 124, 81, .34);
-      --christmas-gold: rgba(190, 143, 65, .19);
+      --christmas-bg: #103529;
+      --christmas-green: rgba(36, 124, 81, .46);
+      --christmas-red: rgba(153, 43, 62, .32);
+      --christmas-gold: rgba(212, 161, 67, .23);
+      --christmas-snow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='220' viewBox='0 0 260 220'%3E%3Cg fill='none' stroke='%23fff4db' stroke-width='1.25' stroke-linecap='round' opacity='.23'%3E%3Cpath d='M25 14v20m-9-15 18 10m0-10-18 10m9-15-3 3m3-3 3 3m-3 17-3-3m3 3 3-3M204 132v26m-11-20 22 14m0-14-22 14m11-20-4 4m4-4 4 4m-4 22-4-4m4 4 4-4'/%3E%3C/g%3E%3Cg fill='%23fff4db' opacity='.28'%3E%3Ccircle cx='108' cy='67' r='1.8'/%3E%3Ccircle cx='234' cy='31' r='1.3'/%3E%3Ccircle cx='65' cy='168' r='1.5'/%3E%3Ccircle cx='146' cy='205' r='1.2'/%3E%3C/g%3E%3C/svg%3E");
       background:
-        radial-gradient(ellipse 760px 580px at 10% 230px, var(--christmas-green), transparent),
-        radial-gradient(ellipse 680px 480px at 95% 100px, var(--christmas-gold), transparent),
+        var(--christmas-snow) 0 0 / 260px 220px repeat,
+        radial-gradient(ellipse 740px 680px at 5% 220px, var(--christmas-green), transparent),
+        radial-gradient(ellipse 660px 560px at 100% 350px, var(--christmas-red), transparent),
+        radial-gradient(ellipse 570px 420px at 72% 0px, var(--christmas-gold), transparent),
         var(--christmas-bg);
     }
     :root[data-theme="light"] body:has(#radioTab-CHRISTMAS[aria-selected="true"]:not([hidden])) {
-      --christmas-bg: #e8f1e9;
-      --christmas-green: rgba(72, 145, 95, .20);
-      --christmas-gold: rgba(210, 165, 79, .23);
+      --christmas-bg: #dcece0;
+      --christmas-green: rgba(63, 139, 85, .27);
+      --christmas-red: rgba(181, 65, 77, .16);
+      --christmas-gold: rgba(230, 177, 69, .35);
+      --christmas-snow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='220' viewBox='0 0 260 220'%3E%3Cg fill='none' stroke='%2336654c' stroke-width='1.25' stroke-linecap='round' opacity='.23'%3E%3Cpath d='M25 14v20m-9-15 18 10m0-10-18 10m9-15-3 3m3-3 3 3m-3 17-3-3m3 3 3-3M204 132v26m-11-20 22 14m0-14-22 14m11-20-4 4m4-4 4 4m-4 22-4-4m4 4 4-4'/%3E%3C/g%3E%3Cg fill='%2336654c' opacity='.28'%3E%3Ccircle cx='108' cy='67' r='1.8'/%3E%3Ccircle cx='234' cy='31' r='1.3'/%3E%3Ccircle cx='65' cy='168' r='1.5'/%3E%3Ccircle cx='146' cy='205' r='1.2'/%3E%3C/g%3E%3C/svg%3E");
     }
     @media (prefers-color-scheme: light) {
       :root[data-theme="system"] body:has(#radioTab-CHRISTMAS[aria-selected="true"]:not([hidden])) {
-        --christmas-bg: #e8f1e9;
-        --christmas-green: rgba(72, 145, 95, .20);
-        --christmas-gold: rgba(210, 165, 79, .23);
+        --christmas-bg: #dcece0;
+        --christmas-green: rgba(63, 139, 85, .27);
+        --christmas-red: rgba(181, 65, 77, .16);
+        --christmas-gold: rgba(230, 177, 69, .35);
+        --christmas-snow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='220' viewBox='0 0 260 220'%3E%3Cg fill='none' stroke='%2336654c' stroke-width='1.25' stroke-linecap='round' opacity='.23'%3E%3Cpath d='M25 14v20m-9-15 18 10m0-10-18 10m9-15-3 3m3-3 3 3m-3 17-3-3m3 3 3-3M204 132v26m-11-20 22 14m0-14-22 14m11-20-4 4m4-4 4 4m-4 22-4-4m4 4 4-4'/%3E%3C/g%3E%3Cg fill='%2336654c' opacity='.28'%3E%3Ccircle cx='108' cy='67' r='1.8'/%3E%3Ccircle cx='234' cy='31' r='1.3'/%3E%3Ccircle cx='65' cy='168' r='1.5'/%3E%3Ccircle cx='146' cy='205' r='1.2'/%3E%3C/g%3E%3C/svg%3E");
       }
+    }
+    @media (forced-colors: active) {
+      #radioTab-CHRISTMAS[aria-selected="true"] { border-color: Highlight; }
+      body:has(#radioTab-CHRISTMAS[aria-selected="true"]:not([hidden])) { background: Canvas; }
     }
     .radio-country-tab[hidden],
     .radio-country-favorite-wrap[hidden] { display: none; }
