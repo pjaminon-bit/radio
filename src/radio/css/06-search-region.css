@@ -206,6 +206,9 @@
       border-radius: 2px;
       background: linear-gradient(to bottom, #ae1c28 33.33%, white 33.33% 66.67%, #21468b 66.67%);
     }
+    .radio-country-tab[data-radio-tab="CHRISTMAS"]::before { content: none; }
+    .radio-country-tab[hidden],
+    .radio-country-favorite-wrap[hidden] { display: none; }
     .radio-country-tab[data-radio-tab="BE"]::before {
       background: linear-gradient(to right, #161616 33.33%, #fdda24 33.33% 66.67%, #ef3340 66.67%);
     }
@@ -445,6 +448,10 @@
         flex: 1 1 auto;
         display: grid;
         grid-template-columns: 1fr max-content 1fr;
+      }
+      /* Four readable tabs without shrinking the touch targets. */
+      .radio-country-tab-list:has(#radioTab-CHRISTMAS:not([hidden])) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
       }
       .radio-country-tab { min-width: 0; padding: 9px 4px; }
     }

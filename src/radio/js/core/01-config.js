@@ -46,3 +46,6 @@ const COUNTRIES = [
 ];
 
 
+
+// A seasonal directory group, not a station country or database field.
+const RADIO_DIRECTORY_GROUPS = [{code:"CHRISTMAS",name:"Kerst"}, ...COUNTRIES];

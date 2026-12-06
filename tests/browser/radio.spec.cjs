@@ -262,19 +262,33 @@ test('theme choice and build version are visible and persisted', async ({ page }
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 });
 
-test('Christmas stations are pinned per country and preference never changes the personal order', async ({page}) => {
+test('Christmas has its own first tab with all six stations and leaves country ordering intact', async ({page}) => {
   const personal = {NL:['npo2','npo1'],BE:['stubru','mnm']};
+  const seasonal=['skychristmas','qchristmas','joechristmas','nostalgiechristmas','noordzeekerstbe','beonexmas'];
   await seed(page, {'radio-station-id':'npo1','radio-order-enabled':'true',
     'radio-station-orders':JSON.stringify(personal),'radio-show-theme-stations':'false'});
   const ids = code => page.locator('#radioPanel-'+code+' .country-stations > .station').evaluateAll(nodes=>nodes.map(el=>el.dataset.stationId));
-  expect((await ids('NL')).slice(0,2)).toEqual(['skychristmas','qchristmas']);
-  expect((await ids('BE')).slice(0,4)).toEqual(['joechristmas','nostalgiechristmas','noordzeekerstbe','beonexmas']);
-  await expect(card(page,'538dance')).toHaveCount(0);
-  await menu(page);
-  await page.locator('#showChristmasStationsToggle').uncheck();
-  await expect(card(page,'skychristmas')).toHaveCount(0);
+  const visibleTabs=()=>page.locator('[data-radio-tab]:not([hidden])').evaluateAll(nodes=>nodes.map(el=>el.dataset.radioTab));
+  expect(await visibleTabs()).toEqual(['CHRISTMAS','NL','LOCAL_NL','BE']);
+  expect(await ids('CHRISTMAS')).toEqual(seasonal);
   expect((await ids('NL')).slice(0,2)).toEqual(['npo2','npo1']);
   expect((await ids('BE')).slice(0,2)).toEqual(['stubru','mnm']);
+  for(const id of seasonal) await expect(card(page,id)).toHaveCount(1);
+  await expect(card(page,'538dance')).toHaveCount(0);
+  await tab(page,'CHRISTMAS').click();
+  for(const id of seasonal) await expect(card(page,id)).toBeVisible();
+  await expect(title(page)).toHaveText('NPO Radio 1');
+  await expect(page.locator('.radio-country-favorite-wrap')).toBeHidden();
+  await tab(page,'CHRISTMAS').press('ArrowRight');
+  await expect(tab(page,'NL')).toHaveAttribute('aria-selected','true');
+  await tab(page,'NL').press('Home');
+  await expect(tab(page,'CHRISTMAS')).toHaveAttribute('aria-selected','true');
+  await menu(page);
+  await page.locator('#showChristmasStationsToggle').uncheck();
+  await expect(tab(page,'CHRISTMAS')).toBeHidden();
+  expect(await visibleTabs()).toEqual(['NL','LOCAL_NL','BE']);
+  await expect(tab(page,'NL')).toHaveAttribute('aria-selected','true');
+  for(const id of seasonal) await expect(card(page,id)).toHaveCount(0);
   expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('radio-station-orders')))).toEqual(personal);
   await page.reload();
   await menu(page);
@@ -285,10 +299,36 @@ test('Christmas stations are pinned per country and preference never changes the
   await search.fill('');
   await menu(page);
   await page.locator('#showChristmasStationsToggle').check();
+  await expect(tab(page,'CHRISTMAS')).toBeVisible();
+  await tab(page,'CHRISTMAS').click();
+  expect(await ids('CHRISTMAS')).toEqual(seasonal);
   await expect(card(page,'skychristmas')).toBeVisible();
-  expect((await ids('NL')).slice(0,2)).toEqual(['skychristmas','qchristmas']);
   expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('radio-station-orders')))).toEqual(personal);
   await expect(title(page)).toHaveText('NPO Radio 1');
+});
+
+test('Christmas search and selected station restore work at 320px', async ({page},info) => {
+  await page.setViewportSize({width:320,height:844});
+  await seed(page, {'radio-station-id':'stubru','radio-show-christmas-stations':'true'});
+  const input=await openSearch(page);
+  await input.fill('kerst');
+  await expect(page.locator('#radioPanel-CHRISTMAS .station:not([hidden])')).toHaveCount(6);
+  await card(page,'beonexmas').locator('.station-select').click();
+  await playing(page);
+  await expect(tab(page,'CHRISTMAS')).toHaveAttribute('aria-selected','true');
+  await page.reload();
+  await expect(title(page)).toHaveText('Be One Xmas');
+  await expect(tab(page,'CHRISTMAS')).toHaveAttribute('aria-selected','true');
+  await expect(card(page,'beonexmas')).toBeVisible();
+  await expect(page.locator('#radioPanel-CHRISTMAS .station')).toHaveCount(6);
+  const layout=await page.evaluate(()=>{
+    const nav=document.getElementById('radioCountryTabs').getBoundingClientRect();
+    const tabs=[...document.querySelectorAll('[data-radio-tab]:not([hidden])')].map(e=>e.getBoundingClientRect());
+    return {fits:tabs.every(r=>r.left>=nav.left-1&&r.right<=nav.right+1&&r.bottom<=nav.bottom+1&&r.height>=44),
+      overflow:document.documentElement.scrollWidth>document.documentElement.clientWidth+1};
+  });
+  expect(layout).toEqual({fits:true,overflow:false});
+  await info.attach('christmas-tab-320',{body:await page.screenshot({fullPage:true,animations:'disabled'}),contentType:'image/png'});
 });
 
 test('each Christmas channel uses its own stream, track metadata and album art', async ({page}) => {
@@ -327,10 +367,11 @@ test('each Christmas channel uses its own stream, track metadata and album art',
   }));
   await seed(page, {'radio-station-id':'npo1','radio-albumart-visible':'true','radio-show-christmas-stations':'true'});
   for(const [i,[id,name,country,stream]] of seasonal.entries()){
-    if(await tab(page,country).getAttribute('aria-selected')!=='true')await tab(page,country).click();
+    if(await tab(page,'CHRISTMAS').getAttribute('aria-selected')!=='true')await tab(page,'CHRISTMAS').click();
     await card(page,id).locator('.station-select').click();
     await playing(page);
     await expect(title(page)).toHaveText(name);
+    await expect(tab(page,'CHRISTMAS')).toHaveAttribute('aria-selected','true');
     await expect(page.locator('#audio')).toHaveAttribute('src',stream);
     await expect(page.locator('#trackArtist')).toHaveText(artist);
     await expect(page.locator('#trackTitle')).toHaveText('Kerst '+id);
@@ -358,6 +399,7 @@ test('published catalog applies hidden stations, default and menu options', asyn
   await menu(page);
   await expect(page.locator('[data-menu="order"]')).toBeHidden();
   await expect(page.locator('[data-menu="christmas"]')).toBeHidden();
+  await expect(tab(page,'CHRISTMAS')).toBeHidden();
   await expect(card(page,'skychristmas')).toHaveCount(0);
   await expect(card(page,'joechristmas')).toHaveCount(0);
 });

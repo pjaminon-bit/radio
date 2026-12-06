@@ -99,21 +99,23 @@ function getCountryOrder(
 }
 
 
-// Christmas priority is a display/navigation projection only. Never write it
-// into the stored personal order or disturb the order editor's base list.
+// Kerst is a directory group, not a country. Preserve existing per-country
+// order and station IDs; every station is listed exactly once.
 function getSeasonalCountryOrder(countryCode) {
-  return getCountryOrder(countryCode)
-    .filter(({station}) => !station.christmas || showChristmasStations)
-    .sort((a,b) => Number(Boolean(b.station.christmas)) - Number(Boolean(a.station.christmas)));
+  if (countryCode === "CHRISTMAS") {
+    if (!showChristmasStations) return [];
+    return COUNTRIES.flatMap(country => getCountryOrder(country.code))
+      .filter(({station}) => station.christmas === true);
+  }
+  return getCountryOrder(countryCode).filter(({station}) => !station.christmas);
 }
 
 function getDisplayOrder() {
 
-  return getCountryDisplayOrder()
-    .flatMap(
-      country =>
-        getSeasonalCountryOrder(country.code)
-    );
+  return [
+    ...getSeasonalCountryOrder("CHRISTMAS"),
+    ...getCountryDisplayOrder().flatMap(country => getSeasonalCountryOrder(country.code))
+  ];
 
 }
 
@@ -158,6 +160,7 @@ function toggleFavorite(
 function toggleCountryFavorite(
   code
 ) {
+  if (!COUNTRIES.some(country => country.code === code)) return;
 
   if (
     favoriteCountries.has(
@@ -196,6 +199,8 @@ function updateCountryFavoriteButtons() {
   if (!button) return;
   const code = radioCountryTab;
   const country = COUNTRIES.find(item => item.code === code);
+  button.closest(".radio-country-favorite-wrap").hidden = !country;
+  if (!country) return;
   const active = favoriteCountries.has(code);
 
   button.dataset.countryFavorite = code;
@@ -455,6 +460,7 @@ function createStationCard(
   card.dataset.stationId =
     station.id;
   card.dataset.searchName = station.name;
+  card.dataset.stationCountry = station.country;
 
 
   card.classList.toggle(
@@ -620,7 +626,7 @@ function renderStations() {
   const includeThemeStations = shouldIncludeRadioThemes();
   renderedIncludeThemeStations = includeThemeStations;
 
-  for (const country of COUNTRIES) {
+  for (const country of RADIO_DIRECTORY_GROUPS) {
     const group=document.createElement("section");
     group.className="country-group";
     group.dataset.country=country.code;
