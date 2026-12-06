@@ -223,10 +223,23 @@ test('cover artwork loads and can be disabled independently of playback', async 
   await page.locator('#playButton').click();
   await playing(page);
   await expect(page.locator('#stationArtwork')).toHaveClass(/has-track-artwork/);
+  await expect(page.locator('#playerAmbientArt')).toHaveAttribute('src', image);
+  await expect(page.locator('#miniPlayerArtwork')).toHaveAttribute('src', image);
+  await expect(page.locator('#miniPlayerArtwork')).not.toHaveAttribute('hidden', '');
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await expect(page.locator('#trackArtworkBackground')).toHaveCSS('animation-name','none');
+  await page.setViewportSize({width:1024,height:500});
+  await page.evaluate(() => window.scrollTo(0,document.documentElement.scrollHeight));
+  await expect(page.locator('#miniPlayer')).toHaveAttribute('aria-hidden','false');
+  await expect(page.locator('#miniPlayerArtwork')).toBeVisible();
+  await page.evaluate(() => window.scrollTo(0,0));
   await menu(page);
   await page.locator('#settingsDisplayOptions summary').click();
   await page.locator('#albumArtToggle').uncheck();
   await expect(page.locator('#stationArtwork')).not.toHaveClass(/has-track-artwork/);
+  await expect(page.locator('#playerAmbientArt')).not.toHaveAttribute('src', /.+/);
+  await expect(page.locator('#miniPlayerArtwork')).toBeHidden();
+  await expect(page.locator('#miniPlayerArtwork')).not.toHaveAttribute('src', /.+/);
   await playing(page);
 });
 
@@ -354,6 +367,55 @@ test('consolidated theme tokens retain existing computed values', async ({ page 
   expect(await read()).toEqual(['#101216','#9297a2','rgba(255,255,255,.055)','rgba(255,255,255,.09)','#191d23','10px','44px']);
 });
 
+test('artist photo retains credit but is not copied into the miniplayer', async ({page}) => {
+  const image = 'https://upload.wikimedia.org/wikipedia/commons/test-radio-artist.svg';
+  await page.route(image, route => route.fulfill({
+    contentType:'image/svg+xml',
+    body:'<svg xmlns="http://www.w3.org/2000/svg" width="250" height="250"><rect width="250" height="250" fill="#43505c"/></svg>'
+  }));
+  await page.route('**/radio-artwork.php?*', route => route.fulfill({
+    json:{image,kind:'artist',creditUrl:'https://commons.wikimedia.org/wiki/File:Test-radio-artist.svg',creditLabel:'Foto: Test / CC BY-SA'}
+  }));
+  await seed(page, {'radio-station-id':'stubru','radio-albumart-visible':'true','radio-artist-photo-visible':'true'});
+  await expect(page.locator('#stationArtwork')).toHaveClass(/has-track-artwork/);
+  await expect(page.locator('#artworkCredit')).toBeVisible();
+  await expect(page.locator('#playerAmbientArt')).toHaveAttribute('src',image);
+  await expect(page.locator('#miniPlayerArtwork')).not.toHaveAttribute('src',/.+/);
+  await expect(page.locator('#miniPlayerArtwork')).toBeHidden();
+});
+
+test('theme family on a narrow phone stays usable with clear controls', async ({page},info) => {
+  await page.setViewportSize({width:320,height:844});
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await seed(page, {'radio-station-id':'538','radio-show-theme-stations':'true'});
+  const family = page.locator('.station[data-radio-family="538"]');
+  await family.locator('.station-family-toggle').click();
+  const panel = page.locator('#radioThemePanel-538');
+  await expect(panel).toBeVisible();
+  const close = panel.locator('.station-theme-close');
+  await expect(close).toBeVisible();
+  const geometry = await panel.evaluate(panel => {
+    const rect = el => el.getBoundingClientRect();
+    const rows = [...panel.querySelectorAll('.station')].filter(el=>el.getClientRects().length);
+    const first = rows[0], second = rows[1];
+    const overlap = (a,b) => Math.min(a.right,b.right)-Math.max(a.left,b.left)>1 &&
+      Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>1;
+    return { rows:rows.length, sameColumn: Math.abs(rect(first).left-rect(second).left)<1,
+      closeHeight:rect(panel.querySelector('.station-theme-close')).height,
+      colliding: rows.some(row=>overlap(rect(row.querySelector('.station-name-line')),
+        rect(row.querySelector('.favorite-button')))),
+      overflow:document.documentElement.scrollWidth>document.documentElement.clientWidth+1 };
+  });
+  await info.attach('theme-family-320',{body:await page.screenshot({fullPage:true,animations:'disabled'}),contentType:'image/png'});
+  expect(geometry.rows).toBeGreaterThan(1);
+  expect(geometry.sameColumn).toBe(true);
+  expect(geometry.closeHeight).toBeGreaterThanOrEqual(44);
+  expect(geometry.colliding).toBe(false);
+  expect(geometry.overflow).toBe(false);
+  await close.click();
+  await expect(panel).toBeHidden();
+});
+
 async function compareReviewedSnapshot(page, info, filename, options) {
   const baseline = path.join(__dirname, 'snapshots', info.project.name, filename);
   if (fs.existsSync(baseline) || process.env.RADIO_RECORD_BASELINES === '1') {
@@ -365,10 +427,10 @@ async function compareReviewedSnapshot(page, info, filename, options) {
   }
 }
 
-for (const width of [1440, 1024, 768, 390, 320]) {
+for (const width of [1440, 1024, 820, 768, 390, 320]) {
   for (const theme of ['light', 'dark']) {
     test('layout and screenshot ' + width + ' ' + theme, async ({ page }, info) => {
-      await page.setViewportSize({ width, height: width <= 390 ? 844 : 900 });
+      await page.setViewportSize({ width, height: width <= 390 ? 844 : width === 820 ? 1180 : width === 768 ? 1024 : width === 1024 ? 768 : 900 });
       await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
       await seed(page, {'radio-station-id': 'stubru', 'radio-theme': theme});
       await page.locator('#playButton').click();
@@ -401,6 +463,11 @@ for (const width of [1440, 1024, 768, 390, 320]) {
       await compareReviewedSnapshot(page, info, 'radio-' + width + '-' + theme + '.png', {fullPage:true});
       expect(layout.scrollWidth, 'horizontal overflow').toBeLessThanOrEqual(layout.viewport + 1);
       expect(layout.collisions, 'equalizer collision').toEqual([]);
+      // The ambient layer is decorative and must not intercept any interaction.
+      await expect(page.locator('.player-ambient')).toHaveCSS('pointer-events','none');
+      await expect(card(page,'stubru').locator('.station-select')).toHaveAttribute('aria-current','true');
+      const stripe = await card(page,'stubru').evaluate(el=>getComputedStyle(el,'::before').content);
+      expect(['none','normal']).toContain(stripe);
       // Record the settings panel as a separate review image.
       await page.evaluate(() => window.scrollTo(0,0));
       await menu(page);

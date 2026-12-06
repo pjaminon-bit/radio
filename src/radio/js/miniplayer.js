@@ -148,6 +148,42 @@
   }
 
 
+  // Mirror the currently displayed album cover only. Artist photos keep
+  // their existing visible attribution in the main player, not the miniplayer.
+  const miniArtwork = document.getElementById("miniPlayerArtwork");
+  const sourceArtwork = document.getElementById("stationArtwork");
+  const sourceCover = document.getElementById("trackArtworkBackground");
+  const sourceCredit = document.getElementById("artworkCredit");
+
+  function currentAlbumCover() {
+    return sourceArtwork.classList.contains("has-track-artwork") && sourceCredit.hidden
+      ? sourceCover.getAttribute("src") : null;
+  }
+
+  function syncMiniArtwork() {
+    const src = currentAlbumCover();
+    if (!src) {
+      miniArtwork.hidden = true;
+      miniArtwork.removeAttribute("src");
+      return;
+    }
+    if (miniArtwork.getAttribute("src") !== src) {
+      miniArtwork.hidden = true;
+      miniArtwork.src = src;
+    }
+    if (miniArtwork.complete && miniArtwork.naturalWidth > 0) {
+      miniArtwork.hidden = false;
+    }
+  }
+
+  miniArtwork.addEventListener("load", () => {
+    miniArtwork.hidden = miniArtwork.getAttribute("src") !== currentAlbumCover() ||
+      miniArtwork.naturalWidth === 0;
+  });
+  miniArtwork.addEventListener("error", () => {
+    miniArtwork.hidden = true;
+  });
+
   function syncMiniLogo() {
 
     const src =
@@ -291,6 +327,7 @@
 
 
     syncMiniLogo();
+    syncMiniArtwork();
 
 
     const playing =
@@ -465,7 +502,9 @@
     sourceTrackArtist,
     sourceTrackTitle,
     sourceMainLogo,
-    sourceStationMark
+    sourceStationMark,
+    sourceArtwork,
+    sourceCredit
   ]
   .filter(Boolean)
   .forEach(

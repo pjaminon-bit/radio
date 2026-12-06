@@ -103,6 +103,7 @@ function updateMusicServiceLinks(artist, title) {
    Alleen een consument van reeds herkende artist/title; geen invloed
    op de bevroren metadataproviders, stale-checks of verversingscyclus.
 */
+const playerAmbientArt = document.getElementById("playerAmbientArt");
 const artworkCache = new Map();
 let artworkGeneration = 0;
 let artworkRequest = null;
@@ -123,6 +124,7 @@ function clearTrackArtwork() {
   }
   stationArtwork.classList.remove("has-track-artwork");
   trackArtworkBackground.removeAttribute("src");
+  playerAmbientArt.removeAttribute("src");
   artworkCredit.hidden = true;
   artworkCredit.removeAttribute("href");
   artworkCredit.textContent = "";
@@ -221,7 +223,9 @@ function showTrackArtwork(result, generation, artist, title, key) {
       return;
     }
     artworkPreload = null;
-    trackArtworkBackground.src = preload.currentSrc || result.image;
+    const displayedSource = preload.currentSrc || result.image;
+    trackArtworkBackground.src = displayedSource;
+    playerAmbientArt.src = displayedSource;
     if (result.kind === "artist") {
       // Vrij gelicentieerde artiestenfoto: herkomst en licentie blijven zichtbaar.
       artworkCredit.href = result.creditUrl;
