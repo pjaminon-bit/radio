@@ -2,3 +2,9 @@ RedirectMatch 302 ^/$ /radio.html
 <FilesMatch "^(radio\.html|radio-sw\.js|radio-manifest\.json)$">
   Header always set Cache-Control "private, no-cache, max-age=0, must-revalidate"
 </FilesMatch>
+Options -Indexes
+RewriteEngine On
+RewriteRule ^radio\.html$ player.php [END]
+RewriteCond %{HTTPS} !=on
+RewriteCond %{HTTP:X-Forwarded-Proto} !^https$ [NC]
+RewriteRule ^beheer(?:/|$) - [F,END]

@@ -1,0 +1,38 @@
+<?php
+header("Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; media-src https:; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
+header('Cache-Control: no-store');
+header('Referrer-Policy: no-referrer');
+header('X-Content-Type-Options: nosniff');
+header('X-Frame-Options: DENY');
+header('X-Robots-Tag: noindex, nofollow');
+?>
+<!doctype html>
+<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RADIO · Beheer</title><link rel="stylesheet" href="beheer.css"><script src="beheer.js" defer></script></head>
+<body><main>
+<header><div><a href="/radio.html">← Naar de speler</a><h1>RADIO <span>Beheer</span></h1></div><button id="logout" hidden>Uitloggen</button></header>
+<p id="status" role="status" aria-live="polite">Beheer laden…</p>
+<form id="login" hidden><label>Beheerwachtwoord<input name="password" type="password" autocomplete="current-password" maxlength="256" required></label><button class="primary">Inloggen</button></form>
+<div id="workspace" hidden>
+<div class="publish"><strong id="publication"></strong><button id="publish" class="primary">Publiceren</button></div>
+<div class="layout"><aside>
+<h2>Zenders</h2><label>Zoek een zender<input id="filter" type="search" placeholder="Naam of ID"></label>
+<label>Zendergroep<select id="group"><option value="">Alle zenders</option><option value="NL">Nederland</option><option value="LOCAL_NL">NL Lokaal</option><option value="BE">België</option></select></label>
+<button id="add">+ Zender toevoegen</button><div id="list"></div></aside>
+<div><section><h2 id="editorTitle">Zender bewerken</h2>
+<form id="editor"><fieldset id="fields"><div class="pair">
+<label>Naam<input name="name" required maxlength="120"></label>
+<label>Zender-ID<input name="id" required pattern="[a-z0-9][a-z0-9_\-]{0,63}" maxlength="64"></label>
+<label>Groep<select name="country"><option value="NL">Nederland</option><option value="LOCAL_NL">NL Lokaal</option><option value="BE">België</option></select></label>
+<label>Provincie<input name="province" maxlength="80"></label></div>
+<label>Stream-URL<input name="stream" type="url" required placeholder="https://…"></label>
+<div class="actions"><button type="button" id="preview">Test stream</button><audio id="audio" controls preload="none" hidden></audio></div>
+<label>Logo <small>HTTPS-URL of pad onder /assets/radio/logos/</small><input name="logo"></label>
+<div class="pair"><label>Logotekst<input name="mark" required maxlength="12"></label><label>Accentkleur<input name="accent" type="color"></label><label>RGB-kleur<input name="rgb" placeholder="33,88,73" required></label></div>
+<label class="check"><input type="checkbox" name="hidden">Verberg in de speler</label>
+<details><summary>Trackinformatie en programma</summary><label>Bronnen en filters (JSON)<small>Gebruik metadata, program, noise en preRollTrackGuardSeconds zoals bij een bestaande zender.</small><textarea name="advanced" rows="9" spellcheck="false"></textarea></label></details>
+</fieldset></form>
+<div class="actions"><button id="up">↑ Omhoog</button><button id="down">↓ Omlaag</button><button id="duplicate">Dupliceren</button><button class="danger" id="remove">Verwijderen</button></div></section>
+<section><h2>Spelerinstellingen</h2><label>Standaardzender<select id="defaultStation"></select></label>
+<label class="check"><input type="checkbox" id="themes">Themakanalen standaard tonen</label><small>Deze instellingen gelden voor luisteraars die nog geen eigen voorkeur hebben opgeslagen.</small></section></div></div></div>
+</main></body></html>

@@ -16,6 +16,7 @@ jobs:
       - name: Check PHP and Apache
         run: |
           docker run --rm rc045-radio sh -ec 'for f in *.php; do php -l "$f"; done'
+          docker run --rm -v "$PWD:/app:ro" -w /app rc045-radio php tests/radio-catalog.php
           docker run --rm -v "$PWD:/app:ro" -w /app rc045-radio php tests/radio-artwork-photo-select.php
           docker run --rm -v "$PWD:/app:ro" -w /app rc045-radio php tests/radio-artwork-release-select.php
           docker run -d --name radio -p 127.0.0.1:8080:80 rc045-radio
