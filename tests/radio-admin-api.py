@@ -138,4 +138,23 @@ for attempt in range(10):
 client = Client()
 client.call()
 client.call("login", {"password": PASSWORD}, expected=429)
-print("CMS HTTP API: authentication, CSRF, cookies, validation, history, restore, conflicts and rate limit passed.")
+# Public endpoints reject malformed/method inputs without an upstream request.
+for method, path, status in [
+    ("GET", "/be-nowplaying.php?station%5B%5D=stubru", 400),
+    ("GET", "/be-nowplaying.php?station=not-a-known-station", 400),
+    ("POST", "/be-nowplaying.php?station=stubru", 405),
+    ("GET", "/radio-artwork.php?artist%5B%5D=x&title=foo", 200),
+    ("POST", "/radio-artwork.php?artist=test&title=test", 405),
+]:
+    conn = http.client.HTTPConnection("127.0.0.1", 8082, timeout=20)
+    conn.request(method, path)
+    response = conn.getresponse()
+    result = json.loads(response.read())
+    assert response.status == status, (path, response.status, result)
+    assert response.getheader("X-Content-Type-Options") == "nosniff"
+    if path.startswith("/radio-artwork"):
+        assert result["image"] is None
+    else:
+        assert "error" in result
+    conn.close()
+print("CMS HTTP API and public endpoint validation passed.")

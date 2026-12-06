@@ -294,6 +294,9 @@ byId('historyRefresh').onclick=()=>void refreshHistory();
 byId('login').onsubmit=async e=>{
   e.preventDefault();
   const pwd=e.target.elements.password;
+  const submit=e.target.querySelector('button');
+  if (submit.disabled) return;
+  submit.disabled=true;
   try { const state=await request('login',{password:pwd.value}); pwd.value='';
     if (reauthPending && dirty && catalog) {
       csrf=state.csrf; byId('login').hidden=true;
@@ -303,6 +306,7 @@ byId('login').onsubmit=async e=>{
     } else showState(state);
     reauthPending=false; }
   catch(err) { message(err.message,true); }
+  finally { submit.disabled=false; }
 };
 byId('logout').onclick=async()=>{
   if(busy || (dirty && !confirm('Uitloggen en ongepubliceerde wijzigingen verwerpen?'))) return;
