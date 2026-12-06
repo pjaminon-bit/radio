@@ -1,0 +1,991 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1, viewport-fit=cover"
+  >
+
+  <meta
+    id="themeColor"
+    name="theme-color"
+    content="#080a0f"
+  >
+
+  <link
+    id="dynamicFavicon"
+    rel="icon"
+    href=""
+  >
+
+  <title>radio.</title>
+
+  <!-- PWA uitsluitend voor de radiopagina; overige RC045-pagina's blijven ongemoeid. -->
+  <link rel="manifest" href="/radio-manifest.json">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="radio.">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
+  <script><!-- @radio:include js/theme-bootstrap.js --></script>
+
+  <style><!-- @radio:include css/01-foundation.css --><!-- @radio:include css/02-header-player.css --><!-- @radio:include css/03-controls.css --><!-- @radio:include css/04-stations.css --><!-- @radio:include css/05-miniplayer-responsive.css --><!-- @radio:include css/06-search-region.css --><!-- @radio:include css/07-design-system.css --><!-- @radio:include css/08-settings-privacy.css --><!-- @radio:include css/09-studio-refinements.css --></style>
+</head>
+
+
+<body>
+
+<div class="app">
+
+  <header>
+
+    <div class="brand">
+      <span class="brand-dot"></span>
+      radio.
+    </div>
+
+    <div class="header-tools">
+
+      <div
+        id="stationCount"
+        class="station-count"
+      ></div>
+
+      <button id="displaySettingsButton"
+              class="display-settings-button"
+              type="button"
+              aria-expanded="false"
+              aria-controls="displaySettingsPanel"
+              aria-label="Instellingen"
+              title="Instellingen">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-width="1.8" stroke-linecap="round"
+             stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 7h16M4 12h16M4 17h16"/>
+          <circle cx="9" cy="7" r="2" fill="var(--menu-bg)"/>
+          <circle cx="15" cy="12" r="2" fill="var(--menu-bg)"/>
+          <circle cx="9" cy="17" r="2" fill="var(--menu-bg)"/>
+        </svg>
+      </button>
+
+      <div id="displaySettingsPanel"
+           class="display-settings-panel"
+           aria-label="Instellingen">
+
+      <label data-menu="dark" class="artwork-toggle settings-row settings-main-row">
+        <span>Donkere modus</span>
+        <input id="darkModeToggle" type="checkbox">
+      </label>
+
+      <label data-menu="themes" class="artwork-toggle settings-row settings-main-row">
+        <span>Themazenders tonen</span>
+        <input id="showThemeStationsToggle" type="checkbox" checked>
+      </label>
+
+      <div data-menu="order">
+        <label class="artwork-toggle settings-row settings-main-row">
+          <span>Eigen zendervolgorde</span><input id="orderEnabled" type="checkbox">
+        </label>
+        <button id="orderEdit" class="order-action" type="button" hidden>Volgorde aanpassen</button>
+      </div>
+
+      <details id="settingsDisplayOptions" class="settings-details">
+        <summary class="settings-details-summary">
+          <span>Weergaveopties</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
+               aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </summary>
+        <div class="settings-details-content">
+          <h2 class="settings-group-label">Muziekinformatie</h2>
+
+          <label data-menu="track" class="artwork-toggle settings-row">
+            <span>Trackinfo tonen</span>
+            <input id="trackInfoToggle" type="checkbox" checked>
+          </label>
+
+          <label data-menu="program" class="artwork-toggle settings-row">
+            <span>Programma-info tonen</span>
+            <input id="programInfoToggle" type="checkbox" checked>
+          </label>
+
+          <label data-menu="services" class="artwork-toggle settings-row">
+            <span>Muziekdiensten tonen</span>
+            <input id="musicServicesToggle" type="checkbox" checked>
+          </label>
+
+          <h2 class="settings-group-label settings-group-secondary">Afbeeldingen</h2>
+
+          <label data-menu="art" class="artwork-toggle settings-row">
+            <span>Albumart tonen</span>
+            <input id="albumArtToggle" type="checkbox" checked>
+          </label>
+
+          <label data-menu="artist" class="artwork-toggle settings-row">
+            <span>Artiestenfoto tonen</span>
+            <input id="artistPhotoToggle" type="checkbox" checked>
+          </label>
+
+          <h2 class="settings-group-label settings-group-secondary">Speler</h2>
+
+          <label data-menu="mini" class="artwork-toggle settings-row">
+            <span>Miniplayer tonen</span>
+            <input id="miniPlayerToggle" type="checkbox" checked>
+          </label>
+
+          <label data-menu="animations" class="artwork-toggle settings-row">
+            <span>Animaties tonen</span>
+            <input id="animationsToggle" type="checkbox" checked>
+          </label>
+        </div>
+      </details>
+
+        <div class="pwa-install-area" id="pwaInstallArea" hidden>
+          <button class="pwa-install-action" id="pwaInstallButton" type="button">
+            Installeer radio.
+          </button>
+          <p class="pwa-install-help" id="pwaInstallHelp" hidden></p>
+        </div>
+
+        <p id="radioBuildVersion" class="radio-build-version">Versie onbekend</p>
+
+      </div><!-- displaySettingsPanel -->
+
+    </div>
+
+  </header>
+
+  <div id="radioOfflineNotice" class="radio-offline-notice" role="status" aria-live="polite" hidden>
+    Geen internetverbinding. De radiozenders zijn weer beschikbaar zodra je online bent.
+  </div>
+
+  <main>
+
+    <section class="player" aria-label="Radioplayer">
+
+      <div class="artwork" id="stationArtwork">
+
+        <img
+          id="trackArtworkBackground"
+          class="artwork-photo"
+          alt=""
+          aria-hidden="true"
+          width="285" height="285"
+          decoding="async"
+          referrerpolicy="no-referrer"
+        >
+
+        <div class="artwork-tint" aria-hidden="true"></div>
+
+        <div class="main-logo-surface">
+
+          <img
+            id="mainStationLogo"
+            class="main-station-logo"
+            alt=""
+            width="160" height="160" decoding="async"
+          >
+
+          <div
+            id="stationMark"
+            class="station-mark"
+          ></div>
+
+        </div>
+
+
+        <a
+          id="artworkCredit"
+          class="artwork-credit"
+          target="_blank"
+          rel="noopener noreferrer"
+          hidden
+        ></a>
+
+        <div class="playing-indicator">
+
+          <span class="live-dot" aria-hidden="true"></span>
+          <span class="radio-live-label">Live</span>
+          <span class="radio-selected-label">Geselecteerd</span>
+
+        </div>
+
+      </div>
+
+
+      <div class="player-info">
+
+        <h1 id="stationTitle"></h1>
+
+
+        <div
+          id="programTitle"
+          class="program-title"
+          hidden
+        ></div>
+
+
+        <div
+          id="trackInfo"
+          class="track"
+          aria-live="polite"
+          hidden
+        >
+
+          <a
+            id="trackArtist"
+            class="track-artist track-link"
+          ></a>
+
+          <span class="track-title-row">
+
+            <a
+              id="trackTitle"
+              class="track-title track-link"
+            ></a>
+
+            <span id="musicServiceLinks" class="music-service-links" hidden>
+
+              <a
+                id="spotifyTrackLink"
+                class="music-service-link"
+                target="_blank"
+                rel="noopener noreferrer"
+                hidden
+              >
+                <img
+                  src="/assets/radio/spotify.svg"
+                  width="22"
+                  height="22"
+                  alt=""
+                  decoding="async"
+                >
+              </a>
+
+              <a
+                id="appleMusicTrackLink"
+                class="music-service-link"
+                target="_blank"
+                rel="noopener noreferrer"
+                hidden
+              >
+                <img
+                  src="/assets/radio/apple-music.svg"
+                  width="22"
+                  height="22"
+                  alt=""
+                  decoding="async"
+                >
+              </a>
+
+              <a
+                id="deezerTrackLink"
+                class="music-service-link"
+                target="_blank"
+                rel="noopener noreferrer"
+                hidden
+              >
+                <img
+                  src="/assets/radio/deezer.svg"
+                  width="22"
+                  height="22"
+                  alt=""
+                  decoding="async"
+                >
+              </a>
+
+              <a
+                id="tidalTrackLink"
+                class="music-service-link"
+                target="_blank"
+                rel="noopener noreferrer"
+                hidden
+              >
+                <img
+                  src="/assets/radio/tidal.svg"
+                  width="22"
+                  height="22"
+                  alt=""
+                  decoding="async"
+                >
+              </a>
+
+            </span>
+
+          </span>
+
+        </div>
+
+
+        <div class="controls">
+
+          <button
+            id="playButton"
+            class="play-button"
+            type="button"
+            aria-label="Afspelen"
+          >
+
+            <svg
+              class="play-icon"
+              viewBox="0 0 24 24"
+              fill="currentColor"
+              aria-hidden="true"
+            >
+              <path d="M6.15 3.75C6.15 2.92 7.07 2.4 7.8 2.84L20.8 11.03C21.52 11.48 21.52 12.52 20.8 12.97L7.8 21.16C7.07 21.6 6.15 21.08 6.15 20.25Z"/>
+            </svg>
+
+            <svg
+              class="pause-icon"
+              viewBox="0 0 24 24"
+              fill="currentColor"
+              aria-hidden="true"
+            >
+              <path d="M5.25 5.25c0-.69.56-1.25 1.25-1.25h3.2c.69 0 1.25.56 1.25 1.25v13.5c0 .69-.56 1.25-1.25 1.25H6.5c-.69 0-1.25-.56-1.25-1.25V5.25Zm7.8 0c0-.69.56-1.25 1.25-1.25h3.2c.69 0 1.25.56 1.25 1.25v13.5c0 .69-.56 1.25-1.25 1.25h-3.2c-.69 0-1.25-.56-1.25-1.25V5.25Z"/>
+            </svg>
+
+          </button>
+
+
+          <div class="secondary-controls">
+
+            <div
+              id="status"
+              class="status"
+              role="status"
+              aria-live="polite"
+              aria-atomic="true"
+            ></div>
+
+
+            <div class="control-row" role="group" aria-label="Afspeelbediening">
+
+              <div class="volume-group" role="group" aria-label="Volume">
+
+              <button
+                id="muteButton"
+                class="icon-button mute-button"
+                type="button"
+                aria-label="Geluid dempen"
+              >
+
+                <svg
+                  class="volume-on-icon"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="M11 5 6 9H2v6h4l5 4z"/>
+                  <path d="M15.5 8.5a5 5 0 0 1 0 7"/>
+                  <path d="M18 6a8 8 0 0 1 0 12"/>
+                </svg>
+
+
+                <svg
+                  class="volume-off-icon"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="M11 5 6 9H2v6h4l5 4z"/>
+                  <path d="m16 9 5 5"/>
+                  <path d="m21 9-5 5"/>
+                </svg>
+
+              </button>
+
+
+              <div id="volumeSlider" class="volume-slider">
+
+                <input
+                  id="volume"
+                  type="range"
+                  min="0"
+                  max="1"
+                  step=".01"
+                  value=".75"
+                  aria-label="Volume"
+                  style="--volume:75%"
+                >
+
+              </div>
+
+              </div><!-- volume-group -->
+
+              <div class="utility-group" role="group" aria-label="Casten en slaaptimer">
+
+              <div
+                id="routeWrap"
+                class="route-wrap"
+                hidden
+              >
+
+                <button
+                  id="routeButton"
+                  class="icon-button route-button"
+                  type="button"
+                  aria-label="Afspelen op"
+                  title="Afspelen op"
+                  aria-expanded="false"
+                >
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M4 18.5a1.5 1.5 0 0 1 1.5 1.5"/>
+                    <path d="M4 14a6 6 0 0 1 6 6"/>
+                    <path d="M4 9.5A10.5 10.5 0 0 1 14.5 20"/>
+                    <rect x="9" y="4" width="11" height="8" rx="2"/>
+                  </svg>
+                </button>
+
+
+                <div
+                  id="routeMenu"
+                  class="route-menu"
+                  hidden
+                >
+
+                  <div
+                    class="route-menu-title"
+                  >
+                    Afspelen op
+                  </div>
+
+
+                  <button
+                    id="airPlayRouteOption"
+                    class="route-option"
+                    type="button"
+                    hidden
+                  >
+
+                    <span
+                      class="route-option-icon"
+                    >
+                      <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.8"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                      >
+                        <rect x="4" y="3.5" width="16" height="11" rx="2"/>
+                        <path d="m12 14.5-5 6h10z"/>
+                      </svg>
+                    </span>
+
+                    <span
+                      class="route-option-copy"
+                    >
+                      <span
+                        class="route-option-name"
+                      >
+                        AirPlay
+                      </span>
+
+                      <span
+                        class="route-option-subtitle"
+                      >
+                        Apple-apparaten
+                      </span>
+                    </span>
+
+                    <span
+                      class="route-option-state"
+                      aria-hidden="true"
+                    ></span>
+
+                  </button>
+
+
+                  <button
+                    id="castRouteOption"
+                    class="route-option"
+                    type="button"
+                    hidden
+                  >
+
+                    <span
+                      class="route-option-icon"
+                    >
+                      <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.8"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M4 18.5a1.5 1.5 0 0 1 1.5 1.5"/>
+                        <path d="M4 14a6 6 0 0 1 6 6"/>
+                        <path d="M4 9.5A10.5 10.5 0 0 1 14.5 20"/>
+                        <path d="M9 4h9a2 2 0 0 1 2 2v8"/>
+                      </svg>
+                    </span>
+
+                    <span
+                      class="route-option-copy"
+                    >
+                      <span
+                        class="route-option-name"
+                      >
+                        Chromecast
+                      </span>
+
+                      <span
+                        class="route-option-subtitle"
+                      >
+                        Google-apparaten
+                      </span>
+                    </span>
+
+                    <span
+                      class="route-option-state"
+                      aria-hidden="true"
+                    ></span>
+
+                  </button>
+
+                </div>
+
+              </div>
+
+
+              <div class="sleep-wrap">
+
+                <button
+                  id="sleepButton"
+                  class="icon-button sleep-button"
+                  type="button"
+                  aria-label="Slaaptimer"
+                  aria-expanded="false"
+                >
+
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <circle cx="12" cy="12" r="8"/>
+                    <path d="M12 8v4l2.5 2"/>
+                  </svg>
+
+                  <span
+                    id="sleepText"
+                    class="sleep-text"
+                  ></span>
+
+                </button>
+
+
+                <div
+                  id="sleepMenu"
+                  class="sleep-menu"
+                  hidden
+                >
+
+                  <button
+                    class="sleep-option"
+                    data-minutes="15"
+                  >
+                    15 minuten
+                  </button>
+
+                  <button
+                    class="sleep-option"
+                    data-minutes="30"
+                  >
+                    30 minuten
+                  </button>
+
+                  <button
+                    class="sleep-option"
+                    data-minutes="60"
+                  >
+                    60 minuten
+                  </button>
+
+                  <button
+                    class="sleep-option"
+                    data-custom="true"
+                  >
+                    Aangepast…
+                  </button>
+
+
+                  <div
+                    id="sleepCustomWrap"
+                    class="sleep-custom"
+                    hidden
+                  >
+                    <form
+                      id="sleepCustomForm"
+                      novalidate
+                    >
+                      <div class="sleep-custom-row">
+                        <input
+                          id="sleepCustomInput"
+                          class="sleep-custom-input"
+                          type="number"
+                          min="1"
+                          max="720"
+                          step="1"
+                          inputmode="numeric"
+                          autocomplete="off"
+                          placeholder="1–720 min"
+                          aria-label="Aangepaste slaaptimer in minuten"
+                        >
+
+                        <button
+                          class="sleep-custom-submit"
+                          type="submit"
+                        >
+                          Start
+                        </button>
+                      </div>
+
+                      <div
+                        id="sleepCustomError"
+                        class="sleep-custom-error"
+                        role="alert"
+                        hidden
+                      >
+                        Vul 1–720 minuten in.
+                      </div>
+                    </form>
+                  </div>
+
+
+                  <button
+                    class="sleep-option"
+                    data-minutes="0"
+                  >
+                    Timer uit
+                  </button>
+
+                </div>
+
+              </div>
+
+              </div><!-- utility-group -->
+
+            </div>
+
+          </div>
+
+        </div>
+
+      </div>
+
+    </section>
+
+
+    <!-- Compacte bediening: tabs links, zoekveld rechts. Zendergrid blijft volbreed. -->
+    <div class="station-toolbar">
+      <nav id="radioCountryTabs" class="radio-country-tabs" aria-label="Zendergroepen">
+        <div class="radio-country-tab-list" role="tablist" aria-label="Zenders per regio">
+          <button id="radioTab-NL" type="button" role="tab" class="radio-country-tab"
+                  data-radio-tab="NL" aria-controls="radioPanel-NL"
+                  aria-selected="true" tabindex="0">NL</button>
+          <button id="radioTab-LOCAL_NL" type="button" role="tab" class="radio-country-tab"
+                  data-radio-tab="LOCAL_NL" aria-controls="radioPanel-LOCAL_NL"
+                  aria-selected="false" tabindex="-1">NL Lokaal</button>
+          <button id="radioTab-BE" type="button" role="tab" class="radio-country-tab"
+                  data-radio-tab="BE" aria-controls="radioPanel-BE"
+                  aria-selected="false" tabindex="-1">BE</button>
+        </div>
+        <div class="radio-country-favorite-wrap">
+          <button class="radio-country-favorite" type="button" data-country-favorite="NL"
+                  aria-label="Nederland toevoegen aan favorieten" aria-pressed="false"
+                  title="Favoriet voor geselecteerde zendergroep">☆</button>
+        </div>
+        <button id="stationSearchToggle" class="station-search-toggle" type="button"
+                aria-label="Radiostations zoeken" aria-expanded="false" aria-controls="stationSearch">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+            <circle cx="10.8" cy="10.8" r="6.8"/>
+            <path d="m16 16 4.5 4.5"/>
+          </svg>
+        </button>
+      </nav>
+
+      <section id="stationSearch" class="station-search" role="search" aria-label="Radiostations zoeken">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+          <circle cx="10.8" cy="10.8" r="6.8"/>
+          <path d="m16 16 4.5 4.5"/>
+        </svg>
+        <input id="stationSearchInput" class="station-search-input"
+               type="search" placeholder="Zoek radiostation…"
+               aria-label="Zoek radiostations" autocomplete="off"
+               spellcheck="false">
+        <button id="stationSearchClear" class="station-search-clear"
+                type="button" aria-label="Zoekopdracht wissen"
+                title="Zoekopdracht wissen" hidden>×</button>
+      </section>
+    </div>
+
+    <div id="stationSearchSummary" class="station-search-summary"
+         role="status" aria-live="polite" hidden></div>
+
+    <section
+      id="stations"
+      class="station-groups"
+      aria-label="Radiostations"
+    ></section>
+
+  </main>
+
+  <footer class="radio-footer">
+    <span class="radio-footer-shortcuts">Spatie: play/pauze · ← →: zender wisselen</span>
+    <button id="radioPrivacyButton" class="radio-privacy-link" type="button"
+            aria-haspopup="dialog" aria-controls="radioPrivacyDialog">Privacy en opslag</button>
+  </footer>
+
+</div>
+
+<dialog id="orderDialog" class="radio-privacy-dialog" aria-labelledby="orderTitle">
+  <div class="radio-privacy-header"><h2 id="orderTitle">Zendervolgorde</h2>
+    <button id="orderDone" class="radio-privacy-close" aria-label="Sluiten" type="button">×</button></div>
+  <div class="order-body">
+    <label for="orderGroup">Zendergroep</label><select id="orderGroup"></select>
+    <p>Sleep de zenders met de greep of gebruik de pijlen. Je volgorde wordt op dit apparaat bewaard.</p>
+    <ol id="orderList" aria-label="Zenders verplaatsen"></ol>
+    <button class="order-action" id="orderReset" type="button">Standaardvolgorde herstellen</button>
+    <span role="status" id="orderStatus"></span>
+  </div>
+</dialog>
+
+<dialog id="radioPrivacyDialog" class="radio-privacy-dialog"
+        aria-labelledby="radioPrivacyTitle" aria-describedby="radioPrivacyIntro">
+  <div class="radio-privacy-header">
+    <h2 id="radioPrivacyTitle">Privacy en opslag</h2>
+    <button id="radioPrivacyClose" type="button" class="radio-privacy-close"
+            aria-label="Sluit privacyinformatie">×</button>
+  </div>
+  <div class="radio-privacy-body">
+    <p id="radioPrivacyIntro">Deze radio-app onthoudt functionele voorkeuren op je apparaat.
+      Voor dergelijke opslag is doorgaans geen cookietoestemming nodig.</p>
+
+    <h3>Lokale instellingen</h3>
+    <p>Je laatst gekozen zender, favorieten, eigen zendervolgorde, regio, volume, sleeptimer en weergave-instellingen
+      worden met <code>localStorage</code> in je browser opgeslagen.
+      De app stuurt deze opgeslagen voorkeuren niet als gebruikersprofiel naar de server.
+      Ze blijven bestaan totdat je de websitegegevens of de gegevens van de webapp wist.</p>
+
+    <h3>PWA en offline opslag</h3>
+    <p>De installeerbare webapp bewaart de radiopagina, het manifest en app-iconen
+      tijdelijk in een browsercache zodat de interface ook offline kan openen.
+      Radiostreams en actuele trackinformatie worden niet in die PWA-cache bewaard.</p>
+
+    <h3>Externe verbindingen</h3>
+    <p>Wanneer je luistert, maakt je browser verbinding met de gekozen radiozender
+      of streamingprovider. Track- en programma-informatie worden bij externe
+      bronnen opgehaald, soms via de server van deze site. Bij het tonen van
+      albumhoezen en artiestenfoto's kunnen ook verzoeken naar externe
+      afbeeldingsbronnen plaatsvinden. Bij rechtstreekse verbindingen ontvangen
+      die partijen mogelijk je IP-adres en technische verzoekgegevens.</p>
+    <p>De app laadt bij openen de Google Cast-bibliotheek vanaf
+      <code>www.gstatic.com</code>, ook als je Cast niet gebruikt.
+      Google kan daarbij technische verbindingsgegevens ontvangen.
+      Muziekdienstlinks naar Spotify, Apple Music, Deezer en Tidal worden
+      pas geopend wanneer je erop klikt.</p>
+
+    <h3>Cookies en verwijderen</h3>
+    <p>In de eigen radiopagina is geen advertentie- of analyticscode gevonden.
+      Van externe partijen kan niet alleen op basis van de radiocode worden
+      vastgesteld of zij cookies of vergelijkbare technieken gebruiken.
+      Je kunt je lokale gegevens wissen via de websitegegevens in de
+      browserinstellingen of door de webapp-gegevens te verwijderen.</p>
+  </div>
+  <div class="radio-privacy-actions">
+    <button id="radioPrivacyDismiss" class="radio-privacy-dismiss" type="button">Sluiten</button>
+  </div>
+</dialog>
+
+
+<div
+  id="miniPlayer"
+  class="mini-player"
+  role="region"
+  aria-label="Miniplayer"
+  aria-hidden="true"
+  inert
+>
+  <div class="mini-player-inner">
+
+    <button
+      id="miniPlayerMain"
+      class="mini-player-main"
+      type="button"
+      aria-label="Terug naar grote player"
+      title="Terug naar player"
+    >
+
+      <span class="mini-player-logo-surface">
+
+        <img
+          id="miniPlayerLogo"
+          class="mini-player-logo"
+          alt=""
+          width="46" height="46" decoding="async"
+        >
+
+        <span
+          id="miniPlayerMark"
+          class="mini-player-mark"
+          hidden
+        ></span>
+
+      </span>
+
+
+      <span class="mini-player-copy">
+
+        <span
+          id="miniPlayerStation"
+          class="mini-player-station"
+        ></span>
+
+        <span
+          id="miniPlayerMeta"
+          class="mini-player-meta"
+        >
+          Live radio
+        </span>
+
+      </span>
+
+    </button>
+
+
+    <div class="mini-player-controls">
+
+      <button
+        id="miniPrevious"
+        class="mini-control mini-previous"
+        type="button"
+        aria-label="Vorige zender"
+        title="Vorige zender"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          fill="currentColor"
+          aria-hidden="true"
+        >
+          <path d="M7 6h2v12H7zm3.5 6 8.5 6V6z"/>
+        </svg>
+      </button>
+
+
+      <button
+        id="miniPlay"
+        class="mini-control mini-play-button"
+        type="button"
+        aria-label="Afspelen"
+      >
+
+        <svg
+          class="mini-play-icon"
+          viewBox="0 0 24 24"
+          fill="currentColor"
+          aria-hidden="true"
+        >
+          <path d="M8 5v14l11-7z"/>
+        </svg>
+
+
+        <svg
+          class="mini-pause-icon"
+          viewBox="0 0 24 24"
+          fill="currentColor"
+          aria-hidden="true"
+        >
+          <path d="M7 5h4v14H7zm6 0h4v14h-4z"/>
+        </svg>
+
+      </button>
+
+
+      <button
+        id="miniNext"
+        class="mini-control mini-next"
+        type="button"
+        aria-label="Volgende zender"
+        title="Volgende zender"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          fill="currentColor"
+          aria-hidden="true"
+        >
+          <path d="M15 6h2v12h-2zM5 6v12l8.5-6z"/>
+        </svg>
+      </button>
+
+    </div>
+
+  </div>
+</div>
+
+
+<audio
+  id="audio"
+  preload="none"
+  playsinline
+  webkit-playsinline
+  x-webkit-airplay="allow"
+></audio>
+
+
+<script><!-- @radio:include js/cast-bootstrap.js --></script>
+
+<script
+  src="https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1"
+  async
+></script>
+
+
+<script><!-- @radio:include js/core/01-config.js --><!-- @radio:include js/core/02-station-catalog.js --><!-- @radio:include js/core/03-state-and-elements.js --><!-- @radio:include js/core/04-fetch-and-text.js --><!-- @radio:include js/core/05-cast-airplay.js --><!-- @radio:include js/core/06-theme-and-logos.js --><!-- @radio:include js/core/07-stations.js --><!-- @radio:include js/core/08-track-artwork.js --><!-- @radio:include js/core/09-playback.js --><!-- @radio:include js/core/10-metadata.js --><!-- @radio:include js/core/11-programs.js --><!-- @radio:include js/core/12-wikipedia.js --><!-- @radio:include js/core/13-timers-navigation.js --><!-- @radio:include js/core/14-media-session.js --><!-- @radio:include js/core/15-initialise.js --></script>
+
+
+<script><!-- @radio:include js/miniplayer.js --></script>
+
+<!-- Zenderzoeken over alle drie tabbladen; geen wijzigingen aan streams,
+     metadata of bestaande trackinfo. -->
+<script><!-- @radio:include js/search-regions.js --></script>
+
+<script><!-- @radio:include js/pwa-register.js --></script>
+
+
+<script><!-- @radio:include js/station-order.js --></script>
+
+<script><!-- @radio:include js/pwa-interface.js --></script>
+
+<script><!-- @radio:include js/settings-panel.js --></script>
+
+
+<script><!-- @radio:include js/privacy.js --></script>
+
+</body>
+</html>
