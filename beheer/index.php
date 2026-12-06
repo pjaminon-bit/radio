@@ -35,5 +35,7 @@ header('X-Robots-Tag: noindex, nofollow');
 </fieldset></form>
 <div class="actions"><button id="up">↑ Omhoog</button><button id="down">↓ Omlaag</button><button id="duplicate">Dupliceren</button><button class="danger" id="remove">Verwijderen</button></div></section>
 <section><h2>Spelerinstellingen</h2><label>Standaardzender<select id="defaultStation"></select></label>
-<label class="check"><input type="checkbox" id="themes">Themakanalen standaard tonen</label><small>Deze instellingen gelden voor luisteraars die nog geen eigen voorkeur hebben opgeslagen.</small></section></div></div></div>
+<label class="check"><input type="checkbox" id="themes">Themakanalen standaard tonen</label><small>Deze instellingen gelden voor luisteraars die nog geen eigen voorkeur hebben opgeslagen.</small></section><section><h2>Gebruikersmenu</h2>
+<p>Kies welke opties rechtsboven in de speler beschikbaar zijn. Zet je de eigen zendervolgorde uit, dan gebruikt iedereen de normale volgorde.</p>
+<div id="menuOptions"></div></section></div></div></div>
 </main></body></html>

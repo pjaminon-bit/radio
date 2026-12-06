@@ -58,5 +58,13 @@ function validateCatalog(mixed $catalog): array {
     unset($s);
     check(is_array($settings) && is_string($settings['defaultStation'] ?? null) && isset($visible[$settings['defaultStation']]), 'Kies een zichtbare standaardzender.');
     check(is_bool($settings['showThemes'] ?? null), 'Kies of themakanalen standaard zichtbaar zijn.');
-    return ['stations'=>$stations, 'settings'=>['defaultStation'=>$settings['defaultStation'], 'showThemes'=>$settings['showThemes']]];
+    $result = ['defaultStation'=>$settings['defaultStation'], 'showThemes'=>$settings['showThemes']];
+    if (array_key_exists('disabledMenu', $settings)) {
+        $keys = ['order','dark','themes','track','program','services','art','artist','mini','animations','install'];
+        $disabled = $settings['disabledMenu'];
+        check(is_array($disabled) && array_is_list($disabled) && count($disabled) <= count($keys), 'Ongeldige menuopties.');
+        foreach ($disabled as $key) check(in_array($key,$keys,true), 'Onbekende menuoptie.');
+        $result['disabledMenu'] = array_values(array_unique($disabled));
+    }
+    return ['stations'=>$stations, 'settings'=>$result];
 }

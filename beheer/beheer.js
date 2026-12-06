@@ -60,7 +60,27 @@ function list() {
   byId('list').replaceChildren(...buttons);
   if (!items.length) byId('list').textContent='Geen zenders gevonden.';
 }
+const menuOptions = {
+  order:'Eigen zendervolgorde', dark:'Donkere modus', themes:'Themazenders tonen',
+  track:'Trackinfo tonen', program:'Programma-info tonen', services:'Muziekdiensten tonen',
+  art:'Albumart tonen', artist:'Artiestenfoto tonen', mini:'Miniplayer tonen',
+  animations:'Animaties tonen', install:'Installeren op apparaat'
+};
+for (const [key,name] of Object.entries(menuOptions)) {
+  const label=document.createElement('label');
+  label.className='check';
+  const input=document.createElement('input');
+  input.type='checkbox'; input.value=key;
+  input.onchange=()=>{
+    catalog.settings.disabledMenu=Array.from(byId('menuOptions').querySelectorAll('input:not(:checked)'), el=>el.value);
+    changed();
+  };
+  label.append(input, name); byId('menuOptions').append(label);
+}
 function settings() {
+  for (const input of byId('menuOptions').querySelectorAll('input')) {
+    input.checked=!catalog.settings.disabledMenu?.includes(input.value);
+  }
   const options=catalog.stations.filter(s=>!s.hidden).map(s=>new Option(s.name,s.id));
   const select=byId('defaultStation');
   select.replaceChildren(...options);
