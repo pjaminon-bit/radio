@@ -81,15 +81,71 @@ test('45 nieuwe station- en themalogo’s zijn lokaal aanwezig en traceerbaar', 
   assert.match(html, /\.station-theme-grid \.station-logo-wrap \{\s*display:grid/);
 });
 
-test('radio PWA ververst HTML na een deployment zonder offlinefunctie te verliezen', () => {
+test('radio PWA gebruikt de root-URL zonder app-identiteit of offlinefunctie te verliezen', () => {
   const sw = fs.readFileSync(path.join(root, 'radio-sw.js'), 'utf8');
   const htaccess = fs.readFileSync(path.join(root, '.htaccess'), 'utf8');
+  const manifest = JSON.parse(fs.readFileSync(path.join(root, 'radio-manifest.json'), 'utf8'));
+  const registration = fs.readFileSync(path.join(root,'src/radio/js/pwa-register.js'),'utf8');
+  assert.equal(manifest.id, '/radio.html', 'existing installed app identity');
+  assert.equal(manifest.start_url, '/');
+  assert.equal(manifest.scope, '/');
+  assert.match(registration, /scope: "\/"/);
   assert.match(sw, /fetch\(request,\s*\{ cache: "no-store" \}\)/);
-  assert.match(sw, /cache\.put\("\/radio\.html", response\.clone\(\)\)/);
-  assert.match(sw, /caches\.match\("\/radio\.html"\)/);
-  assert.match(sw, /radio-shell-v3/);
+  assert.match(sw, /cache\.put\("\/", response\.clone\(\)\)/);
+  assert.match(sw, /caches\.match\("\/"\)/);
+  assert.match(sw, /radio-shell-v4/);
+  assert.match(htaccess, /RewriteRule \^\$ player\.php \[END\]/);
+  assert.doesNotMatch(htaccess, /RedirectMatch\s+302\s+\^\/\$\s+\/radio\.html/);
   assert.match(htaccess, /radio\\\.html\|radio-sw\\\.js\|radio-manifest\\\.json/);
   assert.match(htaccess, /private, no-cache, max-age=0, must-revalidate/);
+});
+
+test('root service worker preserves network-first shell, legacy redirect and offline fallback', async () => {
+  const vm = require('node:vm');
+  const source = fs.readFileSync(path.join(root,'radio-sw.js'),'utf8');
+  const handlers = {};
+  const cached = {label:'offline shell'};
+  const network = {ok:true,clone(){return this;}};
+  const redirect = {ok:false,type:'opaqueredirect'};
+  const puts = [], fetches = [], matches = [];
+  let offline=false, response=network;
+  const ctx=vm.createContext({
+    URL, Response,
+    self:{location:{origin:'https://radio.example'},addEventListener:(name,fn)=>handlers[name]=fn},
+    caches:{
+      open:async()=>({put:async(key,value)=>puts.push([key,value])}),
+      match:async key=>{matches.push(key);return cached;}
+    },
+    fetch:async(request,options)=>{
+      fetches.push(options);
+      if(offline) throw Error('offline');
+      return response;
+    }
+  });
+  vm.runInContext(source,ctx);
+  function navigation(path, mode='navigate', method='GET') {
+    let promise;
+    handlers.fetch({request:{url:new URL(path,'https://radio.example').href,mode,method},
+      respondWith:value=>{promise=value;}});
+    return promise;
+  }
+  assert.equal(await navigation('/'), network);
+  assert.equal(puts.length,1);
+  assert.equal(puts[0][0],'/');
+  assert.equal(fetches[0].cache,'no-store');
+  response=redirect;
+  assert.equal(await navigation('/radio.html?legacy=1'),redirect);
+  assert.equal(fetches[1].redirect,'manual');
+  assert.equal(puts.length,1,'never cache a redirect as a shell');
+  offline=true;
+  assert.equal(await navigation('/'),cached);
+  assert.equal(await navigation('/radio.html'),cached);
+  assert.deepEqual(matches,['/','/']);
+  for (const url of ['/beheer/','/beheer/api.php','/radio-version.json','/be-nowplaying.php?station=stubru','/radio-artwork.php','https://other.example/']) {
+    assert.equal(navigation(url),undefined,'must not intercept '+url);
+  }
+  assert.equal(navigation('/','cors'),undefined);
+  assert.equal(navigation('/','navigate','POST'),undefined);
 });
 
 test('herstelde zender bepaalt de regio; handmatig browsen verandert de zender niet', () => {

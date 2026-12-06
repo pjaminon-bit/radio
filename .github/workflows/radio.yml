@@ -24,8 +24,13 @@ jobs:
           docker run --rm -v "$PWD:/app:ro" -w /app rc045-radio php tests/radio-artwork-photo-select.php
           docker run --rm -v "$PWD:/app:ro" -w /app rc045-radio php tests/radio-artwork-release-select.php
           docker run -d --name radio -p 127.0.0.1:8080:80 rc045-radio
-          curl --retry 10 --retry-all-errors --retry-delay 1 --max-time 5 -fsSL http://127.0.0.1:8080/ -o /tmp/radio.html
+          curl --retry 10 --retry-all-errors --retry-delay 1 --max-time 5 -fsS -D /tmp/radio-root.headers http://127.0.0.1:8080/ -o /tmp/radio.html
           cmp radio.html /tmp/radio.html
+          grep -Eq '^HTTP/[^ ]+ 200' /tmp/radio-root.headers
+          grep -Ei '^Cache-Control:.*no-cache' /tmp/radio-root.headers
+          test "$(curl -sS -o /dev/null -w '%{http_code}' 'http://127.0.0.1:8080/radio.html?legacy=1')" = 302
+          test "$(curl -sS -L -o /tmp/radio-legacy.html -w '%{url_effective}' 'http://127.0.0.1:8080/radio.html?legacy=1')" = 'http://127.0.0.1:8080/?legacy=1'
+          cmp /tmp/radio.html /tmp/radio-legacy.html
       - name: Verify authenticated CMS API in disposable container
         env:
           RADIO_TEST_PASSWORD: radio-fixture-only-not-production-2026
@@ -38,7 +43,7 @@ jobs:
         run: |
           docker run -d --name radio-catalog -p 127.0.0.1:8081:80 rc045-radio
           docker exec -u www-data radio-catalog php -r 'require "/opt/radio/storage.php"; $c=readCatalog()["catalog"]; foreach ($c["stations"] as &$s) { if ($s["id"] === "npo1") $s["hidden"]=true; } unset($s); $c["settings"]["defaultStation"]="stubru"; $c["settings"]["disabledMenu"]=["order"]; if (!publish($c,0)) exit(1);'
-          curl --retry 10 --retry-all-errors --retry-delay 1 --max-time 5 -fsS http://127.0.0.1:8081/radio.html -o /tmp/radio-catalog.html
+          curl --retry 10 --retry-all-errors --retry-delay 1 --max-time 5 -fsS http://127.0.0.1:8081/ -o /tmp/radio-catalog.html
           curl -fsS http://127.0.0.1:8080/radio-version.json | grep -Eq '"build":"build-[a-f0-9]{12}"'
       - uses: actions/setup-node@v4
         with:

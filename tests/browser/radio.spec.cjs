@@ -64,7 +64,8 @@ async function seed(page, values, url = ROOT) {
     for (const [key, value] of Object.entries(values)) localStorage.setItem(key, value);
     sessionStorage.setItem('radio-test-seeded', '1');
   }, { origin: new URL(url).origin, values });
-  await page.goto(url + '/radio.html');
+  await page.goto(new URL('/',url).href);
+  await expect(page).toHaveURL(new URL('/',url).href);
   await expect(title(page)).not.toBeEmpty();
 }
 async function menu(page) {
@@ -100,6 +101,14 @@ for (const [id, code, name] of [
     await expect(tab(page, code)).toHaveAttribute('aria-selected', 'true');
   });
 }
+
+test('legacy radio URL redirects to root without losing stored station or query', async ({page}) => {
+  await seed(page, {'radio-station-id':'stubru'});
+  await page.goto(new URL('/radio.html?legacy=1#player',ROOT).href);
+  await expect(page).toHaveURL(new URL('/?legacy=1#player',ROOT).href);
+  await expect(title(page)).toHaveText('Studio Brussel');
+  await expect(tab(page,'BE')).toHaveAttribute('aria-selected','true');
+});
 
 test('search across countries, playback state and pause', async ({ page }) => {
   await seed(page, {'radio-station-id': 'npo1'});
@@ -290,7 +299,7 @@ test('blocked localStorage leaves radio and sleep timer usable', async ({ page }
     }
   });
   // Do not seed localStorage: the browser deliberately rejects reads and writes.
-  await page.goto(ROOT + '/radio.html');
+  await page.goto(new URL('/',ROOT).href);
   await expect(title(page)).not.toBeEmpty();
   await expect(page.locator('#volume')).toHaveValue('0.75');
   await tab(page, 'BE').click();

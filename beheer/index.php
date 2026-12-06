@@ -11,7 +11,7 @@ header('X-Robots-Tag: noindex, nofollow');
 <html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RADIO · Beheer</title><link rel="stylesheet" href="beheer.css"><script src="beheer.js" defer></script></head>
 <body><main>
-<header><div><a href="/radio.html">← Naar de speler</a><h1>RADIO <span>Beheer</span></h1></div><button id="logout" hidden>Uitloggen</button></header>
+<header><div><a href="/">← Naar de speler</a><h1>RADIO <span>Beheer</span></h1></div><button id="logout" hidden>Uitloggen</button></header>
 <p id="status" role="status" aria-live="polite">Beheer laden…</p>
 <form id="login" method="post" hidden><label>Beheerwachtwoord<input name="password" type="password" autocomplete="current-password" maxlength="256" required></label><button class="primary">Inloggen</button></form>
 <div id="workspace" hidden>

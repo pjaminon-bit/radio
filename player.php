@@ -3,6 +3,13 @@ declare(strict_types=1);
 require_once '/opt/radio/storage.php';
 header('Content-Type: text/html; charset=utf-8');
 header('Cache-Control: private, no-cache, max-age=0, must-revalidate');
+// Keep old bookmarks and installed launch URLs working, without exposing
+// the internal PHP/HTML filename or depending on the TLS proxy's scheme.
+if (explode('?', $_SERVER['REQUEST_URI'] ?? '/', 2)[0] === '/radio.html') {
+    $query = $_SERVER['QUERY_STRING'] ?? '';
+    header('Location: /' . ($query === '' ? '' : '?' . $query), true, 302);
+    exit;
+}
 $template = __DIR__ . '/radio.html';
 if (!is_file(CATALOG_DB)) { readfile($template); exit; }
 try {

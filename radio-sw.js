@@ -1,7 +1,7 @@
 /* Alleen de radio-shell cachen; externe streams en trackinfo blijven live. */
-const CACHE_NAME = "radio-shell-v3";
+const CACHE_NAME = "radio-shell-v4";
 const SHELL_FILES = [
-  "/radio.html",
+  "/",
   "/radio-manifest.json",
   "/apple-touch-icon.png",
   "/android-chrome-192x192.png",
@@ -14,9 +14,9 @@ self.addEventListener("install", (event) => {
       .then(async (cache) => {
         // De offline radio-interface is essentieel, maar optionele iconen
         // mogen een update van de serviceworker niet blokkeren.
-        await cache.add(new Request("/radio.html", { cache: "reload" }));
+        await cache.add(new Request("/", { cache: "reload" }));
         await Promise.allSettled(
-          SHELL_FILES.filter((path) => path !== "/radio.html")
+          SHELL_FILES.filter((path) => path !== "/")
             .map((path) => cache.add(path))
         );
       })
@@ -45,7 +45,16 @@ self.addEventListener("fetch", (event) => {
 
   // Alleen navigatie naar de radiopagina: netwerk eerst,
   // offline de laatst opgehaalde versie van de radio-shell.
+  // A legacy launch URL must follow the actual server redirect online.
+  // If offline, an installed app can still use the cached player shell.
   if (request.mode === "navigate" && url.pathname === "/radio.html") {
+    event.respondWith(
+      fetch(request, { cache: "no-store", redirect: "manual" })
+        .catch(async () => (await caches.match("/")) || Response.error())
+    );
+    return;
+  }
+  if (request.mode === "navigate" && url.pathname === "/") {
     event.respondWith(
       // Sla de HTTP-cache over: na een merge nooit stilzwijgend een oude HTML-shell.
       // De Cache Storage-kopie blijft beschikbaar als offline-fallback.
@@ -54,7 +63,7 @@ self.addEventListener("fetch", (event) => {
           if (response.ok) {
             try {
               const cache = await caches.open(CACHE_NAME);
-              await cache.put("/radio.html", response.clone());
+              await cache.put("/", response.clone());
             } catch (error) {
               // Een opslagfout mag een geslaagde online navigatie niet
               // vervangen door de offline-versie.
@@ -64,14 +73,14 @@ self.addEventListener("fetch", (event) => {
           return response;
         })
         .catch(async () =>
-          (await caches.match("/radio.html")) || Response.error()
+          (await caches.match("/")) || Response.error()
         )
     );
     return;
   }
 
   // Alleen statische PWA-bestanden: geen audio, API's of metadata.
-  if (SHELL_FILES.includes(url.pathname) && url.pathname !== "/radio.html") {
+  if (SHELL_FILES.includes(url.pathname) && url.pathname !== "/") {
     event.respondWith(
       caches.match(request).then((cached) => cached || fetch(request))
     );
