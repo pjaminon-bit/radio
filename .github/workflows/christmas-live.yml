@@ -4,6 +4,7 @@ on:
     paths:
       - 'src/radio/js/core/02-station-catalog.js'
       - 'be-nowplaying.php'
+      - 'cms/christmas-metadata.php'
       - 'radio-artwork*.php'
       - 'tests/radio-christmas-live.py'
       - '.github/workflows/christmas-live.yml'

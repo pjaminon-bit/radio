@@ -247,6 +247,10 @@ if ($config['kind'] === 'vrt-html' || $config['kind'] === 'vrt-radiomenu') {
     $result = fetchVrtIcyTrack($config['stream'], $config['label'], $config['kind'] === 'christmas-icy' ? 5 : 7);
     if (isset($result['artist'], $result['title'])) {
         $track = array('artist' => $result['artist'], 'title' => $result['title']);
+        if ($config['kind'] === 'christmas-icy') {
+            require_once '/opt/radio/christmas-metadata.php';
+            $track = normalizeChristmasTrack($track, $station);
+        }
         $trackSource = $config['kind'] === 'christmas-icy' ? 'christmas-icy' : 'vrt-icy';
     } elseif (isset($result['error'])) {
         $errors[] = $result['error'];
