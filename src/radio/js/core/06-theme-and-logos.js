@@ -1,0 +1,255 @@
+/* =========================================================
+   LOGOS
+   ========================================================= */
+
+function getStationLogo(
+  station
+) {
+
+  return station.logo || "";
+
+}
+
+
+function updateMainLogo() {
+
+  const station =
+    stations[currentIndex];
+
+
+  stationMark.textContent =
+    station.mark;
+
+
+  mainStationLogo.style.display =
+    "block";
+
+
+  stationMark.style.display =
+    "none";
+
+
+  mainStationLogo.style.opacity =
+    "0";
+
+
+  mainStationLogo.style.transform =
+    "scale(.94)";
+
+
+  mainStationLogo.src =
+    getStationLogo(
+      station
+    );
+
+
+  window.setTimeout(
+    () => {
+
+      mainStationLogo.style.opacity =
+        "1";
+
+
+      mainStationLogo.style.transform =
+        "scale(1)";
+
+    },
+    80
+  );
+
+}
+
+
+mainStationLogo.addEventListener(
+  "error",
+  () => {
+
+    mainStationLogo.style.display =
+      "none";
+
+
+    stationMark.style.display =
+      "block";
+
+  }
+);
+
+
+/* =========================================================
+   TAB
+   ========================================================= */
+
+function updateBrowserIdentity() {
+
+  const station =
+    stations[currentIndex];
+
+
+  document.title =
+    isPlaybackActive()
+      ? `▶ ${station.name} · radio.`
+      : `${station.name} · radio.`;
+
+
+  const logo =
+    getStationLogo(
+      station
+    );
+
+
+  if (
+    logo &&
+    !logo.startsWith("data:")
+  ) {
+
+    // Geen onnodige nieuwe fetch voor een gelijk gebleven extern SVG-logo.
+    if (dynamicFavicon.getAttribute("href") !== logo) {
+      dynamicFavicon.href = logo;
+    }
+
+  }
+
+}
+
+
+/* =========================================================
+   THEME
+   ========================================================= */
+
+const THEME_KEY =
+  "radio-theme";
+
+
+const themeQuery =
+  window.matchMedia(
+    "(prefers-color-scheme: light)"
+  );
+
+
+let themePreference =
+  document.documentElement
+    .dataset
+    .theme ||
+  "system";
+
+
+function getResolvedTheme() {
+
+  if (
+    themePreference ===
+    "system"
+  ) {
+
+    return themeQuery.matches
+      ? "light"
+      : "dark";
+
+  }
+
+
+  return themePreference;
+
+}
+
+
+function updateThemeColor() {
+
+  themeColor.content =
+    getResolvedTheme() ===
+    "light"
+      ? "#f3f5f8"
+      : "#080a0f";
+
+}
+
+
+/* Donkere modus gebruikt hetzelfde checkbox-ontwerp als de andere schakelaars.
+   De bestaande systeemvolgstand en opgeslagen kleurvoorkeur blijven intact. */
+function updateThemeControls() {
+  const resolved = getResolvedTheme();
+  if (darkModeToggle) {
+    darkModeToggle.checked = resolved === "dark";
+    darkModeToggle.title = themePreference === "system"
+      ? "Volgt je apparaatinstelling totdat je zelf omschakelt"
+      : "Donkere modus aan- of uitzetten";
+  }
+  updateThemeColor();
+}
+
+
+function applyTheme(
+  choice,
+  persist = true
+) {
+
+  if (
+    ![
+      "system",
+      "light",
+      "dark"
+    ].includes(choice)
+  ) {
+
+    choice =
+      "system";
+
+  }
+
+
+  themePreference =
+    choice;
+
+
+  document.documentElement
+    .dataset
+    .theme =
+    choice;
+
+
+  updateThemeControls();
+
+
+  if (persist) {
+
+    try {
+
+      localStorage.setItem(
+        THEME_KEY,
+        choice
+      );
+
+    }
+
+    catch {}
+
+  }
+
+
+}
+
+
+darkModeToggle.addEventListener("change", () => {
+  applyTheme(darkModeToggle.checked ? "dark" : "light");
+});
+
+
+applyTheme(
+  themePreference,
+  false
+);
+
+
+/* Systeemwijzigingen volgen zolang er geen handmatige keuze is.
+   Oudere Safari-versies ondersteunen nog addListener. */
+const onSystemThemeChange = () => {
+  if (themePreference === "system") updateThemeControls();
+};
+
+if (typeof themeQuery.addEventListener === "function") {
+  themeQuery.addEventListener("change", onSystemThemeChange);
+}
+else {
+  themeQuery.addListener?.(onSystemThemeChange);
+}
+
+
