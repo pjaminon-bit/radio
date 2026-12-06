@@ -217,14 +217,28 @@
       mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 1 5 9h4l-6 6h5l-6 5h8v3h4v-3h8l-6-5h5l-6-6h4z'/%3E%3C/svg%3E") center / contain no-repeat;
     }
 
-    /* Follow the actual visible tab selection, not the station being played.
-       Keep the normal theme background and add only restrained seasonal light. */
+    /* Seasonal background covers the entire page, including long station lists.
+       The selection itself is the source of truth; hidden tabs never activate it. */
     body:has(#radioTab-CHRISTMAS[aria-selected="true"]:not([hidden])) {
+      --christmas-bg: #14251e;
+      --christmas-green: rgba(42, 124, 81, .34);
+      --christmas-gold: rgba(190, 143, 65, .19);
       background:
-        radial-gradient(ellipse at 12% 0%, rgba(35, 132, 84, .16), transparent 650px),
-        radial-gradient(ellipse at 88% 8%, rgba(197, 149, 70, .10), transparent 520px),
-        radial-gradient(circle at 50% 8%, rgba(var(--accent-rgb), .09), transparent 43%),
-        var(--bg);
+        radial-gradient(ellipse 760px 580px at 10% 230px, var(--christmas-green), transparent),
+        radial-gradient(ellipse 680px 480px at 95% 100px, var(--christmas-gold), transparent),
+        var(--christmas-bg);
+    }
+    :root[data-theme="light"] body:has(#radioTab-CHRISTMAS[aria-selected="true"]:not([hidden])) {
+      --christmas-bg: #e8f1e9;
+      --christmas-green: rgba(72, 145, 95, .20);
+      --christmas-gold: rgba(210, 165, 79, .23);
+    }
+    @media (prefers-color-scheme: light) {
+      :root[data-theme="system"] body:has(#radioTab-CHRISTMAS[aria-selected="true"]:not([hidden])) {
+        --christmas-bg: #e8f1e9;
+        --christmas-green: rgba(72, 145, 95, .20);
+        --christmas-gold: rgba(210, 165, 79, .23);
+      }
     }
     .radio-country-tab[hidden],
     .radio-country-favorite-wrap[hidden] { display: none; }
