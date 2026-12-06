@@ -197,6 +197,7 @@ test('published catalog applies hidden stations, default and menu options', asyn
 });
 
 test('offline notice and miniplayer respond without changing selected station', async ({ page, context }) => {
+  await page.setViewportSize({ width: 1024, height: 500 });
   await seed(page, {'radio-station-id': 'stubru'});
   await page.locator('#playButton').click();
   await playing(page);
