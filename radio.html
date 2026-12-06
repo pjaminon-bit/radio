@@ -3916,6 +3916,7 @@
       .station-equalizer > span { animation: none; }
     }
 
+    .radio-build-version { margin: 8px 3px 2px; padding-top: 10px; border-top: 1px solid var(--border); color: var(--muted); font-size: 11px; line-height: 1.4; font-variant-numeric: tabular-nums; }
   </style>
 </head>
 
@@ -4033,6 +4034,8 @@
           </button>
           <p class="pwa-install-help" id="pwaInstallHelp" hidden></p>
         </div>
+
+        <p id="radioBuildVersion" class="radio-build-version">Versie onbekend</p>
 
       </div><!-- displaySettingsPanel -->
 
@@ -15351,6 +15354,18 @@ if ("serviceWorker" in navigator && window.isSecureContext) {
   }
   new MutationObserver(refreshMenuButton).observe(install, {attributes:true, attributeFilter:["hidden"]});
   refreshMenuButton();
+
+  // Only public build information; no device identifiers or catalog data.
+  const version = document.getElementById("radioBuildVersion");
+  if (version) {
+    fetch("/radio-version.json", { cache: "no-store" })
+      .then(response => response.ok ? response.json() : null)
+      .then(data => {
+        if (typeof data?.build === "string" && /^build-[a-f0-9]{12}$/.test(data.build)) {
+          version.textContent = "Versie " + data.build;
+        }
+      }).catch(() => {});
+  }
 
   const mobile = window.matchMedia("(max-width: 760px)");
   const close = (restoreFocus = false) => {
