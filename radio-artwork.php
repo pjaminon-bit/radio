@@ -306,17 +306,19 @@ require_once __DIR__ . '/radio-artwork-photo-select.php';
  * The second language is queried only if the first cannot produce an image.
  */
 function findArtistArtwork($artist) {
+    $titles = artworkWikipediaLookupTitles($artist);
+    if ($titles === '') return null;
     foreach (array('en', 'nl') as $language) {
         if (!artworkWithinBudget(1.1)) break;
         $wikiHost = $language === 'en' ? 'https://en.wikipedia.org/w/api.php'
             : 'https://nl.wikipedia.org/w/api.php';
         $url = $wikiHost . '?' . http_build_query(array(
             'action' => 'query', 'format' => 'json', 'formatversion' => 2,
-            'redirects' => 1, 'titles' => $artist,
+            'redirects' => 1, 'titles' => $titles,
             'prop' => 'pageimages', 'piprop' => 'thumbnail', 'pithumbsize' => 500
         ), '', '&', PHP_QUERY_RFC3986);
         $data = jsonArtworkRequest($url, 2.3);
-        $page = $data['query']['pages'][0] ?? array();
+        foreach (($data['query']['pages'] ?? array()) as $page) {
         if (!artworkWikipediaTitleMatchesArtist($page['title'] ?? '', $artist)) continue;
         $filename = artworkCommonsFilename($page['thumbnail']['source'] ?? '');
         if (!$filename || !artworkWithinBudget(1.0)) continue;
@@ -330,6 +332,7 @@ function findArtistArtwork($artist) {
         $imageInfo = $imageData['query']['pages'][0]['imageinfo'][0] ?? array();
         $photo = artworkLicensedArtistPhoto($artist, $page, $imageInfo);
         if ($photo) return $photo;
+        }
     }
     return null;
 }
@@ -390,7 +393,7 @@ function cachedArtistArtwork($artist, $cacheDir) {
 
 // Shared, server-side cache. Key is independent of radio station and visitor.
 // Bump the namespace to invalidate older incorrect matches and six-hour errors.
-$dir = rtrim(sys_get_temp_dir(),'/').'/rc045-radio-artwork-v6';
+$dir = rtrim(sys_get_temp_dir(),'/').'/rc045-radio-artwork-v7';
 if (!is_dir($dir)) @mkdir($dir,0700,true);
 $artistOnly = ($_GET['fallback'] ?? '') === 'artist';
 $hash = $artistOnly
