@@ -131,7 +131,8 @@ $stations = array(
     'mnmhits' => array(
         'kind' => 'vrt-icy',
         'stream' => 'https://icecast.vrtcdn.be/mnm_hits-high.mp3',
-        'label' => 'MNM Hits'
+        'label' => 'MNM Hits',
+        'playlist_url' => 'https://nuopderadio.be/mnm-hits/'
     ),
 
     'dejarennul' => array(
@@ -244,8 +245,29 @@ if ($config['kind'] === 'vrt-html' || $config['kind'] === 'vrt-radiomenu') {
 } elseif (in_array($config['kind'], array('vrt-icy','christmas-icy'), true)) {
     /* Losstaande ICY-bron voor nieuwe digitale muziekkanalen.
      * De bestaande VRT-playlistlogica blijft ongewijzigd. */
-    $result = fetchVrtIcyTrack($config['stream'], $config['label'], $config['kind'] === 'christmas-icy' ? 5 : 7);
-    if (isset($result['artist'], $result['title'])) {
+    // MNM Hits supplies only station identification on ICY. The existing
+    // playlist mirror has actual track rows; accept only its recent first row.
+    $result = null;
+    if (isset($config['playlist_url'])) {
+        require_once '/opt/radio/vrt-playlist.php';
+        $request = httpRequest($config['playlist_url'], 'GET',
+            ['Accept: text/html', 'Cache-Control: no-cache', 'Pragma: no-cache'], null, 3);
+        if ($request['ok'] && $request['body'] !== '') {
+            $result = recentVrtPlaylistTrack($request['body']);
+        }
+        if (isset($result['artist'], $result['title'])) {
+            $track = $result;
+            $trackSource = $config['playlist_url'];
+        } elseif (($result['error'] ?? '') === 'playlist_current_item_not_track') {
+            $errors[] = $result['error'];
+        } else {
+            if (isset($result['error'])) $errors[] = $result['error'];
+            $result = fetchVrtIcyTrack($config['stream'], $config['label'], 3);
+        }
+    } else {
+        $result = fetchVrtIcyTrack($config['stream'], $config['label'], $config['kind'] === 'christmas-icy' ? 5 : 7);
+    }
+    if ($track === null && isset($result['artist'], $result['title'])) {
         $track = array('artist' => $result['artist'], 'title' => $result['title']);
         if ($config['kind'] === 'christmas-icy') {
             require_once '/opt/radio/christmas-metadata.php';
