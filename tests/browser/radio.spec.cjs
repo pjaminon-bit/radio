@@ -252,6 +252,38 @@ test('cover artwork loads and can be disabled independently of playback', async 
   await playing(page);
 });
 
+test('temporary artwork error retries on the same track after cooldown', async ({page}) => {
+  const image = ROOT + '/radio-artwork-image.php?id=' + '3'.repeat(64);
+  let lookups = 0;
+  await page.route(image, route => route.fulfill({
+    contentType:'image/svg+xml',
+    body:'<svg xmlns="http://www.w3.org/2000/svg" width="250" height="250"><rect width="250" height="250" fill="#43505c"/></svg>'
+  }));
+  await page.route('**/radio-artwork.php?*', route => {
+    lookups++;
+    return route.fulfill({json:lookups === 1
+      ? {image:null,status:'temporary_error'}
+      : {image,kind:'album',creditUrl:'https://musicbrainz.org/release-group/00000000-0000-0000-0000-000000000003'}});
+  });
+  await seed(page, {'radio-station-id':'stubru','radio-albumart-visible':'true'});
+  await expect.poll(() => page.evaluate(() => artworkRetryAt > Date.now() && !artworkRequest)).toBe(true);
+  await page.evaluate(() => setTrack(currentTrack.artist,currentTrack.title));
+  expect(lookups).toBe(1);
+  // Advance only the synchronous clock comparison; no artificial network wait.
+  await page.evaluate(() => {
+    const realNow = Date.now;
+    try {
+      const afterCooldown = artworkRetryAt + 1;
+      Date.now = () => afterCooldown;
+      setTrack(currentTrack.artist,currentTrack.title);
+    } finally { Date.now = realNow; }
+  });
+  await expect(page.locator('#stationArtwork')).toHaveClass(/has-track-artwork/);
+  expect(lookups).toBe(2);
+  await page.evaluate(() => setTrack(currentTrack.artist,currentTrack.title));
+  expect(lookups).toBe(2);
+});
+
 test('theme choice and build version are visible and persisted', async ({ page }) => {
   await seed(page, {'radio-station-id': 'stubru', 'radio-theme': 'light'});
   await menu(page);
