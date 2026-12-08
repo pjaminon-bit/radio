@@ -20,4 +20,6 @@ COPY --from=seed /build/defaults.json /opt/radio/defaults.json
 # Fingerprint the actual image contents, independent of the deployment provider.
 RUN hash="$(find /var/www/html /opt/radio -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum | cut -c1-12)" \
  && printf '{"build":"build-%s"}\n' "$hash" > radio-version.json
+COPY scripts/start-radio.sh /usr/local/bin/start-radio.sh
+CMD ["sh", "/usr/local/bin/start-radio.sh"]
 EXPOSE 80
