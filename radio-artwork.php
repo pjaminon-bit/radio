@@ -8,8 +8,7 @@
  * artist photograph exposed by Wikipedia's pageimages API.
  * All upstream JSON is queried on the server, not in radio.html.
  *
- * The images themselves remain at their original archive hosts.
- * We intentionally do not copy copyrighted album art to our hosting.
+ * Registered image files are served from the persistent local artwork cache.
  */
 
 header('Content-Type: application/json; charset=utf-8');
@@ -21,6 +20,19 @@ function outputArtwork($data, $code = 200) {
     header('X-Radio-Artwork-MusicBrainz: '.(int)($GLOBALS['artworkCounters']['musicbrainz'] ?? 0));
     header('X-Radio-Artwork-CoverChecks: '.(int)($GLOBALS['artworkCounters']['cover_checks'] ?? 0));
     header('X-Radio-Artwork-Cache: '.(!empty($GLOBALS['artworkCacheHit']) ? 'HIT' : 'MISS'));
+    if (!empty($data['image'])) {
+        try {
+            require_once '/opt/radio/artwork-cache.php';
+            $db = artworkStore('/var/lib/radio/artwork');
+            foreach (['imageFallback','image'] as $field) {
+                if (!empty($data[$field])) $data[$field] = registerArtwork($db, $data[$field], $data);
+            }
+        } catch (Throwable $e) {
+            error_log('Artwork registration: '.$e->getMessage());
+            $data = ['image'=>null,'status'=>'temporary_error'];
+            $code = 503;
+        }
+    }
     http_response_code($code);
     echo json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     exit;

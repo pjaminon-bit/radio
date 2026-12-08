@@ -130,37 +130,26 @@ function clearTrackArtwork() {
   artworkCredit.textContent = "";
 }
 
+function localArtworkUrl(value) {
+  if (typeof value !== "string") return null;
+  const url = new URL(value, location.origin);
+  return url.origin === location.origin && url.pathname === "/radio-artwork-image.php" &&
+    /^\?id=[a-f0-9]{64}$/.test(url.search) && !url.hash ? url.href : null;
+}
+
 function safeArtworkResult(data) {
   if (!data || typeof data.image !== "string") return null;
   try {
-    const uri = new URL(data.image);
-    const allowed =
-      uri.protocol === "https:" &&
-      (
-        (uri.hostname === "coverartarchive.org" &&
-          /^\/release-group\/[a-f0-9-]{36}\/front-(?:250|500)$/.test(uri.pathname)) ||
-        (uri.hostname === "upload.wikimedia.org" &&
-          uri.pathname.startsWith("/wikipedia/commons/"))
-      );
-    if (!allowed) return null;
+    const image = localArtworkUrl(data.image);
+    if (!image) return null;
     const creditUri = new URL(data.creditUrl);
     if (
       creditUri.protocol !== "https:" ||
       !["musicbrainz.org", "commons.wikimedia.org"].includes(creditUri.hostname)
     ) return null;
-    let fallback = null;
-    if (data.imageFallback && typeof data.imageFallback === "string") {
-      const fallbackUrl = new URL(data.imageFallback);
-      if (fallbackUrl.protocol === "https:" &&
-          fallbackUrl.hostname === "coverartarchive.org" &&
-          new RegExp("^/release-group/[a-f0-9-]{36}/front-250$").test(fallbackUrl.pathname) &&
-          fallbackUrl.pathname.replace("/front-250", "/front-500") === uri.pathname) {
-        fallback = fallbackUrl.href;
-      }
-    }
     return {
-      image: uri.href,
-      imageFallback: fallback,
+      image,
+      imageFallback: localArtworkUrl(data.imageFallback),
       creditUrl: creditUri.href,
       kind: data.kind === "artist" ? "artist" : "album",
       creditLabel: data.kind === "artist" && typeof data.creditLabel === "string"

@@ -24,6 +24,7 @@ jobs:
           docker run --rm -v "$PWD:/app:ro" -w /app rc045-radio php tests/radio-christmas-catalog.php
           docker run --rm -v "$PWD:/app:ro" -w /app rc045-radio php tests/radio-christmas-metadata.php
           docker run --rm -v "$PWD:/app:ro" -w /app rc045-radio php tests/radio-artwork-photo-select.php
+          docker run --rm -v "$PWD:/app:ro" -w /app rc045-radio php tests/radio-artwork-cache.php
           docker run --rm -v "$PWD:/app:ro" -w /app rc045-radio php tests/radio-artwork-release-select.php
           docker run -d --name radio -p 127.0.0.1:8080:80 rc045-radio
           curl --retry 10 --retry-all-errors --retry-delay 1 --max-time 5 -fsS -D /tmp/radio-root.headers http://127.0.0.1:8080/ -o /tmp/radio.html

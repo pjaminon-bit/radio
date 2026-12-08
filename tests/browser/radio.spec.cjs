@@ -219,7 +219,7 @@ test('missing build identifier does not prevent use of radio', async ({ page }) 
 
 test('cover artwork loads and can be disabled independently of playback', async ({ page }) => {
   const id = '00000000-0000-0000-0000-000000000001';
-  const image = 'https://coverartarchive.org/release-group/' + id + '/front-250';
+  const image = ROOT + '/radio-artwork-image.php?id=' + '1'.repeat(64);
   // Test-only artwork, never added to or published with the actual application.
   await page.route(image, route => route.fulfill({
     contentType:'image/svg+xml',
@@ -341,7 +341,7 @@ test('each Christmas channel uses its own stream, track metadata and album art',
     ['noordzeekerstbe','Kerstradio Noordzee','BE','https://stream.noordzee105.be/krn'],
     ['beonexmas','Be One Xmas','BE','https://live.radiostudio.be/beonexmas']
   ];
-  const imageBase='https://coverartarchive.org/release-group/';
+  const imageBase=ROOT+'/radio-artwork-image.php?id=';
   const artist='Testartiest';
   // Each response has a unique track and cover so stale cross-station
   // metadata or artwork cannot satisfy the next assertion.
@@ -360,9 +360,9 @@ test('each Christmas channel uses its own stream, track metadata and album art',
     const id=seasonal.findIndex(([id])=>url.searchParams.get('title')==='Kerst '+id);
     if(id<0||url.searchParams.get('artist')!==artist) return route.fulfill({json:{image:null}});
     const uuid='00000000-0000-0000-0000-'+String(id+1).padStart(12,'0');
-    return route.fulfill({json:{image:imageBase+uuid+'/front-250',kind:'album',creditUrl:'https://musicbrainz.org/release-group/'+uuid}});
+    return route.fulfill({json:{image:imageBase+String(id+1).padStart(64,'0'),kind:'album',creditUrl:'https://musicbrainz.org/release-group/'+uuid}});
   });
-  await page.route('https://coverartarchive.org/release-group/**',route=>route.fulfill({
+  await page.route('**/radio-artwork-image.php?*',route=>route.fulfill({
     contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="250" height="250"><rect width="250" height="250" fill="#204839"/></svg>'
   }));
   await seed(page, {'radio-station-id':'npo1','radio-albumart-visible':'true','radio-show-christmas-stations':'true'});
@@ -375,7 +375,7 @@ test('each Christmas channel uses its own stream, track metadata and album art',
     await expect(page.locator('#audio')).toHaveAttribute('src',stream);
     await expect(page.locator('#trackArtist')).toHaveText(artist);
     await expect(page.locator('#trackTitle')).toHaveText('Kerst '+id);
-    const image=imageBase+'00000000-0000-0000-0000-'+String(i+1).padStart(12,'0')+'/front-250';
+    const image=imageBase+String(i+1).padStart(64,'0');
     await expect(page.locator('#stationArtwork')).toHaveClass(/has-track-artwork/);
     await expect(page.locator('#trackArtworkBackground')).toHaveAttribute('src',image);
     await expect(page.locator('#playerAmbientArt')).toHaveAttribute('src',image);
@@ -509,7 +509,7 @@ test('consolidated theme tokens retain existing computed values', async ({ page 
 });
 
 test('artist photo retains credit but is not copied into the miniplayer', async ({page}) => {
-  const image = 'https://upload.wikimedia.org/wikipedia/commons/test-radio-artist.svg';
+  const image = ROOT + '/radio-artwork-image.php?id=' + '2'.repeat(64);
   await page.route(image, route => route.fulfill({
     contentType:'image/svg+xml',
     body:'<svg xmlns="http://www.w3.org/2000/svg" width="250" height="250"><rect width="250" height="250" fill="#43505c"/></svg>'
