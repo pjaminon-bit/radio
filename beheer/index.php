@@ -10,7 +10,7 @@ header('X-Robots-Tag: noindex, nofollow');
 ?>
 <!doctype html>
 <html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>RADIO · Beheer</title><link rel="stylesheet" href="beheer.css"><script src="beheer.js" defer></script></head>
+<title>RADIO · Beheer</title><link rel="stylesheet" href="beheer.css?v=<?=hash_file('sha256', __DIR__ . '/beheer.css')?>"><script src="beheer.js?v=<?=hash_file('sha256', __DIR__ . '/beheer.js')?>" defer></script></head>
 <body><main>
 <header><div><a href="/">← Naar de speler</a><h1>RADIO <span>Beheer</span></h1></div><button id="logout" hidden>Uitloggen</button></header>
 <p id="status" role="status" aria-live="polite">Beheer laden…</p>
