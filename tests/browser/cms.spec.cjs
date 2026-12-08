@@ -132,6 +132,9 @@ async function fixture(page) {
   expect(response.status()).toBe(200);
   expect(response.headers()['content-security-policy']).toContain("default-src 'none'");
   expect(new URL(page.url()).origin).toBe(origin);
+  // The new markup must never reuse the unversioned assets from an older deployment.
+  await expect(page.locator('script[src^="beheer.js"]')).toHaveAttribute('src', /^beheer\.js\?v=[a-f0-9]{64}$/);
+  await expect(page.locator('link[href^="beheer.css"]')).toHaveAttribute('href', /^beheer\.css\?v=[a-f0-9]{64}$/);
   await expect(page.locator('#login')).toBeVisible();
   await expect(page.locator('#workspace')).toBeHidden();
   await page.locator('#login input[name=password]').fill('fixture-only-password');
