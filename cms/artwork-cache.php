@@ -89,7 +89,8 @@ function fetchArtworkBytes($url) {
         $parts = parse_url($url);
         $host = strtolower($parts['host'] ?? '');
         if (($parts['scheme'] ?? '') !== 'https' || isset($parts['user']) || isset($parts['pass']) ||
-            isset($parts['port']) || !preg_match('~^(coverartarchive\.org|upload\.wikimedia\.org|(?:[a-z0-9-]+\.)*archive\.org)$~D', $host)) return null;
+            isset($parts['port']) || !preg_match('~^(coverartarchive\.org|(?:upload|thumb)\.wikimedia\.org|(?:[a-z0-9-]+\.)*archive\.org)$~D', $host)) return null;
+        if ($host === 'thumb.wikimedia.org' && artworkCommonsFilename($url) === null) return null;
         $ms = (int)(1000 * ($deadline - microtime(true)));
         if ($ms <= 0) return null;
         $bytes = '';
