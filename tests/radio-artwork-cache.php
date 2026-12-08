@@ -38,6 +38,30 @@ try {
     registerArtwork($db,$source,$result);
     checkCache(openArtworkImage($db,$root,$id,fn()=>'not an image') === null,'Invalid image stored');
     checkCache(openArtworkImage($db,$root,$id,$download) === null && $calls === 1,'Failed request immediately retried');
+    $state = artworkCacheStatus($db);
+    checkCache($state['hits'] == 1 && $state['downloads'] == 1 && $state['failures'] == 1 && $state['removed'] == 1,
+        'Expected one hit, one download, one error and one removed image');
+    checkCache($state['files'] == 0 && $state['used_bytes'] == 0 && $state['last_cleanup'] > 0, 'Empty cache totals');
+    checkCache(saveArtworkSettings($db, 60, 1, 0), 'Save cache policy');
+    checkCache(!saveArtworkSettings($db, 10, 0, 0), 'Stale cache policy update accepted');
+    $state = artworkCacheStatus(artworkStore($root));
+    checkCache($state['retention_days'] == 60 && $state['max_mb'] == 1 && $state['revision'] == 1, 'Policy persistence');
+    $db->exec('UPDATE images SET retry_after=0');
+    $large = str_pad($png, 600000, "\0");
+    $sources = [$source, str_replace('front-500','front-250',$source)];
+    foreach ($sources as $item) {
+        registerArtwork($db,$item,$result);
+        [$handle] = openArtworkImage($db,$root,hash('sha256',$item),fn()=>$large);
+        fclose($handle);
+    }
+    $db->prepare('UPDATE images SET last_used=? WHERE id=?')->execute([time()-86400,$id]);
+    pruneArtwork($db,$root,60,0);
+    $state = artworkCacheStatus($db);
+    checkCache($state['files'] == 2 && $state['used_bytes'] == 1200000,'Unlimited policy or byte totals');
+    pruneArtwork($db,$root,60,1);
+    $state = artworkCacheStatus($db);
+    checkCache(!is_file($path) && $state['files'] == 1 && $state['used_bytes'] == 600000 &&
+        $state['removed'] == 2, 'Storage limit must evict the oldest file first');
     echo "Artwork cache checks passed\n";
 } finally {
     unset($db);

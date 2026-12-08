@@ -66,6 +66,15 @@ try {
         setcookie(session_name(),'', ['expires'=>1,'path'=>'/beheer/','secure'=>true,'httponly'=>true,'samesite'=>'Strict']);
         respond(200,['ok'=>true]);
     }
+    if ($op === 'cacheStatus' || $op === 'saveCache') {
+        require_once '/opt/radio/artwork-cache.php';
+        $db = artworkStore(DATA_DIR.'/artwork');
+        if ($op === 'saveCache' && !saveArtworkSettings($db, $req['days'] ?? null,
+            $req['maxMb'] ?? null, $req['revision'] ?? null)) {
+            deny(409,'De cache-instellingen zijn elders gewijzigd. Vernieuw de gegevens en probeer opnieuw.');
+        }
+        respond(200,artworkCacheStatus($db));
+    }
     if ($op === 'history') respond(200,catalogHistory());
     if (!in_array($op,['publish','restore'],true)) deny(400,'Onbekende actie.');
     $revision = $req['revision'] ?? null;

@@ -51,6 +51,8 @@ async function fixture(page) {
   let catalog=structuredClone(BASE);
   catalog.stations[1].name='Studio Brussel nieuw';
   const snapshots=new Map([[0,structuredClone(BASE)],[1,structuredClone(catalog)]]);
+  const cache={revision:0,retention_days:30,max_mb:0,started:1700000000,last_cleanup:null,
+    hits:7,downloads:3,failures:1,removed:0,files:3,used_bytes:1500000};
   const actions=[];
   const errors=[];
   page.on('pageerror',err=>errors.push(err.message));
@@ -97,6 +99,12 @@ async function fixture(page) {
     }
     if(expired){authenticated=false; return reply({error:'Log opnieuw in.'},401);}
     if(!authenticated)return reply({error:'Log opnieuw in.'},401);
+    if(req.action==='cacheStatus') return reply(cache);
+    if(req.action==='saveCache'){
+      if(req.revision!==cache.revision) return reply({error:'Versieconflict'},409);
+      Object.assign(cache,{revision:cache.revision+1,retention_days:req.days,max_mb:req.maxMb});
+      return reply(cache);
+    }
     if(req.action==='history')return reply({revision,history:history()});
     if(req.action==='publish'||req.action==='restore'){
       if(req.revision!==revision)return reply({error:'Een andere sessie heeft wijzigingen gepubliceerd. Herlaad voordat je opnieuw bewerkt.'},409);
@@ -241,5 +249,25 @@ test('CMS brand settings publish together and fit the mobile screen',async({page
   await expect(name).toHaveValue('Mijn radio');
   await expect(domain).toHaveValue('https://radio.example.test');
   await expect(indexable).toBeChecked();
+  expect(f.errors).toEqual([]);
+});
+
+test('CMS shows cache use and saves policy independently of a station draft',async({page})=>{
+  const f=await fixture(page);
+  await page.locator('#editor input[name=name]').fill('Mijn zenderconcept');
+  await page.locator('#cachePanel summary').click();
+  await expect(page.locator('[data-cache-stat=used_bytes]')).toHaveText('1,5 MB');
+  await expect(page.locator('[data-cache-stat=hits]')).toHaveText('7');
+  await page.locator('#cacheDays').fill('45');
+  await page.locator('#cacheLimit').fill('512');
+  await page.getByRole('button',{name:'Cache-instellingen opslaan'}).click();
+  await expect(page.locator('#cacheFeedback')).toContainText('Opgeslagen');
+  await page.locator('#cacheRefresh').click();
+  await expect(page.locator('#cacheRefresh')).toBeEnabled();
+  await expect(page.locator('#cacheDays')).toHaveValue('45');
+  await expect(page.locator('#cacheLimit')).toHaveValue('512');
+  await expect(page.locator('#publication')).toHaveText('Ongepubliceerde wijzigingen');
+  await expect(page.locator('#editor input[name=name]')).toHaveValue('Mijn zenderconcept');
+  expect(f.actions).not.toContain('publish');
   expect(f.errors).toEqual([]);
 });

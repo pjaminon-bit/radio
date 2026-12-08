@@ -60,3 +60,10 @@ input,select,textarea{font-size:16px}
 
 #brandSettings, #brandSettings details, #brandSettings label { min-width:0; overflow-wrap:anywhere; }
 #brandSettings input { max-width:100%; }
+
+#cacheStats { margin:0 0 16px; }
+#cacheStats div { display:flex; flex-wrap:wrap; justify-content:space-between; gap:4px 12px; padding:6px 0; border-bottom:1px solid var(--line); }
+#cacheStats dt { color:var(--muted); }
+#cacheStats dd { margin:0; font-variant-numeric:tabular-nums; }
+#cacheRefresh { margin-top:10px; }
+#cacheFeedback:empty { display:none; }

@@ -47,6 +47,24 @@ header('X-Robots-Tag: noindex, nofollow');
 <label class="check"><input type="checkbox" id="christmasEnabled">Kerstzenders beschikbaar</label><small>Uit: kerstzenders en de gebruikersoptie verdwijnen voor iedereen na publicatie en opnieuw openen. Aan: luisteraars bepalen zelf of ze kerstzenders bovenaan zien.</small><small>Deze instellingen gelden voor luisteraars die nog geen eigen voorkeur hebben opgeslagen.</small></section><section><h2>Gebruikersmenu</h2>
 <p>Kies welke opties rechtsboven in de speler beschikbaar zijn. Zet je de eigen zendervolgorde uit, dan gebruikt iedereen de normale volgorde.</p>
 <div id="menuOptions"></div></section>
+<section aria-labelledby="cacheTitle"><h2 id="cacheTitle">Afbeeldingencache</h2>
+<details id="cachePanel"><summary>Gebruik en instellingen</summary>
+<dl id="cacheStats" hidden>
+<?php foreach (['files'=>'Opgeslagen afbeeldingen','used_bytes'=>'Opslag afbeeldingen','hits'=>'Uit cache geleverd',
+    'downloads'=>'Gedownload van de bron','failures'=>'Mislukte downloads','removed'=>'Opgeruimde afbeeldingen',
+    'started'=>'Tellers sinds','last_cleanup'=>'Laatste opruimronde'] as $key=>$label): ?>
+<div><dt><?=$label?></dt><dd data-cache-stat="<?=$key?>">—</dd></div>
+<?php endforeach; ?>
+</dl>
+<form id="cacheForm"><fieldset id="cacheFields" disabled>
+<label>Bewaartermijn (dagen)<input id="cacheDays" type="number" min="1" max="3650" step="1" required></label>
+<label>Opslaglimiet (MB)<input id="cacheLimit" type="number" min="0" max="1000000" step="1" required><small>0 = onbeperkt. Het verbruik telt alleen de afbeeldingsbestanden.</small></label>
+<p class="muted">De dagelijkse opruimronde verwijdert eerst verlopen afbeeldingen en vervolgens de langst ongebruikte totdat de cache binnen de limiet past.</p>
+<button type="submit">Cache-instellingen opslaan</button>
+</fieldset></form>
+<button id="cacheRefresh" type="button">Gegevens vernieuwen</button>
+<p id="cacheFeedback" role="status" aria-live="polite"></p>
+</details></section>
 <section id="brandSettings"><h2>Merknaam en domein</h2>
 <p class="muted">De publieke naam en het definitieve HTTPS-domein bepalen de website, zoekresultaten en app-identiteit. De technische host blijft werken. Zet indexering pas aan nadat het publieke domein met behoud van de Host-header is aangesloten.</p>
 <details><summary>Merk en publicatie</summary>
