@@ -14,13 +14,29 @@ function artworkWikipediaTitleMatchesArtist($pageTitle, $artist) {
     return false;
 }
 
+// Wikipedia titles are case-sensitive after the first character. Query at
+// most two spellings in one request; matching and licensing stay strict.
+function artworkWikipediaLookupTitles($artist) {
+    $artist = trim((string)$artist);
+    if ($artist === '' || strpos($artist, '|') !== false) return '';
+    if (!preg_match('/\p{Lu}/u', $artist) || preg_match('/\p{Ll}/u', $artist)) return $artist;
+    $variant = function_exists('mb_convert_case')
+        ? mb_convert_case($artist, MB_CASE_TITLE, 'UTF-8')
+        : ucwords(strtolower($artist));
+    return $variant === $artist ? $artist : $artist.'|'.$variant;
+}
+
 function artworkCommonsFilename($url) {
     // MediaWiki pageimages returns either a resized /thumb/ URL or an
     // original-size URL (when the source image is already <= 500 pixels).
     // Accept both exact Commons path structures, never arbitrary hosts.
-    if (!is_string($url) ||
-        strpos($url, 'https://upload.wikimedia.org/wikipedia/commons/') !== 0) return null;
-    $path = parse_url($url, PHP_URL_PATH);
+    if (!is_string($url)) return null;
+    $parts = parse_url($url);
+    if (!is_array($parts) || ($parts['scheme'] ?? '') !== 'https' ||
+        !in_array($parts['host'] ?? '', ['upload.wikimedia.org','thumb.wikimedia.org'], true) ||
+        isset($parts['user']) || isset($parts['pass']) || isset($parts['port']) ||
+        isset($parts['fragment'])) return null;
+    $path = $parts['path'] ?? '';
     $pattern = '#^/wikipedia/commons/(?:thumb/[0-9a-f]/[0-9a-f]{2}/([^/]+)/[^/]+|[0-9a-f]/[0-9a-f]{2}/([^/]+))$#i';
     if (!is_string($path) || !preg_match($pattern, $path, $matches)) return null;
     $filename = rawurldecode($matches[1] ?: ($matches[2] ?? ''));
