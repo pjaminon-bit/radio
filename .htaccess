@@ -1,6 +1,10 @@
 <FilesMatch "^(radio\.html|radio-sw\.js|radio-manifest\.json|radio-version\.json)$">
   Header always set Cache-Control "private, no-cache, max-age=0, must-revalidate"
 </FilesMatch>
+# CMS assets must not be served from a previous deployment.
+<FilesMatch "^(beheer\.js|beheer\.css)$">
+  Header always set Cache-Control "private, no-store"
+</FilesMatch>
 Options -Indexes
 RewriteEngine On
 RewriteRule ^$ player.php [END]
