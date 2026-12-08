@@ -15,7 +15,44 @@ function artworkStore($root) {
         mime TEXT, bytes INTEGER, retry_after INTEGER NOT NULL DEFAULT 0
     )');
     $db->exec('CREATE INDEX IF NOT EXISTS images_last_used ON images(last_used)');
+    $db->exec('CREATE TABLE IF NOT EXISTS cache_control (
+        id INTEGER PRIMARY KEY CHECK(id=1), retention_days INTEGER, max_mb INTEGER NOT NULL DEFAULT 0,
+        revision INTEGER NOT NULL DEFAULT 0, started INTEGER NOT NULL, last_cleanup INTEGER,
+        hits INTEGER NOT NULL DEFAULT 0, downloads INTEGER NOT NULL DEFAULT 0,
+        failures INTEGER NOT NULL DEFAULT 0, removed INTEGER NOT NULL DEFAULT 0
+    )');
+    if (!$db->query('SELECT 1 FROM cache_control WHERE id=1')->fetchColumn()) {
+        $db->exec("INSERT OR IGNORE INTO cache_control(id,started) VALUES(1,strftime('%s','now'))");
+    }
     return $db;
+}
+
+function artworkDefaultDays() {
+    $days = filter_var(getenv('RADIO_ARTWORK_RETENTION_DAYS'), FILTER_VALIDATE_INT,
+        ['options'=>['min_range'=>1,'max_range'=>3650]]);
+    return $days ?: 30;
+}
+
+function artworkCacheStatus($db) {
+    $row = $db->query('SELECT cache_control.*,
+        (SELECT COUNT(*) FROM images WHERE mime IS NOT NULL) AS files,
+        (SELECT COALESCE(SUM(bytes),0) FROM images WHERE mime IS NOT NULL) AS used_bytes
+        FROM cache_control WHERE id=1')->fetch();
+    $row['retention_days'] ??= artworkDefaultDays();
+    unset($row['id']);
+    return $row;
+}
+
+function saveArtworkSettings($db, $days, $mb, $revision) {
+    if (!is_int($days) || $days < 1 || $days > 3650 ||
+        !is_int($mb) || $mb < 0 || $mb > 1000000 ||
+        !is_int($revision) || $revision < 0) {
+        throw new InvalidArgumentException('Kies 1–3650 dagen en 0–1.000.000 MB, in hele getallen.');
+    }
+    $save = $db->prepare('UPDATE cache_control SET retention_days=?,max_mb=?,revision=revision+1
+        WHERE id=1 AND revision=?');
+    $save->execute([$days,$mb,$revision]);
+    return $save->rowCount() === 1;
 }
 
 function registerArtwork($db, $url, $result) {
@@ -93,11 +130,13 @@ function openArtworkImage($db, $root, $id, $download = 'fetchArtworkBytes') {
         $lookup->closeCursor();
         if (!$row || $row['retry_after'] > time()) return null;
         $path = $dir.'/'.$id;
-        if (!$row['mime'] || !is_file($path)) {
+        $miss = !$row['mime'] || !is_file($path);
+        if ($miss) {
             $bytes = $download($row['source']);
             $info = is_string($bytes) ? @getimagesizefromstring($bytes) : false;
             if (!$info || !in_array($info['mime'], ['image/jpeg','image/webp','image/png'], true)) {
                 $db->prepare('UPDATE images SET retry_after=? WHERE id=?')->execute([time()+60,$id]);
+                $db->exec('UPDATE cache_control SET failures=failures+1 WHERE id=1');
                 return null;
             }
             $tmp = $path.'.part';
@@ -117,35 +156,59 @@ function openArtworkImage($db, $root, $id, $download = 'fetchArtworkBytes') {
         }
         $file = fopen($path, 'rb');
         if (!$file) throw new RuntimeException('Artwork read failed');
+        $db->exec($miss ? 'UPDATE cache_control SET downloads=downloads+1 WHERE id=1'
+            : 'UPDATE cache_control SET hits=hits+1 WHERE id=1');
         return [$file, $row['mime'], $row['bytes']];
     } finally {
         fclose($lock);
     }
 }
 
-function pruneArtwork($db, $root, $days) {
+function pruneArtwork($db, $root, $days, $maxMb = 0) {
     $cutoff = time() - $days * 86400;
-    $expired = $db->prepare('SELECT id FROM images WHERE last_used < ? ORDER BY last_used LIMIT 256');
-    $check = $db->prepare('SELECT 1 FROM images WHERE id=? AND last_used < ?');
-    $delete = $db->prepare('DELETE FROM images WHERE id=? AND last_used < ?');
-    do {
-        $expired->execute([$cutoff]);
-        $ids = $expired->fetchAll(PDO::FETCH_COLUMN);
-        foreach ($ids as $id) {
-            $dir = artworkShard($root, $id);
-            $lock = lockArtworkShard($dir);
-            try {
-                $check->execute([$id,$cutoff]);
-                $stale = $check->fetchColumn();
-                $check->closeCursor();
-                if (!$stale) continue;
-                foreach ([$dir.'/'.$id, $dir.'/'.$id.'.part'] as $path) {
-                    if (is_file($path) && !unlink($path)) throw new RuntimeException('Artwork cleanup failed');
-                }
-                $delete->execute([$id,$cutoff]);
-            } finally {
-                fclose($lock);
+    $expired = $db->prepare('SELECT id,last_used FROM images WHERE last_used < ? ORDER BY last_used LIMIT 256');
+    $delete = $db->prepare('DELETE FROM images WHERE id=? AND last_used=?');
+    $lookup = $db->prepare('SELECT last_used,bytes FROM images WHERE id=?');
+    // Only one cleaner chooses eviction candidates, even during overlapping deployments.
+    $cleaner = fopen($root.'/.prune.lock','c');
+    if (!$cleaner) throw new RuntimeException('Cache-onderhoud kan niet starten.');
+    try {
+        if (!flock($cleaner, LOCK_EX | LOCK_NB)) return;
+        do {
+            $expired->execute([$cutoff]);
+            $rows = $expired->fetchAll();
+            $excess = null;
+            if (!$rows && $maxMb > 0) {
+                $excess = (int)$db->query('SELECT COALESCE(SUM(bytes),0) FROM images')->fetchColumn() - $maxMb * 1000000;
+                if ($excess <= 0) break;
+                $rows = $db->query('SELECT id,last_used FROM images WHERE bytes>0 ORDER BY last_used,id LIMIT 256')->fetchAll();
             }
-        }
-    } while (count($ids) === 256);
+            foreach ($rows as $candidate) {
+                $id = $candidate['id'];
+                $dir = artworkShard($root, $id);
+                $lock = lockArtworkShard($dir);
+                try {
+                    $lookup->execute([$id]);
+                    $row = $lookup->fetch();
+                    $lookup->closeCursor();
+                    if (!$row || $row['last_used'] !== $candidate['last_used']) continue;
+                    $hadFile = is_file($dir.'/'.$id);
+                    foreach ([$dir.'/'.$id, $dir.'/'.$id.'.part'] as $path) {
+                        if (is_file($path) && !unlink($path)) throw new RuntimeException('Artwork cleanup failed');
+                    }
+                    $delete->execute([$id,$candidate['last_used']]);
+                    if ($hadFile) $db->exec('UPDATE cache_control SET removed=removed+1 WHERE id=1');
+                    if ($excess !== null) {
+                        $excess -= (int)$row['bytes'];
+                        if ($excess <= 0) break;
+                    }
+                } finally {
+                    fclose($lock);
+                }
+            }
+        } while ($rows);
+        $db->prepare('UPDATE cache_control SET last_cleanup=? WHERE id=1')->execute([time()]);
+    } finally {
+        fclose($cleaner);
+    }
 }

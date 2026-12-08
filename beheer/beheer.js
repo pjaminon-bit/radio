@@ -24,7 +24,7 @@ async function request(action, data={}) {
   const response = await fetch('api.php',{...options, cache:'no-store', credentials:'same-origin'});
   const result = await response.json();
   if (!response.ok) {
-    if ((response.status===401 || response.status===403) && ['publish','history','restore'].includes(action)) {
+    if ((response.status===401 || response.status===403) && ['publish','history','restore','cacheStatus','saveCache'].includes(action)) {
       const session=await request();
       csrf=session.csrf;
       if (!session.authenticated) {
@@ -324,6 +324,60 @@ byId('historyToggle').onclick=()=>{
   if(!panel.hidden) void refreshHistory();
 };
 byId('historyRefresh').onclick=()=>void refreshHistory();
+
+let cacheSettings = null;
+const cacheNumbers = new Intl.NumberFormat('nl-NL', {maximumFractionDigits:2});
+const cacheDates = new Intl.DateTimeFormat('nl-NL', {dateStyle:'short',timeStyle:'short'});
+function formatCacheBytes(bytes) {
+  if (bytes < 1000) return bytes+' B';
+  if (bytes < 1000000) return cacheNumbers.format(bytes/1000)+' kB';
+  if (bytes < 1000000000) return cacheNumbers.format(bytes/1000000)+' MB';
+  return cacheNumbers.format(bytes/1000000000)+' GB';
+}
+
+async function updateCachePanel(save = false) {
+  const fields = byId('cacheFields');
+  const refresh = byId('cacheRefresh');
+  const feedback = byId('cacheFeedback');
+  if (refresh.disabled) return;
+  const days = byId('cacheDays');
+  const limit = byId('cacheLimit');
+  if (!save && cacheSettings && (days.value !== String(cacheSettings.retention_days) ||
+      limit.value !== String(cacheSettings.max_mb)) &&
+      !confirm('Je aangepaste cache-instellingen verwerpen en de gegevens vernieuwen?')) return;
+  refresh.disabled = fields.disabled = true;
+  feedback.textContent = save ? 'Opslaan…' : 'Gegevens laden…';
+  try {
+    const state = save ? await request('saveCache', {days:days.valueAsNumber,
+      maxMb:limit.valueAsNumber, revision:cacheSettings.revision}) : await request('cacheStatus');
+    cacheSettings = state;
+    days.value = state.retention_days;
+    limit.value = state.max_mb;
+    for (const cell of byId('cacheStats').querySelectorAll('[data-cache-stat]')) {
+      const key = cell.dataset.cacheStat;
+      const value = state[key];
+      if (key === 'used_bytes') cell.textContent = formatCacheBytes(value);
+      else if (key === 'started' || key === 'last_cleanup') {
+        cell.textContent = value ? cacheDates.format(new Date(value*1000)) : 'Nog niet uitgevoerd';
+      } else cell.textContent = cacheNumbers.format(value);
+    }
+    byId('cacheStats').hidden = false;
+    feedback.textContent = save ? 'Opgeslagen. De volgende opruimronde gebruikt deze instellingen.' : '';
+  } catch (error) {
+    feedback.textContent = error.message;
+  } finally {
+    refresh.disabled = false;
+    fields.disabled = !cacheSettings;
+  }
+}
+byId('cachePanel').ontoggle = () => {
+  if (byId('cachePanel').open && !cacheSettings) void updateCachePanel();
+};
+byId('cacheRefresh').onclick = () => void updateCachePanel();
+byId('cacheForm').onsubmit = event => {
+  event.preventDefault();
+  if (cacheSettings) void updateCachePanel(true);
+};
 
 byId('login').onsubmit=async e=>{
   e.preventDefault();

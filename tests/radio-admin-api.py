@@ -65,6 +65,8 @@ admin = Client()
 state = admin.call()
 assert state["authenticated"] is False
 assert "catalog" not in state and "history" not in state
+admin.call("cacheStatus", expected=401)
+admin.call("saveCache", expected=401)
 admin.call("history", expected=401)
 admin.call("restore", {"revision": 1, "sourceRevision": 0}, expected=401)
 admin.call("login", {"password": PASSWORD}, csrf=False, expected=403)
@@ -75,6 +77,17 @@ state = admin.call("login", {"password": PASSWORD})
 assert state["authenticated"] and state["revision"] == 0
 assert admin.cookie != old_cookie and admin.csrf != old_csrf
 initial = state["catalog"]
+cache = admin.call("cacheStatus")
+assert cache["retention_days"] == 30 and cache["max_mb"] == 0
+policy = {"days": 45, "maxMb": 512, "revision": cache["revision"]}
+admin.call("saveCache", policy, csrf=False, expected=403)
+for bad in [{"days": 0}, {"days": 3651}, {"maxMb": -1}, {"maxMb": 1.5}]:
+    admin.call("saveCache", {**policy, **bad}, expected=422)
+saved = admin.call("saveCache", policy)
+assert saved["retention_days"] == 45 and saved["max_mb"] == 512
+admin.call("saveCache", policy, expected=409)
+assert admin.call("cacheStatus")["revision"] == saved["revision"]
+assert admin.call()["revision"] == 0
 history = admin.call("history")
 assert history["revision"] == 0 and len(history["history"]) == 1
 assert history["history"][0]["published_at"] is None
