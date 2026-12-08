@@ -109,9 +109,18 @@ let artworkGeneration = 0;
 let artworkRequest = null;
 let artworkPreload = null;
 let artworkCurrentKey = null;
+let artworkRetryAt = 0;
+
+function rememberArtworkMiss(key, ttl) {
+  const expires = Date.now() + ttl;
+  artworkCache.set(key, {result: null, expires});
+  artworkRetryAt = expires;
+  if (artworkCache.size > 80) artworkCache.delete(artworkCache.keys().next().value);
+}
 
 function clearTrackArtwork() {
   artworkCurrentKey = null;
+  artworkRetryAt = 0;
   artworkGeneration++;
   if (artworkRequest) {
     artworkRequest.abort();
@@ -175,14 +184,17 @@ async function loadArtistPhotoAfterCoverFailure(generation, artist, title, key) 
       headers: {"Accept": "application/json"},
       cache: "no-store"
     });
-    if (!response.ok) return;
+    if (!response.ok) {
+      if (generation === artworkGeneration) rememberArtworkMiss(key, 60000);
+      return;
+    }
     const data = await response.json();
     if (generation !== artworkGeneration || !albumArtEnabled || !artistPhotoEnabled) return;
     const photo = safeArtworkResult(data);
     if (!photo || photo.kind !== "artist" ||
         new URL(photo.creditUrl).hostname !== "commons.wikimedia.org" ||
         !photo.creditLabel.startsWith("Foto: ")) {
-      artworkCache.set(key, {result: null, expires: Date.now() + 60000});
+      rememberArtworkMiss(key, 60000);
       return;
     }
     artworkCache.set(key, {
@@ -192,7 +204,7 @@ async function loadArtistPhotoAfterCoverFailure(generation, artist, title, key) 
     showTrackArtwork(photo, generation, artist, title, key);
   } catch {
     if (generation === artworkGeneration) {
-      artworkCache.set(key, {result: null, expires: Date.now() + 30000});
+      rememberArtworkMiss(key, 60000);
     }
   } finally {
     if (artworkRequest === controller) artworkRequest = null;
@@ -239,6 +251,9 @@ function showTrackArtwork(result, generation, artist, title, key) {
     artworkPreload = null;
     if (result.kind === "album" && artist && title && key && albumArtEnabled && artistPhotoEnabled) {
       void loadArtistPhotoAfterCoverFailure(generation, artist, title, key);
+    } else if (key) {
+      // The image endpoint itself can fail transiently (60s server cooldown).
+      rememberArtworkMiss(key, 60000);
     }
     // Geen geldige artiestenfoto? Bewaar de bestaande stationsachtergrond.
   };
@@ -253,6 +268,7 @@ async function updateTrackArtwork(artist, title) {
   artworkCurrentKey = key;
   const existing = artworkCache.get(key);
   if (existing && existing.expires > Date.now()) {
+    if (!existing.result) artworkRetryAt = existing.expires;
     showTrackArtwork(existing.result, generation, artist, title, key);
     return;
   }
@@ -266,15 +282,20 @@ async function updateTrackArtwork(artist, title) {
       headers: {"Accept": "application/json"},
       cache: "no-store"
     });
-    if (!response.ok) return;
+    if (!response.ok) {
+      if (generation === artworkGeneration) rememberArtworkMiss(key, 30000);
+      return;
+    }
     const data = await response.json();
     if (generation !== artworkGeneration) return;
     const result = safeArtworkResult(data);
+    if (!result) {
+      rememberArtworkMiss(key, data.status === "not_found" ? 45 * 60000 : 30000);
+      return;
+    }
     artworkCache.set(key, {
       result,
-      expires: Date.now() + (result
-        ? (result.kind === "artist" ? 30 * 60000 : 24 * 3600000)
-        : (data.status === "temporary_error" ? 30000 : 30 * 60000))
+      expires: Date.now() + (result.kind === "artist" ? 30 * 60000 : 24 * 3600000)
     });
     if (artworkCache.size > 80) {
       artworkCache.delete(artworkCache.keys().next().value);
@@ -282,6 +303,7 @@ async function updateTrackArtwork(artist, title) {
     showTrackArtwork(result, generation, artist, title, key);
   } catch {
     // Externe service niet bereikbaar: speler en huidige stationskleur blijven werken.
+    if (generation === artworkGeneration) rememberArtworkMiss(key, 30000);
   } finally {
     if (artworkRequest === controller) artworkRequest = null;
   }
@@ -439,7 +461,8 @@ function setTrack(
 
     // Na het wissen van de track-UI kan dezelfde track terugkomen.
     // Herstel dan de optionele hoes zonder de metadata opnieuw op te vragen.
-    if (albumArtEnabled && !artworkCurrentKey && artist && title) {
+    if (albumArtEnabled && artist && title && !artworkRequest && !artworkPreload &&
+        (!artworkCurrentKey || (artworkRetryAt > 0 && Date.now() >= artworkRetryAt))) {
       updateTrackArtwork(artist, title);
     }
 
