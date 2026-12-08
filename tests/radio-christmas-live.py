@@ -6,6 +6,7 @@ Never claim a missing album or unavailable stream as a passing live test.
 """
 import json
 import os
+import re
 import time
 import urllib.parse
 import urllib.request
@@ -84,9 +85,8 @@ for key in STATIONS:
             image=art.get("image")
             if image and art.get("kind")=="album":
                 # Never contact arbitrary addresses from remote metadata.
-                parsed=urllib.parse.urlparse(image)
-                if parsed.scheme=="https" and parsed.hostname in ("coverartarchive.org","archive.org","upload.wikimedia.org"):
-                    with open_url(image) as response:
+                if re.fullmatch(r"/radio-artwork-image\.php\?id=[0-9a-f]{64}", image):
+                    with open_url(ROOT + image) as response:
                         mime=response.headers.get_content_type()
                         sample=response.read(128)
                         if mime.startswith("image/") and sample:
@@ -94,7 +94,7 @@ for key in STATIONS:
                         else:
                             cover_result="NOT VERIFIED: "+mime
                 else:
-                    cover_result="album URL returned; image not fetched (host outside allowlist)"
+                    cover_result="album URL returned; invalid local cache address"
             elif image:
                 cover_result="artist fallback, no album match"
             else:
