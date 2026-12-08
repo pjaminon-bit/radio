@@ -3,6 +3,7 @@
 // is recent. Do not scan older tracks after a non-musical first row.
 function recentVrtPlaylistTrack($html, ?DateTimeImmutable $now = null) {
     $now = ($now ?? new DateTimeImmutable('now'))->setTimezone(new DateTimeZone('Europe/Brussels'));
+    if (!is_string($html) || trim($html) === '') return ['error'=>'playlist_invalid_html'];
     $dom = new DOMDocument();
     $previous = libxml_use_internal_errors(true);
     try { $loaded = $dom->loadHTML($html); }
