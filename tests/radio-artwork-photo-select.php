@@ -37,6 +37,16 @@ ensurePhoto(artworkCommonsFilename('https://example.com/photo.jpg')===null,
     'Unknown image hosts must be rejected.');
 ensurePhoto(artworkCommonsFilename('https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Photo.svg/500px-Photo.svg.png')===null,
     'SVG is not accepted as a photographic original.');
+$thumb = 'https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ab/Example_Artist.jpg/500px-Example_Artist.jpg?utm_source=en.wikipedia.org';
+ensurePhoto(artworkCommonsFilename($thumb)==='Example_Artist.jpg','Current Wikimedia thumbnail host');
+$thumbPage = $page; $thumbPage['thumbnail']['source'] = $thumb;
+ensurePhoto(artworkLicensedArtistPhoto($artist,$thumbPage,$info) !== null,'Licensed thumbnail host');
+ensurePhoto(artworkCommonsFilename(str_replace('thumb.wikimedia.org','thumb.wikimedia.org.evil.example',$thumb))===null,'Host suffix attack');
+ensurePhoto(artworkCommonsFilename(str_replace('thumb.wikimedia.org','thumb.wikimedia.org:8443',$thumb))===null,'Unexpected port');
+ensurePhoto(artworkCommonsFilename(str_replace('/commons/','/en/',$thumb))===null,'Non-Commons image');
+ensurePhoto(artworkWikipediaLookupTitles('IRON MAIDEN')==='IRON MAIDEN|Iron Maiden','Uppercase names get a case variant');
+ensurePhoto(artworkWikipediaLookupTitles('Jamie Cullum')==='Jamie Cullum','Existing mixed case remains unchanged');
+ensurePhoto(artworkWikipediaLookupTitles('A|B')==='','Do not treat incoming pipe as a title list');
 $photo = artworkLicensedArtistPhoto($artist,$page,$info);
 ensurePhoto($photo !== null && ($photo['kind'] ?? '') === 'artist',
     'A valid freely-licensed photograph should be accepted.');

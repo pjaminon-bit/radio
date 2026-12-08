@@ -62,6 +62,19 @@ try {
     $state = artworkCacheStatus($db);
     checkCache(!is_file($path) && $state['files'] == 1 && $state['used_bytes'] == 600000 &&
         $state['removed'] == 2, 'Storage limit must evict the oldest file first');
+    $thumb = 'https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ab/Example_Artist.jpg/500px-Example_Artist.jpg';
+    $photo = ['creditUrl'=>'https://commons.wikimedia.org/wiki/File:Example_Artist.jpg','creditLabel'=>'Foto: Test · CC BY-SA 4.0'];
+    $localPhoto = registerArtwork($db,$thumb,$photo);
+    checkCache($localPhoto === '/radio-artwork-image.php?id='.hash('sha256',$thumb),'Thumbnail registration');
+    $photoCalls = 0;
+    $photoDownload = function ($url) use (&$photoCalls,$thumb,$png) {
+        checkCache($url === $thumb,'Wrong thumbnail source'); $photoCalls++; return $png;
+    };
+    for ($i=0; $i<2; $i++) {
+        [$handle] = openArtworkImage($db,$root,hash('sha256',$thumb),$photoDownload);
+        fclose($handle);
+    }
+    checkCache($photoCalls === 1,'Artist photograph must share the persistent cache');
     echo "Artwork cache checks passed\n";
 } finally {
     unset($db);
