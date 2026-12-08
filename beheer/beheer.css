@@ -67,3 +67,13 @@ input,select,textarea{font-size:16px}
 #cacheStats dd { margin:0; font-variant-numeric:tabular-nums; }
 #cacheRefresh { margin-top:10px; }
 #cacheFeedback:empty { display:none; }
+
+#beheerMenu { display:flex; flex-wrap:wrap; gap:4px; padding:4px; margin-bottom:14px; border:1px solid var(--line); border-radius:10px; background:var(--surface); }
+#beheerMenu a { display:flex; align-items:center; min-height:44px; padding:8px 12px; color:var(--ink); text-decoration:none; border-radius:6px; font-size:14px; }
+#beheerMenu a:hover { background:var(--active); }
+#beheerMenu a[aria-current=page] { background:var(--brand); color:white; font-weight:650; }
+#workspace > [data-view] { margin-top:0; }
+@media(max-width:680px) {
+  #beheerMenu { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+  #beheerMenu a { padding-inline:8px; overflow-wrap:anywhere; }
+}

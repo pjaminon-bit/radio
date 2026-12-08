@@ -16,18 +16,27 @@ header('X-Robots-Tag: noindex, nofollow');
 <p id="status" role="status" aria-live="polite">Beheer laden…</p>
 <form id="login" method="post" hidden><label>Beheerwachtwoord<input name="password" type="password" autocomplete="current-password" maxlength="256" required></label><button class="primary">Inloggen</button></form>
 <div id="workspace" hidden>
-<div class="publish"><div><strong id="publication"></strong><small id="draftSummary"></small></div><div class="publish-actions"><button id="historyToggle" type="button" aria-expanded="false" aria-controls="historyPanel">Versiehistorie</button><button id="publish" class="primary" type="button">Publiceren</button></div></div>
-<section id="historyPanel" hidden aria-labelledby="historyTitle">
+<nav id="beheerMenu" aria-label="Beheermenu">
+<a href="#zenders" aria-current="page">Zenders</a>
+<a href="#speler">Spelerinstellingen</a>
+<a href="#gebruikersmenu">Gebruikersmenu</a>
+<a href="#statistieken">Cachestatistieken</a>
+<a href="#merk">Merk en domein</a>
+<a href="#seo">SEO</a>
+<a href="#historie" id="historyToggle">Versiehistorie</a>
+</nav>
+<div class="publish"><div><strong id="publication"></strong><small id="draftSummary"></small></div><div class="publish-actions"><button id="publish" class="primary" type="button">Publiceren</button></div></div>
+<section id="historyPanel" data-view="historie" hidden aria-labelledby="historyTitle">
 <h2 id="historyTitle">Versiehistorie</h2>
 <p class="muted">Herstel een eerdere publicatie inclusief zenders, volgorde en spelerinstellingen. Herstellen maakt een nieuwe publicatie. Maximaal 50 versies blijven beschikbaar.</p>
 <div id="historyStatus" role="status" aria-live="polite"></div><div id="historyList"></div>
 <button id="historyRefresh" type="button">Vernieuwen</button>
 </section>
-<div class="layout"><aside>
+<div class="layout" data-view="zenders"><aside>
 <h2>Zenders</h2><label>Zoek een zender<input id="filter" type="search" placeholder="Naam of ID"></label>
 <label>Zendergroep<select id="group"><option value="">Alle zenders</option><option value="NL">Nederland</option><option value="LOCAL_NL">NL Lokaal</option><option value="BE">België</option></select></label>
 <button id="add" type="button">+ Zender toevoegen</button><p id="listCount" class="muted" aria-live="polite"></p><div id="list"></div></aside>
-<div><section><h2 id="editorTitle">Zender bewerken</h2>
+<section><h2 id="editorTitle">Zender bewerken</h2>
 <form id="editor"><fieldset id="fields"><div class="pair">
 <label>Naam<input name="name" required maxlength="120"></label>
 <label>Zender-ID<input name="id" required pattern="[a-z0-9][a-z0-9_\-]{0,63}" maxlength="64"></label>
@@ -42,20 +51,22 @@ header('X-Robots-Tag: noindex, nofollow');
 <details><summary>Trackinformatie en programma</summary><label>Bronnen en filters (JSON)<small>Gebruik metadata, program, noise en preRollTrackGuardSeconds zoals bij een bestaande zender.</small><textarea name="advanced" rows="9" spellcheck="false"></textarea></label></details>
 </fieldset></form>
 <div class="actions"><button id="up">↑ Omhoog</button><button id="down">↓ Omlaag</button><button id="duplicate">Dupliceren</button><button class="danger" id="remove">Verwijderen</button></div></section>
-<section><h2>Spelerinstellingen</h2><label>Standaardzender<select id="defaultStation"></select></label>
+</div>
+<section data-view="speler" hidden><h2>Spelerinstellingen</h2><label>Standaardzender<select id="defaultStation"></select></label>
 <label class="check"><input type="checkbox" id="themes">Themakanalen standaard tonen</label>
-<label class="check"><input type="checkbox" id="christmasEnabled">Kerstzenders beschikbaar</label><small>Uit: kerstzenders en de gebruikersoptie verdwijnen voor iedereen na publicatie en opnieuw openen. Aan: luisteraars bepalen zelf of ze kerstzenders bovenaan zien.</small><small>Deze instellingen gelden voor luisteraars die nog geen eigen voorkeur hebben opgeslagen.</small></section><section><h2>Gebruikersmenu</h2>
+<label class="check"><input type="checkbox" id="christmasEnabled">Kerstzenders beschikbaar</label><small>Uit: kerstzenders en de gebruikersoptie verdwijnen voor iedereen na publicatie en opnieuw openen. Aan: luisteraars bepalen zelf of ze kerstzenders bovenaan zien.</small><small>Deze instellingen gelden voor luisteraars die nog geen eigen voorkeur hebben opgeslagen.</small></section><section data-view="gebruikersmenu" hidden><h2>Gebruikersmenu</h2>
 <p>Kies welke opties rechtsboven in de speler beschikbaar zijn. Zet je de eigen zendervolgorde uit, dan gebruikt iedereen de normale volgorde.</p>
 <div id="menuOptions"></div></section>
-<section aria-labelledby="cacheTitle"><h2 id="cacheTitle">Afbeeldingencache</h2>
-<details id="cachePanel"><summary>Gebruik en instellingen</summary>
+<section data-view="statistieken" hidden aria-labelledby="cacheTitle"><h2 id="cacheTitle">Cachestatistieken</h2>
+<p class="muted">Servergebruik van albumhoezen en artiestenfoto’s. Afbeeldingen uit de browsercache tellen niet mee.</p>
 <dl id="cacheStats" hidden>
 <?php foreach (['files'=>'Opgeslagen afbeeldingen','used_bytes'=>'Opslag afbeeldingen','hits'=>'Uit cache geleverd',
-    'downloads'=>'Gedownload van de bron','failures'=>'Mislukte downloads','removed'=>'Opgeruimde afbeeldingen',
+    'hit_rate'=>'Aandeel uit cache','downloads'=>'Gedownload van de bron','failures'=>'Mislukte downloads','removed'=>'Opgeruimde afbeeldingen',
     'started'=>'Tellers sinds','last_cleanup'=>'Laatste opruimronde'] as $key=>$label): ?>
 <div><dt><?=$label?></dt><dd data-cache-stat="<?=$key?>">—</dd></div>
 <?php endforeach; ?>
 </dl>
+<h3>Cache-instellingen</h3>
 <form id="cacheForm"><fieldset id="cacheFields" disabled>
 <label>Bewaartermijn (dagen)<input id="cacheDays" type="number" min="1" max="3650" step="1" required></label>
 <label>Opslaglimiet (MB)<input id="cacheLimit" type="number" min="0" max="1000000" step="1" required><small>0 = onbeperkt. Het verbruik telt alleen de afbeeldingsbestanden.</small></label>
@@ -64,8 +75,8 @@ header('X-Robots-Tag: noindex, nofollow');
 </fieldset></form>
 <button id="cacheRefresh" type="button">Gegevens vernieuwen</button>
 <p id="cacheFeedback" role="status" aria-live="polite"></p>
-</details></section>
-<section id="brandSettings"><h2>Merknaam en domein</h2>
+</section>
+<section id="brandSettings" data-view="merk" hidden><h2>Merknaam en domein</h2>
 <p class="muted">De publieke naam en het definitieve HTTPS-domein bepalen de website, zoekresultaten en app-identiteit. De technische host blijft werken. Zet indexering pas aan nadat het publieke domein met behoud van de Host-header is aangesloten.</p>
 <details><summary>Merk en publicatie</summary>
 <label>Merknaam<input data-brand-field="name" maxlength="80" value="<?=seoEscape(BRAND_DEFAULTS['name'])?>"></label>
@@ -87,7 +98,7 @@ header('X-Robots-Tag: noindex, nofollow');
 <p class="muted">Gebruik echte vierkante PNG-iconen in de opgegeven afmetingen; installatie en voorkeuren zijn per domein.</p>
 </details>
 </section>
-<section id="seoSettings"><h2>Zoekmachineoptimalisatie (SEO)</h2>
+<section id="seoSettings" data-view="seo" hidden><h2>Zoekmachineoptimalisatie (SEO)</h2>
 <p class="muted">Bewerk de titel in zoekresultaten, de korte omschrijving en de zichtbare tekst per pagina. Gebruik gewone tekst, geen HTML. Met {brand} wordt de ingestelde merknaam automatisch ingevuld. Publiceren werkt zoals bij zenders.</p>
 <?php foreach (SEO_PAGES as $path=>$page): ?>
 <details><summary><?=seoEscape($page['label'])?> · <?=seoEscape($path)?></summary>
@@ -102,5 +113,5 @@ header('X-Robots-Tag: noindex, nofollow');
 <?php endforeach; ?>
 </details>
 <?php endforeach; ?>
-</section></div></div></div>
+</section></div>
 </main></body></html>

@@ -201,6 +201,7 @@ test('CMS session expiry and publication conflicts retain unpublished edits',asy
 
 test('CMS global Christmas toggle publishes independently of theme preference',async({page})=>{
   const f=await fixture(page);
+  await page.getByRole('link',{name:'Spelerinstellingen',exact:true}).click();
   await expect(page.locator('#christmasEnabled')).toBeChecked();
   await expect(page.locator('#themes')).toBeChecked();
   await page.locator('#christmasEnabled').uncheck();
@@ -216,6 +217,7 @@ test('CMS global Christmas toggle publishes independently of theme preference',a
 
 test('CMS SEO text is published and retained across station changes',async({page})=>{
   const f=await fixture(page);
+  await page.getByRole('link',{name:'SEO',exact:true}).click();
   const title=page.locator('[data-seo-path="/"][data-seo-field="title"]');
   await title.locator('xpath=ancestor::details').locator('summary').click();
   await page.setViewportSize({width:320,height:844});
@@ -233,6 +235,7 @@ test('CMS SEO text is published and retained across station changes',async({page
 test('CMS brand settings publish together and fit the mobile screen',async({page})=>{
   const f=await fixture(page);
   await page.setViewportSize({width:320,height:844});
+  await page.getByRole('link',{name:'Merk en domein',exact:true}).click();
   const section=page.locator('#brandSettings');
   await section.locator('details').first().locator('summary').click();
   const name=section.locator('[data-brand-field="name"]');
@@ -255,7 +258,8 @@ test('CMS brand settings publish together and fit the mobile screen',async({page
 test('CMS shows cache use and saves policy independently of a station draft',async({page})=>{
   const f=await fixture(page);
   await page.locator('#editor input[name=name]').fill('Mijn zenderconcept');
-  await page.locator('#cachePanel summary').click();
+  await page.getByRole('link',{name:'Cachestatistieken'}).click();
+  await expect(page.locator('[data-cache-stat=hit_rate]')).toHaveText('70%');
   await expect(page.locator('[data-cache-stat=used_bytes]')).toHaveText('1,5 MB');
   await expect(page.locator('[data-cache-stat=hits]')).toHaveText('7');
   await page.locator('#cacheDays').fill('45');
@@ -267,7 +271,30 @@ test('CMS shows cache use and saves policy independently of a station draft',asy
   await expect(page.locator('#cacheDays')).toHaveValue('45');
   await expect(page.locator('#cacheLimit')).toHaveValue('512');
   await expect(page.locator('#publication')).toHaveText('Ongepubliceerde wijzigingen');
+  await page.goBack();
+  await expect(page.getByRole('link',{name:'Zenders',exact:true})).toHaveAttribute('aria-current','page');
+  await expect(page.locator('#editor input[name=name]')).toBeVisible();
   await expect(page.locator('#editor input[name=name]')).toHaveValue('Mijn zenderconcept');
   expect(f.actions).not.toContain('publish');
+  expect(f.errors).toEqual([]);
+});
+
+test('beheer menu opens only the selected section and restores deep links',async({page},info)=>{
+  const f=await fixture(page);
+  await page.setViewportSize({width:320,height:844});
+  const nav=page.getByRole('navigation',{name:'Beheermenu'});
+  for(const link of await nav.getByRole('link').all()){
+    await link.click();
+    await expect(link).toHaveAttribute('aria-current','page');
+    await expect(page.locator('[data-view]:visible')).toHaveCount(1);
+    const hash=await link.getAttribute('href');
+    await expect(page.locator('[data-view="'+hash.slice(1)+'"]')).toBeVisible();
+  }
+  await nav.getByRole('link',{name:'Cachestatistieken'}).click();
+  await page.reload();
+  await expect(page.locator('[data-cache-stat=hits]')).toHaveText('7');
+  await expect(page.locator('[data-view=statistieken]')).toBeVisible();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1)).toBe(true);
+  await info.attach('cms-cache-menu-320',{body:await page.screenshot({fullPage:true}),contentType:'image/png'});
   expect(f.errors).toEqual([]);
 });

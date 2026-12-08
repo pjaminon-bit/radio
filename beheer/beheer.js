@@ -45,7 +45,7 @@ function showState(state) {
   if (state.authenticated) {
     catalog=state.catalog; revision=state.revision; dirty=false;
     load(catalog.stations[0]); publication();
-    if (!byId('historyPanel').hidden) void refreshHistory();
+    showManagementView();
   }
   message();
 }
@@ -242,7 +242,9 @@ byId('preview').onclick=async()=>{
   } catch { message('Stream kon niet worden afgespeeld. Controleer het adres en het audioformaat.',true); }
 };
 byId('publish').onclick=async()=>{
-  if(busy||!flush()) return;
+  if(busy) return;
+  if (!form.checkValidity()) showStationEditor();
+  if (!flush()) { showStationEditor(); return; }
   if(!catalog.settings.defaultStation) return message('Kies eerst een zichtbare standaardzender.',true);
   busy=true; publication();
   byId('workspace').inert=true;
@@ -317,12 +319,26 @@ async function restoreVersion(sourceRevision) {
     busy=false; byId('workspace').inert=false; publication();
   }
 }
-byId('historyToggle').onclick=()=>{
-  const panel=byId('historyPanel');
-  panel.hidden=!panel.hidden;
-  byId('historyToggle').setAttribute('aria-expanded',String(!panel.hidden));
-  if(!panel.hidden) void refreshHistory();
-};
+const managementLinks = Array.from(byId('beheerMenu').querySelectorAll('a'));
+const managementViews = Array.from(byId('workspace').querySelectorAll('[data-view]'));
+function showManagementView() {
+  if (byId('workspace').hidden) return;
+  const active = managementLinks.find(link => link.hash === location.hash) || managementLinks[0];
+  const view = active.hash.slice(1);
+  for (const link of managementLinks) {
+    if (link === active) link.setAttribute('aria-current','page');
+    else link.removeAttribute('aria-current');
+  }
+  for (const panel of managementViews) panel.hidden = panel.dataset.view !== view;
+  if (view === 'historie') void refreshHistory();
+  if (view === 'statistieken' && !cacheSettings) void updateCachePanel();
+}
+function showStationEditor() {
+  if (location.hash === '#zenders') return;
+  history.pushState(null,'','#zenders');
+  showManagementView();
+}
+window.addEventListener('hashchange', showManagementView);
 byId('historyRefresh').onclick=()=>void refreshHistory();
 
 let cacheSettings = null;
@@ -357,6 +373,10 @@ async function updateCachePanel(save = false) {
       const key = cell.dataset.cacheStat;
       const value = state[key];
       if (key === 'used_bytes') cell.textContent = formatCacheBytes(value);
+      else if (key === 'hit_rate') {
+        const served = state.hits + state.downloads;
+        cell.textContent = served ? cacheNumbers.format(100*state.hits/served)+'%' : '—';
+      }
       else if (key === 'started' || key === 'last_cleanup') {
         cell.textContent = value ? cacheDates.format(new Date(value*1000)) : 'Nog niet uitgevoerd';
       } else cell.textContent = cacheNumbers.format(value);
@@ -370,9 +390,6 @@ async function updateCachePanel(save = false) {
     fields.disabled = !cacheSettings;
   }
 }
-byId('cachePanel').ontoggle = () => {
-  if (byId('cachePanel').open && !cacheSettings) void updateCachePanel();
-};
 byId('cacheRefresh').onclick = () => void updateCachePanel();
 byId('cacheForm').onsubmit = event => {
   event.preventDefault();
@@ -390,7 +407,7 @@ byId('login').onsubmit=async e=>{
       csrf=state.csrf; byId('login').hidden=true;
       byId('workspace').hidden=byId('logout').hidden=false;
       message('Opnieuw ingelogd. Je concept staat klaar om te publiceren.');
-      if (!byId('historyPanel').hidden) void refreshHistory();
+      showManagementView();
     } else showState(state);
     reauthPending=false; }
   catch(err) { message(err.message,true); }
