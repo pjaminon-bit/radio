@@ -3119,36 +3119,59 @@ function readRadioStringSet(key) {
 
 
 
-    /* Secondary Dutch choices: quiet, left aligned, no duplicate flag. */
-    .radio-dutch-regions {
+    /* Regional radio is a directory group, not another navigation row. */
+    .radio-regional-header {
       display: flex;
       align-items: center;
       gap: var(--ui-space-1);
-      margin: 0 0 var(--ui-space-3);
-    }
-    .radio-dutch-regions[hidden] { display: none; }
-    .radio-dutch-regions button {
-      appearance: none;
-      min-height: var(--ui-touch-target);
-      padding: 0 var(--ui-space-3);
-      border: 1px solid transparent;
+      border: 1px solid var(--border);
       border-radius: var(--ui-radius-control);
+      background: var(--panel);
+      padding: 4px;
+    }
+    .radio-regional-toggle {
+      display: flex;
+      align-items: center;
+      gap: var(--ui-space-2);
+      flex: 1;
+      min-width: 0;
+      min-height: var(--ui-touch-target);
+      padding: 0 var(--ui-space-2);
+      border: 0;
       background: transparent;
-      color: var(--muted);
+      color: var(--text);
       font: inherit;
       font-size: 13px;
       font-weight: 600;
+      text-align: left;
       cursor: pointer;
+      border-radius: var(--ui-radius-control);
     }
-    .radio-dutch-regions button[aria-selected="true"] {
-      background: var(--panel-hover);
-      border-color: var(--border);
-      color: var(--text);
+    .radio-regional-count {
+      margin-left: auto;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 400;
+      white-space: nowrap;
     }
-    .radio-dutch-regions button:focus-visible {
+    .radio-regional-chevron {
+      width: 8px;
+      height: 8px;
+      flex: 0 0 8px;
+      margin: 0 5px;
+      border-right: 1.5px solid currentColor;
+      border-bottom: 1.5px solid currentColor;
+      transform: rotate(45deg);
+    }
+    .radio-regional-toggle[aria-expanded="true"] .radio-regional-chevron {
+      transform: rotate(225deg);
+    }
+    .radio-regional-toggle:focus-visible,
+    .station-search-toggle:focus-visible {
       outline: 2px solid var(--accent);
       outline-offset: 1px;
     }
+    .radio-regional-header + .country-stations { margin-top: var(--ui-space-2); }
     @media (max-width: 520px) {
       .radio-country-tab-list { gap: 2px; }
       .radio-country-tabs { gap: 3px; }
@@ -3493,9 +3516,7 @@ function readRadioStringSet(key) {
       .station-select { padding-right: 54px; }
       .volume-slider { min-width: 48px; }
     }
-    .station-search-toggle { display: none; }
-    @media (max-width: 760px) {
-      .station-search-toggle {
+    .station-search-toggle {
         display: grid;
         place-items: center;
         flex: 0 0 44px;
@@ -3511,10 +3532,9 @@ function readRadioStringSet(key) {
         color: var(--text);
         background: var(--panel-hover);
       }
+    .station-toolbar .station-search[hidden] { display: none; }
+    @media (max-width: 760px) {
       .station-toolbar .station-search { width: 100%; }
-      .station-toolbar:has(.station-search-toggle[aria-expanded="false"]) .station-search {
-        display: none;
-      }
       .station-search-input { font-size: 16px; }
       .country-stations { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .country-stations > .station > .station-select {
@@ -4805,7 +4825,7 @@ function readRadioStringSet(key) {
                   data-radio-tab="CHRISTMAS" aria-controls="radioPanel-CHRISTMAS"
                   aria-selected="false" tabindex="-1" hidden>Kerst</button>
           <button id="radioTab-NL" type="button" role="tab" class="radio-country-tab"
-                  data-radio-tab="NL" aria-controls="radioDutchRegions radioPanel-NL radioPanel-LOCAL_NL"
+                  data-radio-tab="NL" aria-controls="radioPanel-NL radioPanel-LOCAL_NL"
                   aria-selected="true" tabindex="0">NL</button>
           <button id="radioTab-BE" type="button" role="tab" class="radio-country-tab"
                   data-radio-tab="BE" aria-controls="radioPanel-BE"
@@ -4826,7 +4846,7 @@ function readRadioStringSet(key) {
         </button>
       </nav>
 
-      <section id="stationSearch" class="station-search" role="search" aria-label="Radiostations zoeken">
+      <section id="stationSearch" class="station-search" role="search" aria-label="Radiostations zoeken" hidden>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
              stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
           <circle cx="10.8" cy="10.8" r="6.8"/>
@@ -4840,13 +4860,6 @@ function readRadioStringSet(key) {
                 type="button" aria-label="Zoekopdracht wissen"
                 title="Zoekopdracht wissen" hidden>×</button>
       </section>
-    </div>
-
-    <div id="radioDutchRegions" class="radio-dutch-regions" role="tablist" aria-label="Nederlandse zenders">
-      <button id="radioSubTab-NL" type="button" role="tab" data-radio-subtab="NL"
-              aria-controls="radioPanel-NL" aria-selected="true" tabindex="0">Landelijk</button>
-      <button id="radioTab-LOCAL_NL" type="button" role="tab" data-radio-subtab="LOCAL_NL"
-              aria-controls="radioPanel-LOCAL_NL" aria-selected="false" tabindex="-1">Regionaal</button>
     </div>
 
     <div id="stationSearchSummary" class="station-search-summary"
@@ -8975,17 +8988,17 @@ function toggleCountryFavorite(
 
 
 function updateCountryFavoriteButtons() {
-  // De ster bedient alleen de geselecteerde regio, maar bewaart de
-  // bestaande aparte favorieten van NL, NL Lokaal en BE ongewijzigd.
+  // The main star belongs to the main tab; the regional section has its own.
   const button = document.querySelector("[data-country-favorite]");
   if (!button) return;
   const code = radioCountryTab;
-  const country = COUNTRIES.find(item => item.code === code);
+  const mainCode = code === "LOCAL_NL" ? "NL" : code;
+  const country = COUNTRIES.find(item => item.code === mainCode);
   button.closest(".radio-country-favorite-wrap").hidden = !country;
   if (!country) return;
-  const active = favoriteCountries.has(code);
+  const active = favoriteCountries.has(mainCode);
 
-  button.dataset.countryFavorite = code;
+  button.dataset.countryFavorite = mainCode;
   button.classList.toggle("active", active);
   button.setAttribute("aria-pressed", String(active));
   button.textContent = active ? "★" : "☆";
@@ -9413,12 +9426,49 @@ function renderStations() {
     group.className="country-group";
     group.dataset.country=country.code;
     group.id="radioPanel-"+country.code;
-    group.setAttribute("role","tabpanel");
-    group.setAttribute("aria-labelledby",country.code==="NL"?"radioSubTab-NL":"radioTab-"+country.code);
+    group.setAttribute("role",country.code==="LOCAL_NL"?"region":"tabpanel");
+    group.setAttribute("aria-labelledby",country.code==="LOCAL_NL"?"radioRegionalToggle":"radioTab-"+country.code);
     group.hidden=country.code!==selectedTab;
     const grid=document.createElement("div");
     grid.className="country-stations";
     const ordered=getSeasonalCountryOrder(country.code);
+    if (country.code==="LOCAL_NL") {
+      const header=document.createElement("div");
+      header.className="radio-regional-header";
+      const disclosure=document.createElement("button");
+      disclosure.type="button";
+      disclosure.id="radioRegionalToggle";
+      disclosure.className="radio-regional-toggle";
+      disclosure.setAttribute("aria-controls","radioRegionalGrid");
+      disclosure.setAttribute("aria-expanded",String(selectedTab==="LOCAL_NL"));
+      const label=document.createElement("span");
+      label.textContent="Regionale zenders";
+      const count=document.createElement("span");
+      count.className="radio-regional-count";
+      count.textContent=ordered.length+" zenders";
+      const chevron=document.createElement("span");
+      chevron.className="radio-regional-chevron";
+      chevron.setAttribute("aria-hidden","true");
+      disclosure.append(label,count,chevron);
+      disclosure.addEventListener("click",()=>window.selectRadioCountryTab?.(disclosure.getAttribute("aria-expanded")==="true"?"NL":"LOCAL_NL"));
+      const favorite=document.createElement("button");
+      favorite.type="button";
+      favorite.className="radio-country-favorite";
+      favorite.id="radioRegionalFavorite";
+      const active=favoriteCountries.has("LOCAL_NL");
+      favorite.classList.toggle("active",active);
+      favorite.setAttribute("aria-pressed",String(active));
+      favorite.setAttribute("aria-label",active?"Regionale zenders uit favorieten":"Regionale zenders toevoegen aan favorieten");
+      favorite.textContent=active?"★":"☆";
+      favorite.addEventListener("click",()=>{
+        toggleCountryFavorite("LOCAL_NL");
+        document.getElementById("radioRegionalFavorite")?.focus({preventScroll:true});
+      });
+      header.append(disclosure,favorite);
+      group.append(header);
+      grid.id="radioRegionalGrid";
+      grid.hidden=selectedTab!=="LOCAL_NL";
+    }
     const alreadyShown=new Set();
     // De instelling geldt voor het normale overzicht, nooit voor de zoekfunctie.
     // Zodra iemand zoekt zijn alle themakanalen doorzoekbaar, ook als de
@@ -15134,14 +15184,12 @@ initialise();
   const stationsRoot = document.getElementById("stations");
 
   const tabs = [...document.querySelectorAll("[data-radio-tab]")];
-  const dutchRegions = document.getElementById("radioDutchRegions");
-  const subTabs = [...document.querySelectorAll("[data-radio-subtab]")];
   const countryFavoriteButtons = [...document.querySelectorAll("[data-country-favorite]")];
   const validTabs = new Set(RADIO_DIRECTORY_GROUPS.map(group => group.code));
   // Eén actuele regio voor tabs, favorietenster en het zenderoverzicht.
 
   if (!input || !clear || !summary || !stationsRoot
-      || tabs.length !== 3 || !dutchRegions || subTabs.length !== 2 || countryFavoriteButtons.length !== 1) return;
+      || tabs.length !== 3 || countryFavoriteButtons.length !== 1) return;
 
   // Neem de gemeten buitenbreedte van een zenderkaart als bron voor de
   // zoekbalk. Geen schattingen op basis van de landkeuze of vaste pixels.
@@ -15193,20 +15241,16 @@ initialise();
       tab.setAttribute("aria-selected", String(selected));
       tab.tabIndex = selected ? 0 : -1;
     }
-    dutchRegions.hidden = !isDutch;
-    for (const tab of subTabs) {
-      const selected = tab.dataset.radioSubtab === radioCountryTab;
-      tab.setAttribute("aria-selected", String(selected));
-      tab.tabIndex = isDutch && selected ? 0 : -1;
-    }
   }
 
   const searchToggle = document.getElementById("stationSearchToggle");
-  const mobileLayout = window.matchMedia("(max-width: 760px)");
+  const search = document.getElementById("stationSearch");
   function setSearchExpanded(expanded) {
     searchToggle.setAttribute("aria-expanded", String(expanded));
+    search.hidden = !expanded;
+    searchToggle.setAttribute("aria-label", expanded ? "Zoeken sluiten" : "Radiostations zoeken");
   }
-  function closeMobileSearch() {
+  function closeSearch() {
     if (input.value) {
       input.value = "";
       input.dispatchEvent(new Event("input"));
@@ -15216,14 +15260,11 @@ initialise();
   }
   searchToggle.addEventListener("click", () => {
     if (searchToggle.getAttribute("aria-expanded") === "true") {
-      closeMobileSearch();
+      closeSearch();
     } else {
       setSearchExpanded(true);
       input.focus();
     }
-  });
-  mobileLayout.addEventListener("change", () => {
-    setSearchExpanded(mobileLayout.matches && (!!input.value || document.activeElement === input));
   });
 
   function selectTab(code) {
@@ -15265,7 +15306,6 @@ initialise();
   }
   }
   bindTabList(tabs, mainTabCode);
-  bindTabList(subTabs, tab => tab.dataset.radioSubtab);
   for (const favorite of countryFavoriteButtons) {
     favorite.addEventListener("click", () =>
       toggleCountryFavorite(favorite.dataset.countryFavorite)
@@ -15302,7 +15342,8 @@ initialise();
           card.querySelector(".station-name")?.textContent);
         const stationCountry=seasonal && normalise(
           COUNTRIES.find(item=>item.code===card.dataset.stationCountry)?.name);
-        const matchesMain=!query || entireCountry || name.includes(query) ||
+        const province=normalise(card.querySelector(".station-province")?.textContent);
+        const matchesMain=!query || entireCountry || name.includes(query) || Boolean(query && province.includes(query)) ||
           Boolean(seasonal && stationCountry && stationCountry.includes(query));
         if (!familyId) {
           card.hidden=!matchesMain;
@@ -15338,7 +15379,15 @@ initialise();
             radioThemeCountLabel(family.themes.length)+" van "+family.name);
         }
       }
-      group.hidden=query?visible===0:group.dataset.country!==radioCountryTab;
+      const isDutch=radioCountryTab==="NL" || radioCountryTab==="LOCAL_NL";
+      const regional=group.dataset.country==="LOCAL_NL";
+      group.hidden=query?visible===0:group.dataset.country!==radioCountryTab && !(isDutch && (regional || group.dataset.country==="NL"));
+      if (regional) {
+        const expanded=Boolean(query) || radioCountryTab==="LOCAL_NL";
+        grid.hidden=!expanded;
+        group.querySelector("#radioRegionalToggle")?.setAttribute("aria-expanded",String(expanded));
+        if (!query && !grid.children.length) group.hidden=true;
+      }
       totalMatches+=visible;
     }
     clear.hidden=!input.value;
@@ -15366,14 +15415,10 @@ initialise();
   });
 
   input.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && mobileLayout.matches) {
+    if (event.key === "Escape") {
       event.preventDefault();
       event.stopPropagation();
-      closeMobileSearch();
-    } else if (event.key === "Escape" && input.value) {
-      event.stopPropagation();
-      input.value = "";
-      if (!syncSearchCatalog()) applyFilter();
+      closeSearch();
     }
   });
 
@@ -15388,7 +15433,7 @@ initialise();
       !["INPUT", "TEXTAREA", "SELECT"].includes(target?.tagName)
     ) {
       event.preventDefault();
-      if (mobileLayout.matches) setSearchExpanded(true);
+      setSearchExpanded(true);
       input.focus();
     }
   });

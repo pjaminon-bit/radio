@@ -6,14 +6,12 @@
   const stationsRoot = document.getElementById("stations");
 
   const tabs = [...document.querySelectorAll("[data-radio-tab]")];
-  const dutchRegions = document.getElementById("radioDutchRegions");
-  const subTabs = [...document.querySelectorAll("[data-radio-subtab]")];
   const countryFavoriteButtons = [...document.querySelectorAll("[data-country-favorite]")];
   const validTabs = new Set(RADIO_DIRECTORY_GROUPS.map(group => group.code));
   // Eén actuele regio voor tabs, favorietenster en het zenderoverzicht.
 
   if (!input || !clear || !summary || !stationsRoot
-      || tabs.length !== 3 || !dutchRegions || subTabs.length !== 2 || countryFavoriteButtons.length !== 1) return;
+      || tabs.length !== 3 || countryFavoriteButtons.length !== 1) return;
 
   // Neem de gemeten buitenbreedte van een zenderkaart als bron voor de
   // zoekbalk. Geen schattingen op basis van de landkeuze of vaste pixels.
@@ -65,20 +63,16 @@
       tab.setAttribute("aria-selected", String(selected));
       tab.tabIndex = selected ? 0 : -1;
     }
-    dutchRegions.hidden = !isDutch;
-    for (const tab of subTabs) {
-      const selected = tab.dataset.radioSubtab === radioCountryTab;
-      tab.setAttribute("aria-selected", String(selected));
-      tab.tabIndex = isDutch && selected ? 0 : -1;
-    }
   }
 
   const searchToggle = document.getElementById("stationSearchToggle");
-  const mobileLayout = window.matchMedia("(max-width: 760px)");
+  const search = document.getElementById("stationSearch");
   function setSearchExpanded(expanded) {
     searchToggle.setAttribute("aria-expanded", String(expanded));
+    search.hidden = !expanded;
+    searchToggle.setAttribute("aria-label", expanded ? "Zoeken sluiten" : "Radiostations zoeken");
   }
-  function closeMobileSearch() {
+  function closeSearch() {
     if (input.value) {
       input.value = "";
       input.dispatchEvent(new Event("input"));
@@ -88,14 +82,11 @@
   }
   searchToggle.addEventListener("click", () => {
     if (searchToggle.getAttribute("aria-expanded") === "true") {
-      closeMobileSearch();
+      closeSearch();
     } else {
       setSearchExpanded(true);
       input.focus();
     }
-  });
-  mobileLayout.addEventListener("change", () => {
-    setSearchExpanded(mobileLayout.matches && (!!input.value || document.activeElement === input));
   });
 
   function selectTab(code) {
@@ -137,7 +128,6 @@
   }
   }
   bindTabList(tabs, mainTabCode);
-  bindTabList(subTabs, tab => tab.dataset.radioSubtab);
   for (const favorite of countryFavoriteButtons) {
     favorite.addEventListener("click", () =>
       toggleCountryFavorite(favorite.dataset.countryFavorite)
@@ -174,7 +164,8 @@
           card.querySelector(".station-name")?.textContent);
         const stationCountry=seasonal && normalise(
           COUNTRIES.find(item=>item.code===card.dataset.stationCountry)?.name);
-        const matchesMain=!query || entireCountry || name.includes(query) ||
+        const province=normalise(card.querySelector(".station-province")?.textContent);
+        const matchesMain=!query || entireCountry || name.includes(query) || Boolean(query && province.includes(query)) ||
           Boolean(seasonal && stationCountry && stationCountry.includes(query));
         if (!familyId) {
           card.hidden=!matchesMain;
@@ -210,7 +201,15 @@
             radioThemeCountLabel(family.themes.length)+" van "+family.name);
         }
       }
-      group.hidden=query?visible===0:group.dataset.country!==radioCountryTab;
+      const isDutch=radioCountryTab==="NL" || radioCountryTab==="LOCAL_NL";
+      const regional=group.dataset.country==="LOCAL_NL";
+      group.hidden=query?visible===0:group.dataset.country!==radioCountryTab && !(isDutch && (regional || group.dataset.country==="NL"));
+      if (regional) {
+        const expanded=Boolean(query) || radioCountryTab==="LOCAL_NL";
+        grid.hidden=!expanded;
+        group.querySelector("#radioRegionalToggle")?.setAttribute("aria-expanded",String(expanded));
+        if (!query && !grid.children.length) group.hidden=true;
+      }
       totalMatches+=visible;
     }
     clear.hidden=!input.value;
@@ -238,14 +237,10 @@
   });
 
   input.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && mobileLayout.matches) {
+    if (event.key === "Escape") {
       event.preventDefault();
       event.stopPropagation();
-      closeMobileSearch();
-    } else if (event.key === "Escape" && input.value) {
-      event.stopPropagation();
-      input.value = "";
-      if (!syncSearchCatalog()) applyFilter();
+      closeSearch();
     }
   });
 
@@ -260,7 +255,7 @@
       !["INPUT", "TEXTAREA", "SELECT"].includes(target?.tagName)
     ) {
       event.preventDefault();
-      if (mobileLayout.matches) setSearchExpanded(true);
+      setSearchExpanded(true);
       input.focus();
     }
   });

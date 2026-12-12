@@ -21,7 +21,7 @@ const SEO_PAGES = [
         'title'=>'Nederlandse radio luisteren | Live radio uit Nederland | {brand}',
         'description'=>'Luister online naar landelijke Nederlandse radiozenders. Ontdek muziek, nieuws, sport en themaradio in één overzichtelijke speler.',
         'heading'=>'Nederlandse radiozenders online luisteren',
-        'text'=>'In het tabblad NL staan landelijke Nederlandse radiostations en hun beschikbare themakanalen. Wissel tussen muziek, nieuws, sport en talkradio zonder een aparte app voor elke omroep te openen. Zoek een station op naam of ontdek de muziekkanalen bij een zender. Je vindt regionale Nederlandse radio via NL Lokaal. De uitzendingen komen rechtstreeks van de zenders of hun streamingproviders.'
+        'text'=>'In het tabblad NL staan landelijke Nederlandse radiostations en hun beschikbare themakanalen. Wissel tussen muziek, nieuws, sport en talkradio zonder een aparte app voor elke omroep te openen. Zoek een station op naam of ontdek de muziekkanalen bij een zender. Je vindt regionale Nederlandse radio onder Regionale zenders in het tabblad NL. De uitzendingen komen rechtstreeks van de zenders of hun streamingproviders.'
     ],
     '/belgische-radio'=>[
         'group'=>'BE','label'=>'Belgische radio',
@@ -35,7 +35,7 @@ const SEO_PAGES = [
         'title'=>'Regionale radio luisteren | Lokale Nederlandse radio | {brand}',
         'description'=>'Ontdek regionale Nederlandse radiozenders. Luister online naar muziek, regionaal nieuws en programma’s uit verschillende provincies.',
         'heading'=>'Regionale Nederlandse radio luisteren',
-        'text'=>'In het tabblad NL Lokaal vind je regionale Nederlandse radiozenders. Luister naar nieuws uit de regio, lokale programma’s en muziek, ook wanneer je buiten het normale FM-bereik bent. Zoek naar een omroep in het overzicht of bewaar een zender als favoriet. Voor landelijke zenders kun je terecht bij Nederlandse radio.'
+        'text'=>'In het tabblad NL kun je de groep Regionale zenders uitklappen om regionale Nederlandse radiozenders te ontdekken. Luister naar nieuws uit de regio, lokale programma’s en muziek, ook wanneer je buiten het normale FM-bereik bent. Zoek naar een omroep in het overzicht of bewaar een zender als favoriet. Voor landelijke zenders kun je terecht bij Nederlandse radio.'
     ],
     '/jaren-80-radio'=>[
         'group'=>'','genre'=>'jaren-80-radio','label'=>'Jaren 80 radio',

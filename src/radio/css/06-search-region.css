@@ -526,36 +526,59 @@
 
 
 
-    /* Secondary Dutch choices: quiet, left aligned, no duplicate flag. */
-    .radio-dutch-regions {
+    /* Regional radio is a directory group, not another navigation row. */
+    .radio-regional-header {
       display: flex;
       align-items: center;
       gap: var(--ui-space-1);
-      margin: 0 0 var(--ui-space-3);
-    }
-    .radio-dutch-regions[hidden] { display: none; }
-    .radio-dutch-regions button {
-      appearance: none;
-      min-height: var(--ui-touch-target);
-      padding: 0 var(--ui-space-3);
-      border: 1px solid transparent;
+      border: 1px solid var(--border);
       border-radius: var(--ui-radius-control);
+      background: var(--panel);
+      padding: 4px;
+    }
+    .radio-regional-toggle {
+      display: flex;
+      align-items: center;
+      gap: var(--ui-space-2);
+      flex: 1;
+      min-width: 0;
+      min-height: var(--ui-touch-target);
+      padding: 0 var(--ui-space-2);
+      border: 0;
       background: transparent;
-      color: var(--muted);
+      color: var(--text);
       font: inherit;
       font-size: 13px;
       font-weight: 600;
+      text-align: left;
       cursor: pointer;
+      border-radius: var(--ui-radius-control);
     }
-    .radio-dutch-regions button[aria-selected="true"] {
-      background: var(--panel-hover);
-      border-color: var(--border);
-      color: var(--text);
+    .radio-regional-count {
+      margin-left: auto;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 400;
+      white-space: nowrap;
     }
-    .radio-dutch-regions button:focus-visible {
+    .radio-regional-chevron {
+      width: 8px;
+      height: 8px;
+      flex: 0 0 8px;
+      margin: 0 5px;
+      border-right: 1.5px solid currentColor;
+      border-bottom: 1.5px solid currentColor;
+      transform: rotate(45deg);
+    }
+    .radio-regional-toggle[aria-expanded="true"] .radio-regional-chevron {
+      transform: rotate(225deg);
+    }
+    .radio-regional-toggle:focus-visible,
+    .station-search-toggle:focus-visible {
       outline: 2px solid var(--accent);
       outline-offset: 1px;
     }
+    .radio-regional-header + .country-stations { margin-top: var(--ui-space-2); }
     @media (max-width: 520px) {
       .radio-country-tab-list { gap: 2px; }
       .radio-country-tabs { gap: 3px; }
