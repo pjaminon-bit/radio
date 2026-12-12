@@ -160,6 +160,8 @@ function load(station) {
   stopPreview();
   for (const key of ['id','name','country','province','mark','logo','stream','accent','rgb']) field(key).value=station[key]??'';
   field('id').readOnly=!isNew;
+  field('seoText').value=station.seoText ?? '';
+  field('seoText').dataset.initial=field('seoText').value;
   field('hidden').checked=!!station.hidden;
   field('christmas').checked=!!station.christmas;
   const advanced=Object.fromEntries(advancedKeys.filter(k=>k in station).map(k=>[k,station[k]]));
@@ -177,6 +179,8 @@ function flush() {
       const value=field(key).value.trim();
       if (value || key==='logo') next[key]=value;
     }
+    const editorial=field('seoText').value.trim();
+    if (editorial || Object.hasOwn(selected,'seoText') || field('seoText').value!==field('seoText').dataset.initial) next.seoText=editorial;
     if (field('christmas').checked && !['NL','BE'].includes(next.country)) throw Error('Kerstzenders horen bij Nederland of België.');
     if (!next.stream.startsWith('https://')) throw Error('Gebruik een HTTPS-stream.');
     if (catalog.stations.some(s=>s!==selected && s.id===next.id)) throw Error('Deze zender-ID bestaat al.');
@@ -194,6 +198,7 @@ function create(copy) {
   const fresh=copy?structuredClone(selected):{country:byId('group').value||selected.country,mark:'R',accent:'#215849',rgb:'33,88,73',logo:'',stream:''};
   fresh.id='zender-'+crypto.randomUUID().slice(0,8);
   fresh.name=copy?selected.name+' (kopie)':'Nieuwe zender';
+  delete fresh.seoText;
   catalog.stations.splice(catalog.stations.indexOf(selected)+1,0,fresh);
   byId('filter').value=''; byId('group').value=fresh.country;
   newStations.add(fresh); changed(); load(fresh); field('name').focus(); field('name').select();
