@@ -247,6 +247,20 @@ assert status==200 and robots is None
 assert '<title>Radio 538 live online | Radio &amp; Muziek &lt;test&gt;</title>' in html
 assert 'content="Test &amp; &lt;script id=&quot;seo-meta-xss&quot;&gt;test&lt;/script&gt;"' in html
 assert '<script id="seo-meta-xss">' not in html
+status, robots, body=public_response("/radio/538?radio-view=1","radio.example.test")
+assert status==200 and robots=="noindex, follow"
+view=json.loads(body)
+assert view["path"]=="/radio/538"
+assert view["head"] in html and view["content"] in html
+status, robots, body=public_response("/radio/538?radio-view=1","radio.holox.nl","radio.example.test")
+assert status==200 and robots=="noindex, follow"
+assert json.loads(body)==view
+status, robots, body=public_response("/?radio-view=1","radio.example.test")
+assert status==200 and robots=="noindex, follow"
+assert 'name="google-site-verification" content="test-google-token_123"' in json.loads(body)["head"]
+for unavailable in ["/radio/test-hidden-private","/radio/skychristmas","/radio/nonexistent-station"]:
+    status, robots, body=public_response(unavailable+"?radio-view=1","radio.example.test")
+    assert status==404 and robots=="noindex"
 status, robots, html=public_response("/radio/test-future-seo","radio.example.test")
 assert status==200 and robots is None
 assert 'name="radio-entry-station" content="test-future-seo"' in html
