@@ -54,7 +54,7 @@ try {
     }
     // The player requests only the SEO fragment, never a second audio/player shell.
     // The ordinary URL remains the server-rendered, crawlable HTML document.
-    if (isset($pages[$path]['station']) && ($_GET['radio-view'] ?? null)==='1') {
+    if (($path==='/' || isset($pages[$path]['station'])) && ($_GET['radio-view'] ?? null)==='1') {
         header('Content-Type: application/json; charset=utf-8');
         header('Cache-Control: private, no-store');
         header('X-Robots-Tag: noindex, follow');
