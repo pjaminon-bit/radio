@@ -52,6 +52,19 @@ try {
         echo '<!doctype html><html lang="nl"><meta charset="utf-8"><title>Radiozender niet beschikbaar | '.seoEscape($brand['name']).'</title><h1>Radiozender niet beschikbaar</h1><p>Deze zender of zendergroep is momenteel niet beschikbaar. <a href="/">Bekijk alle radiozenders</a>.</p></html>';
         return;
     }
+    // The player requests only the SEO fragment, never a second audio/player shell.
+    // The ordinary URL remains the server-rendered, crawlable HTML document.
+    if (isset($pages[$path]['station']) && ($_GET['radio-view'] ?? null)==='1') {
+        header('Content-Type: application/json; charset=utf-8');
+        header('Cache-Control: private, no-store');
+        header('X-Robots-Tag: noindex, follow');
+        echo json_encode([
+            'path'=>$path,
+            'head'=>seoHead($pages[$path],$path,$brand,seoBreadcrumbs($pages,$path)),
+            'content'=>seoContent($pages,$path)
+        ],ENCODE|JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT);
+        return;
+    }
     $html=file_get_contents(__DIR__.'/radio.html');
     if ($html===false) throw new RuntimeException('Template');
     if ($state['revision']) {
