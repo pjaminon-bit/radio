@@ -125,6 +125,96 @@ test('station landing page selects the linked station without autoplay', async (
   await expect(title(page)).toHaveText('Radio 538');
   await playing(page);
 });
+test('Station cards update crawlable URL, exact SEO view and browser history without reloading', async ({page}) => {
+  await seed(page, {'radio-station-id':'npo1'});
+  const rootCanonical=await page.locator('link[rel="canonical"]').getAttribute('href');
+  await page.evaluate(()=>window.__radioHistoryProbe='same document');
+  const expectRoute=async(id)=>{
+    await expect(page).toHaveURL(new URL('/radio/'+id,ROOT).href);
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href',new URL('/radio/'+id,rootCanonical).href);
+    await expect(page.locator('meta[name="radio-entry-station"]')).toHaveAttribute('content',id);
+    await expect.poll(()=>page.evaluate(()=>{
+      const node=document.querySelector('script[type="application/ld+json"]');
+      return node && JSON.parse(node.textContent)['@graph'][2]['@id'];
+    })).toBe(new URL('/radio/'+id,rootCanonical).href+'#station');
+    const response=await page.request.get(new URL('/radio/'+id+'?radio-view=1',ROOT).href);
+    const view=await response.json();
+    const matches=await page.evaluate(view=>{
+      const parser=new DOMParser();
+      const head=parser.parseFromString('<html><head>'+view.head+'</head></html>','text/html');
+      const body=parser.parseFromString(view.content,'text/html');
+      return document.querySelector('meta[name="description"]').content===head.querySelector('meta[name="description"]').content &&
+        document.querySelector('meta[property="og:title"]').content===head.querySelector('meta[property="og:title"]').content &&
+        document.querySelector('.radio-seo').outerHTML===body.querySelector('.radio-seo').outerHTML;
+    },view);
+    expect(matches).toBe(true);
+    expect(await page.evaluate(()=>window.__radioHistoryProbe)).toBe('same document');
+  };
+  const first=card(page,'538').locator('.station-select');
+  await expect(first).toHaveAttribute('href','/radio/538');
+  await first.click();
+  await playing(page);
+  await expectRoute('538');
+  await card(page,'qmusic').locator('.station-select').click();
+  await playing(page);
+  await expectRoute('qmusic');
+  await page.goBack();
+  await expect(title(page)).toHaveText('Radio 538');
+  await expectRoute('538');
+  await playing(page);
+  await page.locator('#playButton').click();
+  await page.goBack();
+  await expect(page).toHaveURL(new URL('/',ROOT).href);
+  await expect(title(page)).toHaveText('NPO Radio 1');
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href',rootCanonical);
+  await expect(page.locator('.radio-seo [data-seo-stations]')).toHaveCount(1);
+  await expect(page.locator('#playButton')).toHaveAttribute('aria-label','Afspelen');
+  await page.goForward();
+  await expectRoute('538');
+  await expect(page.locator('#playButton')).toHaveAttribute('aria-label','Afspelen');
+  await page.goForward();
+  await expectRoute('qmusic');
+  await page.evaluate(()=>document.activeElement?.blur());
+  await page.keyboard.press('ArrowRight');
+  const next=await page.locator('.station.active[data-station-id]').getAttribute('data-station-id');
+  expect(next).not.toBe('qmusic');
+  await expectRoute(next);
+  await page.keyboard.press('ArrowLeft');
+  await expectRoute('qmusic');
+  await page.reload();
+  await expect(title(page)).toHaveText('Qmusic');
+  await expect(page.locator('#playButton')).toHaveAttribute('aria-label','Afspelen');
+});
+
+test('SEO-list links use the same player and late metadata cannot overwrite a newer route', async ({page}) => {
+  await seed(page, {'radio-station-id':'npo1'});
+  let release, started;
+  const gate=new Promise(resolve=>{release=resolve;});
+  const intercepted=new Promise(resolve=>{started=resolve;});
+  await page.route('**/radio/538?radio-view=1',async route=>{
+    const response=await route.fetch();
+    started();
+    await gate;
+    try { await route.fulfill({response}); } catch { /* browser aborted superseded request */ }
+  });
+  await page.evaluate(()=>window.__radioHistoryProbe='same document');
+  await page.locator('.radio-seo [data-seo-stations] summary').click();
+  await page.locator('.radio-seo [data-seo-stations] a[href="/radio/538"]').click();
+  await expect(page).toHaveURL(new URL('/radio/538',ROOT).href);
+  await intercepted;
+  await card(page,'qmusic').locator('.station-select').click();
+  await expect(page).toHaveURL(new URL('/radio/qmusic',ROOT).href);
+  await expect.poll(()=>page.evaluate(()=>{
+    const node=document.querySelector('script[type="application/ld+json"]');
+    return node && JSON.parse(node.textContent)['@graph'][2]['name'];
+  })).toBe('Qmusic');
+  release();
+  await expect(title(page)).toHaveText('Qmusic');
+  await expect(page.locator('meta[name="radio-entry-station"]')).toHaveAttribute('content','qmusic');
+  expect(await page.evaluate(()=>window.__radioHistoryProbe)).toBe('same document');
+  await playing(page);
+});
+
 test('search across countries, playback state and pause', async ({ page }) => {
   await seed(page, {'radio-station-id': 'npo1'});
   const input = await openSearch(page);
@@ -132,6 +222,7 @@ test('search across countries, playback state and pause', async ({ page }) => {
   await card(page, 'stubru').locator('.station-select').click();
   await expect(title(page)).toHaveText('Studio Brussel');
   await expect(tab(page, 'BE')).toHaveAttribute('aria-selected', 'true');
+  await expect(page).toHaveURL(new URL('/radio/stubru',ROOT).href);
   await playing(page);
   await expect(eq(page, 'stubru')).toBeVisible();
   await expect(page.locator('#trackTitle')).toHaveText('Testnummer');
@@ -534,6 +625,7 @@ test('each Christmas channel uses its own stream, track metadata and album art',
   await expect(card(page,'beonexmas')).toHaveCount(0);
   await expect(title(page)).toHaveText('Be One Xmas');
   await playing(page);
+  await expect(page).toHaveURL(new URL('/',ROOT).href);
   await page.reload();
   await expect(title(page)).toHaveText('NPO Radio 1');
 });
