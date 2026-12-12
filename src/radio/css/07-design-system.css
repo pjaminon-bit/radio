@@ -336,9 +336,7 @@
       .station-select { padding-right: 54px; }
       .volume-slider { min-width: 48px; }
     }
-    .station-search-toggle { display: none; }
-    @media (max-width: 760px) {
-      .station-search-toggle {
+    .station-search-toggle {
         display: grid;
         place-items: center;
         flex: 0 0 44px;
@@ -354,10 +352,9 @@
         color: var(--text);
         background: var(--panel-hover);
       }
+    .station-toolbar .station-search[hidden] { display: none; }
+    @media (max-width: 760px) {
       .station-toolbar .station-search { width: 100%; }
-      .station-toolbar:has(.station-search-toggle[aria-expanded="false"]) .station-search {
-        display: none;
-      }
       .station-search-input { font-size: 16px; }
       .country-stations { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .country-stations > .station > .station-select {
