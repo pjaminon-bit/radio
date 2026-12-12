@@ -252,6 +252,9 @@ function seoStationPages(array $pages,array $brand): array {
         $text=$editorial!==''?$editorial."\n\n":'';
         $text.='Luister naar '.$name.' in de online radiospeler van '.$brand['name'].'. De zender staat in het overzicht '.$category.' ('.$region.'). Druk op afspelen om de uitzending te starten. ';
         if ($group==='CHRISTMAS') $text.='Deze seizoenszender is beschikbaar zolang de kerstzenders in het openbare aanbod zijn ingeschakeld. ';
+        $labels=seoGenreLabels();
+        $genres=empty($station['christmas'])?seoStationGenres($station):[];
+        if ($genres) $text.='In het zenderoverzicht vind je dit station ook onder '.implode(', ',array_map(fn($genre)=>$labels[$genre],$genres)).'. ';
         if (!empty($station['metadata'])) $text.='Als de bron trackinformatie levert, zie je het actuele nummer en de artiest. ';
         if (!empty($station['program'])) $text.='Wanneer beschikbaar toont de speler ook het actuele programma. ';
         $result[seoStationPath($station)]=[
