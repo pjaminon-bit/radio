@@ -186,6 +186,39 @@ test('Station cards update crawlable URL, exact SEO view and browser history wit
   await expect(page.locator('#playButton')).toHaveAttribute('aria-label','Afspelen');
 });
 
+test('Category history retains its URL and directory after switching stations', async ({page}) => {
+  await seed(page, {'radio-station-id':'npo1'});
+  await page.goto(new URL('/belgische-radio',ROOT).href);
+  await expect(title(page)).toHaveText('NPO Radio 1');
+  await expect(tab(page,'BE')).toHaveAttribute('aria-selected','true');
+  const canonical=await page.locator('link[rel="canonical"]').getAttribute('href');
+  await card(page,'stubru').locator('.station-select').click();
+  await expect(page).toHaveURL(new URL('/radio/stubru',ROOT).href);
+  await page.goBack();
+  await expect(page).toHaveURL(new URL('/belgische-radio',ROOT).href);
+  await expect(title(page)).toHaveText('NPO Radio 1');
+  await expect(tab(page,'BE')).toHaveAttribute('aria-selected','true');
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href',canonical);
+});
+
+test('Failed SEO request leaves matching fallback and playback intact', async ({page}) => {
+  await seed(page, {'radio-station-id':'npo1'});
+  const rootCanonical=await page.locator('link[rel="canonical"]').getAttribute('href');
+  const pattern='**/radio/538?radio-view=1';
+  await page.route(pattern,route=>route.fulfill({status:503,body:'Unavailable'}));
+  await card(page,'538').locator('.station-select').click();
+  await expect(page).toHaveURL(new URL('/radio/538',ROOT).href);
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href',new URL('/radio/538',rootCanonical).href);
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute('content',/Radio 538/);
+  await expect(page.locator('script[type="application/ld+json"]')).toHaveCount(0);
+  await expect(page.locator('#radioSeoHeading')).toHaveText('Radio 538 online luisteren');
+  await playing(page);
+  await page.unroute(pattern);
+  await card(page,'538').locator('.station-select').click();
+  await expect(page.locator('script[type="application/ld+json"]')).toHaveCount(1);
+  await playing(page);
+});
+
 test('SEO-list links use the same player and late metadata cannot overwrite a newer route', async ({page}) => {
   await seed(page, {'radio-station-id':'npo1'});
   let release, started;
