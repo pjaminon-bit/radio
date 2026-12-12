@@ -30,7 +30,7 @@ function validateCatalog(mixed $catalog): array {
     check(is_array($stations) && array_is_list($stations) && count($stations) >= 1 && count($stations) <= 1000, 'Gebruik 1 tot 1000 zenders.');
     $ids = []; $visible = [];
     foreach ($stations as &$s) {
-        check(is_array($s) && !array_diff(array_keys($s), ['id','name','country','mark','logo','stream','accent','rgb','metadata','program','noise','preRollTrackGuardSeconds','province','hidden','christmas','seoText','genres']), 'Onbekend zenderveld.');
+        check(is_array($s) && !array_diff(array_keys($s), ['id','name','country','mark','logo','stream','accent','rgb','metadata','program','noise','preRollTrackGuardSeconds','province','hidden','christmas','seoText','genres','seoTitle','seoDescription']), 'Onbekend zenderveld.');
         $id = $s['id'] ?? null;
         check(is_string($id) && preg_match('/^[a-z0-9][a-z0-9_-]{0,63}$/D',$id) && !isset($ids[$id]), 'Elke zender heeft een unieke ID nodig met kleine letters, cijfers, _ of -.');
         $ids[$id] = true;
@@ -47,6 +47,12 @@ function validateCatalog(mixed $catalog): array {
             check(is_array($genres) && array_is_list($genres) && count($genres)<=count($allowed), "$id: ongeldige genres.");
             foreach ($genres as $genre) check(is_string($genre) && isset($allowed[$genre]), "$id: onbekend genre.");
             check(count(array_unique($genres))===count($genres), "$id: dubbele genres.");
+        }
+        foreach (['seoTitle'=>160,'seoDescription'=>400] as $key=>$limit) {
+            if (array_key_exists($key,$s)) {
+                $v=$s[$key];
+                check(is_string($v) && ($v==='' || (shortText($v,$limit) && preg_match('//u',$v)===1)), "$id: ongeldig SEO-veld $key.");
+            }
         }
         if (array_key_exists('seoText',$s)) {
             $v=$s['seoText'];
@@ -104,6 +110,7 @@ function validateCatalog(mixed $catalog): array {
         foreach ($branding as $key=>$value) {
             if ($key==='indexable') $valid=is_bool($value);
             elseif ($key==='publicOrigin') $valid=validPublicOrigin($value);
+            elseif (in_array($key,['googleVerification','bingVerification'],true)) $valid=is_string($value) && ($value==='' || preg_match('/^[A-Za-z0-9_-]{1,256}$/D',$value)===1);
             elseif (in_array($key,['logo','favicon','socialImage','icon192','icon512'],true)) $valid=brandAsset($value);
             else {
                 $limit=['name'=>80,'homeTitle'=>160,'appName'=>100,'appShortName'=>40][$key];

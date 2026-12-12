@@ -4,6 +4,7 @@ import urllib.error
 from html.parser import HTMLParser
 import xml.etree.ElementTree as ET
 import json
+import gzip
 
 BASE = "http://127.0.0.1:8080"
 ORIGIN = "https://radio.holox.nl"
@@ -49,6 +50,31 @@ def get(path):
         assert response.getheader('X-Robots-Tag') == 'noindex, follow', 'Default is pre-launch mode'
         return response.read().decode()
 
+# Compare wire size against the exact uncompressed document.
+# This is a transfer-size gate, not a Core Web Vitals measurement.
+raw = get("/").encode()
+request = urllib.request.Request(BASE+"/", headers={"Accept-Encoding": "gzip"})
+with urllib.request.urlopen(request, timeout=10) as response:
+    compressed = response.read()
+    assert response.getheader("Content-Encoding") == "gzip"
+    assert "accept-encoding" in response.getheader("Vary", "").lower()
+assert gzip.decompress(compressed) == raw
+assert len(compressed) < len(raw)*0.60, (len(compressed), len(raw))
+print(f"Public HTML transfer: {len(compressed)} bytes gzip vs {len(raw)} bytes identity")
+
+def check_breadcrumbs(page, graph, path):
+    if path == "/":
+        assert len(graph) == 3
+        return
+    crumb = graph[3]
+    assert crumb["@type"] == "BreadcrumbList"
+    assert graph[1]["breadcrumb"]["@id"] == crumb["@id"]
+    items = crumb["itemListElement"]
+    assert items[0]["item"] == ORIGIN+"/"
+    assert items[-1]["item"] == ORIGIN+path
+    assert [i["position"] for i in items] == list(range(1, len(items)+1))
+    assert all(i["item"][len(ORIGIN):] in page.links for i in items[:-1])
+
 root = ET.fromstring(get("/sitemap.xml"))
 urls = [node.text for node in root.findall(".//{*}loc")]
 assert len(urls) == len(set(urls))
@@ -85,6 +111,7 @@ for path in sorted(category_paths):
     assert graph[1]["url"] == ORIGIN+path
     assert graph[1]["mainEntity"]["@id"] == graph[2]["@id"]
     assert graph[2]["@type"] == "ItemList"
+    check_breadcrumbs(page, graph, path)
     assert graph[2]["numberOfItems"] == len(page.station_names) > 0
     if path in genre_examples:
         assert genre_examples[path] in page.links
@@ -115,6 +142,11 @@ for path in sorted(station_paths):
     assert "/" in station_page.links
     graph = json.loads(station_page.schema)["@graph"]
     assert graph[1]["url"] == ORIGIN+path and graph[2]["@type"] == "BroadcastService"
+    check_breadcrumbs(station_page, graph, path)
+    related = {p for p in station_page.links if p and p.startswith("/radio/")}
+    assert path not in related and related <= station_paths and len(related) <= 6
+    if path == "/radio/kink80s":
+        assert "/radio/radio1080s" in related
     assert '<h1 id="stationTitle">' in html
     assert graph[2]["name"] in station_page.titles[0]
     assert station_page.titles[0] not in titles

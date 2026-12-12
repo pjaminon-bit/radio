@@ -126,6 +126,32 @@ for (const input of brandFields) {
     changed();
   });
 }
+function updateSeoOverview() {
+  const brand=catalog.settings.branding || {};
+  const name=brand.name || 'radio.';
+  const origin=brand.publicOrigin || 'https://radio.holox.nl';
+  const visible=catalog.stations.filter(s=>!s.hidden && (!s.christmas || catalog.settings.christmasEnabled!==false));
+  const editorialDefaults=JSON.parse(field('seoText').dataset.defaults || '{}');
+  const editorial=visible.filter(s=>(s.seoText ?? (Object.hasOwn(editorialDefaults,s.id) && editorialDefaults[s.id][0]===s.name ? editorialDefaults[s.id][1] : '')).trim()).length;
+  const titles=new Map();
+  const customDescriptions=new Map();
+  const duplicateTitles=new Set(), duplicateDescriptions=new Set();
+  for (const s of visible) {
+    const title=(s.seoTitle || s.name+' live luisteren | '+name).replaceAll('{brand}',()=>name).trim().toLocaleLowerCase('nl');
+    if (titles.has(title)) {duplicateTitles.add(titles.get(title));duplicateTitles.add(s.name);}
+    else titles.set(title,s.name);
+    if (s.seoDescription?.trim()) {
+      const description=s.seoDescription.replaceAll('{brand}',()=>name).trim().toLocaleLowerCase('nl');
+      if (customDescriptions.has(description)) {duplicateDescriptions.add(customDescriptions.get(description));duplicateDescriptions.add(s.name);}
+      else customDescriptions.set(description,s.name);
+    }
+  }
+  byId('seoOverview').textContent=visible.length+' openbare zenderpagina’s met automatische SEO · '+editorial+' met aanvullende zendertekst. Indexeringsinstelling: '+(brand.indexable?'aan voor '+origin:'uit (prelaunch)')+'.';
+  const warnings=[];
+  if (duplicateTitles.size) warnings.push('Dubbele zendertitels: '+[...duplicateTitles].join(', ')+'.');
+  if (duplicateDescriptions.size) warnings.push('Dubbele eigen meta-omschrijvingen: '+[...duplicateDescriptions].join(', ')+'.');
+  byId('seoWarnings').textContent=warnings.join(' ') || 'Geen dubbele zendertitels of eigen zenderomschrijvingen gevonden in de geladen catalogus.';
+}
 function settings() {
   for (const input of brandFields) {
     const value=catalog.settings.branding?.[input.dataset.brandField];
@@ -148,6 +174,7 @@ function settings() {
   select.value=catalog.settings.defaultStation;
   byId('themes').checked=catalog.settings.showThemes;
   byId('christmasEnabled').checked=catalog.settings.christmasEnabled!==false;
+  updateSeoOverview();
 }
 function moveButtons() {
   const group=catalog.stations.filter(s=>s.country===selected.country);
@@ -167,6 +194,7 @@ function load(station) {
   const editorialDefault=Object.hasOwn(defaults,station.id) && defaults[station.id][0]===station.name ? defaults[station.id][1] : '';
   field('seoText').value=station.seoText ?? editorialDefault;
   field('seoText').dataset.initial=field('seoText').value;
+  for (const key of ['seoTitle','seoDescription']) field(key).value=station[key]??'';
   const genreDefault=Object.hasOwn(genreDefaults,station.id) && genreDefaults[station.id][0]===station.name ? genreDefaults[station.id][1] : [];
   const genres=station.genres ?? genreDefault;
   for (const option of genreOptions) option.checked=genres.includes(option.dataset.genre);
@@ -190,6 +218,10 @@ function flush() {
     }
     const genres=genreOptions.filter(option=>option.checked).map(option=>option.dataset.genre);
     if (Object.hasOwn(selected,'genres') || JSON.stringify(genres)!==initialGenres) next.genres=genres;
+    for (const key of ['seoTitle','seoDescription']) {
+      const value=field(key).value.trim();
+      if (value || Object.hasOwn(selected,key)) next[key]=value;
+    }
     const editorial=field('seoText').value.trim();
     if (Object.hasOwn(selected,'seoText') || field('seoText').value!==field('seoText').dataset.initial) next.seoText=editorial;
     if (field('christmas').checked && !['NL','BE'].includes(next.country)) throw Error('Kerstzenders horen bij Nederland of België.');
@@ -210,6 +242,8 @@ function create(copy) {
   fresh.id='zender-'+crypto.randomUUID().slice(0,8);
   fresh.name=copy?selected.name+' (kopie)':'Nieuwe zender';
   delete fresh.seoText;
+  delete fresh.seoTitle;
+  delete fresh.seoDescription;
   if (copy && !Object.hasOwn(fresh,'genres')) fresh.genres=genreOptions.filter(option=>option.checked).map(option=>option.dataset.genre);
   catalog.stations.splice(catalog.stations.indexOf(selected)+1,0,fresh);
   byId('filter').value=''; byId('group').value=fresh.country;
@@ -347,6 +381,7 @@ function showManagementView() {
     else link.removeAttribute('aria-current');
   }
   for (const panel of managementViews) panel.hidden = panel.dataset.view !== view;
+  if (view === 'seo') updateSeoOverview();
   if (view === 'historie') void refreshHistory();
   if (view === 'statistieken' && !cacheSettings) void updateCachePanel();
 }

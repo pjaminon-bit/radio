@@ -114,6 +114,12 @@ future["id"] = "test-future-seo"
 future["name"] = "Nieuwe SEO testzender"
 future.pop("seoText", None)
 future["genres"] = ["rock-radio", "dance-radio"]
+next(s for s in changed["stations"] if s["id"]=="538")["seoTitle"] = "Radio 538 live online | {brand}"
+next(s for s in changed["stations"] if s["id"]=="538")["seoDescription"] = 'Test & <script id="seo-meta-xss">test</script>'
+for field, value in [("seoTitle", ["invalid"]), ("seoDescription", "x"*401)]:
+    invalid = copy.deepcopy(changed)
+    invalid["stations"][0][field] = value
+    admin.call("publish", {"revision": 0, "catalog": invalid}, expected=422)
 changed["stations"].append(future)
 hidden["genres"] = ["rock-radio"]
 for station in changed["stations"]:
@@ -134,12 +140,15 @@ changed["settings"]["christmasEnabled"] = False
 changed["settings"]["seo"] = {"/": {"title": 'SEO test <script id="seo-xss">alert(1)</script>', "text": "Test & publicatie"}}
 changed["settings"]["branding"] = {
     "name": 'Radio & Muziek <test>', "publicOrigin": "https://radio.example.test", "indexable": True,
+    "googleVerification": "test-google-token_123", "bingVerification": "TESTBING123",
     "homeTitle": "Live luisteren | {brand}", "logo": "https://assets.example.test/logo.png",
     "favicon": "/android-chrome-192x192.png", "socialImage": "https://assets.example.test/share.png",
     "appName": "Mijn radio", "appShortName": "Radio",
     "icon192": "https://assets.example.test/192.png", "icon512": "https://assets.example.test/512.png",
 }
 for key, value in [
+    ("googleVerification", '"><script>alert(1)</script>'),
+    ("bingVerification", ["invalid"]),
     ("publicOrigin", "https://example.test/path"),
     ("publicOrigin", "https://example.test@evil.test"),
     ("publicOrigin", "http://example.test"),
@@ -208,6 +217,13 @@ def public_response(path, host, forwarded=None):
     return result
 
 origin="https://radio.example.test"
+status, robots, html=public_response("/", "radio.example.test")
+assert status==200 and robots is None
+assert '<meta name="google-site-verification" content="test-google-token_123">' in html
+assert '<meta name="msvalidate.01" content="TESTBING123">' in html
+status, robots, html=public_response("/", "radio.holox.nl", "radio.example.test")
+assert status==200 and robots=="noindex, follow"
+assert "test-google-token_123" not in html and "TESTBING123" not in html
 status, robots, html=public_response("/nederlandse-radio","radio.example.test")
 assert status==200 and robots is None
 assert '<link rel="canonical" href="'+origin+'/nederlandse-radio">' in html
@@ -228,11 +244,14 @@ assert "Studio Brussel: test &amp; &lt;script" in html and '<script id="station-
 assert 'name="radio-entry-station" content="stubru"' in html
 status, robots, html=public_response("/radio/538","radio.example.test")
 assert status==200 and robots is None
+assert '<title>Radio 538 live online | Radio &amp; Muziek &lt;test&gt;</title>' in html
+assert 'content="Test &amp; &lt;script id=&quot;seo-meta-xss&quot;&gt;test&lt;/script&gt;"' in html
+assert '<script id="seo-meta-xss">' not in html
 status, robots, html=public_response("/radio/test-future-seo","radio.example.test")
 assert status==200 and robots is None
 assert 'name="radio-entry-station" content="test-future-seo"' in html
 assert '<link rel="canonical" href="'+origin+'/radio/test-future-seo">' in html
-assert 'Nieuwe SEO testzender live luisteren' in html
+assert '<title>Nieuwe SEO testzender live luisteren | Radio &amp; Muziek &lt;test&gt;</title>' in html
 status, robots, html=public_response("/radio/test-future-seo","radio.holox.nl")
 assert status==200 and robots=="noindex, follow"
 for path in ["/radio/test-hidden-private","/radio/skychristmas","/radio/nonexistent-station"]:

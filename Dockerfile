@@ -6,7 +6,7 @@ COPY scripts/build-radio.cjs ./scripts/build-radio.cjs
 RUN node scripts/build-radio.cjs --check && node seed.cjs radio.html defaults.json
 
 FROM php:8.3-apache
-RUN a2enmod headers rewrite && php -r 'exit(extension_loaded("curl") && class_exists("DOMDocument") && extension_loaded("pdo_sqlite") && in_array("argon2id", password_algos(), true) && function_exists("posix_geteuid") ? 0 : 1);' \
+RUN a2enmod headers rewrite deflate filter setenvif && php -r 'exit(extension_loaded("curl") && class_exists("DOMDocument") && extension_loaded("pdo_sqlite") && in_array("argon2id", password_algos(), true) && function_exists("posix_geteuid") ? 0 : 1);' \
  && install -d -o www-data -g www-data -m 0700 /var/lib/radio
 WORKDIR /var/www/html
 COPY --from=seed /build/radio.html ./radio.html
