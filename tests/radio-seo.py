@@ -73,12 +73,12 @@ assert len(titles) == len(descriptions) == len(PATHS)
 robots = get("/robots.txt")
 assert "Allow: /" in robots and "Sitemap:" not in robots, "Pre-launch robots must not advertise indexable URLs"
 root = ET.fromstring(get("/sitemap.xml"))
-station_paths = ["/radio/npo2", "/radio/538", "/radio/qmusic", "/radio/skyradio"]
+station_paths = ["/radio/npo2", "/radio/538", "/radio/qmusic", "/radio/skyradio", "/radio/stubru"]
 assert {node.text for node in root.findall(".//{*}loc")} == {ORIGIN+p for p in PATHS+station_paths}
 home = Page()
 home.feed(get("/"))
 assert all(p in home.links for p in station_paths)
-for path in station_paths+["/radio/stubru"]:
+for path in station_paths+["/radio/npo1"]:
     html = get(path)
     station_page = Page()
     station_page.feed(html)
