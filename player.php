@@ -15,8 +15,14 @@ try {
     $state=is_file(CATALOG_DB)?readCatalog():[
         'revision'=>0,'catalog'=>json_decode(file_get_contents('/opt/radio/defaults.json'),true,64,JSON_THROW_ON_ERROR)
     ];
-    $catalog=$state['catalog']; $brand=radioBrand($catalog); $pages=seoPages($catalog);
-    $pages+=seoStationPages($pages,$brand);
+    $catalog=$state['catalog']; $brand=radioBrand($catalog);
+    $pages=[];
+    if (!in_array($path,['/robots.txt','/radio-manifest.json'],true)) {
+        $pages=seoPages($catalog);
+        // Only sitemap needs all station records; ordinary pages need at most one.
+        if ($path==='/sitemap.xml') $pages+=seoStationPages($pages,$brand);
+        elseif (str_starts_with($path,'/radio/')) $pages+=seoStationPages($pages,$brand,rtrim($path,'/'));
+    }
     if ($path!=='/' && str_ends_with($path,'/') && isset($pages[rtrim($path,'/')])) {
         $query=$_SERVER['QUERY_STRING'] ?? '';
         header('Location: '.rtrim($path,'/').($query===''?'':'?'.$query),true,301);
@@ -51,7 +57,7 @@ try {
     if ($state['revision']) {
         $christmasEnabled=$catalog['settings']['christmasEnabled'] ?? false;
         $catalog['stations']=array_values(array_filter($catalog['stations'],fn($s)=>empty($s['hidden']) && ($christmasEnabled || empty($s['christmas']))));
-        foreach ($catalog['stations'] as &$publicStation) unset($publicStation['seoText']);
+        foreach ($catalog['stations'] as &$publicStation) unset($publicStation['seoText'],$publicStation['seoTitle'],$publicStation['seoDescription'],$publicStation['genres']);
         unset($publicStation);
         unset($catalog['settings']['seo'],$catalog['settings']['branding']);
         $json=json_encode($catalog,ENCODE|JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT);
@@ -62,7 +68,7 @@ try {
         $html=substr($html,0,$start).'const radioCatalog = '.$json.";\nconst stations = radioCatalog.stations;".substr($html,$after);
     }
     // Literal replacements in the generated template; user text is never evaluated.
-    $html=str_replace('<title>radio.</title>',seoHead($pages[$path],$path,$brand),$html,$headCount);
+    $html=str_replace('<title>radio.</title>',seoHead($pages[$path],$path,$brand,seoBreadcrumbs($pages,$path)),$html,$headCount);
     $html=str_replace('<!-- radio:seo-content -->',seoContent($pages,$path),$html,$bodyCount);
     if (isset($pages[$path]['station'])) {
         $html=str_replace('<h1 id="stationTitle"></h1>','<h1 id="stationTitle">'.seoEscape($pages[$path]['station']['name']).'</h1>',$html);
