@@ -109,6 +109,11 @@ hidden["id"] = "test-hidden-private"
 hidden["name"] = "Private test station"
 hidden["hidden"] = True
 changed["stations"].append(hidden)
+future = copy.deepcopy(changed["stations"][0])
+future["id"] = "test-future-seo"
+future["name"] = "Nieuwe SEO testzender"
+future.pop("seoText", None)
+changed["stations"].append(future)
 next(s for s in changed["stations"] if s["id"]=="stubru")["seoText"] = 'Studio Brussel: test & <script id="station-seo-xss">alert(1)</script>'
 next(s for s in changed["stations"] if s["id"]=="538")["seoText"] = ""
 invalid = copy.deepcopy(changed)
@@ -213,12 +218,19 @@ assert status==200 and robots is None
 assert "Studio Brussel: test &amp; &lt;script" in html and '<script id="station-seo-xss">' not in html
 assert 'name="radio-entry-station" content="stubru"' in html
 status, robots, html=public_response("/radio/538","radio.example.test")
+assert status==200 and robots is None
+status, robots, html=public_response("/radio/test-future-seo","radio.example.test")
+assert status==200 and robots is None
+assert 'name="radio-entry-station" content="test-future-seo"' in html
+assert '<link rel="canonical" href="'+origin+'/radio/test-future-seo">' in html
+assert 'Nieuwe SEO testzender live luisteren' in html
+status, robots, html=public_response("/radio/test-future-seo","radio.holox.nl")
 assert status==200 and robots=="noindex, follow"
 for path in ["/radio/test-hidden-private","/radio/skychristmas","/radio/nonexistent-station"]:
     status, robots, html=public_response(path,"radio.example.test")
     assert status==404 and robots=="noindex"
 status, _, xml=public_response("/sitemap.xml","radio.example.test")
-assert origin+"/radio/stubru" in xml and origin+"/radio/538" not in xml
+assert all(origin+p in xml for p in ["/radio/stubru","/radio/538","/radio/test-future-seo"])
 assert "/radio/test-hidden-private" not in xml and "/radio/skychristmas" not in xml
 assert status==200 and origin+"/nederlandse-radio" in xml and "radio.holox.nl" not in xml
 status, _, robots_text=public_response("/robots.txt","radio.example.test")
