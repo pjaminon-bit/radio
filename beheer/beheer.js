@@ -137,11 +137,11 @@ function updateSeoOverview() {
   const customDescriptions=new Map();
   const duplicateTitles=new Set(), duplicateDescriptions=new Set();
   for (const s of visible) {
-    const title=(s.seoTitle || s.name+' live luisteren | '+name).replaceAll('{brand}',name).trim().toLocaleLowerCase('nl');
+    const title=(s.seoTitle || s.name+' live luisteren | '+name).replaceAll('{brand}',()=>name).trim().toLocaleLowerCase('nl');
     if (titles.has(title)) {duplicateTitles.add(titles.get(title));duplicateTitles.add(s.name);}
     else titles.set(title,s.name);
     if (s.seoDescription?.trim()) {
-      const description=s.seoDescription.replaceAll('{brand}',name).trim().toLocaleLowerCase('nl');
+      const description=s.seoDescription.replaceAll('{brand}',()=>name).trim().toLocaleLowerCase('nl');
       if (customDescriptions.has(description)) {duplicateDescriptions.add(customDescriptions.get(description));duplicateDescriptions.add(s.name);}
       else customDescriptions.set(description,s.name);
     }
