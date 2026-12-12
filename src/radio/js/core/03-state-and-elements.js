@@ -182,7 +182,9 @@ const disabledMenu = new Set(radioCatalog?.settings.disabledMenu || []);
 const christmasGloballyEnabled = radioCatalog?.settings.christmasEnabled !== false;
 if (!christmasGloballyEnabled) disabledMenu.add("christmas");
 const christmasPreferenceKey = "radio-show-christmas-stations";
-const directStationId = document.querySelector('meta[name="radio-entry-station"]')?.content;
+// The pathname also works when an offline station URL receives the cached root shell.
+const directStationId = /^\/radio\/([a-z0-9][a-z0-9_-]{0,63})\/?$/.exec(location.pathname)?.[1]
+  ?? document.querySelector('meta[name="radio-entry-station"]')?.content;
 // Explicit seasonal links may be listened to for this session without
 // changing the saved visibility preference.
 const directStation = stations.find(station => station.id === directStationId);
