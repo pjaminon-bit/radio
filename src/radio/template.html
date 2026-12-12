@@ -718,11 +718,8 @@
                   data-radio-tab="CHRISTMAS" aria-controls="radioPanel-CHRISTMAS"
                   aria-selected="false" tabindex="-1" hidden>Kerst</button>
           <button id="radioTab-NL" type="button" role="tab" class="radio-country-tab"
-                  data-radio-tab="NL" aria-controls="radioPanel-NL"
+                  data-radio-tab="NL" aria-controls="radioDutchRegions radioPanel-NL radioPanel-LOCAL_NL"
                   aria-selected="true" tabindex="0">NL</button>
-          <button id="radioTab-LOCAL_NL" type="button" role="tab" class="radio-country-tab"
-                  data-radio-tab="LOCAL_NL" aria-controls="radioPanel-LOCAL_NL"
-                  aria-selected="false" tabindex="-1">NL Lokaal</button>
           <button id="radioTab-BE" type="button" role="tab" class="radio-country-tab"
                   data-radio-tab="BE" aria-controls="radioPanel-BE"
                   aria-selected="false" tabindex="-1">BE</button>
@@ -756,6 +753,13 @@
                 type="button" aria-label="Zoekopdracht wissen"
                 title="Zoekopdracht wissen" hidden>×</button>
       </section>
+    </div>
+
+    <div id="radioDutchRegions" class="radio-dutch-regions" role="tablist" aria-label="Nederlandse zenders">
+      <button id="radioSubTab-NL" type="button" role="tab" data-radio-subtab="NL"
+              aria-controls="radioPanel-NL" aria-selected="true" tabindex="0">Landelijk</button>
+      <button id="radioTab-LOCAL_NL" type="button" role="tab" data-radio-subtab="LOCAL_NL"
+              aria-controls="radioPanel-LOCAL_NL" aria-selected="false" tabindex="-1">Regionaal</button>
     </div>
 
     <div id="stationSearchSummary" class="station-search-summary"
