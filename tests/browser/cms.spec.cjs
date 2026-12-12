@@ -247,6 +247,10 @@ test('CMS station SEO description survives publication',async({page})=>{
   await expect(input).toHaveValue('Feitelijke beschrijving van de testzender.');
   await expect(page.locator('[name="seoTitle"]')).toHaveValue('Mijn zender | {brand}');
   await expect(page.locator('[name="seoDescription"]')).toHaveValue('Luister naar mijn zender.');
+  await page.getByRole('link',{name:'SEO',exact:true}).click();
+  await page.getByText('SEO-overzicht',{exact:true}).click();
+  await expect(page.locator('#seoOverview')).toContainText('openbare zenderpagina’s met automatische SEO');
+  await expect(page.locator('#seoWarnings')).not.toBeEmpty();
   expect(f.errors).toEqual([]);
 });
 test('CMS genre assignments survive publication',async({page})=>{
