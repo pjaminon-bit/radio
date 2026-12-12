@@ -144,6 +144,8 @@ test('root service worker preserves network-first shell, legacy redirect and off
   assert.equal(await navigation('/radio/538'),cached);
   assert.equal(matches.at(-1),'/');
   assert.equal(navigation('/radio/538?radio-view=1','cors'),undefined);
+  assert.equal(navigation('/?radio-view=1'),undefined);
+  assert.equal(navigation('/radio/538?radio-view=1'),undefined);
   offline=false; response=network;
   assert.equal(await navigation('/radio/538'),network);
   assert.equal(puts.length,1,'station HTML never replaces cached root shell');
