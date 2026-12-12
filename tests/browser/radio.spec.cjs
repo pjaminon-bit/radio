@@ -6,7 +6,7 @@ const ROOT = process.env.RADIO_TEST_URL || 'http://127.0.0.1:8080';
 const CATALOG = process.env.RADIO_CATALOG_TEST_URL;
 const title = page => page.locator('#stationTitle');
 const card = (page, id) => page.locator('.station[data-station-id="' + id + '"]');
-const tab = (page, code) => code==='LOCAL_NL' ? page.locator('[data-radio-subtab="LOCAL_NL"]') : page.locator('[data-radio-tab="' + code + '"]');
+const tab = (page, code) => page.locator('[data-radio-tab="' + (code==='LOCAL_NL'?'NL':code) + '"]');
 const eq = (page, id) => card(page, id).locator('.station-equalizer');
 const errors = new WeakMap();
 
@@ -93,12 +93,14 @@ for (const [id, code, name] of [
     await seed(page, {'radio-station-id': id, 'radio-country-tab': code === 'NL' ? 'BE' : 'NL'});
     await expect(title(page)).toHaveText(name);
     await expect(tab(page, code)).toHaveAttribute('aria-selected', 'true');
+    if(code==='LOCAL_NL') await expect(page.locator('#radioRegionalToggle')).toHaveAttribute('aria-expanded','true');
     await expect(card(page, id)).toBeVisible();
     await expect(card(page, id).locator('.station-select')).toHaveAttribute('aria-current', 'true');
     await tab(page, code === 'NL' ? 'BE' : 'NL').click();
     await expect(title(page)).toHaveText(name);
     await page.reload();
     await expect(tab(page, code)).toHaveAttribute('aria-selected', 'true');
+    if(code==='LOCAL_NL') await expect(page.locator('#radioRegionalToggle')).toHaveAttribute('aria-expanded','true');
   });
 }
 
@@ -352,53 +354,56 @@ test('Christmas has its own first tab with all six stations and leaves country o
   await expect(title(page)).toHaveText('NPO Radio 1');
 });
 
-test('Dutch main tab contains independent national and regional choices without interrupting playback', async ({page},info) => {
+test('Regional directory expands beneath Dutch stations without interrupting playback', async ({page},info) => {
   await page.setViewportSize({width:320,height:844});
   await seed(page, {'radio-station-id':'npo1','radio-show-christmas-stations':'true'});
-  const national=page.locator('[data-radio-subtab="NL"]');
-  const regional=tab(page,'LOCAL_NL');
-  const sub=page.locator('#radioDutchRegions');
-  const favorite=page.locator('[data-country-favorite]');
-  await expect(sub).toBeVisible();
-  await expect(national).toHaveAttribute('aria-selected','true');
+  const regional=page.locator('#radioRegionalToggle');
+  const mainFavorite=page.locator('[data-country-favorite]');
+  const regionalFavorite=page.locator('#radioRegionalFavorite');
+  await expect(regional).toBeVisible();
+  await expect(regional).toHaveAttribute('aria-expanded','false');
+  await expect(card(page,'l1radio')).toBeHidden();
   await page.locator('#playButton').click();
   await playing(page);
   await regional.click();
   await expect(tab(page,'NL')).toHaveAttribute('aria-selected','true');
-  await expect(regional).toHaveAttribute('aria-selected','true');
-  await expect(national).toHaveAttribute('aria-selected','false');
+  await expect(regional).toHaveAttribute('aria-expanded','true');
   await expect(card(page,'l1radio')).toBeVisible();
-  await expect(card(page,'npo1')).toBeHidden();
-  await expect(favorite).toHaveAttribute('data-country-favorite','LOCAL_NL');
+  await expect(card(page,'npo1')).toBeVisible();
+  await expect(mainFavorite).toHaveAttribute('data-country-favorite','NL');
+  await regionalFavorite.click();
+  await expect(regionalFavorite).toHaveAttribute('aria-pressed','true');
+  await expect(mainFavorite).toHaveAttribute('aria-pressed','false');
   await expect(title(page)).toHaveText('NPO Radio 1');
   await playing(page);
-  await regional.press('ArrowLeft');
-  await expect(national).toHaveAttribute('aria-selected','true');
-  await expect(favorite).toHaveAttribute('data-country-favorite','NL');
-  await national.press('ArrowRight');
-  await expect(regional).toHaveAttribute('aria-selected','true');
+  await regional.press('Enter');
+  await expect(regional).toHaveAttribute('aria-expanded','false');
+  await expect(card(page,'l1radio')).toBeHidden();
+  await regional.press('Space');
+  await expect(regional).toHaveAttribute('aria-expanded','true');
   const layout=await page.evaluate(()=>{
     const rects=[...document.querySelectorAll('[data-radio-tab]:not([hidden])')].map(e=>e.getBoundingClientRect());
     const nav=document.getElementById('radioCountryTabs').getBoundingClientRect();
-    const subRects=[...document.querySelectorAll('[data-radio-subtab]')].map(e=>e.getBoundingClientRect());
+    const region=document.getElementById('radioRegionalToggle').getBoundingClientRect();
     return {singleRow:rects.length===3&&rects.every(r=>Math.abs(r.top-rects[0].top)<1&&r.height>=44&&r.right<=nav.right),
-      targets:subRects.every(r=>r.height>=44),
+      targets:region.height>=44,
       overflow:document.documentElement.scrollWidth>document.documentElement.clientWidth+1};
   });
   expect(layout).toEqual({singleRow:true,targets:true,overflow:false});
-  await info.attach('dutch-region-320',{body:await page.screenshot({fullPage:true,animations:'disabled'}),contentType:'image/png'});
+  await info.attach('regional-directory-320',{body:await page.screenshot({fullPage:true,animations:'disabled'}),contentType:'image/png'});
   await tab(page,'BE').click();
-  await expect(sub).toBeHidden();
+  await expect(regional).toBeHidden();
   await expect(title(page)).toHaveText('NPO Radio 1');
   await playing(page);
   await tab(page,'NL').click();
-  await expect(national).toHaveAttribute('aria-selected','true');
+  await expect(regional).toHaveAttribute('aria-expanded','false');
   await regional.click();
   await card(page,'l1radio').locator('.station-select').click();
   await expect(title(page)).toHaveText('L1 Radio');
   await page.reload();
   await expect(tab(page,'NL')).toHaveAttribute('aria-selected','true');
-  await expect(regional).toHaveAttribute('aria-selected','true');
+  await expect(regional).toHaveAttribute('aria-expanded','true');
+  await expect(regionalFavorite).toHaveAttribute('aria-pressed','true');
   await expect(card(page,'l1radio')).toBeVisible();
   await menu(page);
   await page.locator('#orderEnabled').check();
@@ -406,6 +411,40 @@ test('Dutch main tab contains independent national and regional choices without 
   await expect(page.locator('#orderGroup')).toHaveValue('LOCAL_NL');
   await page.locator('#orderDone').click();
 });
+
+for (const width of [320,1440]) {
+  test('Search icon opens and closes on '+width+'px', async ({page},info) => {
+    await page.setViewportSize({width,height:844});
+    await seed(page, {'radio-station-id':'npo1'});
+    const toggle=page.locator('#stationSearchToggle');
+    const input=page.locator('#stationSearchInput');
+    await expect(toggle).toBeVisible();
+    await expect(input).toBeHidden();
+    await page.locator('#playButton').click();
+    await playing(page);
+    await toggle.click();
+    await expect(input).toBeFocused();
+    await expect(toggle).toHaveAttribute('aria-expanded','true');
+    await input.fill('Limburg');
+    await expect(card(page,'l1radio')).toBeVisible();
+    await expect(page.locator('#radioRegionalToggle')).toHaveAttribute('aria-expanded','true');
+    await expect(title(page)).toHaveText('NPO Radio 1');
+    await playing(page);
+    await info.attach('search-open-'+width,{body:await page.screenshot({fullPage:true,animations:'disabled'}),contentType:'image/png'});
+    await input.press('Escape');
+    await expect(input).toBeHidden();
+    await expect(toggle).toBeFocused();
+    await expect(input).toHaveValue('');
+    await expect(card(page,'l1radio')).toBeHidden();
+    await page.keyboard.press('/');
+    await expect(input).toBeFocused();
+    await toggle.click();
+    await expect(input).toBeHidden();
+    await expect(toggle).toHaveAttribute('aria-expanded','false');
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1)).toBe(true);
+    await playing(page);
+  });
+}
 
 test('Christmas search and selected station restore work at 320px', async ({page},info) => {
   await page.setViewportSize({width:320,height:844});
