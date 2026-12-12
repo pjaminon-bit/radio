@@ -5,6 +5,11 @@
 <FilesMatch "^(beheer\.js|beheer\.css)$">
   Header always set Cache-Control "private, no-store"
 </FilesMatch>
+# Compress the public HTML/SEO shell; never compress authenticated CMS responses.
+SetEnvIf Request_URI "^/beheer(/|$)" no-gzip=1
+<FilesMatch "^player\.php$">
+  SetOutputFilter DEFLATE
+</FilesMatch>
 Options -Indexes
 RewriteEngine On
 RewriteRule ^$ player.php [END]
