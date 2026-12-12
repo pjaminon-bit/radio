@@ -70,7 +70,9 @@ const SEO_STATION_DEFAULTS = [
     'npo2'=>['NPO Radio 2','NPO Radio 2 combineert popmuziek uit verschillende perioden met aandacht voor Nederlandse muziek en actualiteit. De Top 2000 is een van de bekende muzieklijsten van deze publieke zender.'],
     '538'=>['Radio 538','Radio 538 richt zich op hits en dj-programma’s. De zender heeft een eigen hitlijst, de 538 TOP 50, en biedt daarnaast afzonderlijke themakanalen.'],
     'qmusic'=>['Qmusic','Qmusic brengt populaire muziek en programma’s van radio-dj’s. De Nederlandse zender is onder meer bekend van de Nederlandse Top 40 en het Foute Uur.'],
-    'skyradio'=>['Sky Radio','Sky Radio draait doorlopend muziek. Het station heeft daarnaast afzonderlijke muziekkanalen voor verschillende luistermomenten.']
+    'skyradio'=>['Sky Radio','Sky Radio draait doorlopend muziek. Het station heeft daarnaast afzonderlijke muziekkanalen voor verschillende luistermomenten.'],
+    // vrt.be/nl/ons-aanbod/studio-brussel
+    'stubru'=>['Studio Brussel','Studio Brussel is een Vlaamse muziekzender van VRT. Naast rock, hiphop, dance en alternatieve pop besteedt de zender aandacht aan festivals en nieuw Belgisch muziektalent, bijvoorbeeld met De Nieuwe Lichting.']
 ];
 function seoStationPath(array $station): string {
     return '/radio/'.$station['id'];
