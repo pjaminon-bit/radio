@@ -110,6 +110,19 @@ test('legacy radio URL redirects to root without losing stored station or query'
   await expect(tab(page,'BE')).toHaveAttribute('aria-selected','true');
 });
 
+test('station landing page selects the linked station without autoplay', async ({page}) => {
+  await seed(page, {'radio-station-id':'npo1'});
+  await page.goto(new URL('/radio/538',ROOT).href);
+  await expect(title(page)).toHaveText('Radio 538');
+  await expect(tab(page,'NL')).toHaveAttribute('aria-selected','true');
+  await expect(page.locator('#playButton')).toHaveAttribute('aria-label','Afspelen');
+  await expect(page.locator('body')).not.toHaveClass(/\bis-playing\b/);
+  await page.locator('#playButton').click();
+  await playing(page);
+  await tab(page,'BE').click();
+  await expect(title(page)).toHaveText('Radio 538');
+  await playing(page);
+});
 test('search across countries, playback state and pause', async ({ page }) => {
   await seed(page, {'radio-station-id': 'npo1'});
   const input = await openSearch(page);
