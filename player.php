@@ -68,7 +68,14 @@ try {
         $html=substr($html,0,$start).'const radioCatalog = '.$json.";\nconst stations = radioCatalog.stations;".substr($html,$after);
     }
     // Literal replacements in the generated template; user text is never evaluated.
-    $html=str_replace('<title>radio.</title>',seoHead($pages[$path],$path,$brand,seoBreadcrumbs($pages,$path)),$html,$headCount);
+    $head=seoHead($pages[$path],$path,$brand,seoBreadcrumbs($pages,$path));
+    // Ownership verification may precede launch, but only on the configured host.
+    if ($path==='/' && strtolower($_SERVER['HTTP_HOST'] ?? '')===parse_url($brand['publicOrigin'],PHP_URL_HOST)) {
+        foreach (['googleVerification'=>'google-site-verification','bingVerification'=>'msvalidate.01'] as $key=>$meta) {
+            if ($brand[$key]!=='') $head.='<meta name="'.$meta.'" content="'.seoEscape($brand[$key]).'">';
+        }
+    }
+    $html=str_replace('<title>radio.</title>',$head,$html,$headCount);
     $html=str_replace('<!-- radio:seo-content -->',seoContent($pages,$path),$html,$bodyCount);
     if (isset($pages[$path]['station'])) {
         $html=str_replace('<h1 id="stationTitle"></h1>','<h1 id="stationTitle">'.seoEscape($pages[$path]['station']['name']).'</h1>',$html);
