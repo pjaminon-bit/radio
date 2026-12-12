@@ -54,7 +54,10 @@ header('X-Robots-Tag: noindex, nofollow');
 <label class="check"><input type="checkbox" data-genre="<?=seoEscape($genre)?>"><?=seoEscape($label)?></label>
 <?php endforeach; ?>
 </details>
-<details><summary>SEO-zenderpagina</summary><label>Unieke zenderbeschrijving<small>Optioneel: voeg feitelijke informatie over de programmering, muziek of regio toe. Elke zichtbare zender krijgt automatisch SEO-tekst, metadata en een sitemapvermelding.</small><textarea name="seoText" rows="5" maxlength="4000" data-defaults="<?=seoEscape(json_encode(SEO_STATION_DEFAULTS, JSON_THROW_ON_ERROR))?>"></textarea></label><small>Bij enkele bekende zenders is extra standaardtekst beschikbaar. Een leeg veld laat de automatisch gegenereerde zenderinformatie staan. Indexering volgt altijd de globale domeininstelling.</small></details>
+<details><summary>SEO-zenderpagina</summary>
+<label>SEO-paginatitel <small>Optioneel; leeg gebruikt de automatische titel. {brand} wordt vervangen door de merknaam.</small><input name="seoTitle" maxlength="160" placeholder="Automatische paginatitel"></label>
+<label>Meta-omschrijving <small>Optioneel; leeg gebruikt de automatische omschrijving.</small><textarea name="seoDescription" rows="3" maxlength="400" placeholder="Automatische omschrijving"></textarea></label>
+<label>Unieke zenderbeschrijving<small>Optioneel: voeg feitelijke informatie over de programmering, muziek of regio toe. Elke zichtbare zender krijgt automatisch SEO-tekst, metadata en een sitemapvermelding.</small><textarea name="seoText" rows="5" maxlength="4000" data-defaults="<?=seoEscape(json_encode(SEO_STATION_DEFAULTS, JSON_THROW_ON_ERROR))?>"></textarea></label><small>Bij enkele bekende zenders is extra standaardtekst beschikbaar. Een leeg veld laat de automatisch gegenereerde zenderinformatie staan. Indexering volgt altijd de globale domeininstelling.</small></details>
 <details><summary>Trackinformatie en programma</summary><label>Bronnen en filters (JSON)<small>Gebruik metadata, program, noise en preRollTrackGuardSeconds zoals bij een bestaande zender.</small><textarea name="advanced" rows="9" spellcheck="false"></textarea></label></details>
 </fieldset></form>
 <div class="actions"><button id="up">↑ Omhoog</button><button id="down">↓ Omlaag</button><button id="duplicate">Dupliceren</button><button class="danger" id="remove">Verwijderen</button></div></section>
@@ -91,6 +94,11 @@ header('X-Robots-Tag: noindex, nofollow');
 <label class="check"><input type="checkbox" data-brand-field="indexable">Indexering door zoekmachines toestaan</label>
 <label>Standaard SEO-titel homepage <small>Optioneel; gebruik {brand} voor de merknaam. Een eigen titel bij de SEO-homepage heeft voorrang.</small><input data-brand-field="homeTitle" maxlength="160" placeholder="Online radio luisteren | {brand}"></label>
 </details>
+<details><summary>Verificatie zoekmachines</summary>
+<label>Google verificatiecode<input data-brand-field="googleVerification" maxlength="256" autocomplete="off"></label>
+<label>Bing verificatiecode<input data-brand-field="bingVerification" maxlength="256" autocomplete="off"></label>
+<small>De codes worden alleen op de homepage van het ingestelde publieke domein opgenomen, ook als indexering nog uitstaat.</small>
+</details>
 <details><summary>Logo, favicon en social media</summary>
 <p class="muted">Gebruik een bereikbare HTTPS-afbeeldings-URL of een bestaand lokaal afbeeldingspad onder /assets/radio/. Leeg betekent standaard. De server downloadt geen externe afbeeldingen.</p>
 <?php foreach (['logo'=>'Logo naast merknaam','favicon'=>'Favicon (vast in browsertab)','socialImage'=>'Afbeelding bij delen (bij voorkeur 1200 × 630)'] as $key=>$label): ?>
@@ -107,6 +115,10 @@ header('X-Robots-Tag: noindex, nofollow');
 </section>
 <section id="seoSettings" data-view="seo" hidden><h2>Zoekmachineoptimalisatie (SEO)</h2>
 <p class="muted">Bewerk de titel in zoekresultaten, de korte omschrijving en de zichtbare tekst per pagina. Gebruik gewone tekst, geen HTML. Met {brand} wordt de ingestelde merknaam automatisch ingevuld. Publiceren werkt zoals bij zenders.</p>
+<details><summary>Zoekmachines en lancering</summary>
+<p>Verifieer het publieke domein in <a href="https://search.google.com/search-console" target="_blank" rel="noopener noreferrer">Google Search Console</a> en <a href="https://www.bing.com/webmasters/" target="_blank" rel="noopener noreferrer">Bing Webmaster Tools</a>. Een DNS-verificatie is ook mogelijk. Plak alleen de verificatiecode, niet de HTML-tag.</p>
+<p class="muted">De velden staan onder Merk en domein. Indexering blijft uit totdat je die daar zelf inschakelt. Dien daarna /sitemap.xml in op het publieke domein.</p>
+</details>
 <?php foreach (SEO_PAGES as $path=>$page): ?>
 <details><summary><?=seoEscape($page['label'])?> · <?=seoEscape($path)?></summary>
 <?php foreach (['title'=>'Paginatitel','description'=>'Meta-omschrijving','heading'=>'Kop boven tekst','text'=>'Zichtbare tekst'] as $key=>$label): ?>
