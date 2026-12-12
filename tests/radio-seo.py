@@ -15,17 +15,30 @@ class Page(HTMLParser):
         self.in_title = False
         self.in_schema = False
         self.schema = ""
+        self.station_list = False
+        self.in_station = False
+        self.station_names = []
+        self.station_text = ""
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
         if tag == "link" and a.get("rel") == "canonical": self.canonicals.append(a["href"])
         if tag == "meta" and a.get("name") == "description": self.descriptions.append(a["content"])
         if tag == "a": self.links.append(a.get("href"))
+        if tag == "details" and a.get("data-seo-stations") == "": self.station_list = True
+        if tag == "li" and self.station_list:
+            self.in_station = True
+            self.station_text = ""
         if tag == "title": self.in_title = True
         if tag == "script" and a.get("type") == "application/ld+json": self.in_schema = True
     def handle_endtag(self, tag):
+        if tag == "li" and self.in_station:
+            self.station_names.append(self.station_text)
+            self.in_station = False
+        if tag == "details" and self.station_list: self.station_list = False
         if tag == "title": self.in_title = False
         if tag == "script": self.in_schema = False
     def handle_data(self, data):
+        if self.in_station: self.station_text += data
         if self.in_title: self.titles.append(data)
         if self.in_schema: self.schema += data
 
@@ -45,11 +58,22 @@ for path in PATHS:
     assert len(page.titles) == 1 and page.titles[0]
     assert 'id="radioSeoHeading"' in html
     assert all(p in page.links for p in PATHS if p != path)
-    assert json.loads(page.schema)["@graph"][1]["url"] == ORIGIN+path
+    graph = json.loads(page.schema)["@graph"]
+    assert graph[1]["url"] == ORIGIN+path
+    assert graph[1]["mainEntity"]["@id"] == graph[2]["@id"]
+    assert graph[2]["@type"] == "ItemList"
+    assert graph[2]["numberOfItems"] == len(page.station_names) > 0
+    assert [entry["name"] for entry in graph[2]["itemListElement"]] == page.station_names
+    assert [entry["position"] for entry in graph[2]["itemListElement"]] == list(range(1, len(page.station_names)+1))
+    assert 'name="robots" content="max-image-preview:large"' in html
     titles.add(page.titles[0])
     descriptions.add(page.descriptions[0])
 assert len(titles) == len(descriptions) == len(PATHS)
-assert "Sitemap: "+ORIGIN+"/sitemap.xml" in get("/robots.txt")
+robots = get("/robots.txt")
+assert "Allow: /" in robots and "Sitemap:" not in robots, "Pre-launch robots must not advertise indexable URLs"
 root = ET.fromstring(get("/sitemap.xml"))
 assert {node.text for node in root.findall(".//{*}loc")} == {ORIGIN+p for p in PATHS}
-print("SEO: raw HTML, metadata, structured data, internal links and XML sitemap verified.")
+alias = Page()
+alias.feed(get("/nederlandse-radio?utm_source=test"))
+assert alias.canonicals == [ORIGIN+"/nederlandse-radio"]
+print("SEO: raw HTML, visible catalogue/schema parity, metadata, internal links and XML sitemap verified.")

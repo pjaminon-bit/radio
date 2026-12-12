@@ -20,7 +20,10 @@ try {
     if (!$indexable) header('X-Robots-Tag: noindex, follow');
     if ($path==='/robots.txt') {
         header('Content-Type: text/plain; charset=utf-8');
-        echo "User-agent: *\nAllow: /\nSitemap: ".$brand['publicOrigin']."/sitemap.xml\n"; return;
+        // Crawlers must be allowed to read noindex on the technical host.
+        echo "User-agent: *\nAllow: /\n";
+        if ($indexable) echo "Sitemap: ".$brand['publicOrigin']."/sitemap.xml\n";
+        return;
     }
     if ($path==='/radio-manifest.json') {
         header('Content-Type: application/manifest+json; charset=utf-8');

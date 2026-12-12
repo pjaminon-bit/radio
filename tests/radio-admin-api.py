@@ -207,6 +207,9 @@ status, _, xml=public_response("/sitemap.xml","radio.example.test")
 assert status==200 and origin+"/nederlandse-radio" in xml and "radio.holox.nl" not in xml
 status, _, robots_text=public_response("/robots.txt","radio.example.test")
 assert status==200 and "Sitemap: "+origin+"/sitemap.xml" in robots_text
+status, robots, robots_text=public_response("/robots.txt","radio.holox.nl","radio.example.test")
+assert status==200 and robots=="noindex, follow" and "Sitemap:" not in robots_text
+assert "Allow: /" in robots_text
 status, _, body=public_response("/radio-manifest.json","radio.example.test")
 manifest=json.loads(body)
 assert status==200 and manifest["name"]=="Mijn radio" and manifest["short_name"]=="Radio"

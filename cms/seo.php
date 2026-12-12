@@ -64,16 +64,25 @@ function seoPages(array $catalog): array {
 }
 function seoHead(array $page,string $path,array $brand): string {
     $url=$brand['publicOrigin'].$path; $title=seoEscape($page['title']); $description=seoEscape($page['description']);
+    // Describe the same published, visible station names as the HTML directory.
+    // These are not individual landing pages or streams hosted by this website.
+    $stationList=['@type'=>'ItemList','@id'=>$url.'#stations','name'=>'Beschikbare radiozenders',
+        'numberOfItems'=>count($page['stations']),'itemListElement'=>[]];
+    foreach ($page['stations'] as $position=>$station) {
+        $stationList['itemListElement'][]=['@type'=>'ListItem','position'=>$position+1,'name'=>$station['name']];
+    }
     $schema=json_encode(['@context'=>'https://schema.org','@graph'=>[
         ['@type'=>'WebSite','@id'=>$brand['publicOrigin'].'/#website','url'=>$brand['publicOrigin'].'/','name'=>$brand['name'],'inLanguage'=>'nl'],
-        ['@type'=>'WebPage','@id'=>$url.'#page','url'=>$url,'name'=>$page['title'],'description'=>$page['description'],
-         'inLanguage'=>'nl','isPartOf'=>['@id'=>$brand['publicOrigin'].'/#website']]
+        ['@type'=>'CollectionPage','@id'=>$url.'#page','url'=>$url,'name'=>$page['title'],'description'=>$page['description'],
+         'inLanguage'=>'nl','isPartOf'=>['@id'=>$brand['publicOrigin'].'/#website'],'mainEntity'=>['@id'=>$url.'#stations']],
+        $stationList
     ]],JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_THROW_ON_ERROR);
     $name=seoEscape($brand['name']);
     $social=seoEscape(brandAssetUrl($brand,'socialImage','/android-chrome-512x512.png'));
     return "<title>$title</title>\n<meta name=\"description\" content=\"$description\">\n"
         ."<link rel=\"canonical\" href=\"$url\">\n<meta name=\"radio-directory\" content=\"".seoEscape($page['group'])."\">\n"
-        ."<meta property=\"og:type\" content=\"website\"><meta property=\"og:site_name\" content=\"$name\">\n"
+        ."<meta name=\"robots\" content=\"max-image-preview:large\">\n"
+        ."<meta property=\"og:type\" content=\"website\"><meta property=\"og:locale\" content=\"nl_NL\"><meta property=\"og:site_name\" content=\"$name\">\n"
         ."<meta property=\"og:title\" content=\"$title\"><meta property=\"og:description\" content=\"$description\"><meta property=\"og:url\" content=\"$url\">\n"
         ."<meta property=\"og:image\" content=\"{$social}\">\n"
         ."<meta name=\"twitter:card\" content=\"summary\"><meta name=\"twitter:title\" content=\"$title\"><meta name=\"twitter:description\" content=\"$description\">\n"
@@ -84,8 +93,8 @@ function seoContent(array $pages,string $path): string {
     $page=$pages[$path];
     $html='<section class="radio-seo" aria-labelledby="radioSeoHeading"><h2 id="radioSeoHeading">'.seoEscape($page['heading']).'</h2>';
     foreach (preg_split('/\R\s*\R/u',$page['text']) as $paragraph) $html.='<p>'.seoEscape($paragraph).'</p>';
-    if ($path!=='/' && $page['stations']) {
-        $html.='<details><summary>Beschikbare zenders ('.count($page['stations']).')</summary><ul>';
+    if ($page['stations']) {
+        $html.='<details data-seo-stations=""><summary>Beschikbare zenders ('.count($page['stations']).')</summary><ul>';
         foreach ($page['stations'] as $station) $html.='<li>'.seoEscape($station['name']).'</li>';
         $html.='</ul></details>';
     }
