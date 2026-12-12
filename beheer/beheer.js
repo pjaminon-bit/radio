@@ -189,7 +189,7 @@ function flush() {
       if (value || key==='logo') next[key]=value;
     }
     const genres=genreOptions.filter(option=>option.checked).map(option=>option.dataset.genre);
-    if (JSON.stringify(genres)!==initialGenres) next.genres=genres;
+    if (Object.hasOwn(selected,'genres') || JSON.stringify(genres)!==initialGenres) next.genres=genres;
     const editorial=field('seoText').value.trim();
     if (Object.hasOwn(selected,'seoText') || field('seoText').value!==field('seoText').dataset.initial) next.seoText=editorial;
     if (field('christmas').checked && !['NL','BE'].includes(next.country)) throw Error('Kerstzenders horen bij Nederland of België.');
