@@ -152,7 +152,7 @@
     renderStations();
   };
   edit.onclick = () => {
-    group.value = document.querySelector("[data-radio-tab][aria-selected=true]")?.dataset.radioTab || "NL";
+    group.value = COUNTRIES.some(country => country.code === radioCountryTab) ? radioCountryTab : "NL";
     status.textContent = "";
     draw();
     dialog.showModal();
