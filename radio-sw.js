@@ -79,6 +79,14 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
+  // Station deep links remain network-first. Never replace the cached
+  // root shell with a station response, or mask an online 404.
+  if (request.mode === "navigate" && /^\/radio\/[a-z0-9][a-z0-9_-]{0,63}\/?$/.test(url.pathname)) {
+    event.respondWith(fetch(request, { cache: "no-store" })
+      .catch(async () => (await caches.match("/")) || Response.error()));
+    return;
+  }
+
   // The manifest is CMS-controlled. Update it online even without a new
   // image build; retain its last valid response when offline.
   if (url.pathname === "/radio-manifest.json") {
