@@ -202,6 +202,7 @@ christmasToggle.addEventListener("change", () => {
   }
   renderStations();
   updateCountryFavoriteButtons();
+  if (!showChristmasStations) leaveHiddenSeasonalRoute();
 });
 let ownOrderEnabled = !disabledMenu.has("order") && readRadioPreference("radio-order-enabled") === "true";
 const savedStationOrders = readRadioJson("radio-station-orders", {});
