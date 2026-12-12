@@ -90,15 +90,22 @@ function seoStationPages(array $pages,array $brand): array {
         $region=['NL'=>'Nederland','BE'=>'België','LOCAL_NL'=>'Nederland, regionaal'][$station['country']];
         if ($station['country']==='LOCAL_NL' && !empty($station['province'])) $region.=' – '.$station['province'];
         $editorial=seoStationText($station);
-        $description=$name.' live luisteren via '.$brand['name'].'. Radio uit '.$region.'. Start de stream rechtstreeks in de speler.';
+        $category=['NL'=>'Nederlandse radio','BE'=>'Belgische radio','LOCAL_NL'=>'Regionale radio','CHRISTMAS'=>'Kerstradio'][$group];
+        $description='Luister live naar '.$name.' via '.$brand['name'].'. '.$category;
+        if ($station['country']==='LOCAL_NL' && !empty($station['province'])) $description.=' uit '.$station['province'];
+        elseif ($group==='CHRISTMAS') $description.=' uit '.$region;
+        $description.='. ';
+        $description.=!empty($station['metadata'])?'Bekijk ook beschikbare trackinformatie.':'Start de uitzending in de online speler.';
+        if (!empty($station['program'])) $description.=' Met beschikbare programma-informatie.';
         $text=$editorial!==''?$editorial."\n\n":'';
-        $text.=$name.' is opgenomen in het radio-overzicht voor '.$region.'. Druk op afspelen om de uitzending te starten. ';
+        $text.='Luister naar '.$name.' in de online radiospeler van '.$brand['name'].'. De zender staat in het overzicht '.$category.' ('.$region.'). Druk op afspelen om de uitzending te starten. ';
+        if ($group==='CHRISTMAS') $text.='Deze seizoenszender is beschikbaar zolang de kerstzenders in het openbare aanbod zijn ingeschakeld. ';
         if (!empty($station['metadata'])) $text.='Als de bron trackinformatie levert, zie je het actuele nummer en de artiest. ';
         if (!empty($station['program'])) $text.='Wanneer beschikbaar toont de speler ook het actuele programma. ';
         $result[seoStationPath($station)]=[
             'group'=>$group,'label'=>$name,'title'=>$name.' live luisteren | '.$brand['name'],
             'description'=>$description,'heading'=>$name.' online luisteren','text'=>$text,
-            'stations'=>[$station],'station'=>$station,'indexable'=>$editorial!==''
+            'stations'=>[$station],'station'=>$station,'indexable'=>true
         ];
     }
     return $result;
@@ -110,7 +117,7 @@ function seoHead(array $page,string $path,array $brand): string {
     $stationList=['@type'=>'ItemList','@id'=>$url.'#stations','name'=>'Beschikbare radiozenders',
         'numberOfItems'=>count($page['stations']),'itemListElement'=>[]];
     foreach ($page['stations'] as $position=>$station) {
-        $stationList['itemListElement'][]=['@type'=>'ListItem','position'=>$position+1,'name'=>$station['name']];
+        $stationList['itemListElement'][]=['@type'=>'ListItem','position'=>$position+1,'name'=>$station['name'],'url'=>$brand['publicOrigin'].seoStationPath($station)];
     }
     $station=$page['station'] ?? null;
     if ($station) $stationList=['@type'=>'BroadcastService','@id'=>$url.'#station','name'=>$station['name']];
