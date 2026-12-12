@@ -154,6 +154,14 @@ for path in sorted(station_paths):
     assert len(station_page.descriptions) == 1 and station_page.descriptions[0]
     assert station_page.descriptions[0] not in descriptions
     descriptions.add(station_page.descriptions[0])
+    # Dynamic navigation must use the exact same server-rendered SEO content,
+    # including custom metadata, links and structured data.
+    view = json.loads(get(path+"?radio-view=1"))
+    assert view["path"] == path
+    assert view["head"] in html and view["content"] in html
+root_html = get("/")
+root_view = json.loads(get("/?radio-view=1"))
+assert root_view["path"] == "/" and root_view["head"] in root_html and root_view["content"] in root_html
 assert get("/radio/538/?campaign=test") == get("/radio/538")
 try:
     get("/radio/nonexistent-station")
