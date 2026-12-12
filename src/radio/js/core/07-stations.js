@@ -632,7 +632,7 @@ function renderStations() {
     group.dataset.country=country.code;
     group.id="radioPanel-"+country.code;
     group.setAttribute("role","tabpanel");
-    group.setAttribute("aria-labelledby","radioTab-"+country.code);
+    group.setAttribute("aria-labelledby",country.code==="NL"?"radioSubTab-NL":"radioTab-"+country.code);
     group.hidden=country.code!==selectedTab;
     const grid=document.createElement("div");
     grid.className="country-stations";
