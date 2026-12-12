@@ -90,11 +90,16 @@
         <input id="showChristmasStationsToggle" type="checkbox" checked>
       </label>
 
-      <div data-menu="order">
-        <label class="artwork-toggle settings-row settings-main-row">
-          <span>Eigen zendervolgorde</span><input id="orderEnabled" type="checkbox">
-        </label>
-        <button id="orderEdit" class="order-action" type="button" hidden>Volgorde aanpassen</button>
+      <div data-menu="order" class="artwork-toggle settings-row settings-main-row settings-order-row">
+        <label for="orderEnabled">Eigen zendervolgorde</label>
+        <button id="orderEdit" class="settings-order-edit" type="button" aria-label="Volgorde aanpassen"
+                title="Volgorde aanpassen" aria-haspopup="dialog" aria-controls="orderDialog" hidden>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m16 3 5 5M4 20l5-1 12-12a2.1 2.1 0 0 0-3-3L6 16l-2 4z"/>
+          </svg>
+        </button>
+        <input id="orderEnabled" type="checkbox">
       </div>
 
       <details id="settingsDisplayOptions" class="settings-details">
@@ -425,6 +430,7 @@
                   aria-label="Volume"
                   style="--volume:75%"
                 >
+                <span id="volumePercent" class="volume-percent" aria-hidden="true">75%</span>
 
               </div>
 
