@@ -400,6 +400,11 @@ test('Dutch main tab contains independent national and regional choices without 
   await expect(tab(page,'NL')).toHaveAttribute('aria-selected','true');
   await expect(regional).toHaveAttribute('aria-selected','true');
   await expect(card(page,'l1radio')).toBeVisible();
+  await menu(page);
+  await page.locator('#orderEnabled').check();
+  await page.locator('#orderEdit').click();
+  await expect(page.locator('#orderGroup')).toHaveValue('LOCAL_NL');
+  await page.locator('#orderDone').click();
 });
 
 test('Christmas search and selected station restore work at 320px', async ({page},info) => {
