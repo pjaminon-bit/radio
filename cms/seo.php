@@ -62,24 +62,66 @@ function seoPages(array $catalog): array {
     unset($page);
     return $pages;
 }
+// Editorial defaults tied to stable IDs AND original names; a repurposed
+// station never inherits another broadcaster's editorial description.
+// Sources: nporadio2.nl/over-npo-radio-2, 538.nl/over-538,
+// qmusic.nl/top40, skyradio.nl/zenders/sky-radio.
+const SEO_STATION_DEFAULTS = [
+    'npo2'=>['NPO Radio 2','NPO Radio 2 combineert popmuziek uit verschillende perioden met aandacht voor Nederlandse muziek en actualiteit. De Top 2000 is een van de bekende muzieklijsten van deze publieke zender.'],
+    '538'=>['Radio 538','Radio 538 richt zich op hits en dj-programma’s. De zender heeft een eigen hitlijst, de 538 TOP 50, en biedt daarnaast afzonderlijke themakanalen.'],
+    'qmusic'=>['Qmusic','Qmusic brengt populaire muziek en programma’s van radio-dj’s. De Nederlandse zender is onder meer bekend van de Nederlandse Top 40 en het Foute Uur.'],
+    'skyradio'=>['Sky Radio','Sky Radio draait doorlopend muziek. Het station heeft daarnaast afzonderlijke muziekkanalen voor verschillende luistermomenten.']
+];
+function seoStationPath(array $station): string {
+    return '/radio/'.$station['id'];
+}
+function seoStationText(array $station): string {
+    if (isset($station['seoText'])) return trim($station['seoText']);
+    $default=SEO_STATION_DEFAULTS[$station['id']] ?? null;
+    return $default && $default[0]===$station['name'] ? $default[1] : '';
+}
+function seoStationPages(array $pages,array $brand): array {
+    $result=[];
+    foreach ($pages['/']['stations'] as $station) {
+        $name=$station['name'];
+        $group=!empty($station['christmas'])?'CHRISTMAS':$station['country'];
+        $region=['NL'=>'Nederland','BE'=>'België','LOCAL_NL'=>'Nederland, regionaal'][$station['country']];
+        if ($station['country']==='LOCAL_NL' && !empty($station['province'])) $region.=' – '.$station['province'];
+        $editorial=seoStationText($station);
+        $description=$name.' live luisteren via '.$brand['name'].'. Radio uit '.$region.'. Start de stream rechtstreeks in de speler.';
+        $text=$editorial!==''?$editorial."\n\n":'';
+        $text.=$name.' is opgenomen in het radio-overzicht voor '.$region.'. Druk op afspelen om de uitzending te starten. ';
+        if (!empty($station['metadata'])) $text.='Als de bron trackinformatie levert, zie je het actuele nummer en de artiest. ';
+        if (!empty($station['program'])) $text.='Wanneer beschikbaar toont de speler ook het actuele programma. ';
+        $result[seoStationPath($station)]=[
+            'group'=>$group,'label'=>$name,'title'=>$name.' live luisteren | '.$brand['name'],
+            'description'=>$description,'heading'=>$name.' online luisteren','text'=>$text,
+            'stations'=>[$station],'station'=>$station,'indexable'=>$editorial!==''
+        ];
+    }
+    return $result;
+}
 function seoHead(array $page,string $path,array $brand): string {
     $url=$brand['publicOrigin'].$path; $title=seoEscape($page['title']); $description=seoEscape($page['description']);
     // Describe the same published, visible station names as the HTML directory.
-    // These are not individual landing pages or streams hosted by this website.
+    // Catalogue names describe the published streams, not a claim of ownership.
     $stationList=['@type'=>'ItemList','@id'=>$url.'#stations','name'=>'Beschikbare radiozenders',
         'numberOfItems'=>count($page['stations']),'itemListElement'=>[]];
     foreach ($page['stations'] as $position=>$station) {
         $stationList['itemListElement'][]=['@type'=>'ListItem','position'=>$position+1,'name'=>$station['name']];
     }
+    $station=$page['station'] ?? null;
+    if ($station) $stationList=['@type'=>'BroadcastService','@id'=>$url.'#station','name'=>$station['name']];
     $schema=json_encode(['@context'=>'https://schema.org','@graph'=>[
         ['@type'=>'WebSite','@id'=>$brand['publicOrigin'].'/#website','url'=>$brand['publicOrigin'].'/','name'=>$brand['name'],'inLanguage'=>'nl'],
-        ['@type'=>'CollectionPage','@id'=>$url.'#page','url'=>$url,'name'=>$page['title'],'description'=>$page['description'],
-         'inLanguage'=>'nl','isPartOf'=>['@id'=>$brand['publicOrigin'].'/#website'],'mainEntity'=>['@id'=>$url.'#stations']],
+        ['@type'=>$station?'WebPage':'CollectionPage','@id'=>$url.'#page','url'=>$url,'name'=>$page['title'],'description'=>$page['description'],
+         'inLanguage'=>'nl','isPartOf'=>['@id'=>$brand['publicOrigin'].'/#website'],'mainEntity'=>['@id'=>$stationList['@id']]],
         $stationList
     ]],JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_THROW_ON_ERROR);
     $name=seoEscape($brand['name']);
     $social=seoEscape(brandAssetUrl($brand,'socialImage','/android-chrome-512x512.png'));
-    return "<title>$title</title>\n<meta name=\"description\" content=\"$description\">\n"
+    $entryMeta=$station?'<meta name="radio-entry-station" content="'.seoEscape($station['id']).'">':'';
+    return "<title>$title</title>\n<meta name=\"description\" content=\"$description\">\n".$entryMeta
         ."<link rel=\"canonical\" href=\"$url\">\n<meta name=\"radio-directory\" content=\"".seoEscape($page['group'])."\">\n"
         ."<meta name=\"robots\" content=\"max-image-preview:large\">\n"
         ."<meta property=\"og:type\" content=\"website\"><meta property=\"og:locale\" content=\"nl_NL\"><meta property=\"og:site_name\" content=\"$name\">\n"
@@ -93,17 +135,19 @@ function seoContent(array $pages,string $path): string {
     $page=$pages[$path];
     $html='<section class="radio-seo" aria-labelledby="radioSeoHeading"><h2 id="radioSeoHeading">'.seoEscape($page['heading']).'</h2>';
     foreach (preg_split('/\R\s*\R/u',$page['text']) as $paragraph) $html.='<p>'.seoEscape($paragraph).'</p>';
-    if ($page['stations']) {
+    if (!isset($page['station']) && $page['stations']) {
         $html.='<details data-seo-stations=""><summary>Beschikbare zenders ('.count($page['stations']).')</summary><ul>';
-        foreach ($page['stations'] as $station) $html.='<li>'.seoEscape($station['name']).'</li>';
+        foreach ($page['stations'] as $station) {
+            $html.='<li><a href="'.seoEscape(seoStationPath($station)).'">'.seoEscape($station['name']).'</a></li>';
+        }
         $html.='</ul></details>';
     }
     $html.='<nav aria-label="Radio ontdekken">';
-    foreach ($pages as $url=>$entry) if ($url!==$path) $html.='<a href="'.seoEscape($url).'">'.seoEscape($entry['label']).'</a> ';
+    foreach ($pages as $url=>$entry) if ($url!==$path && !isset($entry['station'])) $html.='<a href="'.seoEscape($url).'">'.seoEscape($entry['label']).'</a> ';
     return $html.'</nav></section>';
 }
 function seoSitemap(array $pages,array $brand): string {
     $xml='<?xml version="1.0" encoding="UTF-8"?>'."\n".'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">';
-    foreach (array_keys($pages) as $path) $xml.='<url><loc>'.$brand['publicOrigin'].$path.'</loc></url>';
+    foreach ($pages as $path=>$page) if ($page['indexable'] ?? true) $xml.='<url><loc>'.$brand['publicOrigin'].$path.'</loc></url>';
     return $xml.'</urlset>';
 }
