@@ -14587,21 +14587,74 @@ let radioViewGeneration = 0;
 let radioResolvedViewPath = radioInitialView?.path || null;
 const radioViewCache = new Map();
 
+// Keep the live document's title and existing metadata nodes stable across
+// history entries. Do not import head nodes from temporary HTML documents.
+function radioSeoNodeKey(node) {
+  if (node.localName === "title") return "title";
+  if (node.localName === "link" && node.rel === "canonical") return "canonical";
+  if (node.localName === "script" && node.type === "application/ld+json") return "schema";
+  if (node.localName === "meta") {
+    const name = node.getAttribute("name");
+    const property = node.getAttribute("property");
+    if (name) return "name:"+name;
+    if (property) return "property:"+property;
+  }
+  return null;
+}
+function syncRadioSeoHead(nodes) {
+  const existing = new Map();
+  for (const node of document.head.querySelectorAll(radioSeoHeadSelector)) {
+    const key = radioSeoNodeKey(node);
+    if (!key || existing.has(key)) node.remove();
+    else existing.set(key,node);
+  }
+  for (const source of nodes) {
+    const key = radioSeoNodeKey(source);
+    if (!key) continue;
+    if (key === "title") {
+      document.title = source.textContent;
+      existing.delete(key);
+      continue;
+    }
+    let node = existing.get(key);
+    if (!node) {
+      node = document.createElement(source.localName);
+      if (key === "schema") node.type = "application/ld+json";
+      else if (key === "canonical") node.rel = "canonical";
+      else if (key.startsWith("name:")) node.name = key.slice(5);
+      else if (key.startsWith("property:")) node.setAttribute("property",key.slice(9));
+      document.head.append(node);
+    }
+    if (key === "schema") {
+      if (node.textContent !== source.textContent) node.textContent = source.textContent;
+    } else if (key === "canonical") {
+      const href = source.getAttribute("href");
+      if (node.getAttribute("href") !== href) node.setAttribute("href",href);
+    } else if (node.content !== source.content) node.content = source.content;
+    existing.delete(key);
+  }
+  for (const [key,node] of existing) {
+    if (key !== "title") node.remove();
+  }
+}
 function applyRadioSeoView(view) {
   if (!view || view.path !== location.pathname || !radioCanonicalOrigin ||
       typeof view.head !== "string" || typeof view.content !== "string") return false;
-  const parser = new DOMParser();
-  const head = parser.parseFromString("<!doctype html><html><head>"+view.head+"</head></html>", "text/html").head;
-  const section = parser.parseFromString(view.content, "text/html").querySelector("section.radio-seo");
-  if (!section || !head.querySelector("title") || !head.querySelector('meta[name="description"]') ||
-      head.querySelector('link[rel="canonical"]')?.getAttribute("href") !== radioCanonicalOrigin+view.path) return false;
-  // Server-rendered, escaped fragments; no arbitrary script execution.
-  const nodes = [...head.querySelectorAll(radioSeoHeadSelector)];
+  // Parse fragments in inert templates belonging to this document. This avoids
+  // creating/importing whole detached HTML documents on each station switch.
+  const head = document.createElement("template");
+  head.innerHTML = view.head;
+  const body = document.createElement("template");
+  body.innerHTML = view.content;
+  const section = body.content.querySelector("section.radio-seo");
   const current = document.querySelector(".radio-seo");
-  if (!current) return false;
-  document.head.querySelectorAll(radioSeoHeadSelector).forEach(node=>node.remove());
-  for (const node of nodes) document.head.append(document.importNode(node,true));
-  current.replaceWith(document.importNode(section,true));
+  if (!section || !current || !head.content.querySelector("title") ||
+      !head.content.querySelector('meta[name="description"]') ||
+      head.content.querySelector('link[rel="canonical"]')?.getAttribute("href") !== radioCanonicalOrigin+view.path) return false;
+  // Only metadata from the escaped server renderer is accepted. JSON-LD is
+  // data, not executable JavaScript. Keep the existing SEO section mounted.
+  syncRadioSeoHead(head.content.querySelectorAll(radioSeoHeadSelector));
+  current.replaceChildren(...section.childNodes);
   radioResolvedViewPath = view.path;
   updateBrowserIdentity();
   return true;
@@ -14613,14 +14666,16 @@ function showRadioSeoFallback(path,station) {
   const brand = document.querySelector('meta[name="radio-brand"]')?.content || "radio.";
   const title = station ? station.name+" live luisteren | "+brand : "Online radio luisteren | "+brand;
   const description = station ? "Luister live naar "+station.name+" via "+brand+"." : "Luister online naar radiozenders via "+brand+".";
-  document.head.querySelectorAll(radioSeoHeadSelector).forEach(node=>node.remove());
+  const nodes = [];
+  const titleNode = document.createElement("title");
+  titleNode.textContent = title;
+  nodes.push(titleNode);
   const addMeta = (attribute,key,value) => {
     const node = document.createElement("meta");
     node.setAttribute(attribute,key);
     node.content = value;
-    document.head.append(node);
+    nodes.push(node);
   };
-  document.title = title;
   addMeta("name","description",description);
   if (station) addMeta("name","radio-entry-station",station.id);
   addMeta("name","radio-directory",station ? initialRadioCountry(station) : "");
@@ -14633,9 +14688,10 @@ function showRadioSeoFallback(path,station) {
     const canonical = document.createElement("link");
     canonical.rel = "canonical";
     canonical.href = url;
-    document.head.append(canonical);
+    nodes.push(canonical);
     addMeta("property","og:url",url);
   }
+  syncRadioSeoHead(nodes);
   const section = document.querySelector(".radio-seo");
   if (section) {
     const heading = document.createElement("h2");
