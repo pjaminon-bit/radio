@@ -240,9 +240,13 @@ test('CMS station SEO description survives publication',async({page})=>{
   const input=page.locator('textarea[name="seoText"]');
   await input.locator('xpath=ancestor::details').locator('summary').click();
   await input.fill('Feitelijke beschrijving van de testzender.');
+  await page.locator('[name="seoTitle"]').fill('Mijn zender | {brand}');
+  await page.locator('[name="seoDescription"]').fill('Luister naar mijn zender.');
   await page.locator('#publish').click();
   await expect(page.locator('#publication')).toHaveText('Gepubliceerde versie 2');
   await expect(input).toHaveValue('Feitelijke beschrijving van de testzender.');
+  await expect(page.locator('[name="seoTitle"]')).toHaveValue('Mijn zender | {brand}');
+  await expect(page.locator('[name="seoDescription"]')).toHaveValue('Luister naar mijn zender.');
   expect(f.errors).toEqual([]);
 });
 test('CMS genre assignments survive publication',async({page})=>{
