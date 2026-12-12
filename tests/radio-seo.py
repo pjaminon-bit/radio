@@ -1,5 +1,6 @@
 """Crawl raw HTML without JavaScript in the isolated CI container."""
 import urllib.request
+import urllib.error
 from html.parser import HTMLParser
 import xml.etree.ElementTree as ET
 import json
@@ -72,7 +73,30 @@ assert len(titles) == len(descriptions) == len(PATHS)
 robots = get("/robots.txt")
 assert "Allow: /" in robots and "Sitemap:" not in robots, "Pre-launch robots must not advertise indexable URLs"
 root = ET.fromstring(get("/sitemap.xml"))
-assert {node.text for node in root.findall(".//{*}loc")} == {ORIGIN+p for p in PATHS}
+station_paths = ["/radio/npo2", "/radio/538", "/radio/qmusic", "/radio/skyradio"]
+assert {node.text for node in root.findall(".//{*}loc")} == {ORIGIN+p for p in PATHS+station_paths}
+home = Page()
+home.feed(get("/"))
+assert all(p in home.links for p in station_paths)
+for path in station_paths+["/radio/stubru"]:
+    html = get(path)
+    station_page = Page()
+    station_page.feed(html)
+    assert station_page.canonicals == [ORIGIN+path]
+    assert 'name="radio-entry-station" content="'+path.split("/")[-1]+'"' in html
+    assert "/" in station_page.links
+    graph = json.loads(station_page.schema)["@graph"]
+    assert graph[1]["url"] == ORIGIN+path and graph[2]["@type"] == "BroadcastService"
+    assert '<h1 id="stationTitle">' in html
+    assert graph[2]["name"] in station_page.titles[0]
+    assert station_page.titles[0] not in titles
+    titles.add(station_page.titles[0])
+assert get("/radio/538/?campaign=test") == get("/radio/538")
+try:
+    get("/radio/nonexistent-station")
+    raise AssertionError("Unknown station must not return 200")
+except urllib.error.HTTPError as error:
+    assert error.code == 404
 alias = Page()
 alias.feed(get("/nederlandse-radio?utm_source=test"))
 assert alias.canonicals == [ORIGIN+"/nederlandse-radio"]
