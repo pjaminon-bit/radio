@@ -115,6 +115,7 @@ header('X-Robots-Tag: noindex, nofollow');
 </section>
 <section id="seoSettings" data-view="seo" hidden><h2>Zoekmachineoptimalisatie (SEO)</h2>
 <p class="muted">Bewerk de titel in zoekresultaten, de korte omschrijving en de zichtbare tekst per pagina. Gebruik gewone tekst, geen HTML. Met {brand} wordt de ingestelde merknaam automatisch ingevuld. Publiceren werkt zoals bij zenders.</p>
+<details><summary>SEO-overzicht</summary><p id="seoOverview" aria-live="polite"></p><p id="seoWarnings" class="muted"></p><p><a href="/sitemap.xml" target="_blank" rel="noopener noreferrer">Gepubliceerde sitemap bekijken</a></p><small>Het overzicht gebruikt de geladen catalogus en controleert onder andere dubbele zendertitels. Het toont geen indexering of rangschikking bij Google.</small></details>
 <details><summary>Zoekmachines en lancering</summary>
 <p>Verifieer het publieke domein in <a href="https://search.google.com/search-console" target="_blank" rel="noopener noreferrer">Google Search Console</a> en <a href="https://www.bing.com/webmasters/" target="_blank" rel="noopener noreferrer">Bing Webmaster Tools</a>. Een DNS-verificatie is ook mogelijk. Plak alleen de verificatiecode, niet de HTML-tag.</p>
 <p class="muted">De velden staan onder Merk en domein. Indexering blijft uit totdat je die daar zelf inschakelt. Dien daarna /sitemap.xml in op het publieke domein.</p>
