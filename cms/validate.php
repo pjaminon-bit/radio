@@ -30,7 +30,7 @@ function validateCatalog(mixed $catalog): array {
     check(is_array($stations) && array_is_list($stations) && count($stations) >= 1 && count($stations) <= 1000, 'Gebruik 1 tot 1000 zenders.');
     $ids = []; $visible = [];
     foreach ($stations as &$s) {
-        check(is_array($s) && !array_diff(array_keys($s), ['id','name','country','mark','logo','stream','accent','rgb','metadata','program','noise','preRollTrackGuardSeconds','province','hidden','christmas','seoText']), 'Onbekend zenderveld.');
+        check(is_array($s) && !array_diff(array_keys($s), ['id','name','country','mark','logo','stream','accent','rgb','metadata','program','noise','preRollTrackGuardSeconds','province','hidden','christmas','seoText','genres']), 'Onbekend zenderveld.');
         $id = $s['id'] ?? null;
         check(is_string($id) && preg_match('/^[a-z0-9][a-z0-9_-]{0,63}$/D',$id) && !isset($ids[$id]), 'Elke zender heeft een unieke ID nodig met kleine letters, cijfers, _ of -.');
         $ids[$id] = true;
@@ -42,6 +42,12 @@ function validateCatalog(mixed $catalog): array {
         check(is_string($s['accent'] ?? null) && preg_match('/^#[a-f0-9]{6}$/iD',$s['accent']), "$id: ongeldige accentkleur.");
         $rgb = $s['rgb'] ?? '';
         check(is_string($rgb) && preg_match('/^[0-9]{1,3}(,[0-9]{1,3}){2}$/D',$rgb) && max(array_map('intval',explode(',',$rgb))) <= 255, "$id: gebruik drie RGB-waarden van 0 tot 255.");
+        if (array_key_exists('genres',$s)) {
+            $genres=$s['genres']; $allowed=seoGenreLabels();
+            check(is_array($genres) && array_is_list($genres) && count($genres)<=count($allowed), "$id: ongeldige genres.");
+            foreach ($genres as $genre) check(is_string($genre) && isset($allowed[$genre]), "$id: onbekend genre.");
+            check(count(array_unique($genres))===count($genres), "$id: dubbele genres.");
+        }
         if (array_key_exists('seoText',$s)) {
             $v=$s['seoText'];
             check(is_string($v) && strlen($v)<=4000 && preg_match('//u',$v)===1 &&
