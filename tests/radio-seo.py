@@ -55,7 +55,22 @@ assert len(urls) == len(set(urls))
 assert all(url.startswith(ORIGIN+"/") for url in urls)
 sitemap_paths = {url[len(ORIGIN):] for url in urls}
 category_paths = {p for p in sitemap_paths if not p.startswith("/radio/")}
-assert set(PATHS) <= category_paths
+genre_examples = {
+    "/jaren-80-radio": "/radio/kink80s",
+    "/jaren-90-radio": "/radio/radio1090s",
+    "/jaren-2000-radio": "/radio/slam00s",
+    "/rock-radio": "/radio/arrow",
+    "/dance-radio": "/radio/538dance",
+    "/klassieke-radio": "/radio/npoklassiek",
+    "/nederlandstalige-radio": "/radio/sterrennl",
+    "/non-stop-radio": "/radio/qnonstop",
+    "/jazz-soul-radio": "/radio/radio10soul",
+    "/feest-radio": "/radio/538party",
+    "/relax-radio": "/radio/radio2relax",
+    "/nieuws-radio": "/radio/bnr",
+    "/kinder-radio": "/radio/eftelingkids",
+}
+assert set(PATHS) | set(genre_examples) <= category_paths
 titles, descriptions = set(), set()
 for path in sorted(category_paths):
     html = get(path)
@@ -71,6 +86,11 @@ for path in sorted(category_paths):
     assert graph[1]["mainEntity"]["@id"] == graph[2]["@id"]
     assert graph[2]["@type"] == "ItemList"
     assert graph[2]["numberOfItems"] == len(page.station_names) > 0
+    if path in genre_examples:
+        assert genre_examples[path] in page.links
+        assert "/radio/skychristmas" not in page.links
+        assert 'data-seo-stations="" open' in html
+        assert {entry["url"] for entry in graph[2]["itemListElement"]} == {ORIGIN+p for p in page.links if p and p.startswith("/radio/")}
     assert [entry["name"] for entry in graph[2]["itemListElement"]] == page.station_names
     assert [entry["position"] for entry in graph[2]["itemListElement"]] == list(range(1, len(page.station_names)+1))
     assert 'name="robots" content="max-image-preview:large"' in html

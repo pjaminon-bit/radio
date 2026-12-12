@@ -48,6 +48,12 @@ header('X-Robots-Tag: noindex, nofollow');
 <div class="pair"><label>Logotekst<input name="mark" required maxlength="12"></label><label>Accentkleur<input name="accent" type="color"></label><label>RGB-kleur<input name="rgb" placeholder="33,88,73" required></label></div>
 <label class="check"><input type="checkbox" name="hidden">Verberg in de speler</label>
 <label class="check"><input type="checkbox" name="christmas">Kerstzender</label>
+<details id="stationGenres" data-defaults="<?=seoEscape(json_encode(SEO_GENRE_DEFAULTS, JSON_THROW_ON_ERROR))?>"><summary>Genres en luistermomenten</summary>
+<small>Selecteer de categorieën die bij deze zender passen. Meerdere keuzes zijn mogelijk. Zonder selectie blijft de gewone zenderpagina beschikbaar. Kerstzenders staan in het kerstoverzicht.</small>
+<?php foreach (seoGenreLabels() as $genre=>$label): ?>
+<label class="check"><input type="checkbox" data-genre="<?=seoEscape($genre)?>"><?=seoEscape($label)?></label>
+<?php endforeach; ?>
+</details>
 <details><summary>SEO-zenderpagina</summary><label>Unieke zenderbeschrijving<small>Optioneel: voeg feitelijke informatie over de programmering, muziek of regio toe. Elke zichtbare zender krijgt automatisch SEO-tekst, metadata en een sitemapvermelding.</small><textarea name="seoText" rows="5" maxlength="4000" data-defaults="<?=seoEscape(json_encode(SEO_STATION_DEFAULTS, JSON_THROW_ON_ERROR))?>"></textarea></label><small>Bij enkele bekende zenders is extra standaardtekst beschikbaar. Een leeg veld laat de automatisch gegenereerde zenderinformatie staan. Indexering volgt altijd de globale domeininstelling.</small></details>
 <details><summary>Trackinformatie en programma</summary><label>Bronnen en filters (JSON)<small>Gebruik metadata, program, noise en preRollTrackGuardSeconds zoals bij een bestaande zender.</small><textarea name="advanced" rows="9" spellcheck="false"></textarea></label></details>
 </fieldset></form>

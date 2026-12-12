@@ -113,7 +113,16 @@ future = copy.deepcopy(changed["stations"][0])
 future["id"] = "test-future-seo"
 future["name"] = "Nieuwe SEO testzender"
 future.pop("seoText", None)
+future["genres"] = ["rock-radio", "dance-radio"]
 changed["stations"].append(future)
+hidden["genres"] = ["rock-radio"]
+for station in changed["stations"]:
+    if station["id"] in ("eftelingkids", "ketnethits", "arrow"):
+        station["genres"] = []
+for bad_genres in ("rock-radio", ["unknown"], ["rock-radio", "rock-radio"], [123]):
+    invalid = copy.deepcopy(changed)
+    invalid["stations"][0]["genres"] = bad_genres
+    admin.call("publish", {"revision": 0, "catalog": invalid}, expected=422)
 next(s for s in changed["stations"] if s["id"]=="stubru")["seoText"] = 'Studio Brussel: test & <script id="station-seo-xss">alert(1)</script>'
 next(s for s in changed["stations"] if s["id"]=="538")["seoText"] = ""
 invalid = copy.deepcopy(changed)
@@ -229,7 +238,16 @@ assert status==200 and robots=="noindex, follow"
 for path in ["/radio/test-hidden-private","/radio/skychristmas","/radio/nonexistent-station"]:
     status, robots, html=public_response(path,"radio.example.test")
     assert status==404 and robots=="noindex"
+for genre in ("rock-radio", "dance-radio"):
+    status, robots, html = public_response("/"+genre, "radio.example.test")
+    assert status == 200 and robots is None
+    assert 'href="/radio/test-future-seo"' in html
+    assert 'href="/radio/test-hidden-private"' not in html
+    assert 'href="/radio/arrow"' not in html
+status, robots, html = public_response("/kinder-radio", "radio.example.test")
+assert status == 404 and robots == "noindex"
 status, _, xml=public_response("/sitemap.xml","radio.example.test")
+assert origin+"/rock-radio" in xml and origin+"/kinder-radio" not in xml
 assert all(origin+p in xml for p in ["/radio/stubru","/radio/538","/radio/test-future-seo"])
 assert "/radio/test-hidden-private" not in xml and "/radio/skychristmas" not in xml
 assert status==200 and origin+"/nederlandse-radio" in xml and "radio.holox.nl" not in xml

@@ -36,8 +36,159 @@ const SEO_PAGES = [
         'description'=>'Ontdek regionale Nederlandse radiozenders. Luister online naar muziek, regionaal nieuws en programma’s uit verschillende provincies.',
         'heading'=>'Regionale Nederlandse radio luisteren',
         'text'=>'In het tabblad NL Lokaal vind je regionale Nederlandse radiozenders. Luister naar nieuws uit de regio, lokale programma’s en muziek, ook wanneer je buiten het normale FM-bereik bent. Zoek naar een omroep in het overzicht of bewaar een zender als favoriet. Voor landelijke zenders kun je terecht bij Nederlandse radio.'
+    ],
+    '/jaren-80-radio'=>[
+        'group'=>'','genre'=>'jaren-80-radio','label'=>'Jaren 80 radio',
+        'title'=>'Jaren 80 muziek online luisteren | {brand}',
+        'description'=>'Herbeleef de muziek van de jaren tachtig met radiozenders die dit decennium in hun aanbod hebben.',
+        'heading'=>'Jaren 80 muziek online luisteren',
+        'text'=>'Van de pophits en synthesizers uit de jaren tachtig tot rock uit die periode: deze selectie brengt zenders met muziek uit dat decennium bij elkaar. Sommige kanalen combineren de jaren 80 met andere decennia. Kies hieronder een zender om de bijbehorende speler te openen.'
+    ],
+    '/jaren-90-radio'=>[
+        'group'=>'','genre'=>'jaren-90-radio','label'=>'Jaren 90 radio',
+        'title'=>'Jaren 90 muziek online luisteren | {brand}',
+        'description'=>'Luister naar radiozenders met muziek uit de jaren negentig, van pop tot rock en dance.',
+        'heading'=>'Jaren 90 muziek online luisteren',
+        'text'=>'Ontdek kanalen die zich richten op de jaren negentig of deze periode combineren met de jaren 2000. De zenders bepalen zelf welke nummers en muziekstijlen worden uitgezonden. Kies hieronder een zender om de bijbehorende speler te openen.'
+    ],
+    '/jaren-2000-radio'=>[
+        'group'=>'','genre'=>'jaren-2000-radio','label'=>'Jaren 2000 radio',
+        'title'=>'Muziek uit de jaren 2000 luisteren | {brand}',
+        'description'=>'Ontdek online radio met muziek uit de jaren nul en gecombineerde 90s- en 00s-kanalen.',
+        'heading'=>'Muziek uit de jaren 2000 luisteren',
+        'text'=>'Voor liefhebbers van muziek uit 2000 tot en met 2009 staan hier zenders met de jaren nul in hun aanbod. Kies een kanaal voor de 00s of een combinatie met de jaren negentig. Kies hieronder een zender om de bijbehorende speler te openen.'
+    ],
+    '/rock-radio'=>[
+        'group'=>'','genre'=>'rock-radio','label'=>'Rockradio',
+        'title'=>'Rockradio online luisteren | {brand}',
+        'description'=>'Luister naar rockradio, classic rock, alternatieve rock en stevige rockmuziek.',
+        'heading'=>'Rockradio online luisteren',
+        'text'=>'Deze selectie bevat rockgerichte zenders en themakanalen. Wissel tussen classic rock, alternatieve muziek en stevigere rock; het precieze aanbod verschilt per kanaal. Kies hieronder een zender om de bijbehorende speler te openen.'
+    ],
+    '/dance-radio'=>[
+        'group'=>'','genre'=>'dance-radio','label'=>'Dance radio',
+        'title'=>'Dance radio online luisteren | {brand}',
+        'description'=>'Ontdek radiozenders met dance, elektronische muziek en dj-mixen.',
+        'heading'=>'Dance radio online luisteren',
+        'text'=>'Van elektronische muziek tot doorlopende dj-mixen: kies een dancekanaal uit het overzicht. De zenders bieden verschillende stijlen en bepalen zelf hun programmering. Kies hieronder een zender om de bijbehorende speler te openen.'
+    ],
+    '/klassieke-radio'=>[
+        'group'=>'','genre'=>'klassieke-radio','label'=>'Klassieke muziek',
+        'title'=>'Klassieke muziek via radio luisteren | {brand}',
+        'description'=>'Luister naar klassieke muziek via Nederlandse en Belgische internetradio.',
+        'heading'=>'Klassieke muziek via radio luisteren',
+        'text'=>'Ontdek zenders met klassieke muziek in hun programmering, van orkestwerken tot kamermuziek. Welke componisten en uitvoeringen te horen zijn verschilt per uitzending. Kies hieronder een zender om de bijbehorende speler te openen.'
+    ],
+    '/nederlandstalige-radio'=>[
+        'group'=>'','genre'=>'nederlandstalige-radio','label'=>'Nederlandstalige muziek',
+        'title'=>'Nederlandstalige radio online luisteren | {brand}',
+        'description'=>'Ontdek radiozenders met Nederlandstalige muziek en muziek van Nederlandse artiesten.',
+        'heading'=>'Nederlandstalige radio online luisteren',
+        'text'=>'Van Nederlandstalige hits tot muziek van eigen bodem: in deze selectie vind je zenders die hier aandacht aan besteden. Niet iedere uitzending bestaat uitsluitend uit Nederlandstalige nummers. Kies hieronder een zender om de bijbehorende speler te openen.'
+    ],
+    '/non-stop-radio'=>[
+        'group'=>'','genre'=>'non-stop-radio','label'=>'Non-stop radio',
+        'title'=>'Non-stop radio online luisteren | {brand}',
+        'description'=>'Luister naar doorlopende muziek via non-stop themakanalen van verschillende radiozenders.',
+        'heading'=>'Non-stop radio online luisteren',
+        'text'=>'Kies een kanaal met non-stop muziek voor tijdens het werken, onderweg of thuis. Ook op non-stopkanalen kunnen jingles, reclame of andere onderbrekingen voorkomen. Kies hieronder een zender om de bijbehorende speler te openen.'
+    ],
+    '/jazz-soul-radio'=>[
+        'group'=>'','genre'=>'jazz-soul-radio','label'=>'Jazz en soul',
+        'title'=>'Jazz, soul en groove radio luisteren | {brand}',
+        'description'=>'Ontdek radio met jazz, soul en verwante muziekstijlen.',
+        'heading'=>'Jazz, soul en groove radio luisteren',
+        'text'=>'Voor jazz, soul en groove zijn er gespecialiseerde zenders en themakanalen. Kies een station dat bij je smaak past; de muziekselectie varieert per kanaal. Kies hieronder een zender om de bijbehorende speler te openen.'
+    ],
+    '/feest-radio'=>[
+        'group'=>'','genre'=>'feest-radio','label'=>'Feestradio',
+        'title'=>'Feestmuziek online luisteren | {brand}',
+        'description'=>'Ontdek radiokanalen voor feestmuziek, meezingers en vrolijke hits.',
+        'heading'=>'Feestmuziek online luisteren',
+        'text'=>'Zet muziek aan voor een feestje of een gezellige avond. Deze selectie bevat kanalen met feestmuziek en herkenbare hits; de zender bepaalt de afspeellijst. Kies hieronder een zender om de bijbehorende speler te openen.'
+    ],
+    '/relax-radio'=>[
+        'group'=>'','genre'=>'relax-radio','label'=>'Ontspannende muziek',
+        'title'=>'Relax radio online luisteren | {brand}',
+        'description'=>'Luister naar radiozenders met rustige muziek, easy listening en love songs.',
+        'heading'=>'Relax radio online luisteren',
+        'text'=>'Ontdek kanalen met een ontspannen muziekkeuze, bijvoorbeeld voor thuis of tijdens rustige werkzaamheden. De uitzendingen variëren per zender. Kies hieronder een zender om de bijbehorende speler te openen.'
+    ],
+    '/nieuws-radio'=>[
+        'group'=>'','genre'=>'nieuws-radio','label'=>'Nieuwsradio',
+        'title'=>'Nieuwsradio live luisteren | {brand}',
+        'description'=>'Luister online naar Nederlandse en Vlaamse radio met nieuws, actualiteit en gesprekken.',
+        'heading'=>'Nieuwsradio live luisteren',
+        'text'=>'Volg nieuws, interviews en achtergrondinformatie via zenders met actualiteit in hun programmering. De redactionele inhoud en uitzendtijden worden bepaald door de omroepen. Kies hieronder een zender om de bijbehorende speler te openen.'
+    ],
+    '/kinder-radio'=>[
+        'group'=>'','genre'=>'kinder-radio','label'=>'Kinderradio',
+        'title'=>'Kinderradio online luisteren | {brand}',
+        'description'=>'Ontdek online radio met muziek voor kinderen.',
+        'heading'=>'Kinderradio online luisteren',
+        'text'=>'Kies een radiokanaal met kindermuziek of hits voor jonge luisteraars. Ouders kunnen samen met hun kinderen bepalen welke zender bij hen past. Kies hieronder een zender om de bijbehorende speler te openen.'
     ]
 ];
+// Reviewed defaults tied to the existing catalog ID and name; CMS overrides may be empty.
+const SEO_GENRE_DEFAULTS = [
+    '1007080'=>['100% NL 70s & 80s',['jaren-80-radio','nederlandstalige-radio']],
+    '1009000'=>['100% NL 90s & 00s',['jaren-90-radio','jaren-2000-radio','nederlandstalige-radio']],
+    'kink80s'=>['KINK 80\'s',['jaren-80-radio','rock-radio']],
+    'radio1080s'=>['Radio 10 80\'s Hits',['jaren-80-radio']],
+    'kink90s'=>['KINK 90\'s',['jaren-90-radio','rock-radio']],
+    'radio1090s'=>['Radio 10 90\'s Hits',['jaren-90-radio']],
+    '53890s'=>['538 90\'s',['jaren-90-radio']],
+    'q90s00s'=>['Qmusic 90s & 00s',['jaren-90-radio','jaren-2000-radio']],
+    'dejarennul'=>['De Jaren Nul',['jaren-2000-radio']],
+    'slam00s'=>['SLAM! 00\'s',['jaren-2000-radio']],
+    'arrow'=>['Arrow Classic Rock',['rock-radio']],
+    'kink'=>['KINK',['rock-radio']],
+    'kinkdistortion'=>['KINK Distortion',['rock-radio']],
+    'willy'=>['Willy',['rock-radio']],
+    'slam'=>['SLAM!',['dance-radio']],
+    '538dance'=>['538 Dance Department',['dance-radio']],
+    'slammix'=>['SLAM! MixMarathon',['dance-radio']],
+    'slamboom'=>['SLAM! The Boom Room',['dance-radio']],
+    '538ibiza'=>['538 Ibiza',['dance-radio']],
+    'untz'=>['UNTZ',['dance-radio']],
+    'npoklassiek'=>['NPO Klassiek',['klassieke-radio']],
+    'klara'=>['Klara',['klassieke-radio']],
+    'classicnl'=>['classicnl',['klassieke-radio']],
+    '100nl'=>['100% NL',['nederlandstalige-radio']],
+    'sterrennl'=>['NPO Sterren NL',['nederlandstalige-radio']],
+    'radionl'=>['RADIONL',['nederlandstalige-radio']],
+    'noordzee'=>['Radio Noordzee',['nederlandstalige-radio']],
+    '100feest'=>['100% NL Feest',['nederlandstalige-radio','feest-radio']],
+    '100nonstop'=>['100% NL Non-Stop',['nederlandstalige-radio','non-stop-radio']],
+    'radio10nonstop'=>['Radio 10 Non-Stop',['non-stop-radio']],
+    'qnonstop'=>['Qmusic Non-Stop',['non-stop-radio']],
+    '538nonstop'=>['538 Non-Stop',['non-stop-radio']],
+    'slamnonstop'=>['SLAM! Non Stop',['non-stop-radio']],
+    'veronicanonstop'=>['Radio Veronica Non-Stop',['non-stop-radio']],
+    'sublime'=>['Sublime',['jazz-soul-radio']],
+    'radio10soul'=>['Radio 10 Soul & Jazz',['jazz-soul-radio']],
+    'pinguingroove'=>['Pinguin Groove',['jazz-soul-radio']],
+    '538party'=>['538 Party',['feest-radio']],
+    'qfouteuur'=>['Qmusic Het Foute Uur',['feest-radio']],
+    'radio2relax'=>['Radio 2 Relax',['relax-radio']],
+    'qeasynl'=>['Qmusic Easy',['relax-radio']],
+    'skylovesongs'=>['Sky Radio Love Songs',['relax-radio']],
+    'npo1'=>['NPO Radio 1',['nieuws-radio']],
+    'bnr'=>['BNR Nieuwsradio',['nieuws-radio']],
+    'vrt1'=>['VRT Radio 1',['nieuws-radio']],
+    'eftelingkids'=>['Efteling Kids Radio',['kinder-radio']],
+    'ketnethits'=>['Ketnet Hits',['kinder-radio']]
+];
+function seoGenreLabels(): array {
+    $labels=[];
+    foreach (SEO_PAGES as $page) if (isset($page['genre'])) $labels[$page['genre']]=$page['label'];
+    return $labels;
+}
+function seoStationGenres(array $station): array {
+    if (isset($station['genres'])) return $station['genres'];
+    $default=SEO_GENRE_DEFAULTS[$station['id']] ?? null;
+    return $default && $default[0]===$station['name'] ? $default[1] : [];
+}
 const SEO_LIMITS = ['title'=>160,'description'=>400,'heading'=>160,'text'=>4000];
 function seoEscape(string $value): string {
     return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
@@ -50,7 +201,8 @@ function seoPages(array $catalog): array {
         $group=$page['group'];
         $page['stations']=array_values(array_filter($stations,fn($s)=>
             $group==='' || ($group==='CHRISTMAS' ? !empty($s['christmas']) : empty($s['christmas']) && $s['country']===$group)));
-        if ($group!=='' && !$page['stations']) { unset($pages[$path]); continue; }
+        if (isset($page['genre'])) $page['stations']=array_values(array_filter($page['stations'],fn($s)=>empty($s['christmas']) && in_array($page['genre'],seoStationGenres($s),true)));
+        if (($group!=='' || isset($page['genre'])) && !$page['stations']) { unset($pages[$path]); continue; }
         foreach (SEO_LIMITS as $field=>$limit) {
             $value=$catalog['settings']['seo'][$path][$field] ?? $page[$field];
             if ($field==='title' && !isset($catalog['settings']['seo'][$path][$field]) && $path==='/' && $brand['homeTitle']!=='') $value=$brand['homeTitle'];
@@ -100,6 +252,9 @@ function seoStationPages(array $pages,array $brand): array {
         $text=$editorial!==''?$editorial."\n\n":'';
         $text.='Luister naar '.$name.' in de online radiospeler van '.$brand['name'].'. De zender staat in het overzicht '.$category.' ('.$region.'). Druk op afspelen om de uitzending te starten. ';
         if ($group==='CHRISTMAS') $text.='Deze seizoenszender is beschikbaar zolang de kerstzenders in het openbare aanbod zijn ingeschakeld. ';
+        $labels=seoGenreLabels();
+        $genres=empty($station['christmas'])?seoStationGenres($station):[];
+        if ($genres) $text.='In het zenderoverzicht vind je dit station ook onder '.implode(', ',array_map(fn($genre)=>$labels[$genre],$genres)).'. ';
         if (!empty($station['metadata'])) $text.='Als de bron trackinformatie levert, zie je het actuele nummer en de artiest. ';
         if (!empty($station['program'])) $text.='Wanneer beschikbaar toont de speler ook het actuele programma. ';
         $result[seoStationPath($station)]=[
@@ -145,7 +300,7 @@ function seoContent(array $pages,string $path): string {
     $html='<section class="radio-seo" aria-labelledby="radioSeoHeading"><h2 id="radioSeoHeading">'.seoEscape($page['heading']).'</h2>';
     foreach (preg_split('/\R\s*\R/u',$page['text']) as $paragraph) $html.='<p>'.seoEscape($paragraph).'</p>';
     if (!isset($page['station']) && $page['stations']) {
-        $html.='<details data-seo-stations=""><summary>Beschikbare zenders ('.count($page['stations']).')</summary><ul>';
+        $html.='<details data-seo-stations=""'.(isset($page['genre'])?' open':'').'><summary>Beschikbare zenders ('.count($page['stations']).')</summary><ul>';
         foreach ($page['stations'] as $station) {
             $html.='<li><a href="'.seoEscape(seoStationPath($station)).'">'.seoEscape($station['name']).'</a></li>';
         }
