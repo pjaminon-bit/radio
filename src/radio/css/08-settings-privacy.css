@@ -190,6 +190,32 @@
     .display-settings-panel .settings-main-row + .settings-main-row {
       border-top: 1px solid var(--border);
     }
+    .display-settings-panel .settings-order-row {
+      display: grid;
+      grid-template-columns: minmax(0,1fr) 44px 44px;
+      gap: 4px;
+      cursor: default;
+    }
+    .settings-order-row label { cursor: pointer; }
+    .settings-order-row #orderEnabled { grid-column: 3; }
+    .settings-order-edit {
+      display: grid;
+      place-items: center;
+      width: 44px;
+      height: 44px;
+      padding: 0;
+      border: 0;
+      border-radius: var(--ui-radius-control);
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .settings-order-edit:hover { color: var(--text); background: var(--panel-hover); }
+    .settings-order-edit:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+    }
+    .settings-order-edit[hidden] { display: none; }
     .display-settings-panel .settings-details {
       width: 100%;
       border-top: 1px solid var(--border);
