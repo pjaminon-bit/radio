@@ -6,7 +6,7 @@ const ROOT = process.env.RADIO_TEST_URL || 'http://127.0.0.1:8080';
 const CATALOG = process.env.RADIO_CATALOG_TEST_URL;
 const title = page => page.locator('#stationTitle');
 const card = (page, id) => page.locator('.station[data-station-id="' + id + '"]');
-const tab = (page, code) => page.locator('[data-radio-tab="' + code + '"]');
+const tab = (page, code) => code==='LOCAL_NL' ? page.locator('[data-radio-subtab="LOCAL_NL"]') : page.locator('[data-radio-tab="' + code + '"]');
 const eq = (page, id) => card(page, id).locator('.station-equalizer');
 const errors = new WeakMap();
 
@@ -314,7 +314,7 @@ test('Christmas has its own first tab with all six stations and leaves country o
     'radio-station-orders':JSON.stringify(personal),'radio-show-theme-stations':'false'});
   const ids = code => page.locator('#radioPanel-'+code+' .country-stations > .station').evaluateAll(nodes=>nodes.map(el=>el.dataset.stationId));
   const visibleTabs=()=>page.locator('[data-radio-tab]:not([hidden])').evaluateAll(nodes=>nodes.map(el=>el.dataset.radioTab));
-  expect(await visibleTabs()).toEqual(['CHRISTMAS','NL','LOCAL_NL','BE']);
+  expect(await visibleTabs()).toEqual(['CHRISTMAS','NL','BE']);
   expect(await ids('CHRISTMAS')).toEqual(seasonal);
   expect((await ids('NL')).slice(0,2)).toEqual(['npo2','npo1']);
   expect((await ids('BE')).slice(0,2)).toEqual(['stubru','mnm']);
@@ -331,7 +331,7 @@ test('Christmas has its own first tab with all six stations and leaves country o
   await menu(page);
   await page.locator('#showChristmasStationsToggle').uncheck();
   await expect(tab(page,'CHRISTMAS')).toBeHidden();
-  expect(await visibleTabs()).toEqual(['NL','LOCAL_NL','BE']);
+  expect(await visibleTabs()).toEqual(['NL','BE']);
   await expect(tab(page,'NL')).toHaveAttribute('aria-selected','true');
   for(const id of seasonal) await expect(card(page,id)).toHaveCount(0);
   expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('radio-station-orders')))).toEqual(personal);
@@ -350,6 +350,56 @@ test('Christmas has its own first tab with all six stations and leaves country o
   await expect(card(page,'skychristmas')).toBeVisible();
   expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('radio-station-orders')))).toEqual(personal);
   await expect(title(page)).toHaveText('NPO Radio 1');
+});
+
+test('Dutch main tab contains independent national and regional choices without interrupting playback', async ({page},info) => {
+  await page.setViewportSize({width:320,height:844});
+  await seed(page, {'radio-station-id':'npo1','radio-show-christmas-stations':'true'});
+  const national=page.locator('[data-radio-subtab="NL"]');
+  const regional=tab(page,'LOCAL_NL');
+  const sub=page.locator('#radioDutchRegions');
+  const favorite=page.locator('[data-country-favorite]');
+  await expect(sub).toBeVisible();
+  await expect(national).toHaveAttribute('aria-selected','true');
+  await page.locator('#playButton').click();
+  await playing(page);
+  await regional.click();
+  await expect(tab(page,'NL')).toHaveAttribute('aria-selected','true');
+  await expect(regional).toHaveAttribute('aria-selected','true');
+  await expect(national).toHaveAttribute('aria-selected','false');
+  await expect(card(page,'l1radio')).toBeVisible();
+  await expect(card(page,'npo1')).toBeHidden();
+  await expect(favorite).toHaveAttribute('data-country-favorite','LOCAL_NL');
+  await expect(title(page)).toHaveText('NPO Radio 1');
+  await playing(page);
+  await regional.press('ArrowLeft');
+  await expect(national).toHaveAttribute('aria-selected','true');
+  await expect(favorite).toHaveAttribute('data-country-favorite','NL');
+  await national.press('ArrowRight');
+  await expect(regional).toHaveAttribute('aria-selected','true');
+  const layout=await page.evaluate(()=>{
+    const rects=[...document.querySelectorAll('[data-radio-tab]:not([hidden])')].map(e=>e.getBoundingClientRect());
+    const nav=document.getElementById('radioCountryTabs').getBoundingClientRect();
+    const subRects=[...document.querySelectorAll('[data-radio-subtab]')].map(e=>e.getBoundingClientRect());
+    return {singleRow:rects.length===3&&rects.every(r=>Math.abs(r.top-rects[0].top)<1&&r.height>=44&&r.right<=nav.right),
+      targets:subRects.every(r=>r.height>=44),
+      overflow:document.documentElement.scrollWidth>document.documentElement.clientWidth+1};
+  });
+  expect(layout).toEqual({singleRow:true,targets:true,overflow:false});
+  await info.attach('dutch-region-320',{body:await page.screenshot({fullPage:true,animations:'disabled'}),contentType:'image/png'});
+  await tab(page,'BE').click();
+  await expect(sub).toBeHidden();
+  await expect(title(page)).toHaveText('NPO Radio 1');
+  await playing(page);
+  await tab(page,'NL').click();
+  await expect(national).toHaveAttribute('aria-selected','true');
+  await regional.click();
+  await card(page,'l1radio').locator('.station-select').click();
+  await expect(title(page)).toHaveText('L1 Radio');
+  await page.reload();
+  await expect(tab(page,'NL')).toHaveAttribute('aria-selected','true');
+  await expect(regional).toHaveAttribute('aria-selected','true');
+  await expect(card(page,'l1radio')).toBeVisible();
 });
 
 test('Christmas search and selected station restore work at 320px', async ({page},info) => {
