@@ -2935,9 +2935,9 @@ function readRadioStringSet(key) {
       }
       .radio-country-tab-list {
         flex: 1 1 auto;
-        display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
+        display: flex;
       }
+      .radio-country-tab { flex: 1 1 0; }
       .radio-country-tab {
         min-width: 0;
         padding: 8px 4px;
@@ -3103,14 +3103,11 @@ function readRadioStringSet(key) {
       .radio-country-tabs, .station-search { width: 100%; }
       .radio-country-tab-list {
         flex: 1 1 auto;
-        display: grid;
-        grid-template-columns: 1fr max-content 1fr;
+        display: flex;
       }
-      /* Four readable tabs without shrinking the touch targets. */
-      .radio-country-tab-list:has(#radioTab-CHRISTMAS:not([hidden])) {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-      }
-      .radio-country-tab { min-width: 0; padding: 9px 4px; }
+      .radio-country-tab { flex: 1 1 0; min-width: 0; padding: 9px 4px; }
+      .radio-country-tab::before { margin-inline-end: 3px; }
+      .radio-country-favorite-wrap { margin-left: 0; padding-left: 4px; }
     }
     @media (max-width: 360px) {
       .control-row { padding: 5px; }
@@ -3121,6 +3118,43 @@ function readRadioStringSet(key) {
     }
 
 
+
+    /* Secondary Dutch choices: quiet, left aligned, no duplicate flag. */
+    .radio-dutch-regions {
+      display: flex;
+      align-items: center;
+      gap: var(--ui-space-1);
+      margin: 0 0 var(--ui-space-3);
+    }
+    .radio-dutch-regions[hidden] { display: none; }
+    .radio-dutch-regions button {
+      appearance: none;
+      min-height: var(--ui-touch-target);
+      padding: 0 var(--ui-space-3);
+      border: 1px solid transparent;
+      border-radius: var(--ui-radius-control);
+      background: transparent;
+      color: var(--muted);
+      font: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .radio-dutch-regions button[aria-selected="true"] {
+      background: var(--panel-hover);
+      border-color: var(--border);
+      color: var(--text);
+    }
+    .radio-dutch-regions button:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+    }
+    @media (max-width: 520px) {
+      .radio-country-tab-list { gap: 2px; }
+      .radio-country-tabs { gap: 3px; }
+      .radio-country-tab { padding-inline: 2px; }
+      .radio-country-favorite-wrap { padding-left: 2px; }
+    }
     /* =============================================================
        RADIO UI DESIGN SYSTEM v2
        Alleen visuele vormgeving/toegankelijkheid/responsive.
@@ -4771,11 +4805,8 @@ function readRadioStringSet(key) {
                   data-radio-tab="CHRISTMAS" aria-controls="radioPanel-CHRISTMAS"
                   aria-selected="false" tabindex="-1" hidden>Kerst</button>
           <button id="radioTab-NL" type="button" role="tab" class="radio-country-tab"
-                  data-radio-tab="NL" aria-controls="radioPanel-NL"
+                  data-radio-tab="NL" aria-controls="radioDutchRegions radioPanel-NL radioPanel-LOCAL_NL"
                   aria-selected="true" tabindex="0">NL</button>
-          <button id="radioTab-LOCAL_NL" type="button" role="tab" class="radio-country-tab"
-                  data-radio-tab="LOCAL_NL" aria-controls="radioPanel-LOCAL_NL"
-                  aria-selected="false" tabindex="-1">NL Lokaal</button>
           <button id="radioTab-BE" type="button" role="tab" class="radio-country-tab"
                   data-radio-tab="BE" aria-controls="radioPanel-BE"
                   aria-selected="false" tabindex="-1">BE</button>
@@ -4809,6 +4840,13 @@ function readRadioStringSet(key) {
                 type="button" aria-label="Zoekopdracht wissen"
                 title="Zoekopdracht wissen" hidden>×</button>
       </section>
+    </div>
+
+    <div id="radioDutchRegions" class="radio-dutch-regions" role="tablist" aria-label="Nederlandse zenders">
+      <button id="radioSubTab-NL" type="button" role="tab" data-radio-subtab="NL"
+              aria-controls="radioPanel-NL" aria-selected="true" tabindex="0">Landelijk</button>
+      <button id="radioTab-LOCAL_NL" type="button" role="tab" data-radio-subtab="LOCAL_NL"
+              aria-controls="radioPanel-LOCAL_NL" aria-selected="false" tabindex="-1">Regionaal</button>
     </div>
 
     <div id="stationSearchSummary" class="station-search-summary"
@@ -9376,7 +9414,7 @@ function renderStations() {
     group.dataset.country=country.code;
     group.id="radioPanel-"+country.code;
     group.setAttribute("role","tabpanel");
-    group.setAttribute("aria-labelledby","radioTab-"+country.code);
+    group.setAttribute("aria-labelledby",country.code==="NL"?"radioSubTab-NL":"radioTab-"+country.code);
     group.hidden=country.code!==selectedTab;
     const grid=document.createElement("div");
     grid.className="country-stations";
@@ -15096,12 +15134,14 @@ initialise();
   const stationsRoot = document.getElementById("stations");
 
   const tabs = [...document.querySelectorAll("[data-radio-tab]")];
+  const dutchRegions = document.getElementById("radioDutchRegions");
+  const subTabs = [...document.querySelectorAll("[data-radio-subtab]")];
   const countryFavoriteButtons = [...document.querySelectorAll("[data-country-favorite]")];
   const validTabs = new Set(RADIO_DIRECTORY_GROUPS.map(group => group.code));
   // Eén actuele regio voor tabs, favorietenster en het zenderoverzicht.
 
   if (!input || !clear || !summary || !stationsRoot
-      || tabs.length !== RADIO_DIRECTORY_GROUPS.length || countryFavoriteButtons.length !== 1) return;
+      || tabs.length !== 3 || !dutchRegions || subTabs.length !== 2 || countryFavoriteButtons.length !== 1) return;
 
   // Neem de gemeten buitenbreedte van een zenderkaart als bron voor de
   // zoekbalk. Geen schattingen op basis van de landkeuze of vaste pixels.
@@ -15145,11 +15185,19 @@ initialise();
   }
 
   function updateTabs() {
+    const isDutch = radioCountryTab === "NL" || radioCountryTab === "LOCAL_NL";
+    const mainCode = isDutch ? "NL" : radioCountryTab;
     for (const tab of tabs) {
       tab.hidden = tab.dataset.radioTab === "CHRISTMAS" && !hasChristmasTab();
-      const selected = !tab.hidden && tab.dataset.radioTab === radioCountryTab;
+      const selected = !tab.hidden && tab.dataset.radioTab === mainCode;
       tab.setAttribute("aria-selected", String(selected));
       tab.tabIndex = selected ? 0 : -1;
+    }
+    dutchRegions.hidden = !isDutch;
+    for (const tab of subTabs) {
+      const selected = tab.dataset.radioSubtab === radioCountryTab;
+      tab.setAttribute("aria-selected", String(selected));
+      tab.tabIndex = isDutch && selected ? 0 : -1;
     }
   }
 
@@ -15197,20 +15245,27 @@ initialise();
 
   window.selectRadioCountryTab = selectTab;
 
-  for (const tab of tabs) {
-    tab.addEventListener("click", () => selectTab(tab.dataset.radioTab));
+  function mainTabCode(tab) {
+    return tab.dataset.radioTab === "NL" && radioCountryTab === "LOCAL_NL" ? "LOCAL_NL" : tab.dataset.radioTab;
+  }
+  function bindTabList(items, codeFor) {
+  for (const tab of items) {
+    tab.addEventListener("click", () => selectTab(codeFor(tab)));
     tab.addEventListener("keydown", event => {
       if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
       event.preventDefault();
-      const availableTabs = tabs.filter(item => !item.hidden);
+      const availableTabs = items.filter(item => !item.hidden);
       const index = availableTabs.indexOf(tab);
       const next = event.key === "Home" ? 0
         : event.key === "End" ? availableTabs.length - 1
         : (index + (event.key === "ArrowRight" ? 1 : -1) + availableTabs.length) % availableTabs.length;
       availableTabs[next].focus();
-      selectTab(availableTabs[next].dataset.radioTab);
+      selectTab(codeFor(availableTabs[next]));
     });
   }
+  }
+  bindTabList(tabs, mainTabCode);
+  bindTabList(subTabs, tab => tab.dataset.radioSubtab);
   for (const favorite of countryFavoriteButtons) {
     favorite.addEventListener("click", () =>
       toggleCountryFavorite(favorite.dataset.countryFavorite)
@@ -15522,7 +15577,7 @@ if ("serviceWorker" in navigator && window.isSecureContext) {
     renderStations();
   };
   edit.onclick = () => {
-    group.value = document.querySelector("[data-radio-tab][aria-selected=true]")?.dataset.radioTab || "NL";
+    group.value = COUNTRIES.some(country => country.code === radioCountryTab) ? radioCountryTab : "NL";
     status.textContent = "";
     draw();
     dialog.showModal();
