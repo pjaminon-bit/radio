@@ -128,7 +128,16 @@ test('station landing page selects the linked station without autoplay', async (
 test('Station cards update crawlable URL, exact SEO view and browser history without reloading', async ({page}) => {
   await seed(page, {'radio-station-id':'npo1'});
   const rootCanonical=await page.locator('link[rel="canonical"]').getAttribute('href');
-  await page.evaluate(()=>window.__radioHistoryProbe='same document');
+  await page.evaluate(()=>{
+    window.__radioHistoryProbe='same document';
+    window.__radioHistoryNodes={
+      audio:document.getElementById('audio'),
+      title:document.head.querySelector('title'),
+      canonical:document.querySelector('link[rel="canonical"]'),
+      section:document.querySelector('.radio-seo')
+    };
+  });
+  const expectedViews=new Map();
   const expectRoute=async(id)=>{
     await expect(page).toHaveURL(new URL('/radio/'+id,ROOT).href);
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href',new URL('/radio/'+id,rootCanonical).href);
@@ -137,18 +146,27 @@ test('Station cards update crawlable URL, exact SEO view and browser history wit
       const node=document.querySelector('script[type="application/ld+json"]');
       return node && JSON.parse(node.textContent)['@graph'][2]['@id'];
     })).toBe(new URL('/radio/'+id,rootCanonical).href+'#station');
-    const response=await page.request.get(new URL('/radio/'+id+'?radio-view=1',ROOT).href);
-    const view=await response.json();
+    if (!expectedViews.has(id)) {
+      const response=await page.request.get(new URL('/radio/'+id+'?radio-view=1',ROOT).href);
+      expect(response.ok()).toBe(true);
+      expectedViews.set(id,await response.json());
+      await response.dispose();
+    }
     const matches=await page.evaluate(view=>{
-      const parser=new DOMParser();
-      const head=parser.parseFromString('<html><head>'+view.head+'</head></html>','text/html');
-      const body=parser.parseFromString(view.content,'text/html');
-      return document.querySelector('meta[name="description"]').content===head.querySelector('meta[name="description"]').content &&
-        document.querySelector('meta[property="og:title"]').content===head.querySelector('meta[property="og:title"]').content &&
-        document.querySelector('.radio-seo').outerHTML===body.querySelector('.radio-seo').outerHTML;
-    },view);
+      const head=document.createElement('template');
+      head.innerHTML=view.head;
+      const body=document.createElement('template');
+      body.innerHTML=view.content;
+      return document.querySelector('meta[name="description"]').content===head.content.querySelector('meta[name="description"]').content &&
+        document.querySelector('meta[property="og:title"]').content===head.content.querySelector('meta[property="og:title"]').content &&
+        document.querySelector('.radio-seo').outerHTML===body.content.querySelector('.radio-seo').outerHTML;
+    },expectedViews.get(id));
     expect(matches).toBe(true);
-    expect(await page.evaluate(()=>window.__radioHistoryProbe)).toBe('same document');
+    expect(await page.evaluate(()=>window.__radioHistoryProbe==='same document' &&
+      window.__radioHistoryNodes.audio===document.getElementById('audio') &&
+      window.__radioHistoryNodes.title===document.head.querySelector('title') &&
+      window.__radioHistoryNodes.canonical===document.querySelector('link[rel="canonical"]') &&
+      window.__radioHistoryNodes.section===document.querySelector('.radio-seo'))).toBe(true);
   };
   const first=card(page,'538').locator('.station-select');
   await expect(first).toHaveAttribute('href','/radio/538');
