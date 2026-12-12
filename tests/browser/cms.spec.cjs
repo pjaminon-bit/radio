@@ -245,6 +245,20 @@ test('CMS station SEO description survives publication',async({page})=>{
   await expect(input).toHaveValue('Feitelijke beschrijving van de testzender.');
   expect(f.errors).toEqual([]);
 });
+test('CMS genre assignments survive publication',async({page})=>{
+  const f=await fixture(page);
+  const section=page.locator('#stationGenres');
+  await section.locator('summary').click();
+  const rock=section.locator('[data-genre="rock-radio"]');
+  const dance=section.locator('[data-genre="dance-radio"]');
+  await rock.check();
+  await dance.check();
+  await page.locator('#publish').click();
+  await expect(page.locator('#publication')).toHaveText('Gepubliceerde versie 2');
+  await expect(rock).toBeChecked();
+  await expect(dance).toBeChecked();
+  expect(f.errors).toEqual([]);
+});
 test('CMS brand settings publish together and fit the mobile screen',async({page})=>{
   const f=await fixture(page);
   await page.setViewportSize({width:320,height:844});
