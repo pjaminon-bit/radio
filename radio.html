@@ -1446,55 +1446,51 @@ function readRadioStringSet(key) {
     }
 
 
-    input[type="range"] {
+    #volume {
       width: 100%;
-
+      min-width: 0;
       appearance: none;
       -webkit-appearance: none;
-
-      height: 4px;
-
-      border-radius: 999px;
-
-      background:
-        linear-gradient(
-          to right,
-          var(--text) 0,
-          var(--text) var(--volume),
-          rgba(128,128,128,.23) var(--volume),
-          rgba(128,128,128,.23) 100%
-        );
-
+      height: 44px;
+      border: 0;
+      border-radius: 0;
+      background: linear-gradient(to right,
+        var(--muted) 0, var(--muted) var(--volume),
+        rgba(128,128,128,.26) var(--volume), rgba(128,128,128,.26) 100%);
+      background-size: 100% 4px;
+      background-position: center;
+      background-repeat: no-repeat;
       cursor: pointer;
     }
-
-
-    input[type="range"]::-webkit-slider-thumb {
+    #volume::-webkit-slider-thumb {
       appearance: none;
       -webkit-appearance: none;
-
-      width: 15px;
-      height: 15px;
-
+      width: 12px;
+      height: 12px;
       border: 0;
       border-radius: 50%;
-
-      background:
-        var(--text);
+      background: var(--text);
     }
-
-
-    input[type="range"]::-moz-range-thumb {
-      width: 15px;
-      height: 15px;
-
+    #volume::-moz-range-thumb {
+      width: 12px;
+      height: 12px;
       border: 0;
       border-radius: 50%;
-
-      background:
-        var(--text);
+      background: var(--text);
     }
-
+    #volume::-moz-range-track { background: transparent; }
+    #volume:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+    .volume-percent {
+      flex: 0 0 32px;
+      color: var(--muted);
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+      white-space: nowrap;
+    }
 
     .sleep-wrap {
       position: relative;
@@ -2776,6 +2772,10 @@ function readRadioStringSet(key) {
       min-width: 0;
     }
     .radio-country-tab {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
       min-width: 52px;
       min-height: 42px;
       padding: 8px 14px;
@@ -2794,8 +2794,7 @@ function readRadioStringSet(key) {
       display: inline-block;
       width: 14px;
       height: 10px;
-      margin-inline-end: 4px;
-      vertical-align: -1px;
+      flex: 0 0 14px;
       border-radius: 2px;
       background: linear-gradient(to bottom, #ae1c28 33.33%, white 33.33% 66.67%, #21468b 66.67%);
     }
@@ -2803,7 +2802,6 @@ function readRadioStringSet(key) {
     .radio-country-tab[data-radio-tab="CHRISTMAS"]::before {
       width: 14px;
       height: 16px;
-      vertical-align: -3px;
       border-radius: 0;
       background: currentColor;
       -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 1 5 9h4l-6 6h5l-6 5h8v3h4v-3h8l-6-5h5l-6-6h4z'/%3E%3C/svg%3E") center / contain no-repeat;
@@ -2987,12 +2985,14 @@ function readRadioStringSet(key) {
       flex: 1 1 auto;
       width: 100%;
       min-width: 54px;
-      max-width: 200px;
+      max-width: 232px;
+      gap: 4px;
       min-height: 44px;
     }
     .volume-slider input {
       margin: 0;
-      height: 32px;
+      flex: 1 1 0;
+      height: 44px;
       background-size: 100% 4px;
       background-position: center;
       background-repeat: no-repeat;
@@ -3106,7 +3106,7 @@ function readRadioStringSet(key) {
         display: flex;
       }
       .radio-country-tab { flex: 1 1 0; min-width: 0; padding: 9px 4px; }
-      .radio-country-tab::before { margin-inline-end: 3px; }
+      .radio-country-tab { gap: 4px; }
       .radio-country-favorite-wrap { margin-left: 0; padding-left: 4px; }
     }
     @media (max-width: 360px) {
@@ -3769,6 +3769,32 @@ function readRadioStringSet(key) {
     .display-settings-panel .settings-main-row + .settings-main-row {
       border-top: 1px solid var(--border);
     }
+    .display-settings-panel .settings-order-row {
+      display: grid;
+      grid-template-columns: minmax(0,1fr) 44px 44px;
+      gap: 4px;
+      cursor: default;
+    }
+    .settings-order-row label { cursor: pointer; }
+    .settings-order-row #orderEnabled { grid-column: 3; }
+    .settings-order-edit {
+      display: grid;
+      place-items: center;
+      width: 44px;
+      height: 44px;
+      padding: 0;
+      border: 0;
+      border-radius: var(--ui-radius-control);
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .settings-order-edit:hover { color: var(--text); background: var(--panel-hover); }
+    .settings-order-edit:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+    }
+    .settings-order-edit[hidden] { display: none; }
     .display-settings-panel .settings-details {
       width: 100%;
       border-top: 1px solid var(--border);
@@ -4197,11 +4223,16 @@ function readRadioStringSet(key) {
         <input id="showChristmasStationsToggle" type="checkbox" checked>
       </label>
 
-      <div data-menu="order">
-        <label class="artwork-toggle settings-row settings-main-row">
-          <span>Eigen zendervolgorde</span><input id="orderEnabled" type="checkbox">
-        </label>
-        <button id="orderEdit" class="order-action" type="button" hidden>Volgorde aanpassen</button>
+      <div data-menu="order" class="artwork-toggle settings-row settings-main-row settings-order-row">
+        <label for="orderEnabled">Eigen zendervolgorde</label>
+        <button id="orderEdit" class="settings-order-edit" type="button" aria-label="Volgorde aanpassen"
+                title="Volgorde aanpassen" aria-haspopup="dialog" aria-controls="orderDialog" hidden>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m16 3 5 5M4 20l5-1 12-12a2.1 2.1 0 0 0-3-3L6 16l-2 4z"/>
+          </svg>
+        </button>
+        <input id="orderEnabled" type="checkbox">
       </div>
 
       <details id="settingsDisplayOptions" class="settings-details">
@@ -4532,6 +4563,7 @@ function readRadioStringSet(key) {
                   aria-label="Volume"
                   style="--volume:75%"
                 >
+                <span id="volumePercent" class="volume-percent" aria-hidden="true">75%</span>
 
               </div>
 
@@ -10865,6 +10897,8 @@ function updateVolumeBar() {
 
   volume.value = String(level);
   volume.style.setProperty("--volume", `${level * 100}%`);
+  volume.setAttribute("aria-valuetext", Math.round(level * 100) + "%");
+  document.getElementById("volumePercent").textContent = Math.round(level * 100) + "%";
 
   /* iOS Safari blokkeert lokale volumewijzigingen via HTMLMediaElement.volume.
      Toon geen schuif die niets doet. Chromecast-volume blijft wél regelbaar. */

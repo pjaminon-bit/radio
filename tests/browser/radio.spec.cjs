@@ -184,8 +184,17 @@ test('station favorite and country favorite survive reload', async ({ page }) =>
 test('custom station order can be changed and restored', async ({ page }) => {
   await seed(page, {'radio-station-id': 'stubru'});
   await menu(page);
+  await expect(page.locator('#orderEdit')).toBeHidden();
   await page.locator('#orderEnabled').check();
-  await page.locator('#orderEdit').click();
+  const pencil=page.getByRole('button',{name:'Volgorde aanpassen',exact:true});
+  await expect(pencil).toBeVisible();
+  await expect(pencil.locator('svg')).toHaveCount(1);
+  await expect(pencil).toHaveText('');
+  expect(await page.locator('.settings-order-row').evaluate(row=>{
+    const rects=[...row.children].map(el=>el.getBoundingClientRect());
+    return rects.every(r=>Math.abs((r.top+r.bottom)/2-(rects[0].top+rects[0].bottom)/2)<2);
+  })).toBe(true);
+  await pencil.click();
   await expect(page.locator('#orderDialog')).toBeVisible();
   await expect(page.locator('#orderGroup')).toHaveValue('BE');
   const rows = page.locator('#orderList .order-row');
@@ -558,6 +567,41 @@ test('offline notice and miniplayer respond without changing selected station', 
   await expect(page.locator('#radioOfflineNotice')).toBeHidden();
 });
 
+
+for (const width of [320,1440]) {
+  test('Minimal volume and centered seasonal tabs on '+width+'px', async ({page},info) => {
+    await page.setViewportSize({width,height:844});
+    await seed(page, {'radio-station-id':'npo1','radio-volume':'0.64','radio-show-christmas-stations':'true'});
+    const volume=page.locator('#volume');
+    const percent=page.locator('#volumePercent');
+    await expect(volume).toBeVisible();
+    await expect(percent).toHaveText('64%');
+    await expect(volume).toHaveAttribute('aria-valuetext','64%');
+    await expect(volume).toHaveCSS('height','44px');
+    await volume.focus();
+    await volume.press('End');
+    await expect(percent).toHaveText('100%');
+    await volume.press('Home');
+    await expect(percent).toHaveText('0%');
+    await volume.fill('0.64');
+    await expect(percent).toHaveText('64%');
+    await expect(volume).toHaveAttribute('aria-valuetext','64%');
+    await expect(page.locator('#radioTab-CHRISTMAS')).toHaveCSS('align-items','center');
+    await expect(page.locator('#radioTab-CHRISTMAS')).toHaveCSS('justify-content','center');
+    const fits=await page.evaluate(()=>{
+      const track=document.getElementById('volume').getBoundingClientRect();
+      const percent=document.getElementById('volumePercent').getBoundingClientRect();
+      const rects=[...document.querySelectorAll('[data-radio-tab]:not([hidden])')].map(e=>e.getBoundingClientRect());
+      return track.width>0 && track.right<=percent.left+1 &&
+        rects.every(r=>Math.abs(r.top-rects[0].top)<1&&Math.abs(r.height-rects[0].height)<1) &&
+        document.documentElement.scrollWidth<=document.documentElement.clientWidth+1;
+    });
+    expect(fits).toBe(true);
+    await info.attach('refined-controls-'+width,{body:await page.screenshot({fullPage:true,animations:'disabled'}),contentType:'image/png'});
+    await page.reload();
+    await expect(percent).toHaveText('64%');
+  });
+}
 
 test('blocked localStorage leaves radio and sleep timer usable', async ({ page }) => {
   await page.addInitScript(() => {
