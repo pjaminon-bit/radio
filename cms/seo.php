@@ -94,7 +94,7 @@ function seoContent(array $pages,string $path): string {
     $html='<section class="radio-seo" aria-labelledby="radioSeoHeading"><h2 id="radioSeoHeading">'.seoEscape($page['heading']).'</h2>';
     foreach (preg_split('/\R\s*\R/u',$page['text']) as $paragraph) $html.='<p>'.seoEscape($paragraph).'</p>';
     if ($page['stations']) {
-        $html.='<details><summary>Beschikbare zenders ('.count($page['stations']).')</summary><ul>';
+        $html.='<details data-seo-stations=""><summary>Beschikbare zenders ('.count($page['stations']).')</summary><ul>';
         foreach ($page['stations'] as $station) $html.='<li>'.seoEscape($station['name']).'</li>';
         $html.='</ul></details>';
     }
