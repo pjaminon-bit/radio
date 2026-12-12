@@ -342,9 +342,9 @@
       }
       .radio-country-tab-list {
         flex: 1 1 auto;
-        display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
+        display: flex;
       }
+      .radio-country-tab { flex: 1 1 0; }
       .radio-country-tab {
         min-width: 0;
         padding: 8px 4px;
@@ -510,14 +510,11 @@
       .radio-country-tabs, .station-search { width: 100%; }
       .radio-country-tab-list {
         flex: 1 1 auto;
-        display: grid;
-        grid-template-columns: 1fr max-content 1fr;
+        display: flex;
       }
-      /* Four readable tabs without shrinking the touch targets. */
-      .radio-country-tab-list:has(#radioTab-CHRISTMAS:not([hidden])) {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-      }
-      .radio-country-tab { min-width: 0; padding: 9px 4px; }
+      .radio-country-tab { flex: 1 1 0; min-width: 0; padding: 9px 4px; }
+      .radio-country-tab::before { margin-inline-end: 3px; }
+      .radio-country-favorite-wrap { margin-left: 0; padding-left: 4px; }
     }
     @media (max-width: 360px) {
       .control-row { padding: 5px; }
@@ -528,3 +525,40 @@
     }
 
 
+
+    /* Secondary Dutch choices: quiet, left aligned, no duplicate flag. */
+    .radio-dutch-regions {
+      display: flex;
+      align-items: center;
+      gap: var(--ui-space-1);
+      margin: 0 0 var(--ui-space-3);
+    }
+    .radio-dutch-regions[hidden] { display: none; }
+    .radio-dutch-regions button {
+      appearance: none;
+      min-height: var(--ui-touch-target);
+      padding: 0 var(--ui-space-3);
+      border: 1px solid transparent;
+      border-radius: var(--ui-radius-control);
+      background: transparent;
+      color: var(--muted);
+      font: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .radio-dutch-regions button[aria-selected="true"] {
+      background: var(--panel-hover);
+      border-color: var(--border);
+      color: var(--text);
+    }
+    .radio-dutch-regions button:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+    }
+    @media (max-width: 520px) {
+      .radio-country-tab-list { gap: 2px; }
+      .radio-country-tabs { gap: 3px; }
+      .radio-country-tab { padding-inline: 2px; }
+      .radio-country-favorite-wrap { padding-left: 2px; }
+    }
