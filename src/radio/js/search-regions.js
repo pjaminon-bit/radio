@@ -6,12 +6,14 @@
   const stationsRoot = document.getElementById("stations");
 
   const tabs = [...document.querySelectorAll("[data-radio-tab]")];
+  const dutchRegions = document.getElementById("radioDutchRegions");
+  const subTabs = [...document.querySelectorAll("[data-radio-subtab]")];
   const countryFavoriteButtons = [...document.querySelectorAll("[data-country-favorite]")];
   const validTabs = new Set(RADIO_DIRECTORY_GROUPS.map(group => group.code));
   // Eén actuele regio voor tabs, favorietenster en het zenderoverzicht.
 
   if (!input || !clear || !summary || !stationsRoot
-      || tabs.length !== RADIO_DIRECTORY_GROUPS.length || countryFavoriteButtons.length !== 1) return;
+      || tabs.length !== 3 || !dutchRegions || subTabs.length !== 2 || countryFavoriteButtons.length !== 1) return;
 
   // Neem de gemeten buitenbreedte van een zenderkaart als bron voor de
   // zoekbalk. Geen schattingen op basis van de landkeuze of vaste pixels.
@@ -55,11 +57,19 @@
   }
 
   function updateTabs() {
+    const isDutch = radioCountryTab === "NL" || radioCountryTab === "LOCAL_NL";
+    const mainCode = isDutch ? "NL" : radioCountryTab;
     for (const tab of tabs) {
       tab.hidden = tab.dataset.radioTab === "CHRISTMAS" && !hasChristmasTab();
-      const selected = !tab.hidden && tab.dataset.radioTab === radioCountryTab;
+      const selected = !tab.hidden && tab.dataset.radioTab === mainCode;
       tab.setAttribute("aria-selected", String(selected));
       tab.tabIndex = selected ? 0 : -1;
+    }
+    dutchRegions.hidden = !isDutch;
+    for (const tab of subTabs) {
+      const selected = tab.dataset.radioSubtab === radioCountryTab;
+      tab.setAttribute("aria-selected", String(selected));
+      tab.tabIndex = isDutch && selected ? 0 : -1;
     }
   }
 
@@ -107,20 +117,27 @@
 
   window.selectRadioCountryTab = selectTab;
 
-  for (const tab of tabs) {
-    tab.addEventListener("click", () => selectTab(tab.dataset.radioTab));
+  function mainTabCode(tab) {
+    return tab.dataset.radioTab === "NL" && radioCountryTab === "LOCAL_NL" ? "LOCAL_NL" : tab.dataset.radioTab;
+  }
+  function bindTabList(items, codeFor) {
+  for (const tab of items) {
+    tab.addEventListener("click", () => selectTab(codeFor(tab)));
     tab.addEventListener("keydown", event => {
       if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
       event.preventDefault();
-      const availableTabs = tabs.filter(item => !item.hidden);
+      const availableTabs = items.filter(item => !item.hidden);
       const index = availableTabs.indexOf(tab);
       const next = event.key === "Home" ? 0
         : event.key === "End" ? availableTabs.length - 1
         : (index + (event.key === "ArrowRight" ? 1 : -1) + availableTabs.length) % availableTabs.length;
       availableTabs[next].focus();
-      selectTab(availableTabs[next].dataset.radioTab);
+      selectTab(codeFor(availableTabs[next]));
     });
   }
+  }
+  bindTabList(tabs, mainTabCode);
+  bindTabList(subTabs, tab => tab.dataset.radioSubtab);
   for (const favorite of countryFavoriteButtons) {
     favorite.addEventListener("click", () =>
       toggleCountryFavorite(favorite.dataset.countryFavorite)
