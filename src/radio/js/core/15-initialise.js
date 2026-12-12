@@ -217,7 +217,7 @@ function navigateRadioStation(station) {
   const path = radioStationPath(station);
   if (location.pathname !== path) {
     try {
-      history.pushState({radioStationId:station.id},"",path);
+      history.pushState({radioStationId:station.id,radioDirectory:initialRadioCountry(station)},"",path);
     } catch { return; } // Restricted history must not block listening.
   }
   void syncRadioStationView(station);
@@ -227,7 +227,7 @@ function initialiseRadioNavigation() {
   radioInitialStationId = stations[currentIndex].id;
   radioInitialDirectory = radioCountryTab;
   try {
-    history.replaceState({radioStationId:radioInitialStationId},"");
+    history.replaceState({radioStationId:radioInitialStationId,radioDirectory:radioInitialDirectory},"");
   } catch { /* Playback is independent of browser history. */ }
 
   // The initial HTML already contains the correct SEO view, except when an
@@ -239,7 +239,10 @@ function initialiseRadioNavigation() {
   window.addEventListener("popstate", event => {
     const path = location.pathname;
     const id = /^\/radio\/([a-z0-9][a-z0-9_-]{0,63})$/.exec(path)?.[1];
-    if (!id && path !== radioInitialPath && path !== "/") return;
+    // Older same-document history entries may outlive a page reload.
+    // Only restore a category entry created by this player.
+    if (!id && path !== radioInitialPath && path !== "/" &&
+        (!event.state?.radioStationId || !/^\/[a-z0-9][a-z0-9-]{0,79}$/.test(path))) return;
     let target = id || event.state?.radioStationId || radioInitialStationId;
     if (!id && !showChristmasStations && stations.find(s=>s.id===target)?.christmas)
       target = defaultNonSeasonalStation()?.id;
@@ -256,9 +259,10 @@ function initialiseRadioNavigation() {
     selectStation(index,false,false);
     if (id) void syncRadioStationView(stations[index]);
     else {
-      if (path === radioInitialPath) window.selectRadioCountryTab?.(radioInitialDirectory);
+      const directory = event.state?.radioDirectory || (path === radioInitialPath ? radioInitialDirectory : null);
+      if (directory) window.selectRadioCountryTab?.(directory);
       if (path === radioInitialView?.path) applyRadioSeoView(radioInitialView);
-      else if (path === "/") void syncRadioView("/");
+      else void syncRadioView(path);
     }
   });
   document.addEventListener("click", event => {
@@ -282,7 +286,8 @@ function initialiseRadioNavigation() {
   window.addEventListener("online",()=>{
     if (radioResolvedViewPath === location.pathname) return;
     if (location.pathname === radioStationPath(stations[currentIndex])) void syncRadioStationView(stations[currentIndex]);
-    else if (location.pathname === "/") void syncRadioView("/");
+    else if (location.pathname === "/" || /^\/[a-z0-9][a-z0-9-]{0,79}$/.test(location.pathname))
+      void syncRadioView(location.pathname);
   });
 }
 
