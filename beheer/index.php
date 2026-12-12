@@ -48,6 +48,7 @@ header('X-Robots-Tag: noindex, nofollow');
 <div class="pair"><label>Logotekst<input name="mark" required maxlength="12"></label><label>Accentkleur<input name="accent" type="color"></label><label>RGB-kleur<input name="rgb" placeholder="33,88,73" required></label></div>
 <label class="check"><input type="checkbox" name="hidden">Verberg in de speler</label>
 <label class="check"><input type="checkbox" name="christmas">Kerstzender</label>
+<details><summary>SEO-zenderpagina</summary><label>Unieke zenderbeschrijving<small>Schrijf feitelijke informatie over deze zender. Met unieke tekst mag de pagina worden opgenomen in de sitemap zodra het publieke domein indexeerbaar is. Leeg zonder standaardtekst: alleen een directe luisterlink.</small><textarea name="seoText" rows="5" maxlength="4000"></textarea></label><small>Bij enkele bekende zenders is standaardtekst beschikbaar. Wis de tekst en publiceer om een pagina niet te laten indexeren.</small></details>
 <details><summary>Trackinformatie en programma</summary><label>Bronnen en filters (JSON)<small>Gebruik metadata, program, noise en preRollTrackGuardSeconds zoals bij een bestaande zender.</small><textarea name="advanced" rows="9" spellcheck="false"></textarea></label></details>
 </fieldset></form>
 <div class="actions"><button id="up">↑ Omhoog</button><button id="down">↓ Omlaag</button><button id="duplicate">Dupliceren</button><button class="danger" id="remove">Verwijderen</button></div></section>
