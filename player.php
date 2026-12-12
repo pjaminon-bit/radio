@@ -16,8 +16,14 @@ try {
         'revision'=>0,'catalog'=>json_decode(file_get_contents('/opt/radio/defaults.json'),true,64,JSON_THROW_ON_ERROR)
     ];
     $catalog=$state['catalog']; $brand=radioBrand($catalog); $pages=seoPages($catalog);
+    $pages+=seoStationPages($pages,$brand);
+    if ($path!=='/' && str_ends_with($path,'/') && isset($pages[rtrim($path,'/')])) {
+        $query=$_SERVER['QUERY_STRING'] ?? '';
+        header('Location: '.rtrim($path,'/').($query===''?'':'?'.$query),true,301);
+        exit;
+    }
     $indexable=brandIndexable($brand,$_SERVER['HTTP_HOST'] ?? '');
-    if (!$indexable) header('X-Robots-Tag: noindex, follow');
+    if (!$indexable || (isset($pages[$path]) && !($pages[$path]['indexable'] ?? true))) header('X-Robots-Tag: noindex, follow');
     if ($path==='/robots.txt') {
         header('Content-Type: text/plain; charset=utf-8');
         // Crawlers must be allowed to read noindex on the technical host.
@@ -37,7 +43,7 @@ try {
     header('Content-Type: text/html; charset=utf-8');
     if (!isset($pages[$path])) {
         http_response_code(404); header('X-Robots-Tag: noindex');
-        echo '<!doctype html><html lang="nl"><meta charset="utf-8"><title>Zendergroep niet beschikbaar | '.seoEscape($brand['name']).'</title><h1>Zendergroep niet beschikbaar</h1><p>Deze zendergroep is momenteel niet beschikbaar. <a href="/">Bekijk alle radiozenders</a>.</p></html>';
+        echo '<!doctype html><html lang="nl"><meta charset="utf-8"><title>Radiozender niet beschikbaar | '.seoEscape($brand['name']).'</title><h1>Radiozender niet beschikbaar</h1><p>Deze zender of zendergroep is momenteel niet beschikbaar. <a href="/">Bekijk alle radiozenders</a>.</p></html>';
         return;
     }
     $html=file_get_contents(__DIR__.'/radio.html');
@@ -45,6 +51,8 @@ try {
     if ($state['revision']) {
         $christmasEnabled=$catalog['settings']['christmasEnabled'] ?? false;
         $catalog['stations']=array_values(array_filter($catalog['stations'],fn($s)=>empty($s['hidden']) && ($christmasEnabled || empty($s['christmas']))));
+        foreach ($catalog['stations'] as &$publicStation) unset($publicStation['seoText']);
+        unset($publicStation);
         unset($catalog['settings']['seo'],$catalog['settings']['branding']);
         $json=json_encode($catalog,ENCODE|JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT);
         $start=strpos($html,'const radioCatalog = null;');
@@ -56,6 +64,9 @@ try {
     // Literal replacements in the generated template; user text is never evaluated.
     $html=str_replace('<title>radio.</title>',seoHead($pages[$path],$path,$brand),$html,$headCount);
     $html=str_replace('<!-- radio:seo-content -->',seoContent($pages,$path),$html,$bodyCount);
+    if (isset($pages[$path]['station'])) {
+        $html=str_replace('<h1 id="stationTitle"></h1>','<h1 id="stationTitle">'.seoEscape($pages[$path]['station']['name']).'</h1>',$html);
+    }
     if ($headCount!==1 || $bodyCount!==1) throw new RuntimeException('SEO template');
     // Fixed template markers, escaped once. No user-provided HTML.
     $name=seoEscape($brand['name']);
