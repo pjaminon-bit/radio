@@ -712,6 +712,8 @@ function updateVolumeBar() {
 
   volume.value = String(level);
   volume.style.setProperty("--volume", `${level * 100}%`);
+  volume.setAttribute("aria-valuetext", Math.round(level * 100) + "%");
+  document.getElementById("volumePercent").textContent = Math.round(level * 100) + "%";
 
   /* iOS Safari blokkeert lokale volumewijzigingen via HTMLMediaElement.volume.
      Toon geen schuif die niets doet. Chromecast-volume blijft wél regelbaar. */
