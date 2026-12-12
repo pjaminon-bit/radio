@@ -193,17 +193,17 @@ function toggleCountryFavorite(
 
 
 function updateCountryFavoriteButtons() {
-  // De ster bedient alleen de geselecteerde regio, maar bewaart de
-  // bestaande aparte favorieten van NL, NL Lokaal en BE ongewijzigd.
+  // The main star belongs to the main tab; the regional section has its own.
   const button = document.querySelector("[data-country-favorite]");
   if (!button) return;
   const code = radioCountryTab;
-  const country = COUNTRIES.find(item => item.code === code);
+  const mainCode = code === "LOCAL_NL" ? "NL" : code;
+  const country = COUNTRIES.find(item => item.code === mainCode);
   button.closest(".radio-country-favorite-wrap").hidden = !country;
   if (!country) return;
-  const active = favoriteCountries.has(code);
+  const active = favoriteCountries.has(mainCode);
 
-  button.dataset.countryFavorite = code;
+  button.dataset.countryFavorite = mainCode;
   button.classList.toggle("active", active);
   button.setAttribute("aria-pressed", String(active));
   button.textContent = active ? "★" : "☆";
@@ -631,12 +631,49 @@ function renderStations() {
     group.className="country-group";
     group.dataset.country=country.code;
     group.id="radioPanel-"+country.code;
-    group.setAttribute("role","tabpanel");
-    group.setAttribute("aria-labelledby",country.code==="NL"?"radioSubTab-NL":"radioTab-"+country.code);
+    group.setAttribute("role",country.code==="LOCAL_NL"?"region":"tabpanel");
+    group.setAttribute("aria-labelledby",country.code==="LOCAL_NL"?"radioRegionalToggle":"radioTab-"+country.code);
     group.hidden=country.code!==selectedTab;
     const grid=document.createElement("div");
     grid.className="country-stations";
     const ordered=getSeasonalCountryOrder(country.code);
+    if (country.code==="LOCAL_NL") {
+      const header=document.createElement("div");
+      header.className="radio-regional-header";
+      const disclosure=document.createElement("button");
+      disclosure.type="button";
+      disclosure.id="radioRegionalToggle";
+      disclosure.className="radio-regional-toggle";
+      disclosure.setAttribute("aria-controls","radioRegionalGrid");
+      disclosure.setAttribute("aria-expanded",String(selectedTab==="LOCAL_NL"));
+      const label=document.createElement("span");
+      label.textContent="Regionale zenders";
+      const count=document.createElement("span");
+      count.className="radio-regional-count";
+      count.textContent=ordered.length+" zenders";
+      const chevron=document.createElement("span");
+      chevron.className="radio-regional-chevron";
+      chevron.setAttribute("aria-hidden","true");
+      disclosure.append(label,count,chevron);
+      disclosure.addEventListener("click",()=>window.selectRadioCountryTab?.(disclosure.getAttribute("aria-expanded")==="true"?"NL":"LOCAL_NL"));
+      const favorite=document.createElement("button");
+      favorite.type="button";
+      favorite.className="radio-country-favorite";
+      favorite.id="radioRegionalFavorite";
+      const active=favoriteCountries.has("LOCAL_NL");
+      favorite.classList.toggle("active",active);
+      favorite.setAttribute("aria-pressed",String(active));
+      favorite.setAttribute("aria-label",active?"Regionale zenders uit favorieten":"Regionale zenders toevoegen aan favorieten");
+      favorite.textContent=active?"★":"☆";
+      favorite.addEventListener("click",()=>{
+        toggleCountryFavorite("LOCAL_NL");
+        document.getElementById("radioRegionalFavorite")?.focus({preventScroll:true});
+      });
+      header.append(disclosure,favorite);
+      group.append(header);
+      grid.id="radioRegionalGrid";
+      grid.hidden=selectedTab!=="LOCAL_NL";
+    }
     const alreadyShown=new Set();
     // De instelling geldt voor het normale overzicht, nooit voor de zoekfunctie.
     // Zodra iemand zoekt zijn alle themakanalen doorzoekbaar, ook als de
