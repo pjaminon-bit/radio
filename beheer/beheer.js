@@ -154,6 +154,9 @@ function moveButtons() {
   byId('up').disabled=group[0]===selected;
   byId('down').disabled=group.at(-1)===selected;
 }
+const genreOptions=[...byId('stationGenres').querySelectorAll('[data-genre]')];
+const genreDefaults=JSON.parse(byId('stationGenres').dataset.defaults || '{}');
+let initialGenres='';
 function load(station) {
   selected=station;
   const isNew=newStations.has(station);
@@ -164,6 +167,10 @@ function load(station) {
   const editorialDefault=Object.hasOwn(defaults,station.id) && defaults[station.id][0]===station.name ? defaults[station.id][1] : '';
   field('seoText').value=station.seoText ?? editorialDefault;
   field('seoText').dataset.initial=field('seoText').value;
+  const genreDefault=Object.hasOwn(genreDefaults,station.id) && genreDefaults[station.id][0]===station.name ? genreDefaults[station.id][1] : [];
+  const genres=station.genres ?? genreDefault;
+  for (const option of genreOptions) option.checked=genres.includes(option.dataset.genre);
+  initialGenres=JSON.stringify(genreOptions.filter(option=>option.checked).map(option=>option.dataset.genre));
   field('hidden').checked=!!station.hidden;
   field('christmas').checked=!!station.christmas;
   const advanced=Object.fromEntries(advancedKeys.filter(k=>k in station).map(k=>[k,station[k]]));
@@ -181,6 +188,8 @@ function flush() {
       const value=field(key).value.trim();
       if (value || key==='logo') next[key]=value;
     }
+    const genres=genreOptions.filter(option=>option.checked).map(option=>option.dataset.genre);
+    if (JSON.stringify(genres)!==initialGenres) next.genres=genres;
     const editorial=field('seoText').value.trim();
     if (Object.hasOwn(selected,'seoText') || field('seoText').value!==field('seoText').dataset.initial) next.seoText=editorial;
     if (field('christmas').checked && !['NL','BE'].includes(next.country)) throw Error('Kerstzenders horen bij Nederland of België.');
@@ -201,6 +210,7 @@ function create(copy) {
   fresh.id='zender-'+crypto.randomUUID().slice(0,8);
   fresh.name=copy?selected.name+' (kopie)':'Nieuwe zender';
   delete fresh.seoText;
+  if (copy && !Object.hasOwn(fresh,'genres')) fresh.genres=genreOptions.filter(option=>option.checked).map(option=>option.dataset.genre);
   catalog.stations.splice(catalog.stations.indexOf(selected)+1,0,fresh);
   byId('filter').value=''; byId('group').value=fresh.country;
   newStations.add(fresh); changed(); load(fresh); field('name').focus(); field('name').select();
