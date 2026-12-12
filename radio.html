@@ -7160,7 +7160,11 @@ const disabledMenu = new Set(radioCatalog?.settings.disabledMenu || []);
 const christmasGloballyEnabled = radioCatalog?.settings.christmasEnabled !== false;
 if (!christmasGloballyEnabled) disabledMenu.add("christmas");
 const christmasPreferenceKey = "radio-show-christmas-stations";
-let showChristmasStations = christmasGloballyEnabled && readRadioPreference(christmasPreferenceKey) !== "false";
+const directStationId = document.querySelector('meta[name="radio-entry-station"]')?.content;
+// Explicit seasonal links may be listened to for this session without
+// changing the saved visibility preference.
+const directStation = stations.find(station => station.id === directStationId);
+let showChristmasStations = christmasGloballyEnabled && (readRadioPreference(christmasPreferenceKey) !== "false" || directStation?.christmas === true);
 const christmasToggle = document.getElementById("showChristmasStationsToggle");
 christmasToggle.checked = showChristmasStations;
 christmasToggle.disabled = !christmasGloballyEnabled;
@@ -7221,7 +7225,7 @@ if (previousStationId === "kinkclassics") {
 let currentIndex =
   stations.findIndex(
     station =>
-      station.id === storedStationId && (!station.christmas || showChristmasStations)
+      station.id === (directStation?.id ?? storedStationId) && (!station.christmas || showChristmasStations)
   );
 
 
