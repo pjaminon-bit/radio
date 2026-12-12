@@ -114,8 +114,8 @@ future["id"] = "test-future-seo"
 future["name"] = "Nieuwe SEO testzender"
 future.pop("seoText", None)
 future["genres"] = ["rock-radio", "dance-radio"]
-future["seoTitle"] = "Nieuwe SEO testzender live luisteren | {brand}"
-future["seoDescription"] = 'Test & <script id="seo-meta-xss">test</script>'
+next(s for s in changed["stations"] if s["id"]=="538")["seoTitle"] = "Radio 538 live online | {brand}"
+next(s for s in changed["stations"] if s["id"]=="538")["seoDescription"] = 'Test & <script id="seo-meta-xss">test</script>'
 for field, value in [("seoTitle", ["invalid"]), ("seoDescription", "x"*401)]:
     invalid = copy.deepcopy(changed)
     invalid["stations"][0][field] = value
@@ -244,13 +244,14 @@ assert "Studio Brussel: test &amp; &lt;script" in html and '<script id="station-
 assert 'name="radio-entry-station" content="stubru"' in html
 status, robots, html=public_response("/radio/538","radio.example.test")
 assert status==200 and robots is None
+assert '<title>Radio 538 live online | Radio &amp; Muziek &lt;test&gt;</title>' in html
+assert 'content="Test &amp; &lt;script id=&quot;seo-meta-xss&quot;&gt;test&lt;/script&gt;"' in html
+assert '<script id="seo-meta-xss">' not in html
 status, robots, html=public_response("/radio/test-future-seo","radio.example.test")
 assert status==200 and robots is None
 assert 'name="radio-entry-station" content="test-future-seo"' in html
 assert '<link rel="canonical" href="'+origin+'/radio/test-future-seo">' in html
 assert '<title>Nieuwe SEO testzender live luisteren | Radio &amp; Muziek &lt;test&gt;</title>' in html
-assert 'content="Test &amp; &lt;script id=&quot;seo-meta-xss&quot;&gt;test&lt;/script&gt;"' in html
-assert '<script id="seo-meta-xss">' not in html
 status, robots, html=public_response("/radio/test-future-seo","radio.holox.nl")
 assert status==200 and robots=="noindex, follow"
 for path in ["/radio/test-hidden-private","/radio/skychristmas","/radio/nonexistent-station"]:
