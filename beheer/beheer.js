@@ -160,7 +160,9 @@ function load(station) {
   stopPreview();
   for (const key of ['id','name','country','province','mark','logo','stream','accent','rgb']) field(key).value=station[key]??'';
   field('id').readOnly=!isNew;
-  field('seoText').value=station.seoText ?? '';
+  const defaults=JSON.parse(field('seoText').dataset.defaults || '{}');
+  const editorialDefault=Object.hasOwn(defaults,station.id) && defaults[station.id][0]===station.name ? defaults[station.id][1] : '';
+  field('seoText').value=station.seoText ?? editorialDefault;
   field('seoText').dataset.initial=field('seoText').value;
   field('hidden').checked=!!station.hidden;
   field('christmas').checked=!!station.christmas;
@@ -180,7 +182,7 @@ function flush() {
       if (value || key==='logo') next[key]=value;
     }
     const editorial=field('seoText').value.trim();
-    if (editorial || Object.hasOwn(selected,'seoText') || field('seoText').value!==field('seoText').dataset.initial) next.seoText=editorial;
+    if (Object.hasOwn(selected,'seoText') || field('seoText').value!==field('seoText').dataset.initial) next.seoText=editorial;
     if (field('christmas').checked && !['NL','BE'].includes(next.country)) throw Error('Kerstzenders horen bij Nederland of België.');
     if (!next.stream.startsWith('https://')) throw Error('Gebruik een HTTPS-stream.');
     if (catalog.stations.some(s=>s!==selected && s.id===next.id)) throw Error('Deze zender-ID bestaat al.');
