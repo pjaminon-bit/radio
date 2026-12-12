@@ -115,12 +115,12 @@ function applyRadioSeoView(view) {
   return true;
 }
 
-function showRadioSeoFallback(station) {
+function showRadioSeoFallback(path,station) {
   // While the new view loads (or offline), never leave the old station's
   // description, canonical, structured data or related links on the new URL.
   const brand = document.querySelector('meta[name="radio-brand"]')?.content || "radio.";
-  const title = station.name+" live luisteren | "+brand;
-  const description = "Luister live naar "+station.name+" via "+brand+".";
+  const title = station ? station.name+" live luisteren | "+brand : "Online radio luisteren | "+brand;
+  const description = station ? "Luister live naar "+station.name+" via "+brand+"." : "Luister online naar radiozenders via "+brand+".";
   document.head.querySelectorAll(radioSeoHeadSelector).forEach(node=>node.remove());
   const addMeta = (attribute,key,value) => {
     const node = document.createElement("meta");
@@ -130,14 +130,14 @@ function showRadioSeoFallback(station) {
   };
   document.title = title;
   addMeta("name","description",description);
-  addMeta("name","radio-entry-station",station.id);
-  addMeta("name","radio-directory",initialRadioCountry(station));
+  if (station) addMeta("name","radio-entry-station",station.id);
+  addMeta("name","radio-directory",station ? initialRadioCountry(station) : "");
   addMeta("property","og:title",title);
   addMeta("property","og:description",description);
   addMeta("name","twitter:title",title);
   addMeta("name","twitter:description",description);
   if (radioCanonicalOrigin) {
-    const url = radioCanonicalOrigin+radioStationPath(station);
+    const url = radioCanonicalOrigin+path;
     const canonical = document.createElement("link");
     canonical.rel = "canonical";
     canonical.href = url;
@@ -148,13 +148,14 @@ function showRadioSeoFallback(station) {
   if (section) {
     const heading = document.createElement("h2");
     heading.id = "radioSeoHeading";
-    heading.textContent = station.name+" online luisteren";
+    heading.textContent = station ? station.name+" online luisteren" : "Online radio luisteren";
     const text = document.createElement("p");
     text.textContent = description;
     const link = document.createElement("a");
     link.href = "/";
     link.textContent = "Bekijk alle radiozenders";
-    section.replaceChildren(heading,text,link);
+    section.replaceChildren(heading,text);
+    if (station) section.append(link);
   }
   radioResolvedViewPath = null;
   updateBrowserIdentity();
@@ -165,14 +166,13 @@ function cancelRadioSeoView() {
   radioViewController?.abort();
   radioViewController = null;
 }
-async function syncRadioStationView(station) {
-  const path = radioStationPath(station);
+async function syncRadioView(path,station=null) {
   if (location.pathname !== path || radioResolvedViewPath === path) return;
   cancelRadioSeoView();
   if (radioInitialView?.path === path && applyRadioSeoView(radioInitialView)) return;
   const cached = radioViewCache.get(path);
   if (cached && applyRadioSeoView(cached)) return;
-  showRadioSeoFallback(station);
+  showRadioSeoFallback(path,station);
   if (!radioCanonicalOrigin || navigator.onLine === false) return;
   const generation = radioViewGeneration;
   const controller = new AbortController();
@@ -184,7 +184,7 @@ async function syncRadioStationView(station) {
     });
     if (!response.ok || !response.headers.get("content-type")?.includes("application/json")) return;
     const view = await response.json();
-    if (generation !== radioViewGeneration || path !== location.pathname || stations[currentIndex].id !== station.id) return;
+    if (generation !== radioViewGeneration || path !== location.pathname || (station && stations[currentIndex].id !== station.id)) return;
     if (applyRadioSeoView(view)) {
       radioViewCache.set(path,view);
       if (radioViewCache.size > 12) radioViewCache.delete(radioViewCache.keys().next().value);
@@ -195,6 +195,23 @@ async function syncRadioStationView(station) {
   } finally {
     if (radioViewController === controller) radioViewController = null;
   }
+}
+function syncRadioStationView(station) {
+  return syncRadioView(radioStationPath(station),station);
+}
+function defaultNonSeasonalStation() {
+  return stations.find(s=>!s.christmas && s.id===radioCatalog?.settings.defaultStation) || stations.find(s=>!s.christmas);
+}
+function leaveHiddenSeasonalRoute() {
+  const station = stations[currentIndex];
+  if (!station.christmas || location.pathname !== radioStationPath(station)) return;
+  const fallback = defaultNonSeasonalStation();
+  if (!fallback) return;
+  // Do not keep a direct seasonal URL after an explicit hide action: a
+  // refresh should follow the saved preference, rather than reopen Christmas.
+  try { history.replaceState({radioStationId:fallback.id},"","/"); }
+  catch { return; }
+  void syncRadioView("/");
 }
 function navigateRadioStation(station) {
   const path = radioStationPath(station);
@@ -222,8 +239,10 @@ function initialiseRadioNavigation() {
   window.addEventListener("popstate", event => {
     const path = location.pathname;
     const id = /^\/radio\/([a-z0-9][a-z0-9_-]{0,63})$/.exec(path)?.[1];
-    if (!id && path !== radioInitialPath) return;
-    const target = id || event.state?.radioStationId || radioInitialStationId;
+    if (!id && path !== radioInitialPath && path !== "/") return;
+    let target = id || event.state?.radioStationId || radioInitialStationId;
+    if (!id && !showChristmasStations && stations.find(s=>s.id===target)?.christmas)
+      target = defaultNonSeasonalStation()?.id;
     const index = stations.findIndex(s=>s.id===target);
     if (index < 0) return;
     if (stations[index].christmas && !showChristmasStations && christmasGloballyEnabled) {
@@ -237,8 +256,9 @@ function initialiseRadioNavigation() {
     selectStation(index,false,false);
     if (id) void syncRadioStationView(stations[index]);
     else {
-      window.selectRadioCountryTab?.(radioInitialDirectory);
-      if (radioInitialView) applyRadioSeoView(radioInitialView);
+      if (path === radioInitialPath) window.selectRadioCountryTab?.(radioInitialDirectory);
+      if (path === radioInitialView?.path) applyRadioSeoView(radioInitialView);
+      else if (path === "/") void syncRadioView("/");
     }
   });
   document.addEventListener("click", event => {
@@ -260,8 +280,9 @@ function initialiseRadioNavigation() {
     selectStation(index,true);
   });
   window.addEventListener("online",()=>{
-    if (location.pathname === radioStationPath(stations[currentIndex]) && radioResolvedViewPath !== location.pathname)
-      void syncRadioStationView(stations[currentIndex]);
+    if (radioResolvedViewPath === location.pathname) return;
+    if (location.pathname === radioStationPath(stations[currentIndex])) void syncRadioStationView(stations[currentIndex]);
+    else if (location.pathname === "/") void syncRadioView("/");
   });
 }
 
