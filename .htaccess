@@ -9,6 +9,10 @@ Options -Indexes
 RewriteEngine On
 RewriteRule ^$ player.php [END]
 RewriteRule ^radio\.html$ player.php [END]
-RewriteRule ^(?:kerstradio|nederlandse-radio|belgische-radio|regionale-radio)/?$ player.php [END]
+# Public page slugs are resolved by the shared SEO page registry in PHP.
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^[a-z0-9][a-z0-9-]{0,79}/?$ player.php [END]
+RewriteRule ^radio/[a-z0-9][a-z0-9_-]{0,63}/?$ player.php [END]
 RewriteRule ^(?:sitemap\.xml|robots\.txt|radio-manifest\.json)$ player.php [END]
 RewriteRule ^beheer/$ beheer/index.php [END]

@@ -235,6 +235,16 @@ test('CMS SEO text is published and retained across station changes',async({page
   expect(f.errors).toEqual([]);
 });
 
+test('CMS station SEO description survives publication',async({page})=>{
+  const f=await fixture(page);
+  const input=page.locator('textarea[name="seoText"]');
+  await input.locator('xpath=ancestor::details').locator('summary').click();
+  await input.fill('Feitelijke beschrijving van de testzender.');
+  await page.locator('#publish').click();
+  await expect(page.locator('#publication')).toHaveText('Gepubliceerde versie 2');
+  await expect(input).toHaveValue('Feitelijke beschrijving van de testzender.');
+  expect(f.errors).toEqual([]);
+});
 test('CMS brand settings publish together and fit the mobile screen',async({page})=>{
   const f=await fixture(page);
   await page.setViewportSize({width:320,height:844});
