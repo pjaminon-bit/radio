@@ -167,6 +167,7 @@ function load(station) {
   const editorialDefault=Object.hasOwn(defaults,station.id) && defaults[station.id][0]===station.name ? defaults[station.id][1] : '';
   field('seoText').value=station.seoText ?? editorialDefault;
   field('seoText').dataset.initial=field('seoText').value;
+  for (const key of ['seoTitle','seoDescription']) field(key).value=station[key]??'';
   const genreDefault=Object.hasOwn(genreDefaults,station.id) && genreDefaults[station.id][0]===station.name ? genreDefaults[station.id][1] : [];
   const genres=station.genres ?? genreDefault;
   for (const option of genreOptions) option.checked=genres.includes(option.dataset.genre);
@@ -190,6 +191,10 @@ function flush() {
     }
     const genres=genreOptions.filter(option=>option.checked).map(option=>option.dataset.genre);
     if (Object.hasOwn(selected,'genres') || JSON.stringify(genres)!==initialGenres) next.genres=genres;
+    for (const key of ['seoTitle','seoDescription']) {
+      const value=field(key).value.trim();
+      if (value || Object.hasOwn(selected,key)) next[key]=value;
+    }
     const editorial=field('seoText').value.trim();
     if (Object.hasOwn(selected,'seoText') || field('seoText').value!==field('seoText').dataset.initial) next.seoText=editorial;
     if (field('christmas').checked && !['NL','BE'].includes(next.country)) throw Error('Kerstzenders horen bij Nederland of België.');
@@ -210,6 +215,8 @@ function create(copy) {
   fresh.id='zender-'+crypto.randomUUID().slice(0,8);
   fresh.name=copy?selected.name+' (kopie)':'Nieuwe zender';
   delete fresh.seoText;
+  delete fresh.seoTitle;
+  delete fresh.seoDescription;
   if (copy && !Object.hasOwn(fresh,'genres')) fresh.genres=genreOptions.filter(option=>option.checked).map(option=>option.dataset.genre);
   catalog.stations.splice(catalog.stations.indexOf(selected)+1,0,fresh);
   byId('filter').value=''; byId('group').value=fresh.country;
