@@ -49,8 +49,15 @@ def get(path):
         assert response.getheader('X-Robots-Tag') == 'noindex, follow', 'Default is pre-launch mode'
         return response.read().decode()
 
+root = ET.fromstring(get("/sitemap.xml"))
+urls = [node.text for node in root.findall(".//{*}loc")]
+assert len(urls) == len(set(urls))
+assert all(url.startswith(ORIGIN+"/") for url in urls)
+sitemap_paths = {url[len(ORIGIN):] for url in urls}
+category_paths = {p for p in sitemap_paths if not p.startswith("/radio/")}
+assert set(PATHS) <= category_paths
 titles, descriptions = set(), set()
-for path in PATHS:
+for path in sorted(category_paths):
     html = get(path)
     page = Page()
     page.feed(html)
@@ -58,7 +65,7 @@ for path in PATHS:
     assert len(page.descriptions) == 1 and page.descriptions[0]
     assert len(page.titles) == 1 and page.titles[0]
     assert 'id="radioSeoHeading"' in html
-    assert all(p in page.links for p in PATHS if p != path)
+    assert all(p in page.links for p in category_paths if p != path)
     graph = json.loads(page.schema)["@graph"]
     assert graph[1]["url"] == ORIGIN+path
     assert graph[1]["mainEntity"]["@id"] == graph[2]["@id"]
@@ -69,16 +76,17 @@ for path in PATHS:
     assert 'name="robots" content="max-image-preview:large"' in html
     titles.add(page.titles[0])
     descriptions.add(page.descriptions[0])
-assert len(titles) == len(descriptions) == len(PATHS)
+assert len(titles) == len(descriptions) == len(category_paths)
 robots = get("/robots.txt")
 assert "Allow: /" in robots and "Sitemap:" not in robots, "Pre-launch robots must not advertise indexable URLs"
-root = ET.fromstring(get("/sitemap.xml"))
-station_paths = ["/radio/npo2", "/radio/538", "/radio/qmusic", "/radio/skyradio", "/radio/stubru"]
-assert {node.text for node in root.findall(".//{*}loc")} == {ORIGIN+p for p in PATHS+station_paths}
 home = Page()
 home.feed(get("/"))
-assert all(p in home.links for p in station_paths)
-for path in station_paths+["/radio/npo1"]:
+station_paths = {p for p in home.links if p and p.startswith("/radio/")}
+assert station_paths and len(station_paths) == len(home.station_names)
+assert {"/radio/npo2", "/radio/538", "/radio/qmusic", "/radio/skyradio", "/radio/stubru", "/radio/npo1"} <= station_paths
+assert sitemap_paths == category_paths | station_paths
+assert {entry["url"] for entry in json.loads(home.schema)["@graph"][2]["itemListElement"]} == {ORIGIN+p for p in station_paths}
+for path in sorted(station_paths):
     html = get(path)
     station_page = Page()
     station_page.feed(html)
@@ -91,6 +99,9 @@ for path in station_paths+["/radio/npo1"]:
     assert graph[2]["name"] in station_page.titles[0]
     assert station_page.titles[0] not in titles
     titles.add(station_page.titles[0])
+    assert len(station_page.descriptions) == 1 and station_page.descriptions[0]
+    assert station_page.descriptions[0] not in descriptions
+    descriptions.add(station_page.descriptions[0])
 assert get("/radio/538/?campaign=test") == get("/radio/538")
 try:
     get("/radio/nonexistent-station")
