@@ -378,6 +378,10 @@ function scheduleReconnect(reason, delay = 900) {
    ========================================================= */
 
 async function play() {
+  // Remember the preview only when the listener actually chooses to play it.
+  if (readRadioPreference("radio-station-id") === null) {
+    saveRadioPreference("radio-station-id", stations[currentIndex].id);
+  }
   document.body.classList.remove("awaiting-first-play");
   playbackRequested = true;
 

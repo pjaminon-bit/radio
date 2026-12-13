@@ -254,6 +254,14 @@ let currentIndex =
   );
 
 
+// A fresh homepage visit previews a random national station without playback.
+// Direct station/category URLs and invalid saved IDs retain the existing fallback.
+if (currentIndex < 0 && previousStationId === null && !directStationId && location.pathname === "/") {
+  const candidates = stations.map((station, index) => ({station,index}))
+    .filter(({station}) => !station.hidden && !station.christmas && (station.country === "NL" || station.country === "BE"));
+  if (candidates.length) currentIndex = candidates[Math.floor(Math.random() * candidates.length)].index;
+}
+
 if (
   currentIndex < 0
 ) {

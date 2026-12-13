@@ -111,6 +111,46 @@ for (const [id, code, name] of [
   });
 }
 
+test('fresh homepage previews a random national station without autoplay and remembers it after play', async ({page}) => {
+  await page.addInitScript(() => {
+    Math.random = () => Number(sessionStorage.getItem('radio-test-start-random') || '0');
+  });
+  await page.goto(new URL('/',ROOT).href);
+  const candidates = await page.evaluate(() => stations.filter(s=>!s.hidden&&!s.christmas&&['NL','BE'].includes(s.country))
+    .map(s=>({id:s.id,name:s.name,country:s.country})));
+  const first=candidates[0];
+  const belgianIndex=candidates.findIndex(s=>s.country==='BE');
+  expect(first.country).toBe('NL');
+  expect(belgianIndex).toBeGreaterThan(0);
+  await expect(title(page)).toHaveText(first.name);
+  await expect(tab(page,first.country)).toHaveAttribute('aria-selected','true');
+  await expect(page.locator('#playButton')).toHaveAttribute('aria-label','Afspelen');
+  expect(await page.evaluate(()=>localStorage.getItem('radio-station-id'))).toBeNull();
+
+  const belgian=candidates[belgianIndex];
+  await page.evaluate(value=>sessionStorage.setItem('radio-test-start-random',String(value)),(belgianIndex+.5)/candidates.length);
+  await page.reload();
+  await expect(title(page)).toHaveText(belgian.name);
+  await expect(tab(page,'BE')).toHaveAttribute('aria-selected','true');
+  await expect(page.locator('#playButton')).toHaveAttribute('aria-label','Afspelen');
+  await expect(page).toHaveURL(new URL('/',ROOT).href);
+  expect(await page.evaluate(()=>document.getElementById('audio').paused)).toBe(true);
+  await page.locator('#playButton').click();
+  await playing(page);
+  expect(await page.evaluate(()=>localStorage.getItem('radio-station-id'))).toBe(belgian.id);
+  await page.evaluate(()=>sessionStorage.setItem('radio-test-start-random','0'));
+  await page.reload();
+  await expect(title(page)).toHaveText(belgian.name);
+  await expect(page.locator('#playButton')).toHaveAttribute('aria-label','Afspelen');
+});
+
+test('direct station URL overrides random preview with empty storage', async ({page}) => {
+  await page.goto(new URL('/radio/538',ROOT).href);
+  await expect(title(page)).toHaveText('Radio 538');
+  await expect(page.locator('#playButton')).toHaveAttribute('aria-label','Afspelen');
+  expect(await page.evaluate(()=>localStorage.getItem('radio-station-id'))).toBeNull();
+});
+
 test('legacy radio URL redirects to root without losing stored station or query', async ({page}) => {
   await seed(page, {'radio-station-id':'stubru'});
   await page.goto(new URL('/radio.html?legacy=1#player',ROOT).href);
@@ -690,7 +730,8 @@ test('each Christmas channel uses its own stream, track metadata and album art',
 
 test('published catalog applies hidden stations, default and menu options', async ({ page }) => {
   test.skip(!CATALOG, 'Requires isolated published catalog container');
-  await seed(page, {'radio-show-christmas-stations':'true'}, CATALOG);
+  // Invalid saved ID still falls back to the configured CMS default.
+  await seed(page, {'radio-station-id':'missing-test-station','radio-show-christmas-stations':'true'}, CATALOG);
   await expect(title(page)).toHaveText('Studio Brussel');
   await expect(tab(page, 'BE')).toHaveAttribute('aria-selected', 'true');
   await expect(card(page, 'npo1')).toHaveCount(0);
