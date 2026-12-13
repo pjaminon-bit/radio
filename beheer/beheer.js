@@ -123,8 +123,17 @@ for (const input of brandFields) {
   input.addEventListener('input',()=>{
     catalog.settings.branding ??= {};
     catalog.settings.branding[input.dataset.brandField]=input.type==='checkbox'?input.checked:input.value;
+    updatePrivacyReadiness();
     changed();
   });
+}
+function updatePrivacyReadiness() {
+  const keys=['privacyController','privacyContact','privacyLogs','privacyRetention','privacyDetails'];
+  const brand=catalog.settings.branding || {};
+  const filled=keys.filter(key=>typeof brand[key]==='string' && brand[key].trim()).length;
+  byId('privacyReadiness').textContent=filled===keys.length
+    ? 'Alle vijf velden ingevuld. Controleer de inhoud vóór livegang.'
+    : 'Nog '+(keys.length-filled)+' van de vijf velden invullen vóór livegang.';
 }
 function updateSeoOverview() {
   const brand=catalog.settings.branding || {};
@@ -175,6 +184,7 @@ function settings() {
   byId('themes').checked=catalog.settings.showThemes;
   byId('christmasEnabled').checked=catalog.settings.christmasEnabled!==false;
   updateSeoOverview();
+  updatePrivacyReadiness();
 }
 function moveButtons() {
   const group=catalog.stations.filter(s=>s.country===selected.country);
