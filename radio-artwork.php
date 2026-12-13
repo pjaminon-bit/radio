@@ -58,6 +58,7 @@ if ($artist === '' || $title === '' || strlen($artist) < 2 || strlen($title) < 2
 }
 
 require_once '/opt/radio/branding.php';
+require_once '/opt/radio/public-guard.php';
 require_once __DIR__ . '/radio-artwork-release-select.php';
 
 /** Per request work budget; trackinfo and radio playback are independent. */
@@ -343,9 +344,10 @@ function findArtistArtwork($artist) {
  */
 function cachedArtistArtwork($artist, $cacheDir) {
     if (!is_dir($cacheDir)) return findArtistArtwork($artist);
-    $file = $cacheDir . '/artist-' . hash('sha256', normalArtworkName($artist)) . '.json';
-    $read = function() use ($file) {
-        return is_file($file) ? json_decode((string)@file_get_contents($file), true) : null;
+    $key=hash('sha256',normalArtworkName($artist));
+    $file=radioCacheBucket($cacheDir,'artist',$key);
+    $read = function() use ($file,$key) {
+        return radioReadBucket($file,$key);
     };
     $cached = $read();
     if (is_array($cached) && (int)($cached['expires'] ?? 0) > time()) {
@@ -353,6 +355,10 @@ function cachedArtistArtwork($artist, $cacheDir) {
         return $cached['result'] ?? null;
     }
     $lock = @fopen($file . '.lock', 'c');
+    if (!$lock) {
+        $GLOBALS['artworkTemporaryFailure']=true;
+        return null;
+    }
     if ($lock) {
         $acquired = false;
         $started = microtime(true);
@@ -382,32 +388,32 @@ function cachedArtistArtwork($artist, $cacheDir) {
     $GLOBALS['artworkTemporaryFailure'] = $previousError || $photoError;
     $status = $photo ? 'ok' : ($photoError ? 'temporary_error' : 'not_found');
     $ttl = $photo ? 12 * 3600 : ($photoError ? 30 : 45 * 60);
-    $payload = json_encode(array(
-        'expires' => time() + $ttl, 'status' => $status, 'result' => $photo
-    ));
-    $temp = @tempnam($cacheDir, 'photo-');
-    if ($temp && @file_put_contents($temp, $payload, LOCK_EX) !== false) @rename($temp, $file);
-    elseif ($temp) @unlink($temp);
+    radioWriteBucket($file,$key,[
+        'expires'=>time()+$ttl,'status'=>$status,'result'=>$photo
+    ]);
     if ($lock) {flock($lock, LOCK_UN);fclose($lock);}
     return $photo;
 }
 
 // Shared, server-side cache. Key is independent of radio station and visitor.
 // Bump the namespace to invalidate older incorrect matches and six-hour errors.
-$dir = rtrim(sys_get_temp_dir(),'/').'/rc045-radio-artwork-v7';
+$dir = rtrim(sys_get_temp_dir(),'/').'/radio-artwork-v8';
 if (!is_dir($dir)) @mkdir($dir,0700,true);
 $artistOnly = ($_GET['fallback'] ?? '') === 'artist';
 $hash = $artistOnly
     ? hash('sha256', 'photo-only|' . normalArtworkName($artist))
     : hash('sha256', normalArtworkName($artist).'|'.normalArtworkName($title).
         '|'.artworkVersion($title));
-$file=$dir.'/'.$hash.'.json';
-$lock=@fopen($file.'.lock','c');
-$cached=is_file($file) ? json_decode((string)@file_get_contents($file),true) : null;
+$file=radioCacheBucket($dir,'track',$hash);
+$cached=radioReadBucket($file,$hash);
 if (is_array($cached) && (int)($cached['expires'] ?? 0)>time()) {
     $GLOBALS['artworkCacheHit']=true;
-    if ($lock) fclose($lock);
     outputArtwork($cached['result']);
+}
+$lock=@fopen($file.'.lock','c');
+if (!$lock) {
+    header('Retry-After: 5');
+    outputArtwork(['image'=>null,'status'=>'temporary_error'],503);
 }
 // Don't leave every request queued behind a slow MusicBrainz lookup.
 // Concurrent visitors share the first result or an existing stale result.
@@ -428,11 +434,18 @@ if ($lock) {
         outputArtwork(array('image'=>null,'status'=>'temporary_error'));
     }
 }
-$cached=is_file($file) ? json_decode((string)@file_get_contents($file),true) : null;
+$cached=radioReadBucket($file,$hash);
 if (is_array($cached) && (int)($cached['expires'] ?? 0)>time()) {
     $GLOBALS['artworkCacheHit']=true;
     if ($lock) {flock($lock,LOCK_UN);fclose($lock);}
     outputArtwork($cached['result']);
+}
+// Only uncached work consumes a shared slot; cached lookups stay available.
+$providerSlot=radioProviderSlot('artwork');
+if (!$providerSlot) {
+    fclose($lock);
+    header('Retry-After: 5');
+    outputArtwork(['image'=>null,'status'=>'temporary_error'],503);
 }
 if ($artistOnly) {
     // Called only if an apparently valid album URL failed to load in the browser.
@@ -461,11 +474,6 @@ $ttl= !empty($result['image'])
         ? ($GLOBALS['artworkTemporaryFailure'] ? 3600 : 12 * 3600)
         : 7 * 86400)
     : (($result['status'] === 'temporary_error') ? 30 : 45 * 60);
-if (is_dir($dir)) {
-    $payload=json_encode(array('expires'=>time()+$ttl,'result'=>$result));
-    $temp=@tempnam($dir,'art-');
-    if ($temp && @file_put_contents($temp,$payload,LOCK_EX)!==false) @rename($temp,$file);
-    elseif ($temp) @unlink($temp);
-}
+radioWriteBucket($file,$hash,['expires'=>time()+$ttl,'result'=>$result]);
 if ($lock) {flock($lock,LOCK_UN);fclose($lock);}
 outputArtwork($result);
