@@ -1052,7 +1052,7 @@ for (const width of [1440, 1024, 820, 768, 390, 320]) {
 }
 
 
-test('RadioDirect wordmark and fixed favicon remain readable across themes and station selection',async({page})=>{
+test('RadioDirect wordmark and fixed favicon remain readable across themes and station selection',async({page},info)=>{
   expect(BRAND,'isolated RadioDirect fixture').toBeTruthy();
   await seed(page,{'radio-station-id':'538','radio-theme':'light'},BRAND);
   const mark=page.locator('.brand .rd-mark'), name=page.locator('.brand-name');
@@ -1063,7 +1063,12 @@ test('RadioDirect wordmark and fixed favicon remain readable across themes and s
     await page.setViewportSize({width,height:900});
     for(const theme of ['light','dark']){
       await page.evaluate(theme=>document.documentElement.dataset.theme=theme,theme);
-      await expect(mark).toHaveCSS('color',theme==='light'?'rgb(0, 105, 181)':'rgb(0, 180, 255)');
+      const accent=theme==='light'?'rgb(0, 105, 181)':'rgb(0, 180, 255)';
+      await expect(mark).toHaveCSS('color',accent);
+      await expect(page.locator('body')).toHaveCSS('background-color',theme==='light'?'rgb(245, 247, 250)':'rgb(8, 21, 37)');
+      await expect(card(page,'538')).toHaveCSS('background-color',theme==='light'?'rgb(232, 245, 255)':'rgb(16, 47, 73)');
+      await expect(card(page,'538')).toHaveCSS('border-top-color',accent);
+      await expect(page.locator('#playButton')).toHaveCSS('background-color',accent);
       const boxes=await page.evaluate(()=>{
         const brand=document.querySelector('.brand').getBoundingClientRect();
         const tools=document.querySelector('.header-tools').getBoundingClientRect();
@@ -1071,10 +1076,46 @@ test('RadioDirect wordmark and fixed favicon remain readable across themes and s
       });
       expect(boxes.overflow).toBe(false);
       expect(boxes.brand).toBeLessThanOrEqual(boxes.tools+1);
+      await info.attach('radiodirect-'+width+'-'+theme,{
+        body:await page.screenshot({animations:'disabled'}),contentType:'image/png'
+      });
     }
   }
   await card(page,'npo2').locator('.station-select').click();
   await expect(title(page)).toHaveText('NPO Radio 2');
   await expect(page.locator('#dynamicFavicon')).toHaveAttribute('href','/assets/radio/radiodirect-v1/favicon.svg');
   await expect(name).toHaveText('RadioDirect');
+});
+
+
+test('RadioDirect system palette follows OS and retains audio state, favorites and the seasonal view',async({page})=>{
+  expect(BRAND,'isolated RadioDirect fixture').toBeTruthy();
+  await page.setViewportSize({width:390,height:844});
+  await page.emulateMedia({colorScheme:'light',reducedMotion:'reduce'});
+  await seed(page,{'radio-station-id':'538','radio-theme':'system'},BRAND);
+  await expect(page.locator('html')).toHaveAttribute('data-radio-brand','radiodirect');
+  await expect(page.locator('html')).toHaveAttribute('data-theme','system');
+  await expect(page.locator('#themeColor')).toHaveAttribute('content','#F5F7FA');
+  await page.locator('#playButton').click();
+  await playing(page);
+  await expect(eq(page,'538')).toBeVisible();
+  await expect(eq(page,'538').locator('span').first()).toHaveCSS('animation-name','none');
+  const favorite=card(page,'538').locator('.favorite-button');
+  const before=await favorite.getAttribute('aria-pressed');
+  await favorite.click();
+  await expect(favorite).toHaveAttribute('aria-pressed',before==='true'?'false':'true');
+  await page.emulateMedia({colorScheme:'dark',reducedMotion:'reduce'});
+  await expect(page.locator('body')).toHaveCSS('background-color','rgb(8, 21, 37)');
+  await expect(page.locator('#themeColor')).toHaveAttribute('content','#081525');
+  await expect(page.locator('html')).toHaveAttribute('data-theme','system');
+  await playing(page);
+  await expect(title(page)).toHaveText('Radio 538');
+  await tab(page,'CHRISTMAS').click();
+  await expect(tab(page,'CHRISTMAS')).toHaveAttribute('aria-selected','true');
+  await expect(page.locator('body')).not.toHaveCSS('background-image','none');
+  await expect(title(page)).toHaveText('Radio 538');
+  await playing(page);
+  await tab(page,'NL').click();
+  await expect(page.locator('body')).toHaveCSS('background-image','none');
+  await expect(eq(page,'538')).toBeVisible();
 });

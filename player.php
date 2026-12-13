@@ -102,6 +102,8 @@ try {
     $logo=$brand['logo']===''?'<span class="brand-dot"></span>':'<img class="brand-logo" src="'.seoEscape($brand['logo']).'" alt="" width="32" height="32">';
     $brandNameMarkup=$name;
     if (radioDirectIdentity($brand)) {
+        $html=str_replace('<html lang="nl">','<html lang="nl" data-radio-brand="radiodirect">',$html);
+        $html=str_replace('content="#080a0f"','content="#081525"',$html);
         $logo=radioDirectMark();
         $brandNameMarkup='Radio<span class="rd-direct">Direct</span>';
     }

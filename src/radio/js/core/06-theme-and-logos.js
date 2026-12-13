@@ -157,11 +157,11 @@ function getResolvedTheme() {
 
 function updateThemeColor() {
 
-  themeColor.content =
-    getResolvedTheme() ===
-    "light"
-      ? "#f3f5f8"
-      : "#080a0f";
+  const light = getResolvedTheme() === "light";
+  const branded = document.documentElement.dataset.radioBrand === "radiodirect";
+  themeColor.content = branded
+    ? (light ? "#F5F7FA" : "#081525")
+    : (light ? "#f3f5f8" : "#080a0f");
 
 }
 
