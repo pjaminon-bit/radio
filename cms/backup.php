@@ -104,6 +104,10 @@ function backupCreate(string $data,string $dest,int $keepDays,int $intervalHours
     $dataReal=realpath($data); $destReal=realpath($dest);
     backupCheck($dataReal!==false && $destReal!==false && $dataReal!==$destReal &&
         !str_starts_with($destReal,$dataReal.'/') && !str_starts_with($dataReal,$destReal.'/'),'Backup must be outside data directory');
+    $dataStat=stat($data); $destStat=stat($dest);
+    backupCheck($dataStat!==false && $destStat!==false &&
+        ($dataStat['dev']!==$destStat['dev'] || $dataStat['ino']!==$destStat['ino']),
+        'Backup destination aliases the data directory');
     backupCheck((fileperms($dest)&0077)===0,'Backup destination must be private (0700)');
     $lock=fopen($dest.'/.backup.lock','c');
     backupCheck(is_resource($lock),'Backup lock unavailable');
@@ -200,7 +204,15 @@ function backupCli(array $argv): int {
         }
         if ($mode==='restore' && count($argv)===4) {
             // The live directory is never a CLI restore target, even if empty.
-            backupCheck(realpath($argv[3])!==realpath($data),'Use a separate offline restore directory');
+            $target=realpath($argv[3]); $live=realpath($data);
+            backupCheck($target!==false && ($live===false || ($target!==$live && !str_starts_with($target,$live.'/'))),
+                'Use a separate offline restore directory');
+            if ($live!==false) {
+                $liveStat=stat($live); $targetStat=stat($target);
+                backupCheck($liveStat!==false && $targetStat!==false &&
+                    ($liveStat['dev']!==$targetStat['dev'] || $liveStat['ino']!==$targetStat['ino']),
+                    'Restore target aliases live data');
+            }
             backupRestore($argv[2],$argv[3]); echo "Restore staged and verified\n"; return 0;
         }
         backupCheck(in_array($mode,['due','now','status'],true) && count($argv)<=2,'Use due, now, status, verify <bundle> or restore <bundle> <empty-dir>');
