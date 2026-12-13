@@ -6,6 +6,13 @@ const advancedKeys = ['metadata','program','noise','preRollTrackGuardSeconds'];
 const newStations = new WeakSet();
 let catalog, revision, csrf, selected, dirty = false, busy = false;
 let reauthPending = false, historyGeneration = 0;
+const streamChecks=new Map();
+let streamCheckGeneration=0;
+function streamCheckKey(id,url) {return id+'\n'+url;}
+function streamCheckLabel(id,url) {
+  const result=streamChecks.get(streamCheckKey(id,url));
+  return result ? result.label+' · '+new Date(result.at).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'}) : 'Stream nog niet getest';
+}
 function message(text='', error=false) {
   byId('status').textContent = text;
   byId('status').dataset.error = String(error);
@@ -51,7 +58,9 @@ function showState(state) {
   message();
 }
 function stopPreview() {
+  streamCheckGeneration++;
   const audio=byId('audio');
+  audio.onerror=null;
   audio.pause(); audio.removeAttribute('src'); audio.load(); audio.hidden=true;
 }
 function list() {
@@ -162,7 +171,8 @@ function renderSeoAudit() {
     copy.append(title,path,meta,description,issue);
     if(row.stationId!==null){
       const status=document.createElement('small');
-      status.textContent='Stream niet getest in deze SEO-controle';
+      const station=catalog.stations.find(s=>s.id===row.stationId);
+      status.textContent=station?streamCheckLabel(station.id,station.stream):'Stream nog niet getest';
       copy.append(status);
     }
     const button=document.createElement('button'); button.type='button'; button.textContent='Bewerken';
@@ -365,12 +375,33 @@ byId('defaultStation').onchange=e=>{catalog.settings.defaultStation=e.target.val
 byId('themes').onchange=e=>{catalog.settings.showThemes=e.target.checked;changed();};
 byId('christmasEnabled').onchange=e=>{catalog.settings.christmasEnabled=e.target.checked;changed();};
 byId('preview').onclick=async()=>{
+  stopPreview();
   const audio=byId('audio');
+  const generation=streamCheckGeneration;
+  const id=field('id').value.trim(), raw=field('stream').value.trim();
+  const key=streamCheckKey(id,raw);
+  const result=(label,error=false)=>{
+    if(generation!==streamCheckGeneration) return;
+    if(streamChecks.size>=1000 && !streamChecks.has(key)) streamChecks.delete(streamChecks.keys().next().value);
+    streamChecks.set(key,{label,at:Date.now()});
+    message(label,error);
+    renderSeoAudit();
+  };
+  let timer;
   try {
-    const url=new URL(field('stream').value);
+    const url=new URL(raw);
     if(url.protocol!=='https:' || url.username || url.password) throw Error();
-    audio.src=url.href; audio.hidden=false; await audio.play(); message();
-  } catch { message('Stream kon niet worden afgespeeld. Controleer het adres en het audioformaat.',true); }
+    message('Stream testen…');
+    audio.src=url.href; audio.hidden=false;
+    audio.onerror=()=>result('Streamfout op dit apparaat. Controleer adres, verbinding en audioformaat.',true);
+    await Promise.race([audio.play(),new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('timeout')),12000);})]);
+    result('Stream gestart op dit apparaat');
+  } catch {
+    if(generation===streamCheckGeneration) {
+      result('Stream kon niet binnen 12 seconden starten op dit apparaat. Controleer adres, verbinding en audioformaat.',true);
+      stopPreview();
+    }
+  } finally {clearTimeout(timer);}
 };
 byId('publish').onclick=async()=>{
   if(busy) return;
@@ -458,6 +489,7 @@ function showManagementView() {
   if (byId('workspace').hidden) return;
   const active = managementLinks.find(link => link.hash === location.hash) || managementLinks[0];
   const view = active.hash.slice(1);
+  if(view!=='zenders') stopPreview();
   for (const link of managementLinks) {
     if (link === active) link.setAttribute('aria-current','page');
     else link.removeAttribute('aria-current');
