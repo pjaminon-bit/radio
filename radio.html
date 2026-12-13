@@ -3019,7 +3019,20 @@ function readRadioStringSet(key) {
       display: flex;
       flex-direction: column;
       width: min(100%, 450px);
+      max-width: 225px;
       min-width: 0;
+    }
+    /* Compact by default; only allocate extra space for visible utilities.
+       Keep the 44px controls and let the volume track fill the remaining width. */
+    .secondary-controls:has(.utility-group > :not([hidden])) {
+      max-width: 260px;
+    }
+    .secondary-controls:has(.sleep-wrap:not([hidden]) .sleep-button.active),
+    .secondary-controls:has(.route-wrap:not([hidden])):has(.sleep-wrap:not([hidden])) {
+      max-width: 300px;
+    }
+    .secondary-controls:has(.route-wrap:not([hidden])):has(.sleep-wrap:not([hidden]) .sleep-button.active) {
+      max-width: 340px;
     }
     .control-row {
       order: 1;
