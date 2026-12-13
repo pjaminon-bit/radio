@@ -137,6 +137,26 @@ for (const input of brandFields) {
     changed();
   });
 }
+const rdPreset=JSON.parse(byId('rdPreset').dataset.preset);
+function updateCmsBrand(branding) {
+  const name=branding?.name || 'radio.';
+  const isRadioDirect=name===rdPreset.name && branding?.logo===rdPreset.logo;
+  const nameNode=byId('cmsBrandName');
+  nameNode.replaceChildren();
+  if (isRadioDirect) {
+    nameNode.append('Radio');
+    const direct=document.createElement('span'); direct.className='rd-direct'; direct.textContent='Direct';
+    nameNode.append(direct);
+  } else nameNode.textContent=name==='radio.'?'RADIO':name;
+  byId('cmsBrandMark').hidden=!isRadioDirect;
+  document.title=name+' · Beheer';
+}
+byId('rdPresetApply').onclick=()=>{
+  if (!confirm('RadioDirect-naam en merkassets in dit concept overnemen? De huidige waarden van deze merkvelden worden vervangen.')) return;
+  catalog.settings.branding={...(catalog.settings.branding||{}),...rdPreset};
+  settings(); changed();
+  byId('rdPresetStatus').textContent='RadioDirect-profiel staat in je concept. Publiceer om het actief te maken.';
+};
 function updatePrivacyReadiness() {
   const keys=['privacyController','privacyContact','privacyLogs','privacyRetention','privacyDetails'];
   const brand=catalog.settings.branding || {};
@@ -246,6 +266,7 @@ function updateSeoOverview() {
   byId('seoWarnings').textContent=warnings.join(' ') || 'Geen dubbele zendertitels of eigen zenderomschrijvingen gevonden in de geladen catalogus.';
 }
 function settings() {
+  updateCmsBrand(catalog.settings.branding);
   for (const input of brandFields) {
     const value=catalog.settings.branding?.[input.dataset.brandField];
     if (input.type==='checkbox') input.checked=value??input.defaultChecked;
