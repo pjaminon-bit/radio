@@ -17,14 +17,14 @@ function publication() {
     : '';
   byId('publish').disabled = !dirty || busy;
 }
-function changed() { dirty = true; publication(); }
+function changed() { dirty = true; invalidateSeoAudit(); publication(); }
 async function request(action, data={}) {
   const options = action ? {method:'POST', headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},
     body:JSON.stringify({action,...data})} : {};
   const response = await fetch('api.php',{...options, cache:'no-store', credentials:'same-origin'});
   const result = await response.json();
   if (!response.ok) {
-    if ((response.status===401 || response.status===403) && ['publish','history','restore','cacheStatus','saveCache'].includes(action)) {
+    if ((response.status===401 || response.status===403) && ['publish','history','restore','cacheStatus','saveCache','seoAudit'].includes(action)) {
       const session=await request();
       csrf=session.csrf;
       if (!session.authenticated) {
@@ -39,6 +39,7 @@ async function request(action, data={}) {
   return result;
 }
 function showState(state) {
+  invalidateSeoAudit();
   csrf = state.csrf;
   byId('login').hidden = state.authenticated;
   byId('workspace').hidden = byId('logout').hidden = !state.authenticated;
@@ -135,6 +136,75 @@ function updatePrivacyReadiness() {
     ? 'Alle vijf velden ingevuld. Controleer de inhoud vóór livegang.'
     : 'Nog '+(keys.length-filled)+' van de vijf velden invullen vóór livegang.';
 }
+let seoAuditData=null, seoAuditGeneration=0;
+function invalidateSeoAudit() {
+  seoAuditGeneration++;
+  seoAuditData=null;
+  byId('seoAuditResult').hidden=true;
+  byId('seoAuditStatus').textContent='';
+}
+function renderSeoAudit() {
+  if (!seoAuditData) return;
+  const query=byId('seoAuditSearch').value.trim().toLocaleLowerCase('nl');
+  const onlyIssues=byId('seoAuditIssues').checked;
+  const rows=seoAuditData.rows.filter(row=>(!onlyIssues || row.issues.length) &&
+    (row.label+' '+row.path+' '+row.title+' '+row.description).toLocaleLowerCase('nl').includes(query));
+  const list=byId('seoAuditList');
+  list.replaceChildren();
+  for (const row of rows) {
+    const item=document.createElement('div'); item.className='seo-audit-row';
+    const copy=document.createElement('div'); copy.className='history-copy';
+    const title=document.createElement('strong'); title.textContent=row.label;
+    const path=document.createElement('small'); path.textContent=row.canonical;
+    const meta=document.createElement('span'); meta.textContent=row.title;
+    const description=document.createElement('small'); description.textContent=row.description;
+    const issue=document.createElement('small'); issue.textContent=row.issues.join(' · ') || 'Geen metadata-aandachtspunten';
+    copy.append(title,path,meta,description,issue);
+    if(row.stationId!==null){
+      const status=document.createElement('small');
+      status.textContent='Stream niet getest in deze SEO-controle';
+      copy.append(status);
+    }
+    const button=document.createElement('button'); button.type='button'; button.textContent='Bewerken';
+    button.onclick=()=>{
+      if (!flush()) {showStationEditor(); return;}
+      if (row.stationId!==null) {
+        const station=catalog.stations.find(s=>s.id===row.stationId);
+        if (!station) return invalidateSeoAudit();
+        byId('filter').value=''; byId('group').value='';
+        load(station); showStationEditor();
+        field('seoText').closest('details').open=true;
+      } else {
+        const input=seoFields.find(el=>el.dataset.seoPath===row.path && el.dataset.seoField==='title');
+        if(input){input.closest('details').open=true;input.focus();}
+      }
+    };
+    item.append(copy,button);list.append(item);
+  }
+  if(!rows.length) list.textContent='Geen pagina’s binnen dit filter.';
+}
+byId('seoAuditSearch').oninput=renderSeoAudit;
+byId('seoAuditIssues').onchange=renderSeoAudit;
+byId('seoAuditRun').onclick=async()=>{
+  if (!flush()) {showStationEditor();return;}
+  invalidateSeoAudit();
+  const generation=seoAuditGeneration;
+  byId('seoAuditRun').disabled=true;
+  byId('seoAuditStatus').textContent='Concept controleren…';
+  try {
+    const report=await request('seoAudit',{catalog});
+    if(generation!==seoAuditGeneration) return;
+    seoAuditData=report;
+    const affected=report.rows.filter(row=>row.issues.length).length;
+    byId('seoAuditStatus').textContent=report.stationCount+' zenderpagina’s, '+report.categoryCount+' categorieën · '+affected+' pagina’s met aandachtspunten.';
+    byId('seoAuditInactive').textContent=report.inactive.length
+      ? 'Niet openbare categorieën (geen beschikbare zenders): '+report.inactive.map(row=>row.label).join(', ')+'.'
+      : 'Alle categorieën hebben beschikbare zenders.';
+    byId('seoAuditResult').hidden=false;
+    renderSeoAudit();
+  } catch(e) {if(generation===seoAuditGeneration) byId('seoAuditStatus').textContent=e.message;}
+  finally {byId('seoAuditRun').disabled=false;}
+};
 function updateSeoOverview() {
   const brand=catalog.settings.branding || {};
   const name=brand.name || 'radio.';
@@ -312,6 +382,7 @@ byId('publish').onclick=async()=>{
   const id=selected.id;
   try {
     const result=await request('publish',{revision,catalog});
+    invalidateSeoAudit();
     revision=result.revision; catalog=result.catalog; dirty=false;
     load(catalog.stations.find(s=>s.id===id) || catalog.stations[0]);
     message('Gepubliceerd. Luisteraars zien de wijzigingen zodra zij de speler opnieuw openen.');
@@ -370,6 +441,7 @@ async function restoreVersion(sourceRevision) {
   try {
     const result=await request('restore',{revision,sourceRevision});
     const id=selected?.id;
+    invalidateSeoAudit();
     revision=result.revision; catalog=result.catalog; dirty=false;
     load(catalog.stations.find(s=>s.id===id) || catalog.stations[0]);
     message('Versie '+sourceRevision+' hersteld als nieuwe publicatie '+revision+'.');
