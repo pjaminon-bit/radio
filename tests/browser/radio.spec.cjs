@@ -1173,6 +1173,10 @@ for(const width of [320,390,1440]){
       return result.width;
     };
     const full=await fit();
+    const row=page.locator('.control-row');
+    const defaultWidth=(await row.boundingBox()).width;
+    expect(defaultWidth).toBeLessThanOrEqual(225.5);
+    expect(defaultWidth).toBeGreaterThanOrEqual(220);
     await menu(page);
     await page.locator('#settingsDisplayOptions summary').click();
     await expect(toggle).not.toBeChecked();
@@ -1181,11 +1185,13 @@ for(const width of [320,390,1440]){
     await expect(timer).toBeVisible();
     await expect(utility).toBeVisible();
     expect(await fit()).toBeLessThan(full);
+    expect((await row.boundingBox()).width).toBeLessThanOrEqual(260.5);
     await timer.click();
     await page.locator('.sleep-option[data-minutes="15"]').click();
     await expect(timer).toHaveClass(/\bactive\b/);
     await route.evaluate(el=>el.hidden=false);
     await fit();
+    expect((await row.boundingBox()).width).toBeLessThanOrEqual(340.5);
     await info.attach('volume-timer-cast-'+width,{body:await page.locator('.control-row').screenshot({animations:'disabled'}),contentType:'image/png'});
     await route.evaluate(el=>el.hidden=true);
     await page.reload();
@@ -1205,6 +1211,7 @@ for(const width of [320,390,1440]){
     await playing(page);
     await route.evaluate(el=>el.hidden=true);
     expect(await fit()).toBeGreaterThanOrEqual(full-1);
+    expect(Math.abs((await row.boundingBox()).width-defaultWidth)).toBeLessThanOrEqual(1);
     expect(await page.evaluate(()=>localStorage.getItem('radio-sleep-until'))).toBeNull();
     await page.reload();
     await expect(timer).toBeHidden();
