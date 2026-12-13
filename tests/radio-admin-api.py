@@ -358,7 +358,28 @@ assert saved["catalog"]["settings"]["branding"]["indexable"] is True
 status, robots, html = public_response("/", "radio.holox.nl")
 assert status == 200 and robots == "noindex, follow"
 assert '<html lang="nl" data-radio-brand="radiodirect">' in html
-assert '<svg class="rd-mark"' in html and 'Radio<span class="rd-direct">Direct</span>' in html
+# The entire accessible logo is a fixed SVG image; no font-dependent lettering.
+import xml.etree.ElementTree as ET
+outlines = []
+for theme, ink, accent in [("light","#0B1F3B","#0069B5"),("dark","#F3F6FB","#00B4FF")]:
+    url = asset+"wordmark-"+theme+".svg"
+    assert 'src="'+url+'" alt="RadioDirect" width="190" height="40"' in html
+    conn = http.client.HTTPConnection("127.0.0.1",8082,timeout=10)
+    conn.request("GET",url)
+    response = conn.getresponse()
+    data = response.read()
+    conn.close()
+    assert response.status == 200 and "image/svg+xml" in response.getheader("Content-Type","")
+    root = ET.fromstring(data)
+    ns = {"s":"http://www.w3.org/2000/svg"}
+    assert root.attrib["viewBox"] == "0 0 190 40"
+    assert len(root.findall(".//s:rect",ns)) == 5
+    paths = root.findall(".//s:path",ns)
+    assert len(paths) == 2 and [p.attrib["fill"] for p in paths] == [ink,accent]
+    assert root.find("s:g",ns).attrib["fill"] == accent
+    assert not root.findall(".//s:text",ns) and not root.findall(".//s:image",ns)
+    outlines.append([p.attrib["d"] for p in paths])
+assert outlines[0] == outlines[1]
 assert 'href="'+asset+'icon-180.png"' in html
 assert 'href="'+asset+'favicon.svg" data-brand-favicon="fixed"' in html
 assert 'content="'+origin+asset+'social-1200x630.png"' in html
