@@ -290,6 +290,32 @@ test('CMS brand settings publish together and fit the mobile screen',async({page
   expect(f.errors).toEqual([]);
 });
 
+test('CMS privacy details are optional, editable and persist with publication',async({page})=>{
+  const f=await fixture(page);
+  await page.setViewportSize({width:320,height:844});
+  await page.getByRole('link',{name:'Merk en domein',exact:true}).click();
+  const section=page.locator('#privacySettings');
+  await section.locator('summary').click();
+  await expect(page.locator('#privacyReadiness')).toHaveText('Nog 5 van de vijf velden invullen vóór livegang.');
+  const fields={
+    privacyController:'Testorganisatie',
+    privacyContact:'privacy@example.test',
+    privacyLogs:'Technische logs',
+    privacyRetention:'14 dagen',
+    privacyDetails:'Testinformatie'
+  };
+  for (const [key,value] of Object.entries(fields))
+    await section.locator('[data-brand-field="'+key+'"]').fill(value);
+  await expect(page.locator('#privacyReadiness')).toHaveText('Alle vijf velden ingevuld. Controleer de inhoud vóór livegang.');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1)).toBe(true);
+  await page.locator('#publish').click();
+  await expect(page.locator('#publication')).toHaveText('Gepubliceerde versie 2');
+  await section.locator('summary').evaluate(node=>{if(!node.parentElement.open)node.click();});
+  for (const [key,value] of Object.entries(fields))
+    await expect(section.locator('[data-brand-field="'+key+'"]')).toHaveValue(value);
+  expect(f.errors).toEqual([]);
+});
+
 test('CMS shows cache use and saves policy independently of a station draft',async({page})=>{
   const f=await fixture(page);
   await page.locator('#editor input[name=name]').fill('Mijn zenderconcept');
