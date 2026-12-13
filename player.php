@@ -49,7 +49,7 @@ try {
     header('Content-Type: text/html; charset=utf-8');
     if (!isset($pages[$path])) {
         http_response_code(404); header('X-Robots-Tag: noindex');
-        echo '<!doctype html><html lang="nl"><meta charset="utf-8"><title>Radiozender niet beschikbaar | '.seoEscape($brand['name']).'</title><h1>Radiozender niet beschikbaar</h1><p>Deze zender of zendergroep is momenteel niet beschikbaar. <a href="/">Bekijk alle radiozenders</a>.</p></html>';
+        echo radioInfoDocument($brand,'<title>Pagina niet beschikbaar | '.seoEscape($brand['name']).'</title><meta name="robots" content="noindex">','Pagina niet beschikbaar','<p>Deze pagina of zender is momenteel niet beschikbaar. <a href="/">Bekijk alle radiozenders</a>.</p>');
         return;
     }
     // Literal replacements in the generated template; user text is never evaluated.
@@ -59,6 +59,12 @@ try {
         foreach (['googleVerification'=>'google-site-verification','bingVerification'=>'msvalidate.01'] as $key=>$meta) {
             if ($brand[$key]!=='') $head.='<meta name="'.$meta.'" content="'.seoEscape($brand[$key]).'">';
         }
+    }
+    if (!empty($pages[$path]['info'])) {
+        $template=file_get_contents(__DIR__.'/radio.html');
+        if ($template===false) throw new RuntimeException('Template');
+        echo radioInfoDocument($brand,$head,$pages[$path]['heading'],radioPublicInfo($pages[$path],$path,$brand,$template));
+        return;
     }
     $content=seoContent($pages,$path);
     // The player requests only the SEO fragment, never a second audio/player shell.
@@ -107,18 +113,12 @@ try {
         $logo='';
         $brandNameMarkup=radioDirectWordmark('light').radioDirectWordmark('dark');
     }
-    // Public privacy disclosures are plain text. Empty fields remain omitted.
-    $privacy='';
-    foreach (['privacyController'=>'Verantwoordelijke','privacyContact'=>'Contact','privacyLogs'=>'Serverlogs en doeleinden',
-        'privacyRetention'=>'Bewaartermijnen','privacyDetails'=>'Aanvullende privacyinformatie'] as $key=>$label) {
-        if (trim($brand[$key])==='') continue;
-        $value=seoEscape($brand[$key]);
-        $privacy.='<h3>'.seoEscape($label).'</h3><p>'.($key==='privacyContact'
-            ? '<a href="mailto:'.$value.'">'.$value.'</a>' : nl2br($value,false)).'</p>';
-    }
-    $privacy.='<h3>Je privacyrechten</h3><p>Afhankelijk van de verwerking kun je onder meer inzage, correctie, verwijdering, beperking, bezwaar of overdracht vragen. Je kunt ook een klacht indienen bij de <a href="https://autoriteitpersoonsgegevens.nl/">Autoriteit Persoonsgegevens</a>.</p>';
+    $privacy=radioPrivacyDisclosure($brand);
     $replacements=[
         '<!-- radio:privacy-contact -->'=>$privacy,
+        '<!-- radio:year -->2026'=>gmdate('Y'),
+        '<!-- radio:footer-brand -->radio.'=>$name,
+        '<!-- radio:report-contact --><a id="radioReportLink" class="radio-privacy-link" href="/contact">Probleem melden</a>'=>radioPrivacyEmail($brand['privacyContact']) && $brand['privacyContact']!==''?'<a id="radioReportLink" class="radio-privacy-link" href="/contact" data-contact="'.seoEscape($brand['privacyContact']).'">Probleem melden</a>':'<a id="radioReportLink" class="radio-privacy-link" href="/contact">Probleem melden</a>',
         '<!-- radio:brand-mark --><span class="brand-dot"></span>'=>$logo,
         '<!-- radio:brand-name -->radio.'=>$brandNameMarkup,
         '<!-- radio:install-name -->Installeer radio.'=>'Installeer '.seoEscape(brandAppName($brand)),
