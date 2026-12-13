@@ -1078,7 +1078,14 @@ test('RadioDirect wordmark and fixed favicon remain readable across themes and s
       const accent=theme==='light'?'rgb(0, 105, 181)':'rgb(0, 180, 255)';
       await expect(mark).toHaveCount(1);
       await expect(mark).toHaveAttribute('src','/assets/radio/radiodirect-v1/wordmark-'+theme+'.svg');
-      await expect.poll(()=>mark.evaluate(img=>img.complete&&img.naturalWidth===190&&img.naturalHeight===40)).toBe(true);
+      // WebKit can report rendered SVG dimensions rather than the authored viewport.
+    // Check decoded artwork and its actual layout; the HTTP suite checks exact SVG dimensions.
+    await expect.poll(()=>mark.evaluate(async img=>{
+      if(!img.complete||!img.naturalWidth||!img.naturalHeight) return false;
+      try { await img.decode(); } catch { return false; }
+      const {width,height}=img.getBoundingClientRect();
+      return width>0&&height>0&&Math.abs(height-width*40/190)<=1;
+    })).toBe(true);
       await expect(page.locator('.brand').getByRole('img',{name:'RadioDirect',exact:true})).toHaveCount(1);
       await expect(page.locator('body')).toHaveCSS('background-color',theme==='light'?'rgb(245, 247, 250)':'rgb(8, 21, 37)');
       await expect(card(page,'538')).toHaveCSS('background-color',theme==='light'?'rgb(232, 245, 255)':'rgb(16, 47, 73)');
