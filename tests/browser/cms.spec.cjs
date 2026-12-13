@@ -352,6 +352,12 @@ test('RadioDirect preset previews the mark and preserves domain and privacy sett
   await expect(contact).toHaveValue('contact@example.test');
   await expect(page.locator('#publication')).toHaveText('Ongepubliceerde wijzigingen');
   await expect(page.locator('#cmsBrandMark')).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('data-radio-brand','radiodirect');
+  for(const [scheme,bg,ink] of [['light','rgb(245, 247, 250)','rgb(255, 255, 255)'],['dark','rgb(8, 21, 37)','rgb(11, 31, 59)']]){
+    await page.emulateMedia({colorScheme:scheme});
+    await expect(page.locator('body')).toHaveCSS('background-color',bg);
+    await expect(page.locator('#publish')).toHaveCSS('color',ink);
+  }
   expect(f.actions).not.toContain('publish');
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1)).toBe(true);
   await page.locator('#publish').click();
