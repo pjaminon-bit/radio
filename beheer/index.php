@@ -57,7 +57,7 @@ header('X-Robots-Tag: noindex, nofollow');
 <details><summary>SEO-zenderpagina</summary>
 <label>SEO-paginatitel <small>Optioneel; leeg gebruikt de automatische titel. {brand} wordt vervangen door de merknaam.</small><input name="seoTitle" maxlength="160" placeholder="Automatische paginatitel"></label>
 <label>Meta-omschrijving <small>Optioneel; leeg gebruikt de automatische omschrijving.</small><textarea name="seoDescription" rows="3" maxlength="400" placeholder="Automatische omschrijving"></textarea></label>
-<label>Unieke zenderbeschrijving<small>Optioneel: voeg feitelijke informatie over de programmering, muziek of regio toe. Elke zichtbare zender krijgt automatisch SEO-tekst, metadata en een sitemapvermelding.</small><textarea name="seoText" rows="5" maxlength="4000" data-defaults="<?=seoEscape(json_encode(SEO_STATION_DEFAULTS, JSON_THROW_ON_ERROR))?>"></textarea></label><small>Bij enkele bekende zenders is extra standaardtekst beschikbaar. Een leeg veld laat de automatisch gegenereerde zenderinformatie staan. Indexering volgt altijd de globale domeininstelling.</small></details>
+<label>Unieke zenderbeschrijving<small>Optioneel: voeg feitelijke informatie over de programmering, muziek of regio toe. Elke zichtbare zender krijgt automatisch SEO-tekst, metadata en een sitemapvermelding.</small><textarea name="seoText" rows="5" maxlength="4000" data-defaults="<?=seoEscape(json_encode(SEO_STATION_DEFAULTS, JSON_THROW_ON_ERROR))?>"></textarea></label><small>Bij de oorspronkelijke 102 zenders is extra standaardtekst beschikbaar zolang ID en naam overeenkomen. Een leeg veld laat de automatisch gegenereerde zenderinformatie staan. Indexering volgt altijd de globale domeininstelling.</small></details>
 <details><summary>Trackinformatie en programma</summary><label>Bronnen en filters (JSON)<small>Gebruik metadata, program, noise en preRollTrackGuardSeconds zoals bij een bestaande zender.</small><textarea name="advanced" rows="9" spellcheck="false"></textarea></label></details>
 </fieldset></form>
 <div class="actions"><button id="up">↑ Omhoog</button><button id="down">↓ Omlaag</button><button id="duplicate">Dupliceren</button><button class="danger" id="remove">Verwijderen</button></div></section>
@@ -125,7 +125,18 @@ header('X-Robots-Tag: noindex, nofollow');
 </section>
 <section id="seoSettings" data-view="seo" hidden><h2>Zoekmachineoptimalisatie (SEO)</h2>
 <p class="muted">Bewerk de titel in zoekresultaten, de korte omschrijving en de zichtbare tekst per pagina. Gebruik gewone tekst, geen HTML. Met {brand} wordt de ingestelde merknaam automatisch ingevuld. Publiceren werkt zoals bij zenders.</p>
-<details><summary>SEO-overzicht</summary><p id="seoOverview" aria-live="polite"></p><p id="seoWarnings" class="muted"></p><p><a href="/sitemap.xml" target="_blank" rel="noopener noreferrer">Gepubliceerde sitemap bekijken</a></p><small>Het overzicht gebruikt de geladen catalogus en controleert onder andere dubbele zendertitels. Het toont geen indexering of rangschikking bij Google.</small></details>
+<details><summary>SEO-overzicht</summary><p id="seoOverview" aria-live="polite"></p><p id="seoWarnings" class="muted"></p>
+<p><a href="/sitemap.xml" target="_blank" rel="noopener noreferrer">Gepubliceerde sitemap bekijken</a></p>
+<small>De uitgebreide controle gebruikt de werkelijke serverrenderer en het huidige concept, inclusief automatisch gegenereerde titels en categorieën. Er worden geen wijzigingen gepubliceerd.</small>
+<div class="actions"><button type="button" id="seoAuditRun">Uitgebreide SEO-controle</button></div>
+<p id="seoAuditStatus" role="status" aria-live="polite"></p>
+<div id="seoAuditResult" hidden>
+<label>Zoek een pagina<input id="seoAuditSearch" type="search" placeholder="Zender, categorie of URL"></label>
+<label class="check"><input id="seoAuditIssues" type="checkbox" checked>Alleen aandachtspunten</label>
+<p id="seoAuditInactive" class="muted"></p>
+<div id="seoAuditList"></div>
+<small>Lokale logobestanden worden gecontroleerd. Externe logo’s en streams worden niet door de server opgevraagd; open een zender en gebruik Test stream om de audio op dit apparaat te controleren. Het resultaat is geen garantie van wereldwijde bereikbaarheid of indexering.</small>
+</div></details>
 <details><summary>Zoekmachines en lancering</summary>
 <p>Verifieer het publieke domein in <a href="https://search.google.com/search-console" target="_blank" rel="noopener noreferrer">Google Search Console</a> en <a href="https://www.bing.com/webmasters/" target="_blank" rel="noopener noreferrer">Bing Webmaster Tools</a>. Een DNS-verificatie is ook mogelijk. Plak alleen de verificatiecode, niet de HTML-tag.</p>
 <p class="muted">De velden staan onder Merk en domein. Indexering blijft uit totdat je die daar zelf inschakelt. Dien daarna /sitemap.xml in op het publieke domein.</p>
