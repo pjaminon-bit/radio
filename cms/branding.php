@@ -75,7 +75,7 @@ function brandManifest(array $brand,array $manifest): array {
 // installations retain the existing technical hostname, not a fictional email.
 function radioPrivacyEmail(mixed $value): bool {
     return is_string($value) && strlen($value)<=254 && ($value==='' ||
-        (filter_var($value,FILTER_VALIDATE_EMAIL)!==false && !preg_match('/[^a-zA-Z0-9._+@%-]/',$value)));
+        (filter_var($value,FILTER_VALIDATE_EMAIL)!==false && !preg_match('/[^a-zA-Z0-9._+@-]/',$value)));
 }
 function radioUpstreamUserAgent(): string {
     static $agent;
