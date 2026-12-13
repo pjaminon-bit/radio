@@ -143,12 +143,8 @@ function updateCmsBrand(branding) {
   const name=branding?.name || 'radio.';
   const isRadioDirect=name===rdPreset.name && branding?.logo===rdPreset.logo;
   const nameNode=byId('cmsBrandName');
-  nameNode.replaceChildren();
-  if (isRadioDirect) {
-    nameNode.append('Radio');
-    const direct=document.createElement('span'); direct.className='rd-direct'; direct.textContent='Direct';
-    nameNode.append(direct);
-  } else nameNode.textContent=name==='radio.'?'RADIO':name;
+  nameNode.textContent=name==='radio.'?'RADIO':name;
+  nameNode.hidden=isRadioDirect;
   byId('cmsBrandMark').hidden=!isRadioDirect;
   if (isRadioDirect) document.documentElement.dataset.radioBrand='radiodirect';
   else delete document.documentElement.dataset.radioBrand;
