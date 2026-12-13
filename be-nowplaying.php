@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Belgian now-playing endpoint for rc045.nl
+ * Belgian now-playing endpoint for the radio player
  *
  * VRT:
  *   - program + artwork: official VRT MAX GraphQL
@@ -1013,7 +1013,7 @@ function fetchVrtIcyTrack($url, $stationLabel, $timeout = 7)
         CURLOPT_CONNECTTIMEOUT => 4,
         CURLOPT_TIMEOUT => $timeout,
         CURLOPT_HTTPHEADER => array('Icy-MetaData: 1', 'Accept: */*'),
-        CURLOPT_USERAGENT => 'rc045-radio/1.0',
+        CURLOPT_USERAGENT => 'RadioPlayer/2.0',
         CURLOPT_SSL_VERIFYPEER => true,
         CURLOPT_SSL_VERIFYHOST => 2,
         CURLOPT_HEADERFUNCTION => function ($ch, $line) use (&$interval) {
