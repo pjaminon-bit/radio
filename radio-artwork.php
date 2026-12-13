@@ -360,13 +360,7 @@ function cachedArtistArtwork($artist, $cacheDir) {
         return null;
     }
     if ($lock) {
-        $acquired = false;
-        $started = microtime(true);
-        do {
-            $acquired = flock($lock, LOCK_EX | LOCK_NB);
-            if ($acquired) break;
-            usleep(50000);
-        } while (microtime(true) - $started < 0.65 && artworkWithinBudget(1.0));
+        $acquired = flock($lock, LOCK_EX | LOCK_NB);
         if (!$acquired) {
             fclose($lock);
             // Concurrent callers do not create a burst of Wikimedia requests.
@@ -419,19 +413,15 @@ if (!$lock) {
 // Concurrent visitors share the first result or an existing stale result.
 $owned=false;
 if ($lock) {
-    $waitStart=microtime(true);
-    do {
-        $owned=flock($lock,LOCK_EX|LOCK_NB);
-        if ($owned) break;
-        usleep(50000);
-    } while (microtime(true)-$waitStart<0.85);
+    $owned=flock($lock,LOCK_EX|LOCK_NB);
     if (!$owned) {
         fclose($lock);
         if (is_array($cached) && !empty($cached['result']['image'])) {
             $GLOBALS['artworkCacheHit']=true;
             outputArtwork($cached['result']);
         }
-        outputArtwork(array('image'=>null,'status'=>'temporary_error'));
+        header('Retry-After: 5');
+        outputArtwork(['image'=>null,'status'=>'temporary_error'],503);
     }
 }
 $cached=radioReadBucket($file,$hash);
