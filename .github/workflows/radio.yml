@@ -53,6 +53,11 @@ jobs:
           docker exec -u www-data radio-catalog php -r 'require "/opt/radio/storage.php"; $c=readCatalog()["catalog"]; foreach ($c["stations"] as &$s) { if ($s["id"] === "npo1") $s["hidden"]=true; } unset($s); $c["settings"]["defaultStation"]="stubru"; $c["settings"]["disabledMenu"]=["order"]; $c["settings"]["christmasEnabled"]=false; if (!publish($c,0)) exit(1);'
           curl --retry 10 --retry-all-errors --retry-delay 1 --max-time 5 -fsS http://127.0.0.1:8081/ -o /tmp/radio-catalog.html
           curl -fsS http://127.0.0.1:8080/radio-version.json | grep -Eq '"build":"build-[a-f0-9]{12}"'
+      - name: Prepare isolated RadioDirect identity fixture
+        run: |
+          docker run -d --name radio-brand -p 127.0.0.1:8083:80 rc045-radio
+          docker exec -u www-data radio-brand php -r 'require "/opt/radio/storage.php"; require_once "/opt/radio/branding.php"; $c=readCatalog()["catalog"]; $c["settings"]["branding"]=RADIODIRECT_PRESET; if (!publish($c,0)) exit(1);'
+          curl --retry 10 --retry-all-errors --retry-delay 1 --max-time 5 -fsS http://127.0.0.1:8083/ -o /tmp/radio-brand.html
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -64,6 +69,7 @@ jobs:
         env:
           RADIO_TEST_URL: http://127.0.0.1:8080
           RADIO_CATALOG_TEST_URL: http://127.0.0.1:8081
+          RADIO_BRAND_TEST_URL: http://127.0.0.1:8083
         run: npm run test:browser
       - name: Upload browser reports, screenshots and traces
         if: always()
@@ -77,7 +83,7 @@ jobs:
           retention-days: 14
       - name: Remove isolated test containers
         if: always()
-        run: docker rm -f radio radio-catalog radio-admin || true
+        run: docker rm -f radio radio-catalog radio-admin radio-brand || true
   deploy:
     needs: test
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
