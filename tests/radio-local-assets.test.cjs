@@ -339,3 +339,13 @@ test('Christmas directory separates countries without mutating personal ordering
   assert.deepEqual(ids('BE'),['ordinary-be']);
   assert.deepEqual(base.NL.map(x=>x.station.id),['ordinary-a','christmas-b','ordinary-c']);
 });
+
+
+test('published privacy disclosure uses one template marker and no old provider contact', () => {
+  assert.equal(html.split('<!-- radio:privacy-contact -->').length,2);
+  for (const file of ['radio-artwork.php','cms/artwork-cache.php','be-nowplaying.php']) {
+    const source=fs.readFileSync(path.join(root,file),'utf8');
+    assert.doesNotMatch(source,/webmaster@rc045\.nl|https:\/\/rc045\.nl\/radio\.html/i);
+  }
+  assert.match(fs.readFileSync(path.join(root,'radio-artwork.php'),'utf8'),/radioUpstreamUserAgent\(\)/);
+});
