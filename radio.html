@@ -4049,7 +4049,8 @@ function readRadioStringSet(key) {
     .radio-live-label, .playing-indicator .live-dot { display: none; }
     body.is-playing[data-radio-live="true"] .radio-live-label,
     body.is-playing[data-radio-live="true"] .playing-indicator .live-dot { display: inline-block; }
-    body.is-playing[data-radio-live="true"] .radio-selected-label { display: none; }
+    .playing-indicator { display: none; }
+    body.is-playing[data-radio-live="true"] .playing-indicator { display: flex; }
     body[data-radio-tone="error"] .playing-indicator,
     body[data-radio-tone="progress"] .playing-indicator { visibility: hidden; }
     .playing-indicator .live-dot { animation: none !important; }
@@ -4502,7 +4503,6 @@ function readRadioStringSet(key) {
 
           <span class="live-dot" aria-hidden="true"></span>
           <span class="radio-live-label">Live</span>
-          <span class="radio-selected-label">Geselecteerd</span>
 
         </div>
 
