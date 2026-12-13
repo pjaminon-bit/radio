@@ -106,6 +106,17 @@ async function fixture(page) {
       return reply(cache);
     }
     if(req.action==='history')return reply({revision,history:history()});
+    if(req.action==='seoAudit'){
+      const draft=req.catalog;
+      const origin=draft.settings.branding?.publicOrigin||'https://radio.holox.nl';
+      const rows=draft.stations.filter(s=>!s.hidden).map(s=>({
+        path:'/radio/'+s.id,label:s.name,stationId:s.id,title:s.seoTitle||s.name+' live luisteren | radio.',
+        description:s.seoDescription||'Fixture description',canonical:origin+'/radio/'+s.id,
+        issues:s.id==='stubru'?['Aanvullende zendertekst ontbreekt']:[],editorial:s.id!=='stubru',logo:'local',stream:'untested'
+      }));
+      rows.push({path:'/',label:'Alle radiozenders',stationId:null,title:'Home',description:'Fixture home',canonical:origin+'/',issues:[]});
+      return reply({rows,inactive:[],stationCount:rows.length-1,categoryCount:1});
+    }
     if(req.action==='publish'||req.action==='restore'){
       if(req.revision!==revision)return reply({error:'Een andere sessie heeft wijzigingen gepubliceerd. Herlaad voordat je opnieuw bewerkt.'},409);
       catalog=structuredClone(req.action==='restore'?snapshots.get(req.sourceRevision):req.catalog);
@@ -253,6 +264,29 @@ test('CMS station SEO description survives publication',async({page})=>{
   await expect(page.locator('#seoWarnings')).not.toBeEmpty();
   expect(f.errors).toEqual([]);
 });
+test('CMS renderer audit filters draft rows and opens the correct station without publishing',async({page})=>{
+  const f=await fixture(page);
+  await page.setViewportSize({width:320,height:844});
+  await page.getByRole('link',{name:'SEO',exact:true}).click();
+  await page.getByText('SEO-overzicht',{exact:true}).click();
+  await page.locator('#seoAuditRun').click();
+  await expect(page.locator('#seoAuditStatus')).toContainText('2 zenderpagina’s, 1 categorie');
+  await expect(page.locator('#seoAuditList .seo-audit-row')).toHaveCount(1);
+  await expect(page.locator('#seoAuditList')).toContainText('Studio Brussel nieuw');
+  await expect(page.locator('#seoAuditList')).toContainText('Stream nog niet getest');
+  await page.locator('#seoAuditIssues').uncheck();
+  await expect(page.locator('#seoAuditList .seo-audit-row')).toHaveCount(3);
+  await page.locator('#seoAuditSearch').fill('/radio/stubru');
+  await expect(page.locator('#seoAuditList .seo-audit-row')).toHaveCount(1);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1)).toBe(true);
+  await page.locator('#seoAuditList').getByRole('button',{name:'Bewerken'}).click();
+  await expect(page.locator('#editorTitle')).toHaveText('Studio Brussel nieuw');
+  await expect(page.locator('[name="seoText"]')).toBeVisible();
+  expect(f.actions).toContain('seoAudit');
+  expect(f.actions).not.toContain('publish');
+  expect(f.errors).toEqual([]);
+});
+
 test('CMS genre assignments survive publication',async({page})=>{
   const f=await fixture(page);
   const section=page.locator('#stationGenres');

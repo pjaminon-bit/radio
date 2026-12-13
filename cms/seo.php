@@ -7,126 +7,126 @@ const SEO_PAGES = [
         'title'=>'Online radio luisteren | Nederlandse en Belgische webradio | {brand}',
         'description'=>'Luister live naar Nederlandse, Belgische en regionale radiozenders. Kies je favoriete webradio, ontdek themakanalen en bekijk welke muziek er speelt.',
         'heading'=>'Online radio luisteren',
-        'text'=>'Met {brand} luister je online naar live radio uit Nederland en België. Kies een station in het zenderoverzicht en druk op afspelen. Zoek op zendernaam, bewaar favorieten en stel je eigen zendervolgorde in wanneer deze optie beschikbaar is. Naast landelijke stations vind je regionale radio en themakanalen met verschillende muziekstijlen. Voor zenders die deze informatie aanbieden zie je ook het actuele nummer, de artiest en het programma. Internetradio werkt rechtstreeks in je browser; een FM-ontvanger is niet nodig.'
+        'text'=>'Met {brand} luister je online naar live radio uit Nederland en België. Kies een station in het zenderoverzicht en druk op afspelen. Zoek op zendernaam, bewaar favorieten en stel je eigen zendervolgorde in wanneer deze optie beschikbaar is. Naast landelijke stations vind je regionale radio en themakanalen met verschillende muziekstijlen. Voor zenders die deze informatie aanbieden zie je ook het actuele nummer, de artiest en het programma. Internetradio werkt rechtstreeks in je browser; een FM-ontvanger is niet nodig. Als je een zender kiest, krijgt die een eigen luisteradres dat je kunt bewaren of delen. Een zender wisselen herlaadt de speler niet.'
     ],
     '/kerstradio'=>[
         'group'=>'CHRISTMAS','label'=>'Kerstradio',
         'title'=>'Kerstradio luisteren | Live kerstzenders en kerstmuziek | {brand}',
         'description'=>'Ontdek Nederlandse en Belgische kerstzenders op één plek. Luister online naar kerstmuziek, kerstklassiekers en feestelijke radio.',
         'heading'=>'Kerstradio en kerstzenders luisteren',
-        'text'=>'Zin in kerstmuziek tijdens het werk, het versieren van de kerstboom of een gezellige avond thuis? In het tabblad Kerst vind je de beschikbare Nederlandse en Belgische kerstzenders. Kies een zender voor kerstklassiekers en feestelijke muziek. De programmering en beschikbaarheid worden bepaald door de omroepen en kunnen per seizoen veranderen. Heb je het tabblad Kerst verborgen, dan kun je het in je persoonlijke instellingen weer inschakelen zolang kerstzenders beschikbaar zijn.'
+        'text'=>'Zin in kerstmuziek tijdens het werk, het versieren van de kerstboom of een gezellige avond thuis? In het tabblad Kerst vind je de beschikbare Nederlandse en Belgische kerstzenders. Kies een zender voor kerstklassiekers en feestelijke muziek. De programmering en beschikbaarheid worden bepaald door de omroepen en kunnen per seizoen veranderen. Heb je het tabblad Kerst verborgen, dan kun je het in je persoonlijke instellingen weer inschakelen zolang kerstzenders beschikbaar zijn. De zenderlijst toont alleen de kerstkanalen die momenteel zijn gepubliceerd; gewone radio blijft bereikbaar via NL en BE.'
     ],
     '/nederlandse-radio'=>[
         'group'=>'NL','label'=>'Nederlandse radio',
         'title'=>'Nederlandse radio luisteren | Live radio uit Nederland | {brand}',
         'description'=>'Luister online naar landelijke Nederlandse radiozenders. Ontdek muziek, nieuws, sport en themaradio in één overzichtelijke speler.',
         'heading'=>'Nederlandse radiozenders online luisteren',
-        'text'=>'In het tabblad NL staan landelijke Nederlandse radiostations en hun beschikbare themakanalen. Wissel tussen muziek, nieuws, sport en talkradio zonder een aparte app voor elke omroep te openen. Zoek een station op naam of ontdek de muziekkanalen bij een zender. Je vindt regionale Nederlandse radio onder Regionale zenders in het tabblad NL. De uitzendingen komen rechtstreeks van de zenders of hun streamingproviders.'
+        'text'=>'In het tabblad NL staan landelijke Nederlandse radiostations en hun beschikbare themakanalen. Wissel tussen muziek, nieuws, sport en talkradio zonder een aparte app voor elke omroep te openen. Zoek een station op naam of ontdek de muziekkanalen bij een zender. Je vindt regionale Nederlandse radio onder Regionale zenders in het tabblad NL. De uitzendingen komen rechtstreeks van de zenders of hun streamingproviders. Via de muziekstijl-overzichten kun je bovendien landgrenzen oversteken, bijvoorbeeld om rock- of dancekanalen te vergelijken.'
     ],
     '/belgische-radio'=>[
         'group'=>'BE','label'=>'Belgische radio',
         'title'=>'Belgische radio luisteren | Vlaamse radio live | {brand}',
         'description'=>'Luister naar Belgische en Vlaamse radiozenders via internet. Ontdek beschikbare muziekzenders, nieuws en themakanalen.',
         'heading'=>'Belgische en Vlaamse radio luisteren',
-        'text'=>'Via het tabblad BE luister je naar beschikbare Belgische radiozenders, waaronder Vlaamse stations met muziek, nieuws en actualiteit. Zoek op de naam van je favoriete zender en start de livestream in je browser. Zo kun je ook buiten België naar een station luisteren wanneer de omroep de stream op jouw locatie beschikbaar stelt. Gebruik favorieten om je vertrouwde stations snel terug te vinden.'
+        'text'=>'Via het tabblad BE luister je naar beschikbare Belgische radiozenders, waaronder Vlaamse stations met muziek, nieuws en actualiteit. Zoek op de naam van je favoriete zender en start de livestream in je browser. Zo kun je ook buiten België naar een station luisteren wanneer de omroep de stream op jouw locatie beschikbaar stelt. Gebruik favorieten om je vertrouwde stations snel terug te vinden. Nederlandse en Belgische versies van een station hebben elk een eigen luisterpagina, zodat je de juiste uitzending kunt kiezen.'
     ],
     '/regionale-radio'=>[
         'group'=>'LOCAL_NL','label'=>'Regionale radio',
         'title'=>'Regionale radio luisteren | Lokale Nederlandse radio | {brand}',
         'description'=>'Ontdek regionale Nederlandse radiozenders. Luister online naar muziek, regionaal nieuws en programma’s uit verschillende provincies.',
         'heading'=>'Regionale Nederlandse radio luisteren',
-        'text'=>'In het tabblad NL kun je de groep Regionale zenders uitklappen om regionale Nederlandse radiozenders te ontdekken. Luister naar nieuws uit de regio, lokale programma’s en muziek, ook wanneer je buiten het normale FM-bereik bent. Zoek naar een omroep in het overzicht of bewaar een zender als favoriet. Voor landelijke zenders kun je terecht bij Nederlandse radio.'
+        'text'=>'In het tabblad NL kun je de groep Regionale zenders uitklappen om regionale Nederlandse radiozenders te ontdekken. Luister naar nieuws uit de regio, lokale programma’s en muziek, ook wanneer je buiten het normale FM-bereik bent. Zoek naar een omroep in het overzicht of bewaar een zender als favoriet. Voor landelijke zenders kun je terecht bij Nederlandse radio. Zoek ook op de provincienaam om de beschikbare regionale stations te vinden; in Zuid-Holland zijn bijvoorbeeld afzonderlijke regionale uitzendingen mogelijk.'
     ],
     '/jaren-80-radio'=>[
         'group'=>'','genre'=>'jaren-80-radio','label'=>'Jaren 80 radio',
         'title'=>'Jaren 80 muziek online luisteren | {brand}',
         'description'=>'Herbeleef de muziek van de jaren tachtig met radiozenders die dit decennium in hun aanbod hebben.',
         'heading'=>'Jaren 80 muziek online luisteren',
-        'text'=>'Van de pophits en synthesizers uit de jaren tachtig tot rock uit die periode: deze selectie brengt zenders met muziek uit dat decennium bij elkaar. Sommige kanalen combineren de jaren 80 met andere decennia. Kies hieronder een zender om de bijbehorende speler te openen.'
+        'text'=>'Van de pophits en synthesizers uit de jaren tachtig tot rock uit die periode: deze selectie brengt zenders met muziek uit dat decennium bij elkaar. Sommige kanalen combineren de jaren 80 met andere decennia. Vergelijk een algemeen jaren 80-kanaal met de rockselectie van KINK of de combinatie van Nederlandse muziek uit de jaren zeventig en tachtig. Het zijn afzonderlijke streams, geen afspeellijsten op aanvraag.'
     ],
     '/jaren-90-radio'=>[
         'group'=>'','genre'=>'jaren-90-radio','label'=>'Jaren 90 radio',
         'title'=>'Jaren 90 muziek online luisteren | {brand}',
         'description'=>'Luister naar radiozenders met muziek uit de jaren negentig, van pop tot rock en dance.',
         'heading'=>'Jaren 90 muziek online luisteren',
-        'text'=>'Ontdek kanalen die zich richten op de jaren negentig of deze periode combineren met de jaren 2000. De zenders bepalen zelf welke nummers en muziekstijlen worden uitgezonden. Kies hieronder een zender om de bijbehorende speler te openen.'
+        'text'=>'Ontdek kanalen die zich richten op de jaren negentig of deze periode combineren met de jaren 2000. De zenders bepalen zelf welke nummers en muziekstijlen worden uitgezonden. Kies tussen een breed hitskanaal en een specifiek rockkanaal. Bij gemengde decenniumzenders hoor je ook muziek uit de jaren nul.'
     ],
     '/jaren-2000-radio'=>[
         'group'=>'','genre'=>'jaren-2000-radio','label'=>'Jaren 2000 radio',
         'title'=>'Muziek uit de jaren 2000 luisteren | {brand}',
         'description'=>'Ontdek online radio met muziek uit de jaren nul en gecombineerde 90s- en 00s-kanalen.',
         'heading'=>'Muziek uit de jaren 2000 luisteren',
-        'text'=>'Voor liefhebbers van muziek uit 2000 tot en met 2009 staan hier zenders met de jaren nul in hun aanbod. Kies een kanaal voor de 00s of een combinatie met de jaren negentig. Kies hieronder een zender om de bijbehorende speler te openen.'
+        'text'=>'Voor liefhebbers van muziek uit 2000 tot en met 2009 staan hier zenders met de jaren nul in hun aanbod. Kies een kanaal voor de 00s of een combinatie met de jaren negentig. Vergelijk een kanaal dat alleen op de jaren nul is gericht met een kanaal dat ook de jaren negentig omvat. Bewaar je voorkeur als favoriet.'
     ],
     '/rock-radio'=>[
         'group'=>'','genre'=>'rock-radio','label'=>'Rockradio',
         'title'=>'Rockradio online luisteren | {brand}',
         'description'=>'Luister naar rockradio, classic rock, alternatieve rock en stevige rockmuziek.',
         'heading'=>'Rockradio online luisteren',
-        'text'=>'Deze selectie bevat rockgerichte zenders en themakanalen. Wissel tussen classic rock, alternatieve muziek en stevigere rock; het precieze aanbod verschilt per kanaal. Kies hieronder een zender om de bijbehorende speler te openen.'
+        'text'=>'Deze selectie bevat rockgerichte zenders en themakanalen. Wissel tussen classic rock, alternatieve muziek en stevigere rock; het precieze aanbod verschilt per kanaal. Voor klassieke rock, alternatieve muziek of muziek uit een specifiek decennium kun je verschillende kanalen vergelijken. Kijk bij de zenderpagina voor verwante stations.'
     ],
     '/dance-radio'=>[
         'group'=>'','genre'=>'dance-radio','label'=>'Dance radio',
         'title'=>'Dance radio online luisteren | {brand}',
         'description'=>'Ontdek radiozenders met dance, elektronische muziek en dj-mixen.',
         'heading'=>'Dance radio online luisteren',
-        'text'=>'Van elektronische muziek tot doorlopende dj-mixen: kies een dancekanaal uit het overzicht. De zenders bieden verschillende stijlen en bepalen zelf hun programmering. Kies hieronder een zender om de bijbehorende speler te openen.'
+        'text'=>'Van elektronische muziek tot doorlopende dj-mixen: kies een dancekanaal uit het overzicht. De zenders bieden verschillende stijlen en bepalen zelf hun programmering. Vergelijk de afzonderlijke themastreams en dj-mixkanalen met de landelijke dancezenders. Via favorieten wissel je later gemakkelijk terug.'
     ],
     '/klassieke-radio'=>[
         'group'=>'','genre'=>'klassieke-radio','label'=>'Klassieke muziek',
         'title'=>'Klassieke muziek via radio luisteren | {brand}',
         'description'=>'Luister naar klassieke muziek via Nederlandse en Belgische internetradio.',
         'heading'=>'Klassieke muziek via radio luisteren',
-        'text'=>'Ontdek zenders met klassieke muziek in hun programmering, van orkestwerken tot kamermuziek. Welke componisten en uitvoeringen te horen zijn verschilt per uitzending. Kies hieronder een zender om de bijbehorende speler te openen.'
+        'text'=>'Ontdek zenders met klassieke muziek in hun programmering, van orkestwerken tot kamermuziek. Welke componisten en uitvoeringen te horen zijn verschilt per uitzending. Vergelijk de beschikbare Nederlandse en Vlaamse zenders. Het programma en de uitvoeringen worden door de omroep gekozen.'
     ],
     '/nederlandstalige-radio'=>[
         'group'=>'','genre'=>'nederlandstalige-radio','label'=>'Nederlandstalige muziek',
         'title'=>'Nederlandstalige radio online luisteren | {brand}',
         'description'=>'Ontdek radiozenders met Nederlandstalige muziek en muziek van Nederlandse artiesten.',
         'heading'=>'Nederlandstalige radio online luisteren',
-        'text'=>'Van Nederlandstalige hits tot muziek van eigen bodem: in deze selectie vind je zenders die hier aandacht aan besteden. Niet iedere uitzending bestaat uitsluitend uit Nederlandstalige nummers. Kies hieronder een zender om de bijbehorende speler te openen.'
+        'text'=>'Van Nederlandstalige hits tot muziek van eigen bodem: in deze selectie vind je zenders die hier aandacht aan besteden. Niet iedere uitzending bestaat uitsluitend uit Nederlandstalige nummers. Kies een algemeen kanaal of een specifieke feest- of non-stopstream. Muziek van eigen bodem is niet noodzakelijk altijd Nederlandstalig.'
     ],
     '/non-stop-radio'=>[
         'group'=>'','genre'=>'non-stop-radio','label'=>'Non-stop radio',
         'title'=>'Non-stop radio online luisteren | {brand}',
         'description'=>'Luister naar doorlopende muziek via non-stop themakanalen van verschillende radiozenders.',
         'heading'=>'Non-stop radio online luisteren',
-        'text'=>'Kies een kanaal met non-stop muziek voor tijdens het werken, onderweg of thuis. Ook op non-stopkanalen kunnen jingles, reclame of andere onderbrekingen voorkomen. Kies hieronder een zender om de bijbehorende speler te openen.'
+        'text'=>'Kies een kanaal met non-stop muziek voor tijdens het werken, onderweg of thuis. Ook op non-stopkanalen kunnen jingles, reclame of andere onderbrekingen voorkomen. De afzonderlijke themastreams staan naast de reguliere radiozenders met dj-programma’s. Non-stop betekent niet automatisch reclamevrij.'
     ],
     '/jazz-soul-radio'=>[
         'group'=>'','genre'=>'jazz-soul-radio','label'=>'Jazz en soul',
         'title'=>'Jazz, soul en groove radio luisteren | {brand}',
         'description'=>'Ontdek radio met jazz, soul en verwante muziekstijlen.',
         'heading'=>'Jazz, soul en groove radio luisteren',
-        'text'=>'Voor jazz, soul en groove zijn er gespecialiseerde zenders en themakanalen. Kies een station dat bij je smaak past; de muziekselectie varieert per kanaal. Kies hieronder een zender om de bijbehorende speler te openen.'
+        'text'=>'Voor jazz, soul en groove zijn er gespecialiseerde zenders en themakanalen. Kies een station dat bij je smaak past; de muziekselectie varieert per kanaal. Vergelijk kanalen die soul, jazz of groove combineren. De precieze mix verschilt per zender.'
     ],
     '/feest-radio'=>[
         'group'=>'','genre'=>'feest-radio','label'=>'Feestradio',
         'title'=>'Feestmuziek online luisteren | {brand}',
         'description'=>'Ontdek radiokanalen voor feestmuziek, meezingers en vrolijke hits.',
         'heading'=>'Feestmuziek online luisteren',
-        'text'=>'Zet muziek aan voor een feestje of een gezellige avond. Deze selectie bevat kanalen met feestmuziek en herkenbare hits; de zender bepaalt de afspeellijst. Kies hieronder een zender om de bijbehorende speler te openen.'
+        'text'=>'Zet muziek aan voor een feestje of een gezellige avond. Deze selectie bevat kanalen met feestmuziek en herkenbare hits; de zender bepaalt de afspeellijst. Kies een feestkanaal of een zender met meezingers; voor kerst zijn er afzonderlijke seizoenszenders wanneer die beschikbaar zijn.'
     ],
     '/relax-radio'=>[
         'group'=>'','genre'=>'relax-radio','label'=>'Ontspannende muziek',
         'title'=>'Relax radio online luisteren | {brand}',
         'description'=>'Luister naar radiozenders met rustige muziek, easy listening en love songs.',
         'heading'=>'Relax radio online luisteren',
-        'text'=>'Ontdek kanalen met een ontspannen muziekkeuze, bijvoorbeeld voor thuis of tijdens rustige werkzaamheden. De uitzendingen variëren per zender. Kies hieronder een zender om de bijbehorende speler te openen.'
+        'text'=>'Ontdek kanalen met een ontspannen muziekkeuze, bijvoorbeeld voor thuis of tijdens rustige werkzaamheden. De uitzendingen variëren per zender. Vergelijk love songs, rustige muziek en easy listening. Het actuele nummer is zichtbaar wanneer de aanbieder trackinformatie levert.'
     ],
     '/nieuws-radio'=>[
         'group'=>'','genre'=>'nieuws-radio','label'=>'Nieuwsradio',
         'title'=>'Nieuwsradio live luisteren | {brand}',
         'description'=>'Luister online naar Nederlandse en Vlaamse radio met nieuws, actualiteit en gesprekken.',
         'heading'=>'Nieuwsradio live luisteren',
-        'text'=>'Volg nieuws, interviews en achtergrondinformatie via zenders met actualiteit in hun programmering. De redactionele inhoud en uitzendtijden worden bepaald door de omroepen. Kies hieronder een zender om de bijbehorende speler te openen.'
+        'text'=>'Volg nieuws, interviews en achtergrondinformatie via zenders met actualiteit in hun programmering. De redactionele inhoud en uitzendtijden worden bepaald door de omroepen. Vergelijk Nederlandse en Vlaamse nieuwsuitzendingen. De live-uitzending is geen podcast of terugluisterarchief.'
     ],
     '/kinder-radio'=>[
         'group'=>'','genre'=>'kinder-radio','label'=>'Kinderradio',
         'title'=>'Kinderradio online luisteren | {brand}',
         'description'=>'Ontdek online radio met muziek voor kinderen.',
         'heading'=>'Kinderradio online luisteren',
-        'text'=>'Kies een radiokanaal met kindermuziek of hits voor jonge luisteraars. Ouders kunnen samen met hun kinderen bepalen welke zender bij hen past. Kies hieronder een zender om de bijbehorende speler te openen.'
+        'text'=>'Kies een radiokanaal met kindermuziek of hits voor jonge luisteraars. Ouders kunnen samen met hun kinderen bepalen welke zender bij hen past. Start een beschikbare stream rechtstreeks in de speler. Ouders bepalen zelf welke muziek of uitzending geschikt is.'
     ]
 ];
 // Reviewed defaults tied to the existing catalog ID and name; CMS overrides may be empty.
@@ -224,7 +224,105 @@ const SEO_STATION_DEFAULTS = [
     'qmusic'=>['Qmusic','Qmusic brengt populaire muziek en programma’s van radio-dj’s. De Nederlandse zender is onder meer bekend van de Nederlandse Top 40 en het Foute Uur.'],
     'skyradio'=>['Sky Radio','Sky Radio draait doorlopend muziek. Het station heeft daarnaast afzonderlijke muziekkanalen voor verschillende luistermomenten.'],
     // vrt.be/nl/ons-aanbod/studio-brussel
-    'stubru'=>['Studio Brussel','Studio Brussel is een Vlaamse muziekzender van VRT. Naast rock, hiphop, dance en alternatieve pop besteedt de zender aandacht aan festivals en nieuw Belgisch muziektalent, bijvoorbeeld met De Nieuwe Lichting.']
+    'stubru'=>['Studio Brussel','Studio Brussel is een Vlaamse muziekzender van VRT. Naast rock, hiphop, dance en alternatieve pop besteedt de zender aandacht aan festivals en nieuw Belgisch muziektalent, bijvoorbeeld met De Nieuwe Lichting.'],
+    // Catalogusnamen, bestaande genregroepen en provincies; zie README voor broncontrole.
+    'npo1'=>['NPO Radio 1','NPO Radio 1 legt de nadruk op journalistiek en actualiteit. Kies deze publieke zender voor nieuws, gesprekken en achtergronden.'],
+    '3fm'=>['NPO 3FM','NPO 3FM geeft nieuwe popmuziek en opkomende artiesten een podium. De publieke popzender besteedt ook aandacht aan live muziek en festivals.'],
+    'npo5'=>['NPO Radio 5','NPO Radio 5 richt zich op luisteraars die zijn opgegroeid met popmuziek uit de jaren zestig, zeventig en tachtig. Het is een van de landelijke publieke radiozenders.'],
+    'funx'=>['NPO FunX','FunX richt zich op een jong en divers publiek en de muziekcultuur van de grote stad.'],
+    'joenl'=>['JOE Nederland','JOE Nederland richt zich op herkenbare pophits uit de jaren zeventig, tachtig en negentig. Dit is de Nederlandse uitzending, niet de Belgische JOE.'],
+    'bnr'=>['BNR Nieuwsradio','BNR Nieuwsradio is een keuze voor wie vooral nieuws en actualiteit wil volgen in plaats van een doorlopend muziekkanaal.'],
+    'veronica'=>['Radio Veronica','Radio Veronica heeft een eigen landelijke livestream en afzonderlijke themakanalen. Voor een doorlopende muziekselectie staat ook Radio Veronica Non-Stop in het overzicht.'],
+    'radio10'=>['Radio 10','Radio 10 kiest hits uit uiteenlopende muziekperiodes. De zender is bekend van muzieklijsten zoals de Top 4000.'],
+    '100nl'=>['100% NL','100% NL biedt muziek van eigen bodem. In het overzicht staan ook de aparte feest-, non-stop- en decenniumkanalen van 100% NL.'],
+    'kink'=>['KINK','KINK is een rockgerichte zender. Wie een specifieke periode zoekt, kan daarnaast kiezen uit KINK 80’s, KINK 90’s en KINK Distortion.'],
+    'slam'=>['SLAM!','SLAM! is een dancegerichte radiozender met verschillende digitale muziekkanalen, waaronder MixMarathon en The Boom Room.'],
+    'arrow'=>['Arrow Classic Rock','Arrow Classic Rock is gericht op classic rock. Vergelijk dit station met de andere rockkanalen in het overzicht.'],
+    'tijdloze'=>['De Tijdloze','De Tijdloze is een digitale zender van Studio Brussel. Het is een afzonderlijke livestream naast de gewone Studio Brussel-uitzending.'],
+    'mnm'=>['MNM','MNM is een Vlaamse radiozender van VRT met muziek en programma’s voor een jong publiek. MNM Hits staat als afzonderlijk kanaal in het aanbod.'],
+    'qmusicbe'=>['Qmusic België','Dit is de Belgische uitzending van Qmusic. De Nederlandse Qmusic en haar themakanalen zijn afzonderlijk opgenomen in het overzicht.'],
+    'willy'=>['Willy','Willy is opgenomen bij de Belgische rockzenders. Vergelijk het Vlaamse station met andere rockradio in de selectie.'],
+    'klara'=>['Klara','Klara is de klassieke muziekzender van VRT. De zender biedt muziek van uiteenlopende componisten en uitvoerders.'],
+    'vrt1'=>['VRT Radio 1','VRT Radio 1 is de Vlaamse publieke radiozender voor nieuws en actualiteit. Het station is niet hetzelfde als het Nederlandse NPO Radio 1.'],
+    'radio2limburg'=>['Radio 2 Limburg','Radio 2 Limburg is de Limburgse regionale uitzending van de Vlaamse VRT Radio2. Het gaat om Belgisch Limburg, niet om de Nederlandse zender L1 Radio.'],
+    'mnmhits'=>['MNM Hits','MNM Hits is het afzonderlijke digitale hitskanaal van MNM. Kies dit station wanneer je specifiek de muziekstream wilt beluisteren.'],
+    'dejarennul'=>['De Jaren Nul','De Jaren Nul draait om muziek uit het eerste decennium van deze eeuw. Dit Vlaamse kanaal staat ook tussen de jaren 2000-zenders.'],
+    'bruut'=>['Bruut','Bruut is een afzonderlijke digitale muziekstream van Studio Brussel. Je vindt de andere Studio Brussel-kanalen eveneens in het Belgische overzicht.'],
+    'untz'=>['UNTZ','UNTZ is een digitale muziekstream van Studio Brussel, opgenomen in de selectie voor dance en elektronische muziek.'],
+    'vuurland'=>['Vuurland','Vuurland is een digitale muziekstream die voortkomt uit het gelijknamige programma van Studio Brussel. Het kanaal is een aparte keuze naast De Tijdloze, Bruut en UNTZ.'],
+    'radio2relax'=>['Radio 2 Relax','Radio 2 Relax is de Belgische keuze voor een rustiger luistermoment. Het kanaal staat bij de ontspannende muziek.'],
+    'ketnethits'=>['Ketnet Hits','Ketnet Hits is een digitaal VRT-kanaal met hits voor jonge luisteraars. Het staat ook in het overzicht Kinderradio.'],
+    'joebe'=>['JOE België','JOE België is de Vlaamse uitzending van JOE. De omroep biedt onder meer muzieklijsten rond de jaren zeventig, tachtig en negentig.'],
+    'npoklassiek'=>['NPO Klassiek','NPO Klassiek is de landelijke klassieke muziekzender van de publieke omroep. Het is een keuze voor zowel beginnende als ervaren liefhebbers.'],
+    'npoblend'=>['NPO BLEND','NPO BLEND combineert onder meer R&B, afro, soul en hiphop met muziek uit eerdere decennia.'],
+    'sterrennl'=>['NPO Sterren NL','NPO Sterren NL is het Nederlandstalige muziekkanaal dat verbonden is aan NPO Radio 5. Het is opgenomen in de selectie Nederlandstalige radio.'],
+    'noordzee'=>['Radio Noordzee','Radio Noordzee staat in het Nederlandse overzicht bij zenders met Nederlandstalige muziek. Verwar dit station niet met het Belgische Kerstradio Noordzee.'],
+    'sublime'=>['Sublime','Sublime staat in de selectie jazz, soul en groove. Kies de zender voor een andere muziekstijl dan de algemene popkanalen.'],
+    'gpradio'=>['Grand Prix Radio','Grand Prix Radio is gericht op autosport. De actuele programmering en eventuele beschikbaarheid van wedstrijdverslagen worden door de aanbieder bepaald.'],
+    'kink80s'=>['KINK 80\'s','KINK 80’s brengt de rockselectie van KINK samen rond de jaren tachtig. Ook KINK 90’s en andere decenniumkanalen zijn beschikbaar.'],
+    'kink90s'=>['KINK 90\'s','KINK 90’s is het KINK-kanaal voor rock uit de jaren negentig. Vergelijk het met de algemene KINK-uitzending of KINK 80’s.'],
+    'kinkdistortion'=>['KINK Distortion','KINK Distortion is een afzonderlijk themakanaal van KINK in het rockoverzicht.'],
+    'radio1080s'=>['Radio 10 80\'s Hits','Radio 10 80’s Hits is de themastream voor de hits uit de jaren tachtig. Het algemene Radio 10-kanaal staat ernaast in het overzicht.'],
+    'radio1090s'=>['Radio 10 90\'s Hits','Radio 10 90’s Hits richt zich op het muzikale decennium van de jaren negentig. Het is een aparte stream naast Radio 10 80’s Hits.'],
+    'radio10nonstop'=>['Radio 10 Non-Stop','Radio 10 Non-Stop is het doorlopende muziekkanaal van Radio 10. Kies voor de gewone zender als je de reguliere programmering wilt volgen.'],
+    'skyhits'=>['Sky Radio Hits','Sky Radio Hits is een afzonderlijk hitskanaal van Sky Radio, naast de algemene uitzending en Sky Radio Love Songs.'],
+    'skylovesongs'=>['Sky Radio Love Songs','Sky Radio Love Songs richt zich op liefdesliedjes en past bij een rustig luistermoment.'],
+    'qnonstop'=>['Qmusic Non-Stop','Qmusic Non-Stop is het doorlopende muziekkanaal van Qmusic. Het is een alternatief voor de reguliere Qmusic-uitzending.'],
+    'qeasynl'=>['Qmusic Easy','Qmusic Easy is het ontspannende themakanaal van Qmusic. Kies Qmusic Energy voor een ander luistermoment.'],
+    'qenergynl'=>['Qmusic Energy','Qmusic Energy is een themakanaal met een energiek muziekconcept. Het staat naast Qmusic Easy en de andere Qmusic-kanalen.'],
+    'radionl'=>['RADIONL','RADIONL is opgenomen bij de Nederlandstalige muziekzenders. Het is een alternatief voor algemene Nederlandse popradio.'],
+    'radiodecibel'=>['Radio Decibel','Radio Decibel heeft een eigen livestream in het landelijke Nederlandse zenderoverzicht.'],
+    '538dance'=>['538 Dance Department','538 Dance Department is het dancegerichte themakanaal van Radio 538. Het is te onderscheiden van de algemene 538-uitzending.'],
+    'slammix'=>['SLAM! MixMarathon','SLAM! MixMarathon is het digitale kanaal voor de MixMarathon van SLAM!, met de nadruk op dj-mixen.'],
+    'eftelingkids'=>['Efteling Kids Radio','Efteling Kids Radio staat bij de kanalen voor kinderen. Ouders kunnen samen met hun kinderen de zender kiezen.'],
+    'classicnl'=>['classicnl','classicnl staat in het Nederlandse overzicht voor liefhebbers van klassieke muziek, naast NPO Klassiek en het Vlaamse Klara.'],
+    '538nonstop'=>['538 Non-Stop','538 Non-Stop is het doorlopende muziekkanaal van Radio 538. De reguliere dj-programmering is via de hoofdzender te beluisteren.'],
+    '538greatest'=>['538 Greatest Hits','538 Greatest Hits is het themakanaal voor de grootste hits binnen het 538-aanbod. Het is een afzonderlijke keuze naast 538 Top 50.'],
+    '53890s'=>['538 90\'s','538 90’s richt zich op hits uit de jaren negentig. Het staat ook in het overzicht met jaren 90-radio.'],
+    '538ibiza'=>['538 Ibiza','538 Ibiza is een dancegericht 538-thema met Ibiza als uitgangspunt. Vergelijk het met 538 Dance Department.'],
+    '538party'=>['538 Party','538 Party staat in het overzicht Feestradio. Het is een afzonderlijk muziekkanaal voor een feestelijk luistermoment.'],
+    '538hitzone'=>['538 Hitzone','538 Hitzone is een apart hitskanaal van Radio 538. De zender is te kiezen naast 538 Greatest Hits en 538 Top 50.'],
+    '538top50'=>['538 Top 50','538 Top 50 is het aparte kanaal rond de hitlijst van Radio 538. Het is niet de reguliere 538-uitzending.'],
+    'qfouteuur'=>['Qmusic Het Foute Uur','Qmusic Het Foute Uur is het aparte kanaal rond het Foute Uur. Het staat ook tussen de feestzenders.'],
+    'qtop40'=>['Qmusic Top 40','Qmusic Top 40 is een apart kanaal rond de Nederlandse Top 40. De gewone Qmusic-uitzending heeft een eigen zenderpagina.'],
+    'q90s00s'=>['Qmusic 90s & 00s','Qmusic 90s & 00s combineert muziek uit de jaren negentig en het daaropvolgende decennium. Het kanaal staat in beide decenniumoverzichten.'],
+    'q10s'=>['Qmusic 10s','Qmusic 10s is het themakanaal voor muziek uit de jaren 2010 tot en met 2019.'],
+    'qsummer'=>['Qmusic Summer','Qmusic Summer is het zomerse themakanaal van Qmusic. Het vormt een andere muziekkeuze dan de decennium- en non-stopkanalen.'],
+    'radio10disco'=>['Radio 10 Disco Classics','Radio 10 Disco Classics staat in het teken van discoklassiekers. Het is een alternatief voor de decenniumkanalen van Radio 10.'],
+    'radio10soul'=>['Radio 10 Soul & Jazz','Radio 10 Soul & Jazz is het themakanaal rond soul en jazz. Vergelijk het met Sublime en Pinguin Groove.'],
+    'slamnonstop'=>['SLAM! Non Stop','SLAM! Non Stop is een apart doorlopend muziekkanaal. De gewone SLAM!-uitzending blijft als afzonderlijk station beschikbaar.'],
+    'slam00s'=>['SLAM! 00\'s','SLAM! 00’s richt zich op de jaren nul. Het kanaal staat in het overzicht van muziek uit 2000 tot en met 2009.'],
+    'slam10s'=>['SLAM! 10\'s','SLAM! 10’s is het themakanaal voor muziek uit de jaren tien. Vergelijk het met SLAM! 00’s voor een eerder decennium.'],
+    'slamboom'=>['SLAM! The Boom Room','The Boom Room is een digitaal kanaal van SLAM! in het danceoverzicht. Het staat naast de MixMarathon-stream.'],
+    'slamjuize'=>['SLAM! Juize','Juize is een afzonderlijk digitaal station van SLAM!, te vinden bij de andere SLAM!-kanalen.'],
+    '100feest'=>['100% NL Feest','100% NL Feest is het feestkanaal binnen het 100% NL-aanbod. Het is opgenomen bij Feestradio en Nederlandstalige muziek.'],
+    '100nonstop'=>['100% NL Non-Stop','100% NL Non-Stop is het doorlopende muziekkanaal van 100% NL. Het staat ook bij de non-stopzenders.'],
+    '1007080'=>['100% NL 70s & 80s','100% NL 70s & 80s combineert muziek uit de jaren zeventig en tachtig met de focus van 100% NL.'],
+    '1009000'=>['100% NL 90s & 00s','100% NL 90s & 00s combineert muziek uit de jaren negentig en nul binnen het 100% NL-aanbod.'],
+    'veronicanonstop'=>['Radio Veronica Non-Stop','Radio Veronica Non-Stop is het doorlopende muziekkanaal naast de landelijke Radio Veronica-uitzending.'],
+    'pinguinpop'=>['Pinguin Pop','Pinguin Pop is het popkanaal van Pinguin Radio. Binnen de Pinguin-selectie kun je ook wisselen naar Classics, Groove of Blues.'],
+    'pinguinclassics'=>['Pinguin Classics','Pinguin Classics richt zich op muziekklassiekers. Het is een apart kanaal naast Pinguin Pop.'],
+    'pinguingroove'=>['Pinguin Groove','Pinguin Groove is het groovekanaal van Pinguin Radio, opgenomen in het jazz- en souloverzicht.'],
+    'pinguinblues'=>['Pinguin Blues','Pinguin Blues is het blueskanaal van Pinguin Radio. Het is een afzonderlijke keuze naast Pinguin Groove.'],
+    'l1radio'=>['L1 Radio','L1 Radio is de regionale radiozender voor Nederlands Limburg. Gebruik deze stream om de Limburgse uitzending te volgen, ook buiten de regio wanneer de stream beschikbaar is.'],
+    'omroepbrabant'=>['Omroep Brabant','Omroep Brabant biedt regionale radio voor Noord-Brabant. De livestream staat los van de landelijke Nederlandse radiozenders.'],
+    'rtvnoord'=>['RTV Noord','RTV Noord is de regionale radio voor Groningen. Kies dit station om de Groningse uitzending te volgen.'],
+    'omropfryslan'=>['Omrop Fryslân','Omrop Fryslân is de regionale radio voor Friesland. De zender staat in het provinciale overzicht onder Fryslân.'],
+    'rtvdrenthe'=>['RTV Drenthe','RTV Drenthe is de regionale radio voor Drenthe. Het is een keuze voor luisteraars die de Drentse uitzending willen volgen.'],
+    'rtvoost'=>['Radio Oost','Radio Oost is de regionale radio voor Overijssel. Het station staat naast de andere provinciale radiozenders.'],
+    'omroepflevoland'=>['Omroep Flevoland','Omroep Flevoland is de regionale radio voor Flevoland. De livestream brengt de provinciale uitzending naar de radiospeler.'],
+    'omroepgelderland'=>['Radio Gelderland','Radio Gelderland is de regionale radio voor Gelderland. Je vindt de zender onder Regionale zenders in het NL-overzicht.'],
+    'radiomutrecht'=>['Radio M Utrecht','Radio M Utrecht is de regionale radio voor de provincie Utrecht. Het station is afzonderlijk opgenomen bij de Nederlandse regionale zenders.'],
+    'nhradio'=>['NH Radio','NH Radio is de regionale radio voor Noord-Holland. Kies dit station voor de regionale uitzending in plaats van landelijke radio.'],
+    'omroepwest'=>['Radio West','Radio West is de regionale radio uit Zuid-Holland. Het station is afzonderlijk te kiezen naast Radio Rijnmond.'],
+    'rtvrijnmond'=>['Radio Rijnmond','Radio Rijnmond is een regionale zender uit Zuid-Holland. De stream is apart opgenomen van Radio West.'],
+    'omroepzeeland'=>['Omroep Zeeland','Omroep Zeeland is de regionale radio voor Zeeland. Kies deze livestream in het regionale overzicht.'],
+    'skychristmas'=>['Sky Radio Christmas','Sky Radio Christmas is het kerstkanaal van Sky Radio, los van de gewone Sky Radio-uitzending.'],
+    'qchristmas'=>['Qmusic Christmas','Qmusic Christmas is de kerststream bij het Nederlandse Qmusic-aanbod. De reguliere Qmusic blijft afzonderlijk beschikbaar.'],
+    'joechristmas'=>['JOE Christmas','JOE Christmas is het Belgische kerstkanaal van JOE. Kies dit thema voor kerstmuziek in plaats van de reguliere JOE-uitzending.'],
+    'nostalgiechristmas'=>['Nostalgie Christmas','Nostalgie Christmas is het Belgische kerstkanaal van Nostalgie. Je vindt het tussen de andere kerststreams uit België.'],
+    'noordzeekerstbe'=>['Kerstradio Noordzee','Kerstradio Noordzee is opgenomen bij de Belgische kerstzenders. Het is een andere stream dan het Nederlandse Radio Noordzee.'],
+    'beonexmas'=>['Be One Xmas','Be One Xmas is een Belgische kerststream naast de kerstkanalen van JOE en Nostalgie.']
 ];
 function seoStationPath(array $station): string {
     return '/radio/'.$station['id'];
@@ -244,14 +342,14 @@ function seoStationPages(array $pages,array $brand,?string $onlyPath=null): arra
         if ($station['country']==='LOCAL_NL' && !empty($station['province'])) $region.=' – '.$station['province'];
         $editorial=seoStationText($station);
         $category=['NL'=>'Nederlandse radio','BE'=>'Belgische radio','LOCAL_NL'=>'Regionale radio','CHRISTMAS'=>'Kerstradio'][$group];
-        $description='Luister live naar '.$name.' via '.$brand['name'].'. '.$category;
+        $description='Luister live naar '.$name.' via '.rtrim($brand['name'],'.').'. '.$category;
         if ($station['country']==='LOCAL_NL' && !empty($station['province'])) $description.=' uit '.$station['province'];
         elseif ($group==='CHRISTMAS') $description.=' uit '.$region;
         $description.='. ';
         $description.=!empty($station['metadata'])?'Bekijk ook beschikbare trackinformatie.':'Start de uitzending in de online speler.';
         if (!empty($station['program'])) $description.=' Met beschikbare programma-informatie.';
         $text=$editorial!==''?$editorial."\n\n":'';
-        $text.='Luister naar '.$name.' in de online radiospeler van '.$brand['name'].'. De zender staat in het overzicht '.$category.' ('.$region.'). Druk op afspelen om de uitzending te starten. ';
+        $text.='Luister naar '.$name.' in de online radiospeler van '.rtrim($brand['name'],'.').'. De zender staat in het overzicht '.$category.' ('.$region.'). Druk op afspelen om de uitzending te starten. ';
         if ($group==='CHRISTMAS') $text.='Deze seizoenszender is beschikbaar zolang de kerstzenders in het openbare aanbod zijn ingeschakeld. ';
         $labels=seoGenreLabels();
         $genres=empty($station['christmas'])?seoStationGenres($station):[];

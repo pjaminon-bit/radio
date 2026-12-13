@@ -75,6 +75,10 @@ try {
         }
         respond(200,artworkCacheStatus($db));
     }
+    if ($op === 'seoAudit') {
+        require_once '/opt/radio/seo-audit.php';
+        respond(200,seoAudit(validateCatalog($req['catalog'] ?? null),dirname(__DIR__)));
+    }
     if ($op === 'history') respond(200,catalogHistory());
     if (!in_array($op,['publish','restore'],true)) deny(400,'Onbekende actie.');
     $revision = $req['revision'] ?? null;

@@ -68,6 +68,7 @@ assert "catalog" not in state and "history" not in state
 admin.call("cacheStatus", expected=401)
 admin.call("saveCache", expected=401)
 admin.call("history", expected=401)
+admin.call("seoAudit", expected=401)
 admin.call("restore", {"revision": 1, "sourceRevision": 0}, expected=401)
 admin.call("login", {"password": PASSWORD}, csrf=False, expected=403)
 admin.call("login", {"password": PASSWORD}, origin="https://invalid.example", expected=403)
@@ -77,6 +78,28 @@ state = admin.call("login", {"password": PASSWORD})
 assert state["authenticated"] and state["revision"] == 0
 assert admin.cookie != old_cookie and admin.csrf != old_csrf
 initial = state["catalog"]
+audit = admin.call("seoAudit", {"catalog": initial})
+assert audit["stationCount"] == len(initial["stations"]) == 102
+assert audit["categoryCount"] == 18
+assert len(audit["rows"]) == 120
+assert all(row["editorial"] and row["logo"] == "local" and row["stream"] == "untested"
+           for row in audit["rows"] if row["stationId"] is not None)
+assert not any(row["issues"] for row in audit["rows"])
+admin.call("seoAudit", {"catalog": initial}, csrf=False, expected=403)
+draft = copy.deepcopy(initial)
+draft["stations"][0]["seoText"] = ""
+draft["stations"][0]["logo"] = "/assets/radio/logos/does-not-exist.png"
+draft["stations"][0]["seoTitle"] = "Duplicate title"
+draft["stations"][0]["seoDescription"] = "Duplicate description"
+draft["settings"]["seo"] = {"/": {"title": "Duplicate title", "description": "Duplicate description"}}
+draft["settings"]["christmasEnabled"] = False
+audit = admin.call("seoAudit", {"catalog": draft})
+rows = {row["path"]: row for row in audit["rows"]}
+assert set(rows["/radio/npo1"]["issues"]) >= {"Aanvullende zendertekst ontbreekt", "Lokaal logobestand ontbreekt", "Dubbele titel", "Dubbele meta-omschrijving"}
+assert set(rows["/"]["issues"]) == {"Dubbele titel", "Dubbele meta-omschrijving"}
+assert "/kerstradio" not in rows and any(row["path"] == "/kerstradio" for row in audit["inactive"])
+assert rows["/radio/npo1"]["canonical"] == "https://radio.holox.nl/radio/npo1"
+assert admin.call()["catalog"] == initial and admin.call()["revision"] == 0
 cache = admin.call("cacheStatus")
 assert cache["retention_days"] == 30 and cache["max_mb"] == 0
 policy = {"days": 45, "maxMb": 512, "revision": cache["revision"]}
@@ -176,6 +199,14 @@ for key, value in [
 invalid = copy.deepcopy(changed)
 invalid["settings"]["seo"]["/unknown"] = {"title": "Invalid"}
 admin.call("publish", {"revision": 0, "catalog": invalid}, expected=422)
+audit = admin.call("seoAudit", {"catalog": changed})
+audit_rows = {row["path"]: row for row in audit["rows"]}
+assert "/radio/test-hidden-private" not in audit_rows
+assert audit_rows["/radio/test-future-seo"]["editorial"] is False
+assert audit_rows["/radio/538"]["editorial"] is False
+assert audit_rows["/radio/stubru"]["editorial"] is True
+assert audit_rows["/radio/538"]["title"] == "Radio 538 live online | Radio & Muziek <test>"
+assert audit_rows["/radio/test-future-seo"]["canonical"] == "https://radio.example.test/radio/test-future-seo"
 published = admin.call("publish", {"revision": 0, "catalog": changed})
 assert published["revision"] == 1 and published["catalog"] == changed
 history = admin.call("history")

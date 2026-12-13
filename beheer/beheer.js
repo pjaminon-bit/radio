@@ -6,6 +6,13 @@ const advancedKeys = ['metadata','program','noise','preRollTrackGuardSeconds'];
 const newStations = new WeakSet();
 let catalog, revision, csrf, selected, dirty = false, busy = false;
 let reauthPending = false, historyGeneration = 0;
+const streamChecks=new Map();
+let streamCheckGeneration=0;
+function streamCheckKey(id,url) {return id+'\n'+url;}
+function streamCheckLabel(id,url) {
+  const result=streamChecks.get(streamCheckKey(id,url));
+  return result ? result.label+' · '+new Date(result.at).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'}) : 'Stream nog niet getest';
+}
 function message(text='', error=false) {
   byId('status').textContent = text;
   byId('status').dataset.error = String(error);
@@ -17,14 +24,14 @@ function publication() {
     : '';
   byId('publish').disabled = !dirty || busy;
 }
-function changed() { dirty = true; publication(); }
+function changed() { dirty = true; invalidateSeoAudit(); publication(); }
 async function request(action, data={}) {
   const options = action ? {method:'POST', headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},
     body:JSON.stringify({action,...data})} : {};
   const response = await fetch('api.php',{...options, cache:'no-store', credentials:'same-origin'});
   const result = await response.json();
   if (!response.ok) {
-    if ((response.status===401 || response.status===403) && ['publish','history','restore','cacheStatus','saveCache'].includes(action)) {
+    if ((response.status===401 || response.status===403) && ['publish','history','restore','cacheStatus','saveCache','seoAudit'].includes(action)) {
       const session=await request();
       csrf=session.csrf;
       if (!session.authenticated) {
@@ -39,6 +46,7 @@ async function request(action, data={}) {
   return result;
 }
 function showState(state) {
+  invalidateSeoAudit();
   csrf = state.csrf;
   byId('login').hidden = state.authenticated;
   byId('workspace').hidden = byId('logout').hidden = !state.authenticated;
@@ -50,7 +58,9 @@ function showState(state) {
   message();
 }
 function stopPreview() {
+  streamCheckGeneration++;
   const audio=byId('audio');
+  audio.onerror=null;
   audio.pause(); audio.removeAttribute('src'); audio.load(); audio.hidden=true;
 }
 function list() {
@@ -135,6 +145,80 @@ function updatePrivacyReadiness() {
     ? 'Alle vijf velden ingevuld. Controleer de inhoud vóór livegang.'
     : 'Nog '+(keys.length-filled)+' van de vijf velden invullen vóór livegang.';
 }
+let seoAuditData=null, seoAuditGeneration=0;
+function invalidateSeoAudit() {
+  seoAuditGeneration++;
+  seoAuditData=null;
+  byId('seoAuditResult').hidden=true;
+  byId('seoAuditStatus').textContent='';
+}
+function renderSeoAudit() {
+  if (!seoAuditData) return;
+  const query=byId('seoAuditSearch').value.trim().toLocaleLowerCase('nl');
+  const onlyIssues=byId('seoAuditIssues').checked;
+  const rows=seoAuditData.rows.filter(row=>{
+    const station=row.stationId===null?null:catalog.stations.find(s=>s.id===row.stationId);
+    const failed=station && streamChecks.get(streamCheckKey(station.id,station.stream))?.error;
+    return (!onlyIssues || row.issues.length || failed) &&
+      (row.label+' '+row.path+' '+row.title+' '+row.description).toLocaleLowerCase('nl').includes(query);
+  });
+  const list=byId('seoAuditList');
+  list.replaceChildren();
+  for (const row of rows) {
+    const item=document.createElement('div'); item.className='seo-audit-row';
+    const copy=document.createElement('div'); copy.className='history-copy';
+    const title=document.createElement('strong'); title.textContent=row.label;
+    const path=document.createElement('small'); path.textContent=row.canonical;
+    const meta=document.createElement('span'); meta.textContent=row.title;
+    const description=document.createElement('small'); description.textContent=row.description;
+    const issue=document.createElement('small'); issue.textContent=row.issues.join(' · ') || 'Geen metadata-aandachtspunten';
+    copy.append(title,path,meta,description,issue);
+    if(row.stationId!==null){
+      const status=document.createElement('small');
+      const station=catalog.stations.find(s=>s.id===row.stationId);
+      status.textContent=station?streamCheckLabel(station.id,station.stream):'Stream nog niet getest';
+      copy.append(status);
+    }
+    const button=document.createElement('button'); button.type='button'; button.textContent='Bewerken';
+    button.onclick=()=>{
+      if (!flush()) {showStationEditor(); return;}
+      if (row.stationId!==null) {
+        const station=catalog.stations.find(s=>s.id===row.stationId);
+        if (!station) return invalidateSeoAudit();
+        byId('filter').value=''; byId('group').value='';
+        load(station); showStationEditor();
+        field('seoText').closest('details').open=true;
+      } else {
+        const input=seoFields.find(el=>el.dataset.seoPath===row.path && el.dataset.seoField==='title');
+        if(input){input.closest('details').open=true;input.focus();}
+      }
+    };
+    item.append(copy,button);list.append(item);
+  }
+  if(!rows.length) list.textContent='Geen pagina’s binnen dit filter.';
+}
+byId('seoAuditSearch').oninput=renderSeoAudit;
+byId('seoAuditIssues').onchange=renderSeoAudit;
+byId('seoAuditRun').onclick=async()=>{
+  if (!flush()) {showStationEditor();return;}
+  invalidateSeoAudit();
+  const generation=seoAuditGeneration;
+  byId('seoAuditRun').disabled=true;
+  byId('seoAuditStatus').textContent='Concept controleren…';
+  try {
+    const report=await request('seoAudit',{catalog});
+    if(generation!==seoAuditGeneration) return;
+    seoAuditData=report;
+    const affected=report.rows.filter(row=>row.issues.length).length;
+    byId('seoAuditStatus').textContent=report.stationCount+' zenderpagina’s, '+report.categoryCount+' '+(report.categoryCount===1?'categorie':'categorieën')+' · '+affected+' pagina’s met metadata- of logo-aandachtspunten.';
+    byId('seoAuditInactive').textContent=report.inactive.length
+      ? 'Niet openbare categorieën (geen beschikbare zenders): '+report.inactive.map(row=>row.label).join(', ')+'.'
+      : 'Alle categorieën hebben beschikbare zenders.';
+    byId('seoAuditResult').hidden=false;
+    renderSeoAudit();
+  } catch(e) {if(generation===seoAuditGeneration) byId('seoAuditStatus').textContent=e.message;}
+  finally {byId('seoAuditRun').disabled=false;}
+};
 function updateSeoOverview() {
   const brand=catalog.settings.branding || {};
   const name=brand.name || 'radio.';
@@ -295,12 +379,33 @@ byId('defaultStation').onchange=e=>{catalog.settings.defaultStation=e.target.val
 byId('themes').onchange=e=>{catalog.settings.showThemes=e.target.checked;changed();};
 byId('christmasEnabled').onchange=e=>{catalog.settings.christmasEnabled=e.target.checked;changed();};
 byId('preview').onclick=async()=>{
+  stopPreview();
   const audio=byId('audio');
+  const generation=streamCheckGeneration;
+  const id=field('id').value.trim(), raw=field('stream').value.trim();
+  const key=streamCheckKey(id,raw);
+  const result=(label,error=false)=>{
+    if(generation!==streamCheckGeneration) return;
+    if(streamChecks.size>=1000 && !streamChecks.has(key)) streamChecks.delete(streamChecks.keys().next().value);
+    streamChecks.set(key,{label,error,at:Date.now()});
+    message(label,error);
+    renderSeoAudit();
+  };
+  let timer;
   try {
-    const url=new URL(field('stream').value);
+    const url=new URL(raw);
     if(url.protocol!=='https:' || url.username || url.password) throw Error();
-    audio.src=url.href; audio.hidden=false; await audio.play(); message();
-  } catch { message('Stream kon niet worden afgespeeld. Controleer het adres en het audioformaat.',true); }
+    message('Stream testen…');
+    audio.src=url.href; audio.hidden=false;
+    audio.onerror=()=>result('Streamfout op dit apparaat. Controleer adres, verbinding en audioformaat.',true);
+    await Promise.race([audio.play(),new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('timeout')),12000);})]);
+    result('Stream gestart op dit apparaat');
+  } catch {
+    if(generation===streamCheckGeneration) {
+      result('Stream kon niet binnen 12 seconden starten op dit apparaat. Controleer adres, verbinding en audioformaat.',true);
+      stopPreview();
+    }
+  } finally {clearTimeout(timer);}
 };
 byId('publish').onclick=async()=>{
   if(busy) return;
@@ -312,6 +417,7 @@ byId('publish').onclick=async()=>{
   const id=selected.id;
   try {
     const result=await request('publish',{revision,catalog});
+    invalidateSeoAudit();
     revision=result.revision; catalog=result.catalog; dirty=false;
     load(catalog.stations.find(s=>s.id===id) || catalog.stations[0]);
     message('Gepubliceerd. Luisteraars zien de wijzigingen zodra zij de speler opnieuw openen.');
@@ -370,6 +476,7 @@ async function restoreVersion(sourceRevision) {
   try {
     const result=await request('restore',{revision,sourceRevision});
     const id=selected?.id;
+    invalidateSeoAudit();
     revision=result.revision; catalog=result.catalog; dirty=false;
     load(catalog.stations.find(s=>s.id===id) || catalog.stations[0]);
     message('Versie '+sourceRevision+' hersteld als nieuwe publicatie '+revision+'.');
@@ -386,6 +493,7 @@ function showManagementView() {
   if (byId('workspace').hidden) return;
   const active = managementLinks.find(link => link.hash === location.hash) || managementLinks[0];
   const view = active.hash.slice(1);
+  if(view!=='zenders') stopPreview();
   for (const link of managementLinks) {
     if (link === active) link.setAttribute('aria-current','page');
     else link.removeAttribute('aria-current');
