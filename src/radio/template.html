@@ -42,10 +42,10 @@
 
   <header>
 
-    <div class="brand">
+    <a class="brand radio-home-link" href="/" aria-label="Alle radiozenders">
       <!-- radio:brand-mark --><span class="brand-dot"></span>
       <span class="brand-name"><!-- radio:brand-name -->radio.</span>
-    </div>
+    </a>
 
     <div class="header-tools">
 
@@ -778,12 +778,33 @@
   </main>
 
   <footer class="radio-footer">
+    <p class="radio-footer-intro">Online radio uit Nederland en België.</p>
+    <nav class="radio-footer-links" aria-label="Informatie en ondersteuning">
+      <a href="/over">Over ons</a>
+      <a href="/contact">Contact</a>
+      <a href="/help">Hulp en installeren</a>
+      <a href="/privacy">Privacy</a>
+      <a href="/rechten">Rechten</a>
+    </nav>
+    <div class="radio-footer-links">
+      <button id="radioShareButton" class="radio-privacy-link" type="button">Deel zender</button>
+      <!-- radio:report-contact --><a id="radioReportLink" class="radio-privacy-link" href="/contact">Probleem melden</a>
+      <button id="radioPrivacyButton" class="radio-privacy-link" type="button"
+              aria-haspopup="dialog" aria-controls="radioPrivacyDialog">Privacy en opslag</button>
+    </div>
+    <span id="radioShareStatus" role="status" aria-live="polite"></span>
     <span class="radio-footer-shortcuts">Spatie: play/pauze · ← →: zender wisselen</span>
-    <button id="radioPrivacyButton" class="radio-privacy-link" type="button"
-            aria-haspopup="dialog" aria-controls="radioPrivacyDialog">Privacy en opslag</button>
+    <span class="radio-footer-copyright">© <!-- radio:year -->2026 <!-- radio:footer-brand -->radio.</span>
   </footer>
 
 </div>
+
+<dialog id="radioShareDialog" class="radio-privacy-dialog" aria-labelledby="radioShareTitle">
+  <div class="radio-privacy-header"><h2 id="radioShareTitle">Deel zender</h2>
+    <button id="radioShareClose" class="radio-privacy-close" aria-label="Sluiten" type="button">×</button></div>
+  <div class="radio-privacy-body"><p>Kopieer de luisterlink en deel deze met anderen.</p>
+    <input id="radioShareUrl" class="radio-share-url" type="url" aria-label="Luisterlink" readonly></div>
+</dialog>
 
 <dialog id="orderDialog" class="radio-privacy-dialog" aria-labelledby="orderTitle">
   <div class="radio-privacy-header"><h2 id="orderTitle">Zendervolgorde</h2>
