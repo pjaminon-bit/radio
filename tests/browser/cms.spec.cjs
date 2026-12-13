@@ -270,7 +270,7 @@ test('CMS renderer audit filters draft rows and opens the correct station withou
   await page.getByRole('link',{name:'SEO',exact:true}).click();
   await page.getByText('SEO-overzicht',{exact:true}).click();
   await page.locator('#seoAuditRun').click();
-  await expect(page.locator('#seoAuditStatus')).toContainText('2 zenderpagina’s, 1 categorieën');
+  await expect(page.locator('#seoAuditStatus')).toContainText('2 zenderpagina’s, 1 categorie');
   await expect(page.locator('#seoAuditList .seo-audit-row')).toHaveCount(1);
   await expect(page.locator('#seoAuditList')).toContainText('Studio Brussel nieuw');
   await expect(page.locator('#seoAuditList')).toContainText('Stream nog niet getest');
