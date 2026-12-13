@@ -98,8 +98,13 @@ try {
     // Fixed template markers, escaped once. No user-provided HTML.
     $name=seoEscape($brand['name']);
     $favicon=seoEscape($brand['favicon']!==''?$brand['favicon']:'/android-chrome-192x192.png');
-    $apple=seoEscape($brand['icon192']!==''?$brand['icon192']:'/apple-touch-icon.png');
+    $apple=seoEscape(brandAppleIcon($brand));
     $logo=$brand['logo']===''?'<span class="brand-dot"></span>':'<img class="brand-logo" src="'.seoEscape($brand['logo']).'" alt="" width="32" height="32">';
+    $brandNameMarkup=$name;
+    if (radioDirectIdentity($brand)) {
+        $logo=radioDirectMark();
+        $brandNameMarkup='Radio<span class="rd-direct">Direct</span>';
+    }
     // Public privacy disclosures are plain text. Empty fields remain omitted.
     $privacy='';
     foreach (['privacyController'=>'Verantwoordelijke','privacyContact'=>'Contact','privacyLogs'=>'Serverlogs en doeleinden',
@@ -113,7 +118,7 @@ try {
     $replacements=[
         '<!-- radio:privacy-contact -->'=>$privacy,
         '<!-- radio:brand-mark --><span class="brand-dot"></span>'=>$logo,
-        '<!-- radio:brand-name -->radio.'=>$name,
+        '<!-- radio:brand-name -->radio.'=>$brandNameMarkup,
         '<!-- radio:install-name -->Installeer radio.'=>'Installeer '.seoEscape(brandAppName($brand)),
         'href="/android-chrome-192x192.png" data-brand-favicon=""'=>'href="'.$favicon.'" data-brand-favicon="'.($brand['favicon']!==''?'fixed':'').'"',
         'href="/apple-touch-icon.png"'=>'href="'.$apple.'"',
