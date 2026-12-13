@@ -284,7 +284,7 @@
   border-color:var(--rd-card-border);
 }
 :root[data-radio-brand="radiodirect"] .station .station-equalizer,
-:root[data-radio-brand="radiodirect"] .favorite-button.active {
+:root[data-radio-brand="radiodirect"] :is(.favorite-button,.radio-country-favorite).active {
   color:var(--rd-brand-accent);
 }
 :root[data-radio-brand="radiodirect"] .favorite-button.active {
@@ -317,3 +317,20 @@
 @media (max-width:359px) {
   :root[data-radio-brand="radiodirect"] .country-stations { grid-template-columns:minmax(0,1fr); }
 }
+
+/* Header and station-level utilities remain secondary to the main play control. */
+.brand-subtitle { display:block; color:var(--muted); font-size:12px; line-height:1.35; font-weight:550; letter-spacing:0; margin-top:3px; }
+.radio-station-heading { display:flex; align-items:center; gap:var(--ui-space-2); min-width:0; }
+.radio-station-heading h1 { min-width:0; overflow-wrap:anywhere; }
+.radio-share-action { position:relative; flex:0 0 var(--ui-touch-target); }
+.radio-share-button { display:grid; place-items:center; width:var(--ui-touch-target); height:var(--ui-touch-target); padding:0; color:var(--muted); border-radius:var(--ui-radius-control); }
+.radio-share-button svg { width:20px; height:20px; }
+.radio-share-button:hover { color:var(--text); background:var(--panel-hover); }
+#radioShareStatus:not(:empty) { position:absolute; z-index:6; top:100%; right:0; width:max-content; max-width:180px; padding:6px 8px; border:1px solid var(--border); border-radius:8px; background:var(--menu-bg); color:var(--text); }
+@media (max-width:760px) {
+  .radio-station-heading { justify-content:center; }
+  .radio-station-heading h1 { margin-inline:0; }
+  .header-tools { gap:6px; }
+  .brand-subtitle { font-size:11px; }
+}
+@media (max-width:359px) { .brand-subtitle { display:none; } }
