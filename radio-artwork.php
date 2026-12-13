@@ -57,6 +57,7 @@ if ($artist === '' || $title === '' || strlen($artist) < 2 || strlen($title) < 2
     outputArtwork(array('image' => null));
 }
 
+require_once '/opt/radio/branding.php';
 require_once __DIR__ . '/radio-artwork-release-select.php';
 
 /** Per request work budget; trackinfo and radio playback are independent. */
@@ -86,7 +87,7 @@ function jsonArtworkRequest($url, $timeout = 3, $musicbrainz = false) {
         CURLOPT_SSL_VERIFYPEER => true,
         CURLOPT_SSL_VERIFYHOST => 2,
         CURLOPT_HTTPHEADER => array('Accept: application/json'),
-        CURLOPT_USERAGENT => 'RC045-radio/2.0 (https://rc045.nl/radio.html; contact: webmaster@rc045.nl)'
+        CURLOPT_USERAGENT => radioUpstreamUserAgent()
     ));
     $body = curl_exec($ch);
     $code = (int)curl_getinfo($ch,CURLINFO_RESPONSE_CODE);
@@ -168,7 +169,7 @@ function availableCoverArtwork($groupId) {
         CURLOPT_TIMEOUT=>min(2.0,max(1.0,$GLOBALS['artworkDeadline']-microtime(true)-0.2)),
         CURLOPT_RETURNTRANSFER=>true,CURLOPT_FOLLOWLOCATION=>false,
         CURLOPT_SSL_VERIFYPEER=>true,CURLOPT_SSL_VERIFYHOST=>2,
-        CURLOPT_USERAGENT=>'RC045-radio/2.0 (https://rc045.nl/radio.html; contact: webmaster@rc045.nl)'
+        CURLOPT_USERAGENT=>radioUpstreamUserAgent()
     ));
     $success = curl_exec($ch);
     $code = (int)curl_getinfo($ch,CURLINFO_RESPONSE_CODE);
@@ -186,7 +187,7 @@ function availableCoverArtwork($groupId) {
         CURLOPT_NOBODY=>true,CURLOPT_CONNECTTIMEOUT=>1,CURLOPT_TIMEOUT=>1.8,
         CURLOPT_RETURNTRANSFER=>true,CURLOPT_FOLLOWLOCATION=>false,
         CURLOPT_SSL_VERIFYPEER=>true,CURLOPT_SSL_VERIFYHOST=>2,
-        CURLOPT_USERAGENT=>'RC045-radio/2.0 (https://rc045.nl/radio.html; contact: webmaster@rc045.nl)'
+        CURLOPT_USERAGENT=>radioUpstreamUserAgent()
     ));
     $success = curl_exec($ch);$code=(int)curl_getinfo($ch,CURLINFO_RESPONSE_CODE);curl_close($ch);
     if ($success === false || $code >= 500 || $code === 429) $GLOBALS['artworkTemporaryFailure']=true;
