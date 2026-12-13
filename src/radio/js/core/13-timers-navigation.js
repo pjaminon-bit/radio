@@ -39,7 +39,32 @@ window.addEventListener("focus", refreshAfterForegroundResume);
    SLEEP TIMER
    ========================================================= */
 
+const sleepTimerToggle = document.getElementById("sleepTimerToggle");
+const sleepWrap = sleepButton.closest(".sleep-wrap");
+const sleepVisibilityPreference = readRadioPreference("radio-show-sleep-timer");
+// New visitors start with the feature off; preserve an already-running
+// timer from before this setting existed, unless globally disabled.
+let sleepTimerVisible = !disabledMenu.has("sleep") &&
+  (sleepVisibilityPreference === "true" ||
+   (sleepVisibilityPreference === null && sleepUntil > Date.now()));
+
+function applySleepTimerVisibility() {
+  sleepTimerToggle.checked = sleepTimerVisible;
+  sleepWrap.hidden = !sleepTimerVisible;
+  if (!sleepTimerVisible) {
+    closeSleepMenu();
+    if (sleepUntil) setSleepTimer(0);
+  }
+}
+sleepTimerToggle.addEventListener("change", () => {
+  sleepTimerVisible = !disabledMenu.has("sleep") && sleepTimerToggle.checked;
+  saveRadioPreference("radio-show-sleep-timer", sleepTimerVisible);
+  applySleepTimerVisibility();
+});
+applySleepTimerVisibility();
+
 function openSleepMenu() {
+  if (!sleepTimerVisible) return;
 
   sleepMenu.hidden =
     false;
@@ -262,6 +287,7 @@ function setSleepTimer(
 
 
   if (
+    !sleepTimerVisible ||
     !Number.isInteger(
       minutes
     ) ||

@@ -74,6 +74,12 @@ async function menu(page) {
   if (await button.getAttribute('aria-expanded') !== 'true') await button.click();
   await expect(page.locator('#displaySettingsPanel')).toBeVisible();
 }
+async function closeSettingsMenu(page) {
+  const button = page.locator('#displaySettingsButton');
+  if (await button.getAttribute('aria-expanded') === 'true') await button.click();
+  await expect(button).toHaveAttribute('aria-expanded','false');
+  await expect(page.locator('#displaySettingsPanel')).toBeHidden();
+}
 async function openSearch(page) {
   const input = page.locator('#stationSearchInput');
   if (!(await input.isVisible())) await page.locator('#stationSearchToggle').click();
@@ -768,6 +774,11 @@ test('blocked localStorage leaves radio and sleep timer usable', async ({ page }
   const favorite = card(page, 'stubru').locator('.favorite-button');
   await favorite.click();
   await expect(favorite).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#sleepButton')).toBeHidden();
+  await menu(page);
+  await page.locator('#settingsDisplayOptions summary').click();
+  await page.locator('#sleepTimerToggle').check();
+  await closeSettingsMenu(page);
   await page.locator('#sleepButton').click();
   await page.locator('.sleep-option[data-minutes="15"]').click();
   await expect(page.locator('#sleepButton')).toHaveClass(/\bactive\b/);
@@ -1118,4 +1129,90 @@ test('RadioDirect system palette follows OS and retains audio state, favorites a
   await tab(page,'NL').click();
   await expect(page.locator('body')).toHaveCSS('background-image','none');
   await expect(eq(page,'538')).toBeVisible();
+});
+
+
+for(const width of [320,390,1440]){
+  test('Volume fills control row with optional sleep timer and cast at '+width+'px',async({page},info)=>{
+    await page.setViewportSize({width,height:900});
+    await seed(page,{'radio-station-id':'538','radio-volume':'0.75'});
+    const volume=page.locator('#volume');
+    const timer=page.locator('#sleepButton');
+    const utility=page.locator('.utility-group');
+    const toggle=page.locator('#sleepTimerToggle');
+    // Simulate only route availability; the real cast transport is not invoked.
+    const route=page.locator('#routeWrap');
+    await route.evaluate(el=>el.hidden=true);
+    await expect(timer).toBeHidden();
+    await expect(utility).toBeHidden();
+    const fit=async()=>{
+      const result=await page.evaluate(()=>{
+        const row=document.querySelector('.control-row');
+        const group=row.querySelector('.volume-group');
+        const slider=document.querySelector('#volumeSlider');
+        const percent=document.querySelector('#volumePercent');
+        const input=document.querySelector('#volume');
+        const css=getComputedStyle(row);
+        const box=el=>el.getBoundingClientRect();
+        const edge=box(row).right-parseFloat(css.paddingRight)-parseFloat(css.borderRightWidth);
+        const utility=row.querySelector('.utility-group');
+        const utilVisible=getComputedStyle(utility).display!=='none';
+        return {width:box(input).width, gap:box(group).right-box(percent).right,
+          end:edge-(utilVisible?box(utility).right:box(group).right),
+          overlap:box(input).right>box(percent).left+1 ||
+            (utilVisible && box(percent).right>box(utility).left+1),
+          overflow:document.documentElement.scrollWidth>document.documentElement.clientWidth+1,
+          sliderRight:Math.abs(box(slider).right-box(percent).right)};
+      });
+      expect(result.width).toBeGreaterThan(20);
+      expect(Math.abs(result.gap)).toBeLessThanOrEqual(1);
+      expect(Math.abs(result.end)).toBeLessThanOrEqual(1);
+      expect(result.sliderRight).toBeLessThanOrEqual(1);
+      expect(result.overlap).toBe(false);
+      expect(result.overflow).toBe(false);
+      return result.width;
+    };
+    const full=await fit();
+    await menu(page);
+    await page.locator('#settingsDisplayOptions summary').click();
+    await expect(toggle).not.toBeChecked();
+    await toggle.check();
+    await closeSettingsMenu(page);
+    await expect(timer).toBeVisible();
+    await expect(utility).toBeVisible();
+    expect(await fit()).toBeLessThan(full);
+    await timer.click();
+    await page.locator('.sleep-option[data-minutes="15"]').click();
+    await expect(timer).toHaveClass(/\bactive\b/);
+    await route.evaluate(el=>el.hidden=false);
+    await fit();
+    await info.attach('volume-timer-cast-'+width,{body:await page.locator('.control-row').screenshot({animations:'disabled'}),contentType:'image/png'});
+    await route.evaluate(el=>el.hidden=true);
+    await page.reload();
+    await expect(timer).toBeVisible();
+    await expect(timer).toHaveClass(/\bactive\b/);
+    await page.locator('#playButton').click();
+    await playing(page);
+    await menu(page);
+    const details=page.locator('#settingsDisplayOptions');
+    if(!(await details.evaluate(el=>el.open))) await details.locator('summary').click();
+    await expect(toggle).toBeChecked();
+    await toggle.uncheck();
+    await closeSettingsMenu(page);
+    await expect(timer).toBeHidden();
+    await expect(timer).not.toHaveClass(/\bactive\b/);
+    await expect(page.locator('#sleepMenu')).toBeHidden();
+    await playing(page);
+    await route.evaluate(el=>el.hidden=true);
+    expect(await fit()).toBeGreaterThanOrEqual(full-1);
+    expect(await page.evaluate(()=>localStorage.getItem('radio-sleep-until'))).toBeNull();
+    await page.reload();
+    await expect(timer).toBeHidden();
+  });
+}
+
+test('existing running sleep timer remains visible after upgrade',async({page})=>{
+  await seed(page,{'radio-sleep-until':String(Date.now()+15*60000)});
+  await expect(page.locator('#sleepButton')).toBeVisible();
+  await expect(page.locator('#sleepButton')).toHaveClass(/\bactive\b/);
 });

@@ -146,6 +146,11 @@
             <input id="miniPlayerToggle" type="checkbox" checked>
           </label>
 
+          <label data-menu="sleep" class="artwork-toggle settings-row">
+            <span>Slaaptimer tonen</span>
+            <input id="sleepTimerToggle" type="checkbox">
+          </label>
+
           <label data-menu="animations" class="artwork-toggle settings-row">
             <span>Animaties tonen</span>
             <input id="animationsToggle" type="checkbox" checked>
@@ -584,7 +589,7 @@
               </div>
 
 
-              <div class="sleep-wrap">
+              <div class="sleep-wrap" hidden>
 
                 <button
                   id="sleepButton"

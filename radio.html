@@ -3041,10 +3041,10 @@ function readRadioStringSet(key) {
     .volume-slider {
       display: flex;
       align-items: center;
-      flex: 1 1 auto;
-      width: 100%;
-      min-width: 54px;
-      max-width: 232px;
+      flex: 1 1 0;
+      width: auto;
+      min-width: 0;
+      max-width: none;
       gap: 4px;
       min-height: 44px;
     }
@@ -3065,6 +3065,8 @@ function readRadioStringSet(key) {
       padding-left: 8px;
       border-left: 1px solid var(--border);
     }
+    /* No separator or reserved space when neither optional utility is visible. */
+    .utility-group:not(:has(> :not([hidden]))) { display: none; }
     .control-row .icon-button {
       width: 44px;
       height: 44px;
@@ -3573,7 +3575,7 @@ function readRadioStringSet(key) {
       .artwork { width: 150px; }
       .station-name { font-size: 13px; }
       .station-select { padding-right: 54px; }
-      .volume-slider { min-width: 48px; }
+      .volume-slider { min-width: 0; }
     }
     .station-search-toggle {
         display: grid;
@@ -4394,6 +4396,11 @@ function readRadioStringSet(key) {
             <input id="miniPlayerToggle" type="checkbox" checked>
           </label>
 
+          <label data-menu="sleep" class="artwork-toggle settings-row">
+            <span>Slaaptimer tonen</span>
+            <input id="sleepTimerToggle" type="checkbox">
+          </label>
+
           <label data-menu="animations" class="artwork-toggle settings-row">
             <span>Animaties tonen</span>
             <input id="animationsToggle" type="checkbox" checked>
@@ -4832,7 +4839,7 @@ function readRadioStringSet(key) {
               </div>
 
 
-              <div class="sleep-wrap">
+              <div class="sleep-wrap" hidden>
 
                 <button
                   id="sleepButton"
@@ -13906,7 +13913,32 @@ window.addEventListener("focus", refreshAfterForegroundResume);
    SLEEP TIMER
    ========================================================= */
 
+const sleepTimerToggle = document.getElementById("sleepTimerToggle");
+const sleepWrap = sleepButton.closest(".sleep-wrap");
+const sleepVisibilityPreference = readRadioPreference("radio-show-sleep-timer");
+// New visitors start with the feature off; preserve an already-running
+// timer from before this setting existed, unless globally disabled.
+let sleepTimerVisible = !disabledMenu.has("sleep") &&
+  (sleepVisibilityPreference === "true" ||
+   (sleepVisibilityPreference === null && sleepUntil > Date.now()));
+
+function applySleepTimerVisibility() {
+  sleepTimerToggle.checked = sleepTimerVisible;
+  sleepWrap.hidden = !sleepTimerVisible;
+  if (!sleepTimerVisible) {
+    closeSleepMenu();
+    if (sleepUntil) setSleepTimer(0);
+  }
+}
+sleepTimerToggle.addEventListener("change", () => {
+  sleepTimerVisible = !disabledMenu.has("sleep") && sleepTimerToggle.checked;
+  saveRadioPreference("radio-show-sleep-timer", sleepTimerVisible);
+  applySleepTimerVisibility();
+});
+applySleepTimerVisibility();
+
 function openSleepMenu() {
+  if (!sleepTimerVisible) return;
 
   sleepMenu.hidden =
     false;
@@ -14129,6 +14161,7 @@ function setSleepTimer(
 
 
   if (
+    !sleepTimerVisible ||
     !Number.isInteger(
       minutes
     ) ||

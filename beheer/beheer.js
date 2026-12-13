@@ -105,7 +105,7 @@ const menuOptions = {
   order:'Eigen zendervolgorde', dark:'Donkere modus', themes:'Themazenders tonen',
   track:'Trackinfo tonen', program:'Programma-info tonen', services:'Muziekdiensten tonen',
   art:'Albumart tonen', artist:'Artiestenfoto tonen', mini:'Miniplayer tonen',
-  animations:'Animaties tonen', install:'Installeren op apparaat'
+  sleep:'Slaaptimer tonen', animations:'Animaties tonen', install:'Installeren op apparaat'
 };
 for (const [key,name] of Object.entries(menuOptions)) {
   const label=document.createElement('label');
