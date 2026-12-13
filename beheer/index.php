@@ -80,7 +80,7 @@ header('X-Robots-Tag: noindex, nofollow');
 <form id="cacheForm"><fieldset id="cacheFields" disabled>
 <label>Bewaartermijn (dagen)<input id="cacheDays" type="number" min="1" max="3650" step="1" required></label>
 <label>Opslaglimiet (MB)<input id="cacheLimit" type="number" min="0" max="1000000" step="1" required><small>0 = onbeperkt. Het verbruik telt alleen de afbeeldingsbestanden.</small></label>
-<p class="muted">De dagelijkse opruimronde verwijdert eerst verlopen afbeeldingen en vervolgens de langst ongebruikte totdat de cache binnen de limiet past.</p>
+<p class="muted">De opruimronde draait elk uur en verwijdert eerst verlopen afbeeldingen en daarna de langst ongebruikte totdat de cache binnen de ingestelde limiet past. Tussen de opruimrondes kan het verbruik hoger zijn.</p>
 <button type="submit">Cache-instellingen opslaan</button>
 </fieldset></form>
 <button id="cacheRefresh" type="button">Gegevens vernieuwen</button>

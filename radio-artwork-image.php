@@ -26,6 +26,9 @@ try {
     header('Cache-Control: private, max-age=3600');
     if ($_SERVER['REQUEST_METHOD'] === 'GET') fpassthru($stream);
     fclose($stream);
+} catch (ArtworkBusy $e) {
+    header('Retry-After: 5');
+    http_response_code(503);
 } catch (Throwable $e) {
     error_log('Artwork image: '.$e->getMessage());
     http_response_code(503);

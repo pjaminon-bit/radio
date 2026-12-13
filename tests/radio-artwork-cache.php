@@ -75,6 +75,39 @@ try {
         fclose($handle);
     }
     checkCache($photoCalls === 1,'Artist photograph must share the persistent cache');
+    // Saturation is temporary, not a negative image result or failed-download counter.
+    $slots=[];
+    for ($i=0;$i<4;$i++) {
+        $slot=radioProviderSlot('image');
+        checkCache(is_resource($slot),'Expected image slot');
+        $slots[]=$slot;
+    }
+    try {
+        $missing=str_replace('01234567','11234567',$source);
+        registerArtwork($db,$missing,$result);
+        $missingId=hash('sha256',$missing);
+        $before=artworkCacheStatus($db);
+        $rejected=false;
+        try {
+            openArtworkImage($db,$root,$missingId,fn()=>throw new RuntimeException('Unexpected upstream download'));
+        } catch (ArtworkBusy $e) { $rejected=true; }
+        checkCache($rejected,'Busy image download must be rejected');
+        checkCache(artworkCacheStatus($db)['failures']===$before['failures'],'Busy request counted as failure');
+        [$handle]=openArtworkImage($db,$root,hash('sha256',$thumb),$photoDownload);
+        fclose($handle);
+        checkCache($photoCalls===1,'Cache hits should not consume provider slots');
+    } finally {
+        foreach ($slots as $slot) fclose($slot);
+    }
+    [$handle]=openArtworkImage($db,$root,$missingId,fn()=>$png);
+    fclose($handle);
+    $shardLock=lockArtworkShard(artworkShard($root,$missingId));
+    try {
+        $rejected=false;
+        try {openArtworkImage($db,$root,$missingId,fn()=>$png);}
+        catch (ArtworkBusy $e) {$rejected=true;}
+        checkCache($rejected,'Busy shard must fail fast');
+    } finally {fclose($shardLock);}
     echo "Artwork cache checks passed\n";
 } finally {
     unset($db);

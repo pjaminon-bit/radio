@@ -1,5 +1,8 @@
 <?php
 require_once __DIR__.'/branding.php';
+require_once __DIR__.'/public-guard.php';
+
+class ArtworkBusy extends RuntimeException {}
 // Image bytes and their rebuildable index live outside Apache's document root.
 function artworkStore($root) {
     if (!is_dir($root) && !mkdir($root, 0700, true) && !is_dir($root)) {
@@ -78,9 +81,14 @@ function artworkShard($root, $id) {
 }
 
 // A fixed set of shard locks also coordinates file deletion with active downloads.
-function lockArtworkShard($dir) {
+function lockArtworkShard($dir, $nonBlocking=false) {
     $lock = fopen($dir.'/.lock', 'c');
-    if (!$lock || !flock($lock, LOCK_EX)) throw new RuntimeException('Artwork lock unavailable');
+    if (!$lock) throw new RuntimeException('Artwork lock unavailable');
+    if (!flock($lock, LOCK_EX | ($nonBlocking ? LOCK_NB : 0))) {
+        fclose($lock);
+        if ($nonBlocking) throw new ArtworkBusy('Artwork temporarily busy');
+        throw new RuntimeException('Artwork lock unavailable');
+    }
     return $lock;
 }
 
@@ -125,7 +133,8 @@ function openArtworkImage($db, $root, $id, $download = 'fetchArtworkBytes') {
     if (!$lookup->fetch()) return null;
     $lookup->closeCursor();
     $dir = artworkShard($root, $id);
-    $lock = lockArtworkShard($dir);
+    $lock = lockArtworkShard($dir,true);
+    $providerSlot = null;
     try {
         $lookup->execute([$id]);
         $row = $lookup->fetch();
@@ -134,6 +143,8 @@ function openArtworkImage($db, $root, $id, $download = 'fetchArtworkBytes') {
         $path = $dir.'/'.$id;
         $miss = !$row['mime'] || !is_file($path);
         if ($miss) {
+            $providerSlot=radioProviderSlot('image');
+            if (!$providerSlot) throw new ArtworkBusy('Image provider temporarily busy');
             $bytes = $download($row['source']);
             $info = is_string($bytes) ? @getimagesizefromstring($bytes) : false;
             if (!$info || !in_array($info['mime'], ['image/jpeg','image/webp','image/png'], true)) {
@@ -162,6 +173,7 @@ function openArtworkImage($db, $root, $id, $download = 'fetchArtworkBytes') {
             : 'UPDATE cache_control SET hits=hits+1 WHERE id=1');
         return [$file, $row['mime'], $row['bytes']];
     } finally {
+        if ($providerSlot) fclose($providerSlot);
         fclose($lock);
     }
 }
