@@ -77,3 +77,10 @@ input,select,textarea{font-size:16px}
   #beheerMenu { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
   #beheerMenu a { padding-inline:8px; overflow-wrap:anywhere; }
 }
+
+
+/* Compact audit results follow the existing history rows and studio tokens. */
+#seoAuditList{max-height:480px;overflow:auto;scrollbar-gutter:stable;margin-bottom:12px}
+.seo-audit-row{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:12px 4px;border-top:1px solid var(--line);min-width:0}
+.seo-audit-row button{flex:none}
+@media(max-width:680px){.seo-audit-row{flex-wrap:wrap;gap:8px}.seo-audit-row button{width:100%}}
