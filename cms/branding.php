@@ -38,11 +38,10 @@ function brandAppleIcon(array $brand): string {
     return $brand['icon192']===RADIODIRECT_PRESET['icon192'] ? RADIODIRECT_ASSETS.'icon-180.png'
         : ($brand['icon192']!==''?$brand['icon192']:'/apple-touch-icon.png');
 }
-function radioDirectMark(): string {
-    return '<svg class="rd-mark" viewBox="0 0 40 40" fill="currentColor" aria-hidden="true" focusable="false">'
-        .'<rect x="2" y="14" width="4" height="12" rx="2"/><rect x="10" y="9" width="4" height="22" rx="2"/>'
-        .'<rect x="18" y="4" width="4" height="32" rx="2"/><rect x="26" y="9" width="4" height="22" rx="2"/>'
-        .'<rect x="34" y="14" width="4" height="12" rx="2"/></svg>';
+// Keep the stored mark.svg identity unchanged for already published profiles.
+function radioDirectWordmark(string $theme): string {
+    $theme=$theme==='dark'?'dark':'light';
+    return '<img class="rd-wordmark rd-wordmark-'.$theme.'" src="'.RADIODIRECT_ASSETS.'wordmark-'.$theme.'.svg" alt="RadioDirect" width="190" height="40">';
 }
 function radioBrand(array $catalog): array {
     return array_replace(BRAND_DEFAULTS,$catalog['settings']['branding'] ?? []);
