@@ -74,6 +74,12 @@ async function menu(page) {
   if (await button.getAttribute('aria-expanded') !== 'true') await button.click();
   await expect(page.locator('#displaySettingsPanel')).toBeVisible();
 }
+async function closeSettingsMenu(page) {
+  const button = page.locator('#displaySettingsButton');
+  if (await button.getAttribute('aria-expanded') === 'true') await button.click();
+  await expect(button).toHaveAttribute('aria-expanded','false');
+  await expect(page.locator('#displaySettingsPanel')).toBeHidden();
+}
 async function openSearch(page) {
   const input = page.locator('#stationSearchInput');
   if (!(await input.isVisible())) await page.locator('#stationSearchToggle').click();
@@ -772,6 +778,7 @@ test('blocked localStorage leaves radio and sleep timer usable', async ({ page }
   await menu(page);
   await page.locator('#settingsDisplayOptions summary').click();
   await page.locator('#sleepTimerToggle').check();
+  await closeSettingsMenu(page);
   await page.locator('#sleepButton').click();
   await page.locator('.sleep-option[data-minutes="15"]').click();
   await expect(page.locator('#sleepButton')).toHaveClass(/\bactive\b/);
@@ -1170,6 +1177,7 @@ for(const width of [320,390,1440]){
     await page.locator('#settingsDisplayOptions summary').click();
     await expect(toggle).not.toBeChecked();
     await toggle.check();
+    await closeSettingsMenu(page);
     await expect(timer).toBeVisible();
     await expect(utility).toBeVisible();
     expect(await fit()).toBeLessThan(full);
@@ -1190,6 +1198,7 @@ for(const width of [320,390,1440]){
     if(!(await details.evaluate(el=>el.open))) await details.locator('summary').click();
     await expect(toggle).toBeChecked();
     await toggle.uncheck();
+    await closeSettingsMenu(page);
     await expect(timer).toBeHidden();
     await expect(timer).not.toHaveClass(/\bactive\b/);
     await expect(page.locator('#sleepMenu')).toBeHidden();
