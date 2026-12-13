@@ -26,11 +26,13 @@ jobs:
           docker run --rm -v "$PWD:/app:ro" -w /app rc045-radio php tests/radio-vrt-playlist.php
           docker run --rm -v "$PWD:/app:ro" -w /app rc045-radio php tests/radio-artwork-photo-select.php
           docker run --rm -v "$PWD:/app:ro" -w /app rc045-radio php tests/radio-artwork-cache.php
+          docker run --rm -v "$PWD:/app:ro" -w /app rc045-radio php tests/radio-public-guard.php
           docker run --rm -v "$PWD:/app:ro" -w /app rc045-radio php tests/radio-artwork-release-select.php
           docker run -d --name radio -p 127.0.0.1:8080:80 rc045-radio
           curl --retry 10 --retry-all-errors --retry-delay 1 --max-time 5 -fsS -D /tmp/radio-root.headers http://127.0.0.1:8080/ -o /tmp/radio.html
           grep -F '<link rel="canonical" href="https://radio.holox.nl/">' /tmp/radio.html
           python3 tests/radio-seo.py
+          python3 tests/radio-public-guard-http.py
           grep -Eq '^HTTP/[^ ]+ 200' /tmp/radio-root.headers
           grep -Ei '^Cache-Control:.*no-cache' /tmp/radio-root.headers
           test "$(curl -sS -o /dev/null -w '%{http_code}' 'http://127.0.0.1:8080/radio.html?legacy=1')" = 301
