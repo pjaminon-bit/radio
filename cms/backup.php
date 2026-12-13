@@ -76,12 +76,26 @@ function backupList(string $dest): array {
     $list=[];
     foreach (glob($dest.'/radio-*',GLOB_ONLYDIR)?:[] as $dir) {
         if (is_link($dir) || !preg_match('/^radio-[0-9]{8}T[0-9]{6}Z-[a-f0-9]{12}$/D',basename($dir))) continue;
-        // A corrupt bundle is not a successful backup and is left for inspection.
-        try {$manifest=backupVerify($dir); $list[$dir]=$manifest['created'];}
-        catch (Throwable $e) {fwrite(STDERR,"Invalid backup: ".basename($dir)."\n");}
+        // Cheap listing; only verify candidates as needed. Never trust a timestamp
+        // alone as evidence that a recoverable backup exists.
+        $path=$dir.'/manifest.json';
+        if (!is_file($path) || is_link($path)) continue;
+        $manifest=json_decode((string)@file_get_contents($path,false,null,0,8192),true);
+        if (is_int($manifest['created']??null) && $manifest['created']<=time()) $list[$dir]=$manifest['created'];
     }
     arsort($list,SORT_NUMERIC);
     return $list;
+}
+function backupLatest(array $list): ?int {
+    foreach ($list as $dir=>$created) {
+        try {
+            backupVerify($dir);
+            return $created;
+        } catch (Throwable $e) {
+            fwrite(STDERR,"Invalid backup: ".basename($dir)."\n");
+        }
+    }
+    return null;
 }
 function backupCreate(string $data,string $dest,int $keepDays,int $intervalHours,bool $force=false): ?string {
     umask(0077);
@@ -97,7 +111,14 @@ function backupCreate(string $data,string $dest,int $keepDays,int $intervalHours
     $temp=null;
     try {
         $list=backupList($dest);
-        if (!$force && $list && reset($list)>time()-$intervalHours*3600) return null;
+        $latest=backupLatest($list);
+        if (!$force && $latest!==null && $latest>time()-$intervalHours*3600) return null;
+        // A killed process may leave one staging directory. Remove only
+        // our recognized old partials, while holding the exclusive lock.
+        foreach (glob($dest.'/.partial-*',GLOB_ONLYDIR)?:[] as $partial) {
+            if (preg_match('/^\.partial-[0-9]{8}T[0-9]{6}Z-[a-f0-9]{12}$/D',basename($partial)) &&
+                !is_link($partial) && filemtime($partial)<time()-86400) backupRemove($partial);
+        }
         $catalog=$data.'/catalog.sqlite'; $admin=$data.'/admin.hash';
         backupCheck(is_file($catalog) && !is_link($catalog) && is_file($admin) && !is_link($admin),'Catalog or administrator hash not initialized');
         $hashBefore=(string)file_get_contents($admin);
@@ -123,7 +144,12 @@ function backupCreate(string $data,string $dest,int $keepDays,int $intervalHours
         backupCheck(rename($temp,$final),'Cannot publish backup');
         $temp=null;
         // Keep the new verified bundle even if older bundles exceed retention.
-        foreach ($list as $dir=>$created) if ($created<time()-$keepDays*86400) backupRemove($dir);
+        foreach ($list as $dir=>$created) {
+            if ($created>=time()-$keepDays*86400) continue;
+            try {backupVerify($dir);}
+            catch (Throwable $e) {continue;} // leave corrupt bundles for investigation
+            backupRemove($dir);
+        }
         return $final;
     } finally {
         if ($temp!==null) backupRemove($temp);
@@ -184,9 +210,9 @@ function backupCli(array $argv): int {
         $days=backupEnvInt('RADIO_BACKUP_RETENTION_DAYS',14,365);
         if ($mode==='status') {
             $list=backupList($dest);
-            backupCheck((bool)$list,'No verified backup');
-            $created=reset($list);
-            echo 'Latest verified backup: '.gmdate(DATE_ATOM,$created).' UTC; count: '.count($list)."\n";
+            $created=backupLatest($list);
+            backupCheck($created!==null,'No verified backup');
+            echo 'Latest verified backup: '.gmdate(DATE_ATOM,$created).'; candidates: '.count($list)."\n";
             backupCheck($created>=time()-($hours+1)*3600,'Backup overdue');
             return 0;
         }
