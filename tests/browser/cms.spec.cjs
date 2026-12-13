@@ -73,7 +73,7 @@ async function fixture(page) {
       // arbitrary URL. Keep the actual PHP page headers, including its CSP.
       const allowed = ['/beheer/','/beheer/index.php','/beheer/beheer.css','/beheer/beheer.js'].includes(url.pathname)
         || /^\/assets\/radio\/logos\/(?:themes\/)?[a-zA-Z0-9_-]+\.(?:png|svg)$/.test(url.pathname)
-        || url.pathname==='/assets/radio/radiodirect-v1/icon-192.png';
+        || ['/assets/radio/radiodirect-v1/icon-192.png','/assets/radio/radiodirect-v1/wordmark-light.svg','/assets/radio/radiodirect-v1/wordmark-dark.svg'].includes(url.pathname);
       if(!allowed || request.method!=='GET') return reply({error:'Not found'},404);
       const target = new URL(ROOT);
       target.pathname=url.pathname;
@@ -331,6 +331,12 @@ test('RadioDirect preset previews the mark and preserves domain and privacy sett
   await page.getByRole('link',{name:'Merk en domein',exact:true}).click();
   const section=page.locator('#brandSettings');
   await expect(section.locator('.rd-preview')).toHaveCount(2);
+  for(const theme of ['light','dark']){
+    const logo=section.locator('.rd-preview.rd-'+theme+' img');
+    await expect(logo).toHaveAttribute('src','/assets/radio/radiodirect-v1/wordmark-'+theme+'.svg');
+    await expect(logo).toHaveAttribute('alt','RadioDirect');
+    await expect.poll(()=>logo.evaluate(img=>img.complete&&img.naturalWidth===190)).toBe(true);
+  }
   await expect(section.locator('.rd-icon-preview img')).toBeVisible();
   await expect.poll(()=>section.locator('.rd-icon-preview img').evaluate(img=>img.naturalWidth)).toBe(192);
   const domain=section.locator('[data-brand-field="publicOrigin"]');
@@ -357,6 +363,11 @@ test('RadioDirect preset previews the mark and preserves domain and privacy sett
     await page.emulateMedia({colorScheme:scheme});
     await expect(page.locator('body')).toHaveCSS('background-color',bg);
     await expect(page.locator('#publish')).toHaveCSS('color',ink);
+    const logo=page.locator('#cmsBrandMark img:visible');
+    await expect(logo).toHaveCount(1);
+    await expect(logo).toHaveAttribute('src','/assets/radio/radiodirect-v1/wordmark-'+scheme+'.svg');
+    await expect.poll(()=>logo.evaluate(img=>img.complete&&img.naturalWidth===190)).toBe(true);
+    await expect(page.locator('#cmsBrandName')).toBeHidden();
   }
   expect(f.actions).not.toContain('publish');
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1)).toBe(true);
