@@ -133,6 +133,7 @@ for (const input of brandFields) {
   input.addEventListener('input',()=>{
     catalog.settings.branding ??= {};
     catalog.settings.branding[input.dataset.brandField]=input.type==='checkbox'?input.checked:input.value;
+    updateCmsBrand(catalog.settings.branding);
     updatePrivacyReadiness();
     changed();
   });
@@ -149,6 +150,8 @@ function updateCmsBrand(branding) {
     nameNode.append(direct);
   } else nameNode.textContent=name==='radio.'?'RADIO':name;
   byId('cmsBrandMark').hidden=!isRadioDirect;
+  if (isRadioDirect) document.documentElement.dataset.radioBrand='radiodirect';
+  else delete document.documentElement.dataset.radioBrand;
   document.title=name+' · Beheer';
 }
 byId('rdPresetApply').onclick=()=>{
