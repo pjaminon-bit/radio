@@ -104,8 +104,8 @@ try {
     if (radioDirectIdentity($brand)) {
         $html=str_replace('<html lang="nl">','<html lang="nl" data-radio-brand="radiodirect">',$html);
         $html=str_replace('content="#080a0f"','content="#081525"',$html);
-        $logo=radioDirectMark();
-        $brandNameMarkup='Radio<span class="rd-direct">Direct</span>';
+        $logo='';
+        $brandNameMarkup=radioDirectWordmark('light').radioDirectWordmark('dark');
     }
     // Public privacy disclosures are plain text. Empty fields remain omitted.
     $privacy='';

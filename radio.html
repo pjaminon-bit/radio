@@ -4240,17 +4240,28 @@ function readRadioStringSet(key) {
 .brand-name { min-width:0; overflow-wrap:anywhere; }
 .header-tools { flex-shrink:0; }
 
-/* RadioDirect wordmark only; custom and legacy marks retain their existing style.
-   A static five-bar mark is distinct from the existing three-bar on-air state. */
-.brand:has(.rd-mark) { gap:12px; font-size:clamp(22px, 2.5vw, 28px); font-weight:800; line-height:1.1; }
-.brand .rd-mark { width:32px; height:32px; flex:none; color:var(--rd-brand-accent); }
-.brand .rd-direct { color:var(--rd-brand-accent); }
-.brand:has(.rd-mark) .brand-name { white-space:nowrap; }
-@media (max-width:359px) {
-  .brand:has(.rd-mark) { gap:8px; }
-  .brand .rd-mark { width:28px; height:28px; }
+/* Fixed vector wordmark: one visible, accessible image per resolved theme.
+   The logo is independent of the three-bar live playback indicator. */
+:root[data-radio-brand="radiodirect"] .brand-name { display:block; min-width:0; }
+.brand .rd-wordmark {
+  display:block;
+  width:190px;
+  max-width:100%;
+  height:auto;
 }
-
+.brand .rd-wordmark-light { display:none; }
+:root[data-theme="light"] .brand .rd-wordmark-light { display:block; }
+:root[data-theme="light"] .brand .rd-wordmark-dark { display:none; }
+@media (prefers-color-scheme:light) {
+  :root[data-theme="system"] .brand .rd-wordmark-light { display:block; }
+  :root[data-theme="system"] .brand .rd-wordmark-dark { display:none; }
+}
+@media (max-width:760px) {
+  .brand .rd-wordmark { width:160px; }
+}
+@media (max-width:359px) {
+  .brand .rd-wordmark { width:146px; }
+}
 
 /* RadioDirect presentation: use the semantic palette without touching
    the directory DOM, media state, station-specific accents or preferences. */

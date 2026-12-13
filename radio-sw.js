@@ -7,6 +7,8 @@ const SHELL_FILES = [
   "/android-chrome-192x192.png",
   "/android-chrome-512x512.png",
   "/assets/radio/radiodirect-v1/favicon.svg",
+  "/assets/radio/radiodirect-v1/wordmark-light.svg",
+  "/assets/radio/radiodirect-v1/wordmark-dark.svg",
   "/assets/radio/radiodirect-v1/icon-180.png",
   "/assets/radio/radiodirect-v1/icon-192.png",
   "/assets/radio/radiodirect-v1/icon-512.png",

@@ -1066,16 +1066,27 @@ for (const width of [1440, 1024, 820, 768, 390, 320]) {
 test('RadioDirect wordmark and fixed favicon remain readable across themes and station selection',async({page},info)=>{
   expect(BRAND,'isolated RadioDirect fixture').toBeTruthy();
   await seed(page,{'radio-station-id':'538','radio-theme':'light'},BRAND);
-  const mark=page.locator('.brand .rd-mark'), name=page.locator('.brand-name');
-  await expect(name).toHaveText('RadioDirect');
-  await expect(mark.locator('rect')).toHaveCount(5);
+  const mark=page.locator('.brand .rd-wordmark:visible');
+  await expect(mark).toHaveCount(1);
+  await expect(mark).toHaveAttribute('alt','RadioDirect');
+  await expect(page.locator('.brand').getByRole('img',{name:'RadioDirect',exact:true})).toHaveCount(1);
   await expect(page.locator('#dynamicFavicon')).toHaveAttribute('href','/assets/radio/radiodirect-v1/favicon.svg');
   for(const width of [1440,1024,820,768,390,320]){
     await page.setViewportSize({width,height:900});
     for(const theme of ['light','dark']){
       await page.evaluate(theme=>document.documentElement.dataset.theme=theme,theme);
       const accent=theme==='light'?'rgb(0, 105, 181)':'rgb(0, 180, 255)';
-      await expect(mark).toHaveCSS('color',accent);
+      await expect(mark).toHaveCount(1);
+      await expect(mark).toHaveAttribute('src','/assets/radio/radiodirect-v1/wordmark-'+theme+'.svg');
+      // WebKit can report rendered SVG dimensions rather than the authored viewport.
+    // Check decoded artwork and its actual layout; the HTTP suite checks exact SVG dimensions.
+    await expect.poll(()=>mark.evaluate(async img=>{
+      if(!img.complete||!img.naturalWidth||!img.naturalHeight) return false;
+      try { await img.decode(); } catch { return false; }
+      const {width,height}=img.getBoundingClientRect();
+      return width>0&&height>0&&Math.abs(height-width*40/190)<=1;
+    })).toBe(true);
+      await expect(page.locator('.brand').getByRole('img',{name:'RadioDirect',exact:true})).toHaveCount(1);
       await expect(page.locator('body')).toHaveCSS('background-color',theme==='light'?'rgb(245, 247, 250)':'rgb(8, 21, 37)');
       await expect(card(page,'538')).toHaveCSS('background-color',theme==='light'?'rgb(232, 245, 255)':'rgb(16, 47, 73)');
       await expect(card(page,'538')).toHaveCSS('border-top-color',accent);
@@ -1095,7 +1106,7 @@ test('RadioDirect wordmark and fixed favicon remain readable across themes and s
   await card(page,'npo2').locator('.station-select').click();
   await expect(title(page)).toHaveText('NPO Radio 2');
   await expect(page.locator('#dynamicFavicon')).toHaveAttribute('href','/assets/radio/radiodirect-v1/favicon.svg');
-  await expect(name).toHaveText('RadioDirect');
+  await expect(mark).toHaveAttribute('alt','RadioDirect');
 });
 
 
@@ -1107,6 +1118,7 @@ test('RadioDirect system palette follows OS and retains audio state, favorites a
   await expect(page.locator('html')).toHaveAttribute('data-radio-brand','radiodirect');
   await expect(page.locator('html')).toHaveAttribute('data-theme','system');
   await expect(page.locator('#themeColor')).toHaveAttribute('content','#F5F7FA');
+  await expect(page.locator('.brand .rd-wordmark:visible')).toHaveAttribute('src','/assets/radio/radiodirect-v1/wordmark-light.svg');
   await page.locator('#playButton').click();
   await playing(page);
   await expect(eq(page,'538')).toBeVisible();
@@ -1118,6 +1130,7 @@ test('RadioDirect system palette follows OS and retains audio state, favorites a
   await page.emulateMedia({colorScheme:'dark',reducedMotion:'reduce'});
   await expect(page.locator('body')).toHaveCSS('background-color','rgb(8, 21, 37)');
   await expect(page.locator('#themeColor')).toHaveAttribute('content','#081525');
+  await expect(page.locator('.brand .rd-wordmark:visible')).toHaveAttribute('src','/assets/radio/radiodirect-v1/wordmark-dark.svg');
   await expect(page.locator('html')).toHaveAttribute('data-theme','system');
   await playing(page);
   await expect(title(page)).toHaveText('Radio 538');
