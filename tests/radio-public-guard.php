@@ -31,13 +31,17 @@ try {
     guardCheck(radioReadBucket($file,'different')===null,'Foreign key accepted');
     $collision=null;
     $buckets=[];
-    for ($i=0;$i<10000;$i++) {
+    // Pigeonhole guarantee, not a probabilistic collision with a chosen key.
+    for ($i=0;$i<2049;$i++) {
         $candidate='test-'.$i;
         $path=radioCacheBucket($dir,'track',$candidate);
-        $buckets[$path]=true;
-        if ($path===$file) $collision=$candidate;
+        if (isset($buckets[$path]) && $collision===null) {
+            $key=$buckets[$path]; $collision=$candidate; $file=$path;
+        }
+        $buckets[$path]=$candidate;
     }
     guardCheck(count($buckets)<=2048 && $collision!==null,'Bucket bounds/collision');
+    radioWriteBucket($file,$key,['expires'=>100,'result'=>['title'=>'Song A']]);
     radioWriteBucket($file,$collision,['expires'=>101,'result'=>['title'=>'Song B']]);
     guardCheck(radioReadBucket($file,$key)===null && radioReadBucket($file,$collision)['result']['title']==='Song B','Collision returned wrong track');
     radioWriteBucket($file,$collision,['result'=>str_repeat('x',131073)]);
