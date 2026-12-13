@@ -43,6 +43,8 @@ function seoAudit(array $catalog,string $webRoot): array {
     $inactive=[];
     foreach (SEO_PAGES as $path=>$page) if (!isset($categories[$path])) $inactive[]=['path'=>$path,'label'=>$page['label']];
     return ['rows'=>array_values($rows),'inactive'=>$inactive,
-        'stationCount'=>count($pages)-count($categories),'categoryCount'=>count($categories),
+        'stationCount'=>count($pages)-count($categories),
+        'categoryCount'=>count(array_filter($categories,fn($page)=>empty($page['info']))),
+        'informationCount'=>count(array_filter($categories,fn($page)=>!empty($page['info']))),
         'indexable'=>$brand['indexable'],'origin'=>$brand['publicOrigin']];
 }
