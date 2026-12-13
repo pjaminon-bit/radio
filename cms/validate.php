@@ -85,7 +85,7 @@ function validateCatalog(mixed $catalog): array {
     $result = ['defaultStation'=>$settings['defaultStation'], 'showThemes'=>$settings['showThemes'],
         'christmasEnabled'=>$settings['christmasEnabled'] ?? false];
     if (array_key_exists('disabledMenu', $settings)) {
-        $keys = ['order','dark','themes','track','program','services','art','artist','mini','animations','install'];
+        $keys = ['order','dark','themes','track','program','services','art','artist','mini','sleep','animations','install'];
         $disabled = $settings['disabledMenu'];
         check(is_array($disabled) && array_is_list($disabled) && count($disabled) <= count($keys), 'Ongeldige menuopties.');
         foreach ($disabled as $key) check(in_array($key,$keys,true), 'Onbekende menuoptie.');
