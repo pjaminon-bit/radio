@@ -1,6 +1,6 @@
-# RC045 Radio
+# RadioDirect
 
-De radio-app voor radio.holox.nl. GitHub Actions controleert de broncode en de PHP/Apache-container. Na geslaagde controles op main activeert de workflow Coolify met de secrets COOLIFY_WEBHOOK en COOLIFY_TOKEN.
+RadioDirect is een webapp voor Nederlandse en Belgische internetradio. De technische host is radio.holox.nl; het beoogde publieke domein is radiodirect.nl. GitHub Actions controleert de broncode en de PHP/Apache-container. Na geslaagde controles op main activeert de workflow Coolify met de secrets COOLIFY_WEBHOOK en COOLIFY_TOKEN.
 
 ## Zenderbeheer in Coolify
 
@@ -53,8 +53,8 @@ Elke pull request en iedere wijziging op main doorloopt nu, naast de bestaande N
 Lokaal (Node 22 en Docker):
 
 ```sh
-docker build -t rc045-radio .
-docker run --rm -d --name radio -p 127.0.0.1:8080:80 rc045-radio
+docker build -t radiodirect-local .
+docker run --rm -d --name radio -p 127.0.0.1:8080:80 radiodirect-local
 npm install --no-package-lock --ignore-scripts
 npx playwright install chromium firefox webkit
 npm run test:browser
