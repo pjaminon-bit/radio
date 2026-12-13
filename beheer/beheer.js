@@ -156,8 +156,12 @@ function renderSeoAudit() {
   if (!seoAuditData) return;
   const query=byId('seoAuditSearch').value.trim().toLocaleLowerCase('nl');
   const onlyIssues=byId('seoAuditIssues').checked;
-  const rows=seoAuditData.rows.filter(row=>(!onlyIssues || row.issues.length) &&
-    (row.label+' '+row.path+' '+row.title+' '+row.description).toLocaleLowerCase('nl').includes(query));
+  const rows=seoAuditData.rows.filter(row=>{
+    const station=row.stationId===null?null:catalog.stations.find(s=>s.id===row.stationId);
+    const failed=station && streamChecks.get(streamCheckKey(station.id,station.stream))?.error;
+    return (!onlyIssues || row.issues.length || failed) &&
+      (row.label+' '+row.path+' '+row.title+' '+row.description).toLocaleLowerCase('nl').includes(query);
+  });
   const list=byId('seoAuditList');
   list.replaceChildren();
   for (const row of rows) {
@@ -206,7 +210,7 @@ byId('seoAuditRun').onclick=async()=>{
     if(generation!==seoAuditGeneration) return;
     seoAuditData=report;
     const affected=report.rows.filter(row=>row.issues.length).length;
-    byId('seoAuditStatus').textContent=report.stationCount+' zenderpagina’s, '+report.categoryCount+' categorieën · '+affected+' pagina’s met aandachtspunten.';
+    byId('seoAuditStatus').textContent=report.stationCount+' zenderpagina’s, '+report.categoryCount+' '+(report.categoryCount===1?'categorie':'categorieën')+' · '+affected+' pagina’s met metadata- of logo-aandachtspunten.';
     byId('seoAuditInactive').textContent=report.inactive.length
       ? 'Niet openbare categorieën (geen beschikbare zenders): '+report.inactive.map(row=>row.label).join(', ')+'.'
       : 'Alle categorieën hebben beschikbare zenders.';
@@ -383,7 +387,7 @@ byId('preview').onclick=async()=>{
   const result=(label,error=false)=>{
     if(generation!==streamCheckGeneration) return;
     if(streamChecks.size>=1000 && !streamChecks.has(key)) streamChecks.delete(streamChecks.keys().next().value);
-    streamChecks.set(key,{label,at:Date.now()});
+    streamChecks.set(key,{label,error,at:Date.now()});
     message(label,error);
     renderSeoAudit();
   };
