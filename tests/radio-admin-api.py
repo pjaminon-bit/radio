@@ -343,6 +343,42 @@ manifest=json.loads(body)
 assert status==200 and manifest["name"]=="Mijn radio" and manifest["short_name"]=="Radio"
 assert manifest["id"]=="/radio.html" and manifest["scope"]=="/" and manifest["start_url"]=="/"
 assert [i["src"] for i in manifest["icons"]]==["https://assets.example.test/192.png","https://assets.example.test/512.png"]
+# The selectable brand uses existing schema fields and leaves the domain/index flag alone.
+state = admin.call()
+branded = copy.deepcopy(state["catalog"])
+asset = "/assets/radio/radiodirect-v1/"
+brand = branded["settings"]["branding"]
+brand.update(name="RadioDirect", logo=asset+"mark.svg", favicon=asset+"favicon.svg",
+             socialImage=asset+"social-1200x630.png", appName="RadioDirect", appShortName="RadioDirect",
+             icon192=asset+"icon-192.png", icon512=asset+"icon-512.png")
+revision = state["revision"]
+saved = admin.call("publish", {"revision": revision, "catalog": branded})
+assert saved["catalog"]["settings"]["branding"]["publicOrigin"] == origin
+assert saved["catalog"]["settings"]["branding"]["indexable"] is True
+status, robots, html = public_response("/", "radio.holox.nl")
+assert status == 200 and robots == "noindex, follow"
+assert '<svg class="rd-mark"' in html and 'Radio<span class="rd-direct">Direct</span>' in html
+assert 'href="'+asset+'icon-180.png"' in html
+assert 'href="'+asset+'favicon.svg" data-brand-favicon="fixed"' in html
+assert 'content="'+origin+asset+'social-1200x630.png"' in html
+status, _, body = public_response("/radio-manifest.json", "radio.example.test")
+manifest = json.loads(body)
+assert status == 200 and manifest["name"] == "RadioDirect"
+assert manifest["id"] == "/radio.html" and manifest["scope"] == "/" and manifest["start_url"] == "/"
+assert [(i["sizes"], i["purpose"]) for i in manifest["icons"]] == [
+    ("192x192","any"),("512x512","any"),("192x192","maskable"),("512x512","maskable")]
+for icon in manifest["icons"]:
+    conn = http.client.HTTPConnection("127.0.0.1",8082,timeout=10)
+    conn.request("GET",icon["src"])
+    response = conn.getresponse()
+    data = response.read()
+    conn.close()
+    assert response.status == 200 and data[:8] == b"\x89PNG\r\n\x1a\n"
+    size = int(icon["sizes"].split("x")[0])
+    assert int.from_bytes(data[16:20],"big") == int.from_bytes(data[20:24],"big") == size
+# Restore the custom branding in this disposable database; previous identity still works.
+restored = admin.call("restore", {"revision": saved["revision"], "sourceRevision": revision})
+assert restored["catalog"] == state["catalog"]
 admin.call("logout")
 admin.call()
 admin.call("history", expected=401)
