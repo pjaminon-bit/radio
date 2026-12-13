@@ -505,7 +505,7 @@ function radioPublicInfo(array $page,string $path,array $brand,string $template)
     if ($path==='/privacy') {
         // Extract the same technical privacy text used by the existing dialog.
         if (!preg_match('~<div class="radio-privacy-body">\s*(.*?)\s*</div>\s*<div class="radio-privacy-actions">~s',$template,$m)) throw new RuntimeException('Privacy template');
-        return str_replace('<!-- radio:privacy-contact -->',radioPrivacyDisclosure($brand),$m[1]);
+        return $content.str_replace('<!-- radio:privacy-contact -->',radioPrivacyDisclosure($brand),$m[1]);
     }
     if (in_array($path,['/contact','/rechten'],true)) {
         $email=$brand['privacyContact'];
