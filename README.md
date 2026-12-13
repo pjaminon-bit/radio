@@ -13,6 +13,39 @@ De singlepage-beheerpagina staat op `/beheer/`. Gebruik HTTPS. Bij een nieuwe in
 
 Bestaande zender-ID’s koppelen favorieten, de laatst beluisterde zender en ingebouwde themafamilies aan de juiste zender. Bij nieuwe zenders is de ID instelbaar tot publicatie. Persoonlijke luistervoorkeuren gaan voor de standaardinstellingen uit beheer. Een streamtest speelt rechtstreeks in de browser van de beheerder. De server haalt geen ingevoerde stream- of logo-URL op.
 
+## Automatische back-up en herstel in Coolify
+
+De back-up is opt-in. Er wordt nooit ongemerkt naar de tijdelijke containerlaag geschreven.
+
+1. Behoud het bestaande datavolume op `/var/lib/radio`. Voeg in Coolify een **afzonderlijk persistent volume** toe op `/var/backups/radio` (bijvoorbeeld `radio-backups`). Gebruik niet hetzelfde volume. Een tweede volume op dezelfde fysieke schijf beschermt niet tegen verlies van die schijf: kopieer de back-upbundels daarnaast versleuteld naar een afzonderlijke host of back-upbestemming.
+2. Stel na het koppelen van het nieuwe volume vanuit een root-terminal van de container uitsluitend de nieuwe back-upmap in: `chown www-data:www-data /var/backups/radio && chmod 0700 /var/backups/radio`. Controleer dat het volume daadwerkelijk afzonderlijk gekoppeld is. Zet daarna `RADIO_BACKUP_ENABLED=1` in Coolify en redeploy. Het proces draait als www-data, niet als root.
+3. Optioneel: `RADIO_BACKUP_INTERVAL_HOURS=6` (1–168 uur) en `RADIO_BACKUP_RETENTION_DAYS=14` (1–365 dagen). De scheduler controleert bij starten en elk uur of een nieuwe snapshot nodig is. Geen wijzigingen aan de bestaande zendercatalogus; de scheduler beïnvloedt niet of Apache start.
+4. Forceer de eerste back-up en controleer de status in de containerterminal:
+
+```sh
+su -s /bin/sh www-data -c 'php /opt/radio/backup.php now'
+su -s /bin/sh www-data -c 'php /opt/radio/backup.php status'
+```
+
+De opdracht geeft een niet-nul exitcode bij ontbreken van een mount, onjuiste permissies, ontbrekende bronbestanden, een corrupte/onbereikbare database of een achterstallige laatste geldige back-up (interval plus één uur). Monitor die exitcode en de containerlogs extern. Zonder ingestelde mount en opt-in is de automatische productieback-up niet geactiveerd.
+
+Elke bundel `radio-YYYYMMDDTHHMMSSZ-<id>` bevat een SQLite-snapshot (inclusief publicatiehistorie en instellingen), de Argon2id-beheerhash, het ingestelde cachebeleid en een manifest met SHA-256-checksums. SQLite VACUUM INTO maakt een consistente snapshot van gecommitteerde transacties, ook met WAL. Het beleid en de wachtwoordhash worden afzonderlijk gelezen; dit is geen atomaire transactie over drie databronnen. Bij wachtwoordwijziging tijdens het maken wordt de poging afgebroken. Er staan geen afbeeldingbytes, cachesessies of PHP-sessies in. De cachetellers beginnen na herstel opnieuw; afbeeldingen bouwen vanzelf weer op. Behoud de bijbehorende applicatieversie en Coolify-configuratie (DNS, secrets, environment en volumeconfiguratie) afzonderlijk. Bij een ongepubliceerde catalogus worden standaardzenders door dezelfde applicatieversie geleverd.
+
+Een nieuwe bundel wordt pas zichtbaar na integriteits- en checksumcontrole. Alleen oudere herkenbare, geldige bundels buiten de bewaartermijn worden na een geslaagde nieuwe back-up verwijderd. Corrupte bundels blijven staan voor onderzoek. Back-ups bevatten gevoelige beheerdata: nooit publiek delen of in Git opslaan; beperk toegang en versleutel externe kopieën. Checksums signaleren beschadiging, niet manipulatie door iemand met toegang tot de gehele bundel.
+
+### Herstelproef (geen productieoverschrijving)
+
+Gebruik dezelfde geteste applicatieversie en een afzonderlijk leeg offline herstelvolume. Bijvoorbeeld gekoppeld op `/var/restore/radio`, met eigenaar www-data en rechten 0700. Mount de gekozen back-upbundel op een leesbaar pad in die herstelcontainer. Voer als www-data uit (vervang BUNDEL door de echte mapnaam):
+
+```sh
+php /opt/radio/backup.php verify /var/backups/radio/BUNDEL
+php /opt/radio/backup.php restore /var/backups/radio/BUNDEL /var/restore/radio
+```
+
+De restore weigert een niet-lege doelmap, de live datamap of een alias daarvan. Gebruik bij een mislukte restore een nieuw leeg doel. De back-up wordt opnieuw geverifieerd voordat er bestanden worden gekopieerd. Start vervolgens een **afzonderlijke testcontainer** met het herstelvolume op `/var/lib/radio`, op een niet-publieke test-URL. Controleer login, zenders, publicatierevisie en historie, SEO/merk/privacy en cachebeleid. Verifieer dat het origineel ongewijzigd blijft. Voor werkelijk herstel: stop productie en de oude backup-job, bewaar het oude volume, wissel pas na acceptatie naar het herstelde volume en start met dezelfde compatibele image. Activeer vervolgens opnieuw de back-up en controleer de status. Draai bij problemen terug naar het oude volume. Geen automatische productie-restore.
+
+CI test de snapshot en restore in een wegwerpcontainer; daadwerkelijk mounten, externe kopie, herstelproef en configuratie blijven operationele stappen.
+
 ## Browserkwaliteit (fase 1)
 
 Elke pull request en iedere wijziging op main doorloopt nu, naast de bestaande Node/PHP-tests, Playwright in Chromium, Firefox en WebKit. De workflow start drie geïsoleerde containers: de standaardcatalogus, een gepubliceerde testcatalogus met een verborgen zender en een uitgezet gebruikersmenu-item, en een aparte CMS/API-testcontainer. De productieomgeving en de persistente catalogus worden niet gebruikt. Coolify wordt pas aangeroepen als de testjob slaagt.
