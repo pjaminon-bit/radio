@@ -7,35 +7,35 @@ const SEO_PAGES = [
         'title'=>'Online radio luisteren | Nederlandse en Belgische webradio | {brand}',
         'description'=>'Luister live naar Nederlandse, Belgische en regionale radiozenders. Kies je favoriete webradio, ontdek themakanalen en bekijk welke muziek er speelt.',
         'heading'=>'Online radio luisteren',
-        'text'=>'Met {brand} luister je online naar live radio uit Nederland en België. Kies een station in het zenderoverzicht en druk op afspelen. Zoek op zendernaam, bewaar favorieten en stel je eigen zendervolgorde in wanneer deze optie beschikbaar is. Naast landelijke stations vind je regionale radio en themakanalen met verschillende muziekstijlen. Voor zenders die deze informatie aanbieden zie je ook het actuele nummer, de artiest en het programma. Internetradio werkt rechtstreeks in je browser; een FM-ontvanger is niet nodig.'
+        'text'=>'Met {brand} luister je online naar live radio uit Nederland en België. Kies een station in het zenderoverzicht en druk op afspelen. Zoek op zendernaam, bewaar favorieten en stel je eigen zendervolgorde in wanneer deze optie beschikbaar is. Naast landelijke stations vind je regionale radio en themakanalen met verschillende muziekstijlen. Voor zenders die deze informatie aanbieden zie je ook het actuele nummer, de artiest en het programma. Internetradio werkt rechtstreeks in je browser; een FM-ontvanger is niet nodig. Als je een zender kiest, krijgt die een eigen luisteradres dat je kunt bewaren of delen. Een zender wisselen herlaadt de speler niet.'
     ],
     '/kerstradio'=>[
         'group'=>'CHRISTMAS','label'=>'Kerstradio',
         'title'=>'Kerstradio luisteren | Live kerstzenders en kerstmuziek | {brand}',
         'description'=>'Ontdek Nederlandse en Belgische kerstzenders op één plek. Luister online naar kerstmuziek, kerstklassiekers en feestelijke radio.',
         'heading'=>'Kerstradio en kerstzenders luisteren',
-        'text'=>'Zin in kerstmuziek tijdens het werk, het versieren van de kerstboom of een gezellige avond thuis? In het tabblad Kerst vind je de beschikbare Nederlandse en Belgische kerstzenders. Kies een zender voor kerstklassiekers en feestelijke muziek. De programmering en beschikbaarheid worden bepaald door de omroepen en kunnen per seizoen veranderen. Heb je het tabblad Kerst verborgen, dan kun je het in je persoonlijke instellingen weer inschakelen zolang kerstzenders beschikbaar zijn.'
+        'text'=>'Zin in kerstmuziek tijdens het werk, het versieren van de kerstboom of een gezellige avond thuis? In het tabblad Kerst vind je de beschikbare Nederlandse en Belgische kerstzenders. Kies een zender voor kerstklassiekers en feestelijke muziek. De programmering en beschikbaarheid worden bepaald door de omroepen en kunnen per seizoen veranderen. Heb je het tabblad Kerst verborgen, dan kun je het in je persoonlijke instellingen weer inschakelen zolang kerstzenders beschikbaar zijn. De zenderlijst toont alleen de kerstkanalen die momenteel zijn gepubliceerd; gewone radio blijft bereikbaar via NL en BE.'
     ],
     '/nederlandse-radio'=>[
         'group'=>'NL','label'=>'Nederlandse radio',
         'title'=>'Nederlandse radio luisteren | Live radio uit Nederland | {brand}',
         'description'=>'Luister online naar landelijke Nederlandse radiozenders. Ontdek muziek, nieuws, sport en themaradio in één overzichtelijke speler.',
         'heading'=>'Nederlandse radiozenders online luisteren',
-        'text'=>'In het tabblad NL staan landelijke Nederlandse radiostations en hun beschikbare themakanalen. Wissel tussen muziek, nieuws, sport en talkradio zonder een aparte app voor elke omroep te openen. Zoek een station op naam of ontdek de muziekkanalen bij een zender. Je vindt regionale Nederlandse radio onder Regionale zenders in het tabblad NL. De uitzendingen komen rechtstreeks van de zenders of hun streamingproviders.'
+        'text'=>'In het tabblad NL staan landelijke Nederlandse radiostations en hun beschikbare themakanalen. Wissel tussen muziek, nieuws, sport en talkradio zonder een aparte app voor elke omroep te openen. Zoek een station op naam of ontdek de muziekkanalen bij een zender. Je vindt regionale Nederlandse radio onder Regionale zenders in het tabblad NL. De uitzendingen komen rechtstreeks van de zenders of hun streamingproviders. Via de muziekstijl-overzichten kun je bovendien landgrenzen oversteken, bijvoorbeeld om rock- of dancekanalen te vergelijken.'
     ],
     '/belgische-radio'=>[
         'group'=>'BE','label'=>'Belgische radio',
         'title'=>'Belgische radio luisteren | Vlaamse radio live | {brand}',
         'description'=>'Luister naar Belgische en Vlaamse radiozenders via internet. Ontdek beschikbare muziekzenders, nieuws en themakanalen.',
         'heading'=>'Belgische en Vlaamse radio luisteren',
-        'text'=>'Via het tabblad BE luister je naar beschikbare Belgische radiozenders, waaronder Vlaamse stations met muziek, nieuws en actualiteit. Zoek op de naam van je favoriete zender en start de livestream in je browser. Zo kun je ook buiten België naar een station luisteren wanneer de omroep de stream op jouw locatie beschikbaar stelt. Gebruik favorieten om je vertrouwde stations snel terug te vinden.'
+        'text'=>'Via het tabblad BE luister je naar beschikbare Belgische radiozenders, waaronder Vlaamse stations met muziek, nieuws en actualiteit. Zoek op de naam van je favoriete zender en start de livestream in je browser. Zo kun je ook buiten België naar een station luisteren wanneer de omroep de stream op jouw locatie beschikbaar stelt. Gebruik favorieten om je vertrouwde stations snel terug te vinden. Nederlandse en Belgische versies van een station hebben elk een eigen luisterpagina, zodat je de juiste uitzending kunt kiezen.'
     ],
     '/regionale-radio'=>[
         'group'=>'LOCAL_NL','label'=>'Regionale radio',
         'title'=>'Regionale radio luisteren | Lokale Nederlandse radio | {brand}',
         'description'=>'Ontdek regionale Nederlandse radiozenders. Luister online naar muziek, regionaal nieuws en programma’s uit verschillende provincies.',
         'heading'=>'Regionale Nederlandse radio luisteren',
-        'text'=>'In het tabblad NL kun je de groep Regionale zenders uitklappen om regionale Nederlandse radiozenders te ontdekken. Luister naar nieuws uit de regio, lokale programma’s en muziek, ook wanneer je buiten het normale FM-bereik bent. Zoek naar een omroep in het overzicht of bewaar een zender als favoriet. Voor landelijke zenders kun je terecht bij Nederlandse radio.'
+        'text'=>'In het tabblad NL kun je de groep Regionale zenders uitklappen om regionale Nederlandse radiozenders te ontdekken. Luister naar nieuws uit de regio, lokale programma’s en muziek, ook wanneer je buiten het normale FM-bereik bent. Zoek naar een omroep in het overzicht of bewaar een zender als favoriet. Voor landelijke zenders kun je terecht bij Nederlandse radio. Zoek ook op de provincienaam om de beschikbare regionale stations te vinden; in Zuid-Holland zijn bijvoorbeeld afzonderlijke regionale uitzendingen mogelijk.'
     ],
     '/jaren-80-radio'=>[
         'group'=>'','genre'=>'jaren-80-radio','label'=>'Jaren 80 radio',
