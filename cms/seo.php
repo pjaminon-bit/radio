@@ -504,7 +504,7 @@ function radioPublicInfo(array $page,string $path,array $brand,string $template)
     foreach (preg_split('/\\R\\s*\\R/u',$page['text']) as $paragraph) $content.='<p>'.seoEscape($paragraph).'</p>';
     if ($path==='/privacy') {
         // Extract the same technical privacy text used by the existing dialog.
-        if (!preg_match('~<div class="radio-privacy-body">\s*(.*?)\s*</div>\s*<div class="radio-privacy-actions">~s',$template,$m)) throw new RuntimeException('Privacy template');
+        if (!preg_match('~<div class="radio-privacy-body">\s*(<p id="radioPrivacyIntro">.*?)\s*</div>\s*<div class="radio-privacy-actions">~s',$template,$m)) throw new RuntimeException('Privacy template');
         return $content.str_replace('<!-- radio:privacy-contact -->',radioPrivacyDisclosure($brand),$m[1]);
     }
     if (in_array($path,['/contact','/rechten'],true)) {
