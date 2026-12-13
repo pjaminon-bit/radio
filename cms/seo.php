@@ -42,91 +42,91 @@ const SEO_PAGES = [
         'title'=>'Jaren 80 muziek online luisteren | {brand}',
         'description'=>'Herbeleef de muziek van de jaren tachtig met radiozenders die dit decennium in hun aanbod hebben.',
         'heading'=>'Jaren 80 muziek online luisteren',
-        'text'=>'Van de pophits en synthesizers uit de jaren tachtig tot rock uit die periode: deze selectie brengt zenders met muziek uit dat decennium bij elkaar. Sommige kanalen combineren de jaren 80 met andere decennia. Kies hieronder een zender om de bijbehorende speler te openen.'
+        'text'=>'Van de pophits en synthesizers uit de jaren tachtig tot rock uit die periode: deze selectie brengt zenders met muziek uit dat decennium bij elkaar. Sommige kanalen combineren de jaren 80 met andere decennia. Vergelijk een algemeen jaren 80-kanaal met de rockselectie van KINK of de combinatie van Nederlandse muziek uit de jaren zeventig en tachtig. Het zijn afzonderlijke streams, geen afspeellijsten op aanvraag.'
     ],
     '/jaren-90-radio'=>[
         'group'=>'','genre'=>'jaren-90-radio','label'=>'Jaren 90 radio',
         'title'=>'Jaren 90 muziek online luisteren | {brand}',
         'description'=>'Luister naar radiozenders met muziek uit de jaren negentig, van pop tot rock en dance.',
         'heading'=>'Jaren 90 muziek online luisteren',
-        'text'=>'Ontdek kanalen die zich richten op de jaren negentig of deze periode combineren met de jaren 2000. De zenders bepalen zelf welke nummers en muziekstijlen worden uitgezonden. Kies hieronder een zender om de bijbehorende speler te openen.'
+        'text'=>'Ontdek kanalen die zich richten op de jaren negentig of deze periode combineren met de jaren 2000. De zenders bepalen zelf welke nummers en muziekstijlen worden uitgezonden. Kies tussen een breed hitskanaal en een specifiek rockkanaal. Bij gemengde decenniumzenders hoor je ook muziek uit de jaren nul.'
     ],
     '/jaren-2000-radio'=>[
         'group'=>'','genre'=>'jaren-2000-radio','label'=>'Jaren 2000 radio',
         'title'=>'Muziek uit de jaren 2000 luisteren | {brand}',
         'description'=>'Ontdek online radio met muziek uit de jaren nul en gecombineerde 90s- en 00s-kanalen.',
         'heading'=>'Muziek uit de jaren 2000 luisteren',
-        'text'=>'Voor liefhebbers van muziek uit 2000 tot en met 2009 staan hier zenders met de jaren nul in hun aanbod. Kies een kanaal voor de 00s of een combinatie met de jaren negentig. Kies hieronder een zender om de bijbehorende speler te openen.'
+        'text'=>'Voor liefhebbers van muziek uit 2000 tot en met 2009 staan hier zenders met de jaren nul in hun aanbod. Kies een kanaal voor de 00s of een combinatie met de jaren negentig. Vergelijk een kanaal dat alleen op de jaren nul is gericht met een kanaal dat ook de jaren negentig omvat. Bewaar je voorkeur als favoriet.'
     ],
     '/rock-radio'=>[
         'group'=>'','genre'=>'rock-radio','label'=>'Rockradio',
         'title'=>'Rockradio online luisteren | {brand}',
         'description'=>'Luister naar rockradio, classic rock, alternatieve rock en stevige rockmuziek.',
         'heading'=>'Rockradio online luisteren',
-        'text'=>'Deze selectie bevat rockgerichte zenders en themakanalen. Wissel tussen classic rock, alternatieve muziek en stevigere rock; het precieze aanbod verschilt per kanaal. Kies hieronder een zender om de bijbehorende speler te openen.'
+        'text'=>'Deze selectie bevat rockgerichte zenders en themakanalen. Wissel tussen classic rock, alternatieve muziek en stevigere rock; het precieze aanbod verschilt per kanaal. Voor klassieke rock, alternatieve muziek of muziek uit een specifiek decennium kun je verschillende kanalen vergelijken. Kijk bij de zenderpagina voor verwante stations.'
     ],
     '/dance-radio'=>[
         'group'=>'','genre'=>'dance-radio','label'=>'Dance radio',
         'title'=>'Dance radio online luisteren | {brand}',
         'description'=>'Ontdek radiozenders met dance, elektronische muziek en dj-mixen.',
         'heading'=>'Dance radio online luisteren',
-        'text'=>'Van elektronische muziek tot doorlopende dj-mixen: kies een dancekanaal uit het overzicht. De zenders bieden verschillende stijlen en bepalen zelf hun programmering. Kies hieronder een zender om de bijbehorende speler te openen.'
+        'text'=>'Van elektronische muziek tot doorlopende dj-mixen: kies een dancekanaal uit het overzicht. De zenders bieden verschillende stijlen en bepalen zelf hun programmering. Vergelijk de afzonderlijke themastreams en dj-mixkanalen met de landelijke dancezenders. Via favorieten wissel je later gemakkelijk terug.'
     ],
     '/klassieke-radio'=>[
         'group'=>'','genre'=>'klassieke-radio','label'=>'Klassieke muziek',
         'title'=>'Klassieke muziek via radio luisteren | {brand}',
         'description'=>'Luister naar klassieke muziek via Nederlandse en Belgische internetradio.',
         'heading'=>'Klassieke muziek via radio luisteren',
-        'text'=>'Ontdek zenders met klassieke muziek in hun programmering, van orkestwerken tot kamermuziek. Welke componisten en uitvoeringen te horen zijn verschilt per uitzending. Kies hieronder een zender om de bijbehorende speler te openen.'
+        'text'=>'Ontdek zenders met klassieke muziek in hun programmering, van orkestwerken tot kamermuziek. Welke componisten en uitvoeringen te horen zijn verschilt per uitzending. Vergelijk de beschikbare Nederlandse en Vlaamse zenders. Het programma en de uitvoeringen worden door de omroep gekozen.'
     ],
     '/nederlandstalige-radio'=>[
         'group'=>'','genre'=>'nederlandstalige-radio','label'=>'Nederlandstalige muziek',
         'title'=>'Nederlandstalige radio online luisteren | {brand}',
         'description'=>'Ontdek radiozenders met Nederlandstalige muziek en muziek van Nederlandse artiesten.',
         'heading'=>'Nederlandstalige radio online luisteren',
-        'text'=>'Van Nederlandstalige hits tot muziek van eigen bodem: in deze selectie vind je zenders die hier aandacht aan besteden. Niet iedere uitzending bestaat uitsluitend uit Nederlandstalige nummers. Kies hieronder een zender om de bijbehorende speler te openen.'
+        'text'=>'Van Nederlandstalige hits tot muziek van eigen bodem: in deze selectie vind je zenders die hier aandacht aan besteden. Niet iedere uitzending bestaat uitsluitend uit Nederlandstalige nummers. Kies een algemeen kanaal of een specifieke feest- of non-stopstream. Muziek van eigen bodem is niet noodzakelijk altijd Nederlandstalig.'
     ],
     '/non-stop-radio'=>[
         'group'=>'','genre'=>'non-stop-radio','label'=>'Non-stop radio',
         'title'=>'Non-stop radio online luisteren | {brand}',
         'description'=>'Luister naar doorlopende muziek via non-stop themakanalen van verschillende radiozenders.',
         'heading'=>'Non-stop radio online luisteren',
-        'text'=>'Kies een kanaal met non-stop muziek voor tijdens het werken, onderweg of thuis. Ook op non-stopkanalen kunnen jingles, reclame of andere onderbrekingen voorkomen. Kies hieronder een zender om de bijbehorende speler te openen.'
+        'text'=>'Kies een kanaal met non-stop muziek voor tijdens het werken, onderweg of thuis. Ook op non-stopkanalen kunnen jingles, reclame of andere onderbrekingen voorkomen. De afzonderlijke themastreams staan naast de reguliere radiozenders met dj-programma’s. Non-stop betekent niet automatisch reclamevrij.'
     ],
     '/jazz-soul-radio'=>[
         'group'=>'','genre'=>'jazz-soul-radio','label'=>'Jazz en soul',
         'title'=>'Jazz, soul en groove radio luisteren | {brand}',
         'description'=>'Ontdek radio met jazz, soul en verwante muziekstijlen.',
         'heading'=>'Jazz, soul en groove radio luisteren',
-        'text'=>'Voor jazz, soul en groove zijn er gespecialiseerde zenders en themakanalen. Kies een station dat bij je smaak past; de muziekselectie varieert per kanaal. Kies hieronder een zender om de bijbehorende speler te openen.'
+        'text'=>'Voor jazz, soul en groove zijn er gespecialiseerde zenders en themakanalen. Kies een station dat bij je smaak past; de muziekselectie varieert per kanaal. Vergelijk kanalen die soul, jazz of groove combineren. De precieze mix verschilt per zender.'
     ],
     '/feest-radio'=>[
         'group'=>'','genre'=>'feest-radio','label'=>'Feestradio',
         'title'=>'Feestmuziek online luisteren | {brand}',
         'description'=>'Ontdek radiokanalen voor feestmuziek, meezingers en vrolijke hits.',
         'heading'=>'Feestmuziek online luisteren',
-        'text'=>'Zet muziek aan voor een feestje of een gezellige avond. Deze selectie bevat kanalen met feestmuziek en herkenbare hits; de zender bepaalt de afspeellijst. Kies hieronder een zender om de bijbehorende speler te openen.'
+        'text'=>'Zet muziek aan voor een feestje of een gezellige avond. Deze selectie bevat kanalen met feestmuziek en herkenbare hits; de zender bepaalt de afspeellijst. Kies een feestkanaal of een zender met meezingers; voor kerst zijn er afzonderlijke seizoenszenders wanneer die beschikbaar zijn.'
     ],
     '/relax-radio'=>[
         'group'=>'','genre'=>'relax-radio','label'=>'Ontspannende muziek',
         'title'=>'Relax radio online luisteren | {brand}',
         'description'=>'Luister naar radiozenders met rustige muziek, easy listening en love songs.',
         'heading'=>'Relax radio online luisteren',
-        'text'=>'Ontdek kanalen met een ontspannen muziekkeuze, bijvoorbeeld voor thuis of tijdens rustige werkzaamheden. De uitzendingen variëren per zender. Kies hieronder een zender om de bijbehorende speler te openen.'
+        'text'=>'Ontdek kanalen met een ontspannen muziekkeuze, bijvoorbeeld voor thuis of tijdens rustige werkzaamheden. De uitzendingen variëren per zender. Vergelijk love songs, rustige muziek en easy listening. Het actuele nummer is zichtbaar wanneer de aanbieder trackinformatie levert.'
     ],
     '/nieuws-radio'=>[
         'group'=>'','genre'=>'nieuws-radio','label'=>'Nieuwsradio',
         'title'=>'Nieuwsradio live luisteren | {brand}',
         'description'=>'Luister online naar Nederlandse en Vlaamse radio met nieuws, actualiteit en gesprekken.',
         'heading'=>'Nieuwsradio live luisteren',
-        'text'=>'Volg nieuws, interviews en achtergrondinformatie via zenders met actualiteit in hun programmering. De redactionele inhoud en uitzendtijden worden bepaald door de omroepen. Kies hieronder een zender om de bijbehorende speler te openen.'
+        'text'=>'Volg nieuws, interviews en achtergrondinformatie via zenders met actualiteit in hun programmering. De redactionele inhoud en uitzendtijden worden bepaald door de omroepen. Vergelijk Nederlandse en Vlaamse nieuwsuitzendingen. De live-uitzending is geen podcast of terugluisterarchief.'
     ],
     '/kinder-radio'=>[
         'group'=>'','genre'=>'kinder-radio','label'=>'Kinderradio',
         'title'=>'Kinderradio online luisteren | {brand}',
         'description'=>'Ontdek online radio met muziek voor kinderen.',
         'heading'=>'Kinderradio online luisteren',
-        'text'=>'Kies een radiokanaal met kindermuziek of hits voor jonge luisteraars. Ouders kunnen samen met hun kinderen bepalen welke zender bij hen past. Kies hieronder een zender om de bijbehorende speler te openen.'
+        'text'=>'Kies een radiokanaal met kindermuziek of hits voor jonge luisteraars. Ouders kunnen samen met hun kinderen bepalen welke zender bij hen past. Start een beschikbare stream rechtstreeks in de speler. Ouders bepalen zelf welke muziek of uitzending geschikt is.'
     ]
 ];
 // Reviewed defaults tied to the existing catalog ID and name; CMS overrides may be empty.
@@ -342,14 +342,14 @@ function seoStationPages(array $pages,array $brand,?string $onlyPath=null): arra
         if ($station['country']==='LOCAL_NL' && !empty($station['province'])) $region.=' – '.$station['province'];
         $editorial=seoStationText($station);
         $category=['NL'=>'Nederlandse radio','BE'=>'Belgische radio','LOCAL_NL'=>'Regionale radio','CHRISTMAS'=>'Kerstradio'][$group];
-        $description='Luister live naar '.$name.' via '.$brand['name'].'. '.$category;
+        $description='Luister live naar '.$name.' via '.rtrim($brand['name'],'.').'. '.$category;
         if ($station['country']==='LOCAL_NL' && !empty($station['province'])) $description.=' uit '.$station['province'];
         elseif ($group==='CHRISTMAS') $description.=' uit '.$region;
         $description.='. ';
         $description.=!empty($station['metadata'])?'Bekijk ook beschikbare trackinformatie.':'Start de uitzending in de online speler.';
         if (!empty($station['program'])) $description.=' Met beschikbare programma-informatie.';
         $text=$editorial!==''?$editorial."\n\n":'';
-        $text.='Luister naar '.$name.' in de online radiospeler van '.$brand['name'].'. De zender staat in het overzicht '.$category.' ('.$region.'). Druk op afspelen om de uitzending te starten. ';
+        $text.='Luister naar '.$name.' in de online radiospeler van '.rtrim($brand['name'],'.').'. De zender staat in het overzicht '.$category.' ('.$region.'). Druk op afspelen om de uitzending te starten. ';
         if ($group==='CHRISTMAS') $text.='Deze seizoenszender is beschikbaar zolang de kerstzenders in het openbare aanbod zijn ingeschakeld. ';
         $labels=seoGenreLabels();
         $genres=empty($station['christmas'])?seoStationGenres($station):[];
