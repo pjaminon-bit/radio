@@ -260,3 +260,48 @@
   .brand:has(.rd-mark) { gap:8px; }
   .brand .rd-mark { width:28px; height:28px; }
 }
+
+
+/* RadioDirect presentation: use the semantic palette without touching
+   the directory DOM, media state, station-specific accents or preferences. */
+:root[data-radio-brand="radiodirect"] body:not(:has(#radioTab-CHRISTMAS[aria-selected="true"]:not([hidden]))) {
+  background:var(--bg);
+}
+:root[data-radio-brand="radiodirect"] .station:is(.active,.station-family-playing) {
+  background:var(--studio-active);
+  border-color:var(--rd-card-border);
+}
+:root[data-radio-brand="radiodirect"] .station .station-equalizer,
+:root[data-radio-brand="radiodirect"] .favorite-button.active {
+  color:var(--rd-brand-accent);
+}
+:root[data-radio-brand="radiodirect"] .favorite-button.active {
+  background:var(--studio-active);
+  opacity:1;
+}
+:root[data-radio-brand="radiodirect"] .status[data-tone="error"] { color:var(--rd-error); }
+:root[data-radio-brand="radiodirect"] :is(button,a,input,summary):focus-visible {
+  outline-color:var(--rd-brand-focus);
+}
+:root[data-radio-brand="radiodirect"] .station-select:focus-visible {
+  outline:2px solid var(--rd-brand-focus);
+  outline-offset:-3px;
+}
+:root[data-radio-brand="radiodirect"] .play-button { --play-shadow:none; }
+:root[data-radio-brand="radiodirect"] body.awaiting-first-play .play-button,
+:root[data-radio-brand="radiodirect"] body.awaiting-first-play .play-button::after {
+  animation:none;
+}
+:root[data-radio-brand="radiodirect"] .station-logo-wrap { border-radius:8px; }
+@media (min-width:1024px) {
+  :root[data-radio-brand="radiodirect"] .country-stations { grid-template-columns:repeat(4,minmax(0,1fr)); }
+  :root[data-radio-brand="radiodirect"] .country-stations > .station:not(.station-family) .station-logo-wrap {
+    width:48px; height:48px; flex-basis:48px;
+  }
+}
+@media (min-width:761px) and (max-width:1023px) {
+  :root[data-radio-brand="radiodirect"] .country-stations { grid-template-columns:repeat(3,minmax(0,1fr)); }
+}
+@media (max-width:359px) {
+  :root[data-radio-brand="radiodirect"] .country-stations { grid-template-columns:minmax(0,1fr); }
+}
