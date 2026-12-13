@@ -1111,6 +1111,7 @@ test('RadioDirect system palette follows OS and retains audio state, favorites a
   await expect(page.locator('html')).toHaveAttribute('data-radio-brand','radiodirect');
   await expect(page.locator('html')).toHaveAttribute('data-theme','system');
   await expect(page.locator('#themeColor')).toHaveAttribute('content','#F5F7FA');
+  await expect(page.locator('.brand .rd-wordmark:visible')).toHaveAttribute('src','/assets/radio/radiodirect-v1/wordmark-light.svg');
   await page.locator('#playButton').click();
   await playing(page);
   await expect(eq(page,'538')).toBeVisible();
@@ -1122,6 +1123,7 @@ test('RadioDirect system palette follows OS and retains audio state, favorites a
   await page.emulateMedia({colorScheme:'dark',reducedMotion:'reduce'});
   await expect(page.locator('body')).toHaveCSS('background-color','rgb(8, 21, 37)');
   await expect(page.locator('#themeColor')).toHaveAttribute('content','#081525');
+  await expect(page.locator('.brand .rd-wordmark:visible')).toHaveAttribute('src','/assets/radio/radiodirect-v1/wordmark-dark.svg');
   await expect(page.locator('html')).toHaveAttribute('data-theme','system');
   await playing(page);
   await expect(title(page)).toHaveText('Radio 538');
