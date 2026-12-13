@@ -19,3 +19,36 @@
   });
   dialog.addEventListener("close",()=>trigger.focus());
 })();
+
+/* Sharing and reporting never select a new station or start/stop audio. */
+(() => {
+  const share=document.getElementById("radioShareButton");
+  const dialog=document.getElementById("radioShareDialog");
+  const field=document.getElementById("radioShareUrl");
+  const status=document.getElementById("radioShareStatus");
+  const report=document.getElementById("radioReportLink");
+  const currentLink=()=> (radioCanonicalOrigin || location.origin)+radioStationPath(stations[currentIndex]);
+  function showLink(url) {
+    field.value=url;
+    dialog.showModal(); field.focus(); field.select();
+  }
+  share.addEventListener("click",async()=>{
+    const url=currentLink(); status.textContent="";
+    if (typeof navigator.share==="function") {
+      try { await navigator.share({title:stations[currentIndex].name,url}); return; }
+      catch(error) { if (error?.name==="AbortError") return; }
+    }
+    try { await navigator.clipboard.writeText(url); status.textContent="Luisterlink gekopieerd."; }
+    catch { showLink(url); }
+  });
+  document.getElementById("radioShareClose").addEventListener("click",()=>dialog.close());
+  dialog.addEventListener("close",()=>share.focus());
+  report?.addEventListener("click",event=>{
+    const email=report.dataset.contact;
+    if (!email || !isRadioNavigationClick(event)) return;
+    event.preventDefault();
+    const subject="Zenderprobleem: "+stations[currentIndex].name;
+    const body="Luisterlink: "+currentLink()+"\n\nBeschrijf hier het probleem en wanneer het optrad:\n";
+    location.href="mailto:"+email+"?subject="+encodeURIComponent(subject)+"&body="+encodeURIComponent(body);
+  });
+})();

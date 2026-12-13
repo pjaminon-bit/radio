@@ -81,7 +81,8 @@ initial = state["catalog"]
 audit = admin.call("seoAudit", {"catalog": initial})
 assert audit["stationCount"] == len(initial["stations"]) == 102
 assert audit["categoryCount"] == 18
-assert len(audit["rows"]) == 120
+assert audit["informationCount"] == 5
+assert len(audit["rows"]) == 125
 assert all(row["editorial"] and row["logo"] == "local" and row["stream"] == "untested"
            for row in audit["rows"] if row["stationId"] is not None)
 assert not any(row["issues"] for row in audit["rows"])

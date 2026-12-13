@@ -80,7 +80,23 @@ urls = [node.text for node in root.findall(".//{*}loc")]
 assert len(urls) == len(set(urls))
 assert all(url.startswith(ORIGIN+"/") for url in urls)
 sitemap_paths = {url[len(ORIGIN):] for url in urls}
-category_paths = {p for p in sitemap_paths if not p.startswith("/radio/")}
+info_paths = {"/over", "/contact", "/help", "/privacy", "/rechten"}
+assert info_paths <= sitemap_paths
+category_paths = {p for p in sitemap_paths if not p.startswith("/radio/")} - info_paths
+for path in sorted(info_paths):
+    html = get(path)
+    page = Page()
+    page.feed(html)
+    assert page.canonicals == [ORIGIN+path]
+    assert len(page.titles) == len(page.descriptions) == 1
+    assert "/" in page.links
+    assert all(p in page.links for p in info_paths)
+    graph=json.loads(page.schema)["@graph"]
+    assert graph[1]["url"] == ORIGIN+path and "mainEntity" not in graph[1]
+    assert graph[2]["@type"] == "BreadcrumbList"
+    assert 'id="stationTitle"' not in html
+    if path == "/privacy":
+        assert "Je privacyrechten" in html and "localStorage" in html
 genre_examples = {
     "/jaren-80-radio": "/radio/kink80s",
     "/jaren-90-radio": "/radio/radio1090s",
@@ -131,7 +147,7 @@ home.feed(get("/"))
 station_paths = {p for p in home.links if p and p.startswith("/radio/")}
 assert station_paths and len(station_paths) == len(home.station_names)
 assert {"/radio/npo2", "/radio/538", "/radio/qmusic", "/radio/skyradio", "/radio/stubru", "/radio/npo1"} <= station_paths
-assert sitemap_paths == category_paths | station_paths
+assert sitemap_paths == category_paths | station_paths | info_paths
 assert {entry["url"] for entry in json.loads(home.schema)["@graph"][2]["itemListElement"]} == {ORIGIN+p for p in station_paths}
 for path in sorted(station_paths):
     html = get(path)

@@ -247,3 +247,10 @@ Ontwerpbron: RadioDirect Merkidentiteit en UI Designhandboek v0.1, besluiten B03
 7. Dien de publieke sitemap in beide webmasterportalen in, inspecteer representatieve URL's en valideer BreadcrumbList met de [Rich Results Test](https://search.google.com/test/rich-results). Controleer foutmeldingen, dekking en gekozen canonicals; indexering of rich results zijn niet gegarandeerd.
 8. Monitor klikken, vertoningen, zoekopdrachten, indexdekking en Core Web Vitals in de portalen. Verbeter concrete pagina's op basis van werkelijke resultaten. Geen automatische zoekwoordspam of kunstmatige backlinks. Bij problemen met domein of indexering: zet indexering uit, behoud crawltoegang voor noindex en herstel domein-/merkinstellingen of deploy de vorige geteste versie. Verwijder nieuwe optionele catalogusvelden via een passende herstelpublicatie/back-up voordat je een oudere versie inzet die die velden niet ondersteunt.
 
+
+
+## Publieke informatie en releasecontrole
+
+De centrale SEO-registry bevat /over, /contact, /help, /privacy en /rechten. Deze pagina's gebruiken een afzonderlijke lichte HTML-weergave zonder radioplayer of externe Cast-bibliotheek. De privacytekst en publicatievelden blijven dezelfde als in de bestaande dialoog. De footer gebruikt het gepubliceerde merk en contactadres; geen fictieve gegevens. Delen gebruikt de canonieke zenderlink. De logo-link navigeert binnen de speler zonder playback te onderbreken. De healthcheck controleert uitsluitend de lokale homepage en catalogus, geen externe streams. De www-verhuisredirect hoort in de Cloudflare-zone; behoud pad en query en test eerst 302.
+
+Vóór definitieve publieke acceptatie: verifieer daadwerkelijk Apache/Cloudflare/Coolify-logging, contactmailbox, rechten en bronvoorwaarden, echte streams en metadata per gepubliceerde zender, PWA-installatie/offline herstel, fysieke Cast/AirPlay, off-host back-up en geïsoleerde restore, en een gecontroleerde belastingtest op een aparte omgeving. Registreer resultaten per test en verander geen productieconfiguratie op basis van aannames. CSP eerst report-only na origin-inventarisatie. Geen automatische acceptatie op grond van fixturetests.

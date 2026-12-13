@@ -151,6 +151,58 @@ test('direct station URL overrides random preview with empty storage', async ({p
   expect(await page.evaluate(()=>localStorage.getItem('radio-station-id'))).toBeNull();
 });
 
+test('home link preserves playback and public information links exist', async ({page}) => {
+  await seed(page, {'radio-station-id':'538'});
+  await page.goto(new URL('/radio/538',ROOT).href);
+  await page.locator('#playButton').click();
+  await playing(page);
+  await page.locator('.radio-home-link').click();
+  await expect(page).toHaveURL(new URL('/',ROOT).href);
+  await expect(title(page)).toHaveText('Radio 538');
+  await playing(page);
+  const infoNav=page.getByRole('navigation',{name:'Informatie en ondersteuning'});
+  for (const route of ['/over','/contact','/help','/privacy','/rechten'])
+    await expect(infoNav.locator('a[href="'+route+'"]')).toBeVisible();
+  await expect(page.locator('#radioReportLink')).toBeVisible();
+  await expect(page.locator('#radioReportLink')).toHaveAttribute('href','/contact');
+});
+test('fresh random preview excludes hidden theme channels', async ({page}) => {
+  await page.addInitScript(()=>{Math.random=()=>.999999});
+  await seed(page, {'radio-show-theme-stations':'false'});
+  const selected=await page.evaluate(()=>({
+    theme:isRadioThemeStation(stations[currentIndex]),
+    country:stations[currentIndex].country,paused:audio.paused
+  }));
+  expect(selected.theme).toBe(false);
+  expect(['NL','BE']).toContain(selected.country);
+  expect(selected.paused).toBe(true);
+});
+test('share fallback exposes the canonical station link without stopping playback', async ({page}) => {
+  await page.addInitScript(()=>{
+    Object.defineProperty(navigator,'share',{configurable:true,value:undefined});
+    Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async()=>{throw new Error('denied')}}});
+  });
+  await seed(page, {'radio-station-id':'538'});
+  await page.locator('#playButton').click();
+  await playing(page);
+  await page.locator('#radioShareButton').click();
+  await expect(page.locator('#radioShareDialog')).toBeVisible();
+  await expect(page.locator('#radioShareUrl')).toHaveValue('https://radio.holox.nl/radio/538');
+  await page.locator('#radioShareClose').click();
+  await expect(page.locator('#radioShareDialog')).toBeHidden();
+  await playing(page);
+});
+test('standalone information pages have no player and fit a narrow screen', async ({page}) => {
+  await page.setViewportSize({width:320,height:844});
+  for (const route of ['/over','/contact','/help','/privacy','/rechten']) {
+    await page.goto(new URL(route,ROOT).href);
+    await expect(page.locator('main h1')).toBeVisible();
+    await expect(page.locator('#audio')).toHaveCount(0);
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  }
+  await expect(page.locator('main')).toContainText('Rechten en bronvermelding');
+});
+
 test('legacy radio URL redirects to root without losing stored station or query', async ({page}) => {
   await seed(page, {'radio-station-id':'stubru'});
   await page.goto(new URL('/radio.html?legacy=1#player',ROOT).href);

@@ -2,6 +2,11 @@
 declare(strict_types=1);
 require_once __DIR__.'/branding.php';
 const SEO_PAGES = [
+    '/over'=>['group'=>'','info'=>true,'label'=>'Over ons','title'=>'Over {brand}','description'=>'Lees wat het onafhankelijke online radio-overzicht doet en hoe de uitzendingen beschikbaar zijn.','heading'=>'Over {brand}','text'=>'{brand} brengt Nederlandse en Belgische internetradio samen in één speler. Je luistert rechtstreeks naar de openbare streams van de omroepen of hun streamingproviders. De omroepen bepalen de uitzendingen, reclame en beschikbaarheid. Favorieten en luistervoorkeuren worden lokaal op je apparaat bewaard. Je hebt geen account nodig.'],
+    '/contact'=>['group'=>'','info'=>true,'label'=>'Contact','title'=>'Contact en zenderproblemen | {brand}','description'=>'Meld een probleem met een radiostream, vraag een zender aan of neem contact op over het radio-overzicht.','heading'=>'Contact en ondersteuning','text'=>'Werkt een zender niet, ontbreekt er een radiostation of klopt de muziekinformatie niet? Vermeld de zendernaam, de luisterlink, het tijdstip, je browser en een korte beschrijving. Stuur geen wachtwoorden of onnodige persoonsgegevens mee. Gebruik hetzelfde contactpunt voor vragen over rechten of privacy.'],
+    '/help'=>['group'=>'','info'=>true,'label'=>'Hulp en installeren','title'=>'Hulp bij luisteren en installeren | {brand}','description'=>'Lees hoe je radio afspeelt, favorieten gebruikt en de webapp installeert op je telefoon of computer.','heading'=>'Hulp bij luisteren','text'=>"Druk op afspelen om de gekozen zender te starten. Wissel van station via het overzicht of zoek op naam. Met het sterretje bewaar je een favoriet. Wil je de webapp installeren? Open op iPhone of iPad de site in Safari en kies Deel, Zet op beginscherm. Op Android of desktop kun je de installatieoptie van je browser gebruiken als die beschikbaar is.\n\nHoor je niets? Controleer het volume, je internetverbinding en of een andere zender wel werkt. Een omroep kan een stream tijdelijk onderbreken of geografisch beperken. Meld aanhoudende problemen via Contact. De interface kan offline openen, maar live radio vereist internet."],
+    '/privacy'=>['group'=>'','info'=>true,'label'=>'Privacy','title'=>'Privacy en opslag | {brand}','description'=>'Informatie over lokale instellingen, externe verbindingen, persoonsgegevens en privacyrechten.','heading'=>'Privacy en opslag','text'=>'Lees hier hoe de radio-app lokale voorkeuren bewaart en welke externe verbindingen de app gebruikt.'],
+    '/rechten'=>['group'=>'','info'=>true,'label'=>'Rechten','title'=>'Rechten en bronvermelding | {brand}','description'=>'Informatie over de herkomst van uitzendingen, zenderlogo’s, albumhoezen en artiestenfoto’s.','heading'=>'Rechten en bronvermelding','text'=>"De uitzendingen worden geleverd door de betreffende omroepen en streamingproviders. {brand} produceert de uitzendingen niet en is geen onderdeel van de aangeboden radiostations. Zendernamen, logo’s, albumhoezen en artiestenfoto’s kunnen beschermd zijn; waar beschikbaar wordt bij artiestenfoto’s een bronvermelding getoond.\n\nBen je rechthebbende en heb je een vraag over een stream of afbeelding? Neem contact op met de betreffende luisterlink en een toelichting, zodat het gebruik kan worden beoordeeld. Een vermelding op deze website houdt geen toestemming of samenwerking in."],
     '/' => [
         'group'=>'','label'=>'Alle radiozenders',
         'title'=>'Online radio luisteren | Nederlandse en Belgische webradio | {brand}',
@@ -201,6 +206,7 @@ function seoPages(array $catalog): array {
         $group=$page['group'];
         $page['stations']=array_values(array_filter($stations,fn($s)=>
             $group==='' || ($group==='CHRISTMAS' ? !empty($s['christmas']) : empty($s['christmas']) && $s['country']===$group)));
+        if (!empty($page['info'])) $page['stations']=[];
         if (isset($page['genre'])) $page['stations']=array_values(array_filter($page['stations'],fn($s)=>empty($s['christmas']) && in_array($page['genre'],seoStationGenres($s),true)));
         if (($group!=='' || isset($page['genre'])) && !$page['stations']) { unset($pages[$path]); continue; }
         foreach (SEO_LIMITS as $field=>$limit) {
@@ -406,6 +412,11 @@ function seoHead(array $page,string $path,array $brand,array $crumbs=[]): string
          'inLanguage'=>'nl','isPartOf'=>['@id'=>$brand['publicOrigin'].'/#website'],'mainEntity'=>['@id'=>$stationList['@id']]],
         $stationList
     ];
+    if (!empty($page['info'])) {
+        $graph[1]['@type']=$path==='/contact'?'ContactPage':($path==='/over'?'AboutPage':'WebPage');
+        unset($graph[1]['mainEntity']);
+        array_pop($graph);
+    }
     if ($crumbs) {
         $items=[];
         foreach ($crumbs as $i=>$crumb) $items[]=['@type'=>'ListItem','position'=>$i+1,'name'=>$crumb['label'],'item'=>$brand['publicOrigin'].$crumb['path']];
@@ -452,11 +463,53 @@ function seoContent(array $pages,string $path): string {
         }
     }
     $html.='<nav aria-label="Radio ontdekken">';
-    foreach ($pages as $url=>$entry) if ($url!==$path && !isset($entry['station'])) $html.='<a href="'.seoEscape($url).'">'.seoEscape($entry['label']).'</a> ';
+    foreach ($pages as $url=>$entry) if ($url!==$path && !isset($entry['station']) && empty($entry['info'])) $html.='<a href="'.seoEscape($url).'">'.seoEscape($entry['label']).'</a> ';
     return $html.'</nav></section>';
 }
 function seoSitemap(array $pages,array $brand): string {
     $xml='<?xml version="1.0" encoding="UTF-8"?>'."\n".'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">';
     foreach ($pages as $path=>$page) if ($page['indexable'] ?? true) $xml.='<url><loc>'.$brand['publicOrigin'].$path.'</loc></url>';
     return $xml.'</urlset>';
+}
+
+// Shared published disclosures: one source for the dialog and privacy page.
+function radioPrivacyDisclosure(array $brand): string {
+    // Public privacy disclosures are plain text. Empty fields remain omitted.
+    $privacy='';
+    foreach (['privacyController'=>'Verantwoordelijke','privacyContact'=>'Contact','privacyLogs'=>'Serverlogs en doeleinden',
+        'privacyRetention'=>'Bewaartermijnen','privacyDetails'=>'Aanvullende privacyinformatie'] as $key=>$label) {
+        if (trim($brand[$key])==='') continue;
+        $value=seoEscape($brand[$key]);
+        $privacy.='<h3>'.seoEscape($label).'</h3><p>'.($key==='privacyContact'
+            ? '<a href="mailto:'.$value.'">'.$value.'</a>' : nl2br($value,false)).'</p>';
+    }
+    $privacy.='<h3>Je privacyrechten</h3><p>Afhankelijk van de verwerking kun je onder meer inzage, correctie, verwijdering, beperking, bezwaar of overdracht vragen. Je kunt ook een klacht indienen bij de <a href="https://autoriteitpersoonsgegevens.nl/">Autoriteit Persoonsgegevens</a>.</p>';
+
+    return $privacy;
+}
+function radioInfoDocument(array $brand,string $head,string $heading,string $content): string {
+    $name=seoEscape($brand['name']);
+    $icon=seoEscape($brand['favicon']!==''?$brand['favicon']:'/android-chrome-192x192.png');
+    $wordmark=radioDirectIdentity($brand)?radioDirectWordmark('light').radioDirectWordmark('dark'):$name;
+    $nav='';
+    foreach (['/'=>'Luisteren','/over'=>'Over ons','/contact'=>'Contact','/help'=>'Hulp en installeren','/privacy'=>'Privacy','/rechten'=>'Rechten'] as $url=>$label) {
+        $nav.='<a href="'.$url.'">'.seoEscape($label).'</a> ';
+    }
+    return '<!doctype html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'.$head.'<link rel="icon" href="'.$icon.'"><style>
+    :root{color-scheme:light dark;--bg:#F5F7FA;--panel:#fff;--text:#0B1F3B;--muted:#52647B;--border:#DCE3EB;--accent:#0069B5}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.65 "Avenir Next","Segoe UI Variable","Segoe UI",system-ui,sans-serif}.wrap{max-width:780px;padding:24px 16px;margin:auto}header{margin-bottom:20px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}a{color:var(--accent);overflow-wrap:anywhere}a:focus-visible{outline:2px solid var(--accent);outline-offset:3px}header a{text-decoration:none;display:inline-flex;align-items:center;min-height:44px;font-weight:700}.rd-wordmark{width:160px;height:auto;max-width:100%}.rd-wordmark-dark{display:none}main{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:clamp(16px,4vw,32px)}h1{font-size:clamp(24px,4vw,32px);line-height:1.2;margin:0 0 20px}h2,h3{line-height:1.4;margin:24px 0 8px}p{margin:0 0 16px;color:var(--muted)}code{overflow-wrap:anywhere}footer{margin-top:20px;color:var(--muted);font-size:13px}nav{display:flex;flex-wrap:wrap;gap:0 16px}nav a{min-height:44px;display:inline-flex;align-items:center}.radio-info-contact{overflow-wrap:anywhere}@media(prefers-color-scheme:dark){:root{--bg:#081525;--panel:#0B1F3B;--text:#F3F6FB;--muted:#A6B7CC;--border:#2D4159;--accent:#00B4FF}.rd-wordmark-light{display:none}.rd-wordmark-dark{display:inline}}
+    </style></head><body><div class="wrap"><header><a href="/" aria-label="Alle radiozenders">'.$wordmark.'</a><a href="/">Naar de radiospeler</a></header><main><h1>'.seoEscape($heading).'</h1>'.$content.'</main><footer><nav aria-label="Informatie en ondersteuning">'.$nav.'</nav><p>© '.gmdate('Y').' '.$name.'</p></footer></div></body></html>';
+}
+function radioPublicInfo(array $page,string $path,array $brand,string $template): string {
+    $content='';
+    foreach (preg_split('/\\R\\s*\\R/u',$page['text']) as $paragraph) $content.='<p>'.seoEscape($paragraph).'</p>';
+    if ($path==='/privacy') {
+        // Extract the same technical privacy text used by the existing dialog.
+        if (!preg_match('~<div class="radio-privacy-body">\s*(<p id="radioPrivacyIntro">.*?)\s*</div>\s*<div class="radio-privacy-actions">~s',$template,$m)) throw new RuntimeException('Privacy template');
+        return $content.str_replace('<!-- radio:privacy-contact -->',radioPrivacyDisclosure($brand),$m[1]);
+    }
+    if (in_array($path,['/contact','/rechten'],true)) {
+        $email=$brand['privacyContact'];
+        $content.=radioPrivacyEmail($email) && $email!==''?'<p class="radio-info-contact"><a href="mailto:'.seoEscape($email).'">'.seoEscape($email).'</a></p>':'<p>Er is momenteel geen openbaar contactadres ingesteld.</p>';
+    }
+    return $content;
 }

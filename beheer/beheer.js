@@ -229,7 +229,7 @@ byId('seoAuditRun').onclick=async()=>{
     if(generation!==seoAuditGeneration) return;
     seoAuditData=report;
     const affected=report.rows.filter(row=>row.issues.length).length;
-    byId('seoAuditStatus').textContent=report.stationCount+' zenderpagina’s, '+report.categoryCount+' '+(report.categoryCount===1?'categorie':'categorieën')+' · '+affected+' pagina’s met metadata- of logo-aandachtspunten.';
+    byId('seoAuditStatus').textContent=report.stationCount+' zenderpagina’s, '+report.categoryCount+' '+(report.categoryCount===1?'categorie':'categorieën')+(report.informationCount?', '+report.informationCount+' informatiepagina’s':'')+' · '+affected+' pagina’s met metadata- of logo-aandachtspunten.';
     byId('seoAuditInactive').textContent=report.inactive.length
       ? 'Niet openbare categorieën (geen beschikbare zenders): '+report.inactive.map(row=>row.label).join(', ')+'.'
       : 'Alle categorieën hebben beschikbare zenders.';
