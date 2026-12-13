@@ -84,3 +84,26 @@ input,select,textarea{font-size:16px}
 .seo-audit-row{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:12px 4px;border-top:1px solid var(--line);min-width:0}
 .seo-audit-row button{flex:none}
 @media(max-width:680px){.seo-audit-row{flex-wrap:wrap;gap:8px}.seo-audit-row button{width:100%}}
+
+
+/* RadioDirect brand previews follow the handboek's two contrasting surfaces.
+   The rest of the editor keeps the existing compact interaction layout. */
+#cmsBrandName{font-weight:750;overflow-wrap:anywhere}
+#cmsBrandMark{display:inline-flex;vertical-align:middle;margin-inline-end:8px;color:#0069B5}
+#cmsBrandMark .rd-mark{width:32px;height:32px}
+#cmsBrandName .rd-direct{font-weight:750;color:#0069B5}
+@media(prefers-color-scheme:dark){#cmsBrandMark,#cmsBrandName .rd-direct{color:#00B4FF}}
+#rdPreset{margin-bottom:16px;padding-bottom:16px;border-bottom:1px solid var(--line)}
+#rdPreset h3{margin:0 0 12px;font-size:16px}
+.rd-previews{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:8px}
+.rd-preview{display:flex;align-items:center;gap:12px;padding:16px;min-width:0;border:1px solid;border-radius:12px}
+.rd-preview strong{font-size:clamp(20px,3vw,26px);font-weight:800;letter-spacing:-.035em;white-space:nowrap;line-height:1.1}
+.rd-preview .rd-mark{width:32px;height:32px;flex:none}
+.rd-light{background:#FFFFFF;color:#0B1F3B;border-color:#DCE3EB}
+.rd-light .rd-mark,.rd-light strong span{color:#0069B5}
+.rd-dark{background:#0B1F3B;color:#F3F6FB;border-color:#2D4159}
+.rd-dark .rd-mark,.rd-dark strong span{color:#00B4FF}
+.rd-icon-preview{display:flex;align-items:center;gap:12px;margin-top:12px}
+.rd-icon-preview img{flex:none;border-radius:12px}
+.rd-icon-preview small{display:block}
+@media(max-width:359px){.rd-preview{padding:10px;gap:8px}.rd-preview .rd-mark{width:28px;height:28px}}

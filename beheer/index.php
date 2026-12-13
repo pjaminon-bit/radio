@@ -12,7 +12,7 @@ header('X-Robots-Tag: noindex, nofollow');
 <html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RADIO · Beheer</title><link rel="stylesheet" href="beheer.css?v=<?=hash_file('sha256', __DIR__ . '/beheer.css')?>"><script src="beheer.js?v=<?=hash_file('sha256', __DIR__ . '/beheer.js')?>" defer></script></head>
 <body><main>
-<header><div><a href="/">← Naar de speler</a><h1>RADIO <span>Beheer</span></h1></div><button id="logout" hidden>Uitloggen</button></header>
+<header><div><a href="/">← Naar de speler</a><h1><span id="cmsBrandMark" hidden><?=radioDirectMark()?></span><span id="cmsBrandName">RADIO</span> <span>Beheer</span></h1></div><button id="logout" hidden>Uitloggen</button></header>
 <p id="status" role="status" aria-live="polite">Beheer laden…</p>
 <form id="login" method="post" hidden><label>Beheerwachtwoord<input name="password" type="password" autocomplete="current-password" maxlength="256" required></label><button class="primary">Inloggen</button></form>
 <div id="workspace" hidden>
@@ -88,6 +88,17 @@ header('X-Robots-Tag: noindex, nofollow');
 </section>
 <section id="brandSettings" data-view="merk" hidden><h2>Merknaam en domein</h2>
 <p class="muted">De publieke naam en het definitieve HTTPS-domein bepalen de website, zoekresultaten en app-identiteit. De technische host blijft werken. Zet indexering pas aan nadat het publieke domein met behoud van de Host-header is aangesloten.</p>
+<div id="rdPreset" data-preset="<?=seoEscape(json_encode(RADIODIRECT_PRESET, JSON_THROW_ON_ERROR))?>">
+<h3>RadioDirect-profiel</h3>
+<div class="rd-previews" aria-label="Logo in light- en darkmodus">
+<div class="rd-preview rd-light"><?=radioDirectMark()?><strong>Radio<span>Direct</span></strong></div>
+<div class="rd-preview rd-dark"><?=radioDirectMark()?><strong>Radio<span>Direct</span></strong></div>
+</div>
+<div class="rd-icon-preview"><img src="<?=RADIODIRECT_ASSETS?>icon-192.png" alt="RadioDirect appicoon" width="64" height="64"><div><strong>Favicon en appicoon</strong><small>Vijf balken op navy, met afzonderlijke Apple- en maskable iconen.</small></div></div>
+<p class="muted">Dit profiel vult alleen de naam en merkassets in. Domein, indexering, privacy, zenders en bestaande voorkeuren blijven ongewijzigd. Controleer het concept en publiceer daarna zelf.</p>
+<button type="button" id="rdPresetApply">RadioDirect-profiel overnemen</button>
+<p id="rdPresetStatus" role="status" class="muted"></p>
+</div>
 <details><summary>Merk en publicatie</summary>
 <label>Merknaam<input data-brand-field="name" maxlength="80" value="<?=seoEscape(BRAND_DEFAULTS['name'])?>"></label>
 <label>Publieke URL <small>Alleen https://domein.nl, zonder pad of afsluitende slash.</small><input type="url" data-brand-field="publicOrigin" maxlength="261" value="<?=seoEscape(BRAND_DEFAULTS['publicOrigin'])?>"></label>

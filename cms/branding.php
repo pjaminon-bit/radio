@@ -20,6 +20,30 @@ const BRAND_DEFAULTS = [
     'privacyRetention'=>'',
     'privacyDetails'=>''
 ];
+const RADIODIRECT_ASSETS = '/assets/radio/radiodirect-v1/';
+const RADIODIRECT_PRESET = [
+    'name'=>'RadioDirect',
+    'logo'=>RADIODIRECT_ASSETS.'mark.svg',
+    'favicon'=>RADIODIRECT_ASSETS.'favicon.svg',
+    'socialImage'=>RADIODIRECT_ASSETS.'social-1200x630.png',
+    'appName'=>'RadioDirect',
+    'appShortName'=>'RadioDirect',
+    'icon192'=>RADIODIRECT_ASSETS.'icon-192.png',
+    'icon512'=>RADIODIRECT_ASSETS.'icon-512.png'
+];
+function radioDirectIdentity(array $brand): bool {
+    return $brand['name']===RADIODIRECT_PRESET['name'] && $brand['logo']===RADIODIRECT_PRESET['logo'];
+}
+function brandAppleIcon(array $brand): string {
+    return $brand['icon192']===RADIODIRECT_PRESET['icon192'] ? RADIODIRECT_ASSETS.'icon-180.png'
+        : ($brand['icon192']!==''?$brand['icon192']:'/apple-touch-icon.png');
+}
+function radioDirectMark(): string {
+    return '<svg class="rd-mark" viewBox="0 0 40 40" fill="currentColor" aria-hidden="true" focusable="false">'
+        .'<rect x="2" y="14" width="4" height="12" rx="2"/><rect x="10" y="9" width="4" height="22" rx="2"/>'
+        .'<rect x="18" y="4" width="4" height="32" rx="2"/><rect x="26" y="9" width="4" height="22" rx="2"/>'
+        .'<rect x="34" y="14" width="4" height="12" rx="2"/></svg>';
+}
 function radioBrand(array $catalog): array {
     return array_replace(BRAND_DEFAULTS,$catalog['settings']['branding'] ?? []);
 }
@@ -67,6 +91,17 @@ function brandManifest(array $brand,array $manifest): array {
         }
     }
     unset($icon);
+    if (radioDirectIdentity($brand)) {
+        $manifest['theme_color']='#0B1F3B';
+        $manifest['background_color']='#0B1F3B';
+        foreach ([192,512] as $size) {
+            $key='icon'.$size;
+            if ($brand[$key]===RADIODIRECT_PRESET[$key]) $manifest['icons'][]=[
+                'src'=>RADIODIRECT_ASSETS.'maskable-'.$size.'.png','sizes'=>$size.'x'.$size,
+                'type'=>'image/png','purpose'=>'maskable'
+            ];
+        }
+    }
     return $manifest;
 }
 

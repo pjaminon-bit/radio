@@ -72,7 +72,8 @@ async function fixture(page) {
       // Exact local paths only. Never fetch the browser's host, scheme or
       // arbitrary URL. Keep the actual PHP page headers, including its CSP.
       const allowed = ['/beheer/','/beheer/index.php','/beheer/beheer.css','/beheer/beheer.js'].includes(url.pathname)
-        || /^\/assets\/radio\/logos\/(?:themes\/)?[a-zA-Z0-9_-]+\.(?:png|svg)$/.test(url.pathname);
+        || /^\/assets\/radio\/logos\/(?:themes\/)?[a-zA-Z0-9_-]+\.(?:png|svg)$/.test(url.pathname)
+        || url.pathname==='/assets/radio/radiodirect-v1/icon-192.png';
       if(!allowed || request.method!=='GET') return reply({error:'Not found'},404);
       const target = new URL(ROOT);
       target.pathname=url.pathname;
@@ -321,6 +322,42 @@ test('CMS brand settings publish together and fit the mobile screen',async({page
   await expect(name).toHaveValue('Mijn radio');
   await expect(domain).toHaveValue('https://radio.example.test');
   await expect(indexable).toBeChecked();
+  expect(f.errors).toEqual([]);
+});
+
+test('RadioDirect preset previews the mark and preserves domain and privacy settings until explicit publication',async({page})=>{
+  const f=await fixture(page);
+  await page.setViewportSize({width:320,height:844});
+  await page.getByRole('link',{name:'Merk en domein',exact:true}).click();
+  const section=page.locator('#brandSettings');
+  await expect(section.locator('.rd-preview')).toHaveCount(2);
+  await expect(section.locator('.rd-icon-preview img')).toBeVisible();
+  await expect.poll(()=>section.locator('.rd-icon-preview img').evaluate(img=>img.naturalWidth)).toBe(192);
+  const domain=section.locator('[data-brand-field="publicOrigin"]');
+  const indexable=section.locator('[data-brand-field="indexable"]');
+  await section.locator('details').first().locator('summary').click();
+  await domain.fill('https://radio.example.test');
+  await indexable.check();
+  await section.locator('#privacySettings summary').click();
+  const contact=section.locator('[data-brand-field="privacyContact"]');
+  await contact.fill('contact@example.test');
+  page.once('dialog',dialog=>dialog.dismiss());
+  await page.locator('#rdPresetApply').click();
+  await expect(section.locator('[data-brand-field="name"]')).toHaveValue('radio.');
+  page.once('dialog',dialog=>dialog.accept());
+  await page.locator('#rdPresetApply').click();
+  await expect(section.locator('[data-brand-field="name"]')).toHaveValue('RadioDirect');
+  await expect(domain).toHaveValue('https://radio.example.test');
+  await expect(indexable).toBeChecked();
+  await expect(contact).toHaveValue('contact@example.test');
+  await expect(page.locator('#publication')).toHaveText('Ongepubliceerde wijzigingen');
+  await expect(page.locator('#cmsBrandMark')).toBeVisible();
+  expect(f.actions).not.toContain('publish');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1)).toBe(true);
+  await page.locator('#publish').click();
+  await expect(page.locator('#publication')).toHaveText('Gepubliceerde versie 2');
+  await expect(section.locator('[data-brand-field="icon192"]')).toHaveValue('/assets/radio/radiodirect-v1/icon-192.png');
+  await expect(page.locator('#rdPresetStatus')).toBeEmpty();
   expect(f.errors).toEqual([]);
 });
 

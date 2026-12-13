@@ -4,6 +4,7 @@ const path = require('node:path');
 
 const ROOT = process.env.RADIO_TEST_URL || 'http://127.0.0.1:8080';
 const CATALOG = process.env.RADIO_CATALOG_TEST_URL;
+const BRAND = process.env.RADIO_BRAND_TEST_URL;
 const title = page => page.locator('#stationTitle');
 const card = (page, id) => page.locator('.station[data-station-id="' + id + '"]');
 const tab = (page, code) => page.locator('[data-radio-tab="' + (code==='LOCAL_NL'?'NL':code) + '"]');
@@ -42,7 +43,7 @@ test.beforeEach(async ({ page }) => {
   });
   await page.route('**/*', async route => {
     const url = new URL(route.request().url());
-    const local = [ROOT, CATALOG].filter(Boolean).some(root => new URL(root).origin === url.origin);
+    const local = [ROOT, CATALOG, BRAND].filter(Boolean).some(root => new URL(root).origin === url.origin);
     if (!local) return route.abort();
     if (url.pathname === '/be-nowplaying.php') {
       return route.fulfill({ json: { artist: 'Testartiest', title: 'Testnummer', program: 'Testprogramma' } });
@@ -1049,3 +1050,31 @@ for (const width of [1440, 1024, 820, 768, 390, 320]) {
     });
   }
 }
+
+
+test('RadioDirect wordmark and fixed favicon remain readable across themes and station selection',async({page})=>{
+  expect(BRAND,'isolated RadioDirect fixture').toBeTruthy();
+  await seed(page,{'radio-station-id':'538','radio-theme':'light'},BRAND);
+  const mark=page.locator('.brand .rd-mark'), name=page.locator('.brand-name');
+  await expect(name).toHaveText('RadioDirect');
+  await expect(mark.locator('rect')).toHaveCount(5);
+  await expect(page.locator('#dynamicFavicon')).toHaveAttribute('href','/assets/radio/radiodirect-v1/favicon.svg');
+  for(const width of [1440,1024,820,768,390,320]){
+    await page.setViewportSize({width,height:900});
+    for(const theme of ['light','dark']){
+      await page.evaluate(theme=>document.documentElement.dataset.theme=theme,theme);
+      await expect(mark).toHaveCSS('color',theme==='light'?'rgb(0, 105, 181)':'rgb(0, 180, 255)');
+      const boxes=await page.evaluate(()=>{
+        const brand=document.querySelector('.brand').getBoundingClientRect();
+        const tools=document.querySelector('.header-tools').getBoundingClientRect();
+        return {brand:brand.right,tools:tools.left,overflow:document.documentElement.scrollWidth>document.documentElement.clientWidth+1};
+      });
+      expect(boxes.overflow).toBe(false);
+      expect(boxes.brand).toBeLessThanOrEqual(boxes.tools+1);
+    }
+  }
+  await card(page,'npo2').locator('.station-select').click();
+  await expect(title(page)).toHaveText('NPO Radio 2');
+  await expect(page.locator('#dynamicFavicon')).toHaveAttribute('href','/assets/radio/radiodirect-v1/favicon.svg');
+  await expect(name).toHaveText('RadioDirect');
+});

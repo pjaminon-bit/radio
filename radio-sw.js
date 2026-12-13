@@ -5,7 +5,13 @@ const SHELL_FILES = [
   "/radio-manifest.json",
   "/apple-touch-icon.png",
   "/android-chrome-192x192.png",
-  "/android-chrome-512x512.png"
+  "/android-chrome-512x512.png",
+  "/assets/radio/radiodirect-v1/favicon.svg",
+  "/assets/radio/radiodirect-v1/icon-180.png",
+  "/assets/radio/radiodirect-v1/icon-192.png",
+  "/assets/radio/radiodirect-v1/icon-512.png",
+  "/assets/radio/radiodirect-v1/maskable-192.png",
+  "/assets/radio/radiodirect-v1/maskable-512.png"
 ];
 
 self.addEventListener("install", (event) => {
