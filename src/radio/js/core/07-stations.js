@@ -265,6 +265,11 @@ const BE_THEME_STATION_IDS = new Set([
   "mnmhits", "dejarennul", "bruut", "untz",
   "vuurland", "radio2relax", "ketnethits"
 ]);
+function isRadioThemeStation(station) {
+  const family=station.country==="NL" ? radioFamilyForStation.get(station.id) : null;
+  return Boolean(family && family.main!==station.id) ||
+    (station.country==="BE" && BE_THEME_STATION_IDS.has(station.id));
+}
 let expandedRadioFamily = null;
 const searchCollapsedRadioFamilies = new Set();
 
@@ -680,8 +685,7 @@ function renderStations() {
       if (!includeThemeStations) {
         // Alleen in het gewone overzicht: verberg alle thema's, behoud
         // de hoofdzenders. Zoekresultaten gebruiken wél de complete lijst.
-        if (family && family.main !== station.id) continue;
-        if (country.code==="BE" && BE_THEME_STATION_IDS.has(station.id)) continue;
+        if (isRadioThemeStation(station)) continue;
         grid.appendChild(createStationCard(station,index));
         continue;
       }
