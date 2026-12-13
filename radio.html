@@ -4311,7 +4311,7 @@ function readRadioStringSet(key) {
 .brand-subtitle { display:block; color:var(--muted); font-size:12px; line-height:1.35; font-weight:550; letter-spacing:0; margin-top:3px; }
 .radio-station-heading { display:flex; align-items:center; gap:var(--ui-space-2); min-width:0; }
 .radio-station-heading h1 { min-width:0; overflow-wrap:anywhere; }
-.radio-share-action { position:relative; flex:0 0 var(--ui-touch-target); }
+.radio-share-action { position:relative; flex:0 0 var(--ui-touch-target); min-width:var(--ui-touch-target); }
 .radio-share-button { display:grid; place-items:center; width:var(--ui-touch-target); height:var(--ui-touch-target); padding:0; color:var(--muted); border-radius:var(--ui-radius-control); }
 .radio-share-button svg { width:20px; height:20px; }
 .radio-share-button:hover { color:var(--text); background:var(--panel-hover); }
@@ -16246,7 +16246,7 @@ if ("serviceWorker" in navigator && window.isSecureContext) {
   const shortcut = document.getElementById("radioInstallShortcut");
   const dialog = document.getElementById("radioInstallDialog");
   const instructions = document.getElementById("radioInstallInstructions");
-  if (!installArea || !installButton || !help || !offlineNotice) return;
+  if (!installArea || !installButton || !help || !offlineNotice || !shortcut || !dialog || !instructions) return;
 
   const isIOS = /iPad|iPhone|iPod/i.test(navigator.userAgent) ||
     (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
@@ -16254,8 +16254,9 @@ if ("serviceWorker" in navigator && window.isSecureContext) {
     navigator.standalone === true;
 
   let pendingPrompt = null;
+  let justInstalled = false;
   const refreshInstall = () => {
-    const unavailable = disabledMenu.has("install") || standalone();
+    const unavailable = disabledMenu.has("install") || standalone() || justInstalled;
     installArea.hidden = unavailable;
     shortcut.hidden = unavailable;
     const appName = document.querySelector('meta[name="radio-app-name"]')?.content || "radio.";
@@ -16279,6 +16280,7 @@ if ("serviceWorker" in navigator && window.isSecureContext) {
   });
   window.matchMedia("(display-mode: standalone)").addEventListener?.("change", refreshInstall);
   window.addEventListener("appinstalled", () => {
+    justInstalled = true;
     pendingPrompt = null;
     refreshInstall();
   });
@@ -16287,7 +16289,7 @@ if ("serviceWorker" in navigator && window.isSecureContext) {
     ? "Open de pagina in Safari. Kies Deel → Zet op beginscherm, schakel ‘Open als webapp’ in en tik op ‘Voeg toe’."
     : "Open het menu van je browser en kies, als die optie beschikbaar is, App installeren of Toevoegen aan beginscherm. Niet elke browser ondersteunt installatie.";
   const install = async (fromHeader) => {
-    if (disabledMenu.has("install") || standalone()) return;
+    if (disabledMenu.has("install") || standalone() || justInstalled) return;
     if (!pendingPrompt || isIOS) {
       if (fromHeader) {
         instructions.textContent = installationHelp();
@@ -16415,13 +16417,18 @@ if ("serviceWorker" in navigator && window.isSecureContext) {
     field.value=url;
     dialog.showModal(); field.focus(); field.select();
   }
+  let statusTimer;
   share.addEventListener("click",async()=>{
-    const url=currentLink(); status.textContent="";
+    const url=currentLink(); clearTimeout(statusTimer); status.textContent="";
     if (typeof navigator.share==="function") {
       try { await navigator.share({title:stations[currentIndex].name,url}); return; }
       catch(error) { if (error?.name==="AbortError") return; }
     }
-    try { await navigator.clipboard.writeText(url); status.textContent="Luisterlink gekopieerd."; }
+    try {
+      await navigator.clipboard.writeText(url);
+      status.textContent="Luisterlink gekopieerd.";
+      statusTimer=setTimeout(()=>{status.textContent="";},3500);
+    }
     catch { showLink(url); }
   });
   document.getElementById("radioShareClose").addEventListener("click",()=>dialog.close());
