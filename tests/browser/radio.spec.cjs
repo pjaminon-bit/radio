@@ -160,8 +160,11 @@ test('home link preserves playback and public information links exist', async ({
   await expect(page).toHaveURL(new URL('/',ROOT).href);
   await expect(title(page)).toHaveText('Radio 538');
   await playing(page);
+  const infoNav=page.getByRole('navigation',{name:'Informatie en ondersteuning'});
   for (const route of ['/over','/contact','/help','/privacy','/rechten'])
-    await expect(page.locator('.radio-footer a[href="'+route+'"]')).toBeVisible();
+    await expect(infoNav.locator('a[href="'+route+'"]')).toBeVisible();
+  await expect(page.locator('#radioReportLink')).toBeVisible();
+  await expect(page.locator('#radioReportLink')).toHaveAttribute('href','/contact');
 });
 test('fresh random preview excludes hidden theme channels', async ({page}) => {
   await page.addInitScript(()=>{Math.random=()=>.999999});
