@@ -6,4 +6,13 @@ set -eu
         sleep 3600
     done
 ) &
+# Opt-in only: no backup is written to the container's ephemeral layer.
+if [ "${RADIO_BACKUP_ENABLED:-0}" = "1" ]; then
+    (
+        while true; do
+            su -s /bin/sh www-data -c 'php /opt/radio/backup.php due' || echo 'Radio backup check failed' >&2
+            sleep 3600
+        done
+    ) &
+fi
 exec apache2-foreground
