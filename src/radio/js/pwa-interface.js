@@ -5,6 +5,9 @@
   const installButton = document.getElementById("pwaInstallButton");
   const help = document.getElementById("pwaInstallHelp");
   const offlineNotice = document.getElementById("radioOfflineNotice");
+  const shortcut = document.getElementById("radioInstallShortcut");
+  const dialog = document.getElementById("radioInstallDialog");
+  const instructions = document.getElementById("radioInstallInstructions");
   if (!installArea || !installButton || !help || !offlineNotice) return;
 
   const isIOS = /iPad|iPhone|iPod/i.test(navigator.userAgent) ||
@@ -14,7 +17,9 @@
 
   let pendingPrompt = null;
   const refreshInstall = () => {
-    installArea.hidden = disabledMenu.has("install") || standalone() || (!isIOS && !pendingPrompt);
+    const unavailable = disabledMenu.has("install") || standalone();
+    installArea.hidden = unavailable;
+    shortcut.hidden = unavailable;
     const appName = document.querySelector('meta[name="radio-app-name"]')?.content || "radio.";
     installButton.textContent = isIOS ? `Zet ${appName} op beginscherm` : `Installeer ${appName}`;
     if (installArea.hidden) help.hidden = true;
@@ -34,18 +39,28 @@
     pendingPrompt = event;
     refreshInstall();
   });
+  window.matchMedia("(display-mode: standalone)").addEventListener?.("change", refreshInstall);
   window.addEventListener("appinstalled", () => {
     pendingPrompt = null;
     refreshInstall();
   });
 
-  installButton.addEventListener("click", async () => {
-    if (isIOS) {
-      help.textContent = "Open de pagina in Safari. Kies Deel → Zet op beginscherm, schakel ‘Open als webapp’ in en tik op ‘Voeg toe’.";
-      help.hidden = false;
+  const installationHelp = () => isIOS
+    ? "Open de pagina in Safari. Kies Deel → Zet op beginscherm, schakel ‘Open als webapp’ in en tik op ‘Voeg toe’."
+    : "Open het menu van je browser en kies, als die optie beschikbaar is, App installeren of Toevoegen aan beginscherm. Niet elke browser ondersteunt installatie.";
+  const install = async (fromHeader) => {
+    if (disabledMenu.has("install") || standalone()) return;
+    if (!pendingPrompt || isIOS) {
+      if (fromHeader) {
+        instructions.textContent = installationHelp();
+        dialog.showModal();
+        document.getElementById("radioInstallClose").focus();
+      } else {
+        help.textContent = installationHelp();
+        help.hidden = false;
+      }
       return;
     }
-    if (!pendingPrompt) return;
     const prompt = pendingPrompt;
     pendingPrompt = null;
     refreshInstall();
@@ -53,9 +68,13 @@
       await prompt.prompt();
       await prompt.userChoice;
     } catch (error) {
-      console.warn("Installeren van radio. niet gestart:", error);
+      console.warn("Installatie niet gestart:", error);
     }
-  });
+  };
+  installButton.addEventListener("click", () => void install(false));
+  shortcut.addEventListener("click", () => void install(true));
+  document.getElementById("radioInstallClose").addEventListener("click", () => dialog.close());
+  dialog.addEventListener("close", () => { if (!shortcut.hidden) shortcut.focus(); });
 
   refreshInstall();
 })();
