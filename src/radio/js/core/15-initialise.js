@@ -321,6 +321,15 @@ function initialiseRadioNavigation() {
       else void syncRadioView(path);
     }
   });
+  document.querySelector(".radio-home-link")?.addEventListener("click",event=>{
+    if (!isRadioNavigationClick(event)) return;
+    if (location.pathname==="/") { event.preventDefault(); window.scrollTo(0,0); return; }
+    try { history.pushState({radioStationId:stations[currentIndex].id,radioDirectory:radioCountryTab},"","/"); }
+    catch { return; }
+    event.preventDefault();
+    void syncRadioView("/");
+    window.scrollTo(0,0);
+  });
   document.addEventListener("click", event => {
     if (!isRadioNavigationClick(event)) return;
     const link = event.target?.closest?.(".radio-seo a[href]");
@@ -352,6 +361,18 @@ function initialiseRadioNavigation() {
    ========================================================= */
 
 function initialise() {
+
+  if (freshRadioHomepage) {
+    const candidates=stations.map((station,index)=>({station,index}))
+      .filter(({station})=>!station.hidden && !station.christmas &&
+        (station.country==="NL" || station.country==="BE") &&
+        (showThemeStations || !isRadioThemeStation(station)));
+    if (candidates.length) {
+      currentIndex=candidates[Math.floor(Math.random()*candidates.length)].index;
+      radioCountryTab=initialRadioCountry(stations[currentIndex]);
+      saveRadioPreference("radio-country-tab",radioCountryTab);
+    }
+  }
 
   document.body
     .classList
