@@ -34,6 +34,21 @@ The source of truth is src/radio/css/01-foundation.css. Keep the existing Avenir
 | Muted text | #a4abb6 (explicit dark), #9297a2 (system dark) | #566070 |
 | Accent | Current station accent | Current station accent |
 
+For the selected RadioDirect profile (exact configured name and built-in mark), the server emits `data-radio-brand="radiodirect"` before first paint. Its intentional palette differs from the legacy/custom brand palette above. The token owner remains 01-foundation.css; CMS mirrors these semantic roles in beheer.css.
+
+| RadioDirect role | Dark | Light |
+| --- | --- | --- |
+| Background | #081525 | #F5F7FA |
+| Surface / menu | #0B1F3B | #FFFFFF |
+| Primary text | #F3F6FB | #0B1F3B |
+| Muted text | #A6B7CC | #52647B |
+| Border | #2D4159 | #DCE3EB |
+| Active card | #102F49 | #E8F5FF |
+| Brand accent and primary action | #00B4FF | #0069B5 |
+| Primary action text | #0B1F3B | #FFFFFF |
+
+RadioDirect uses the brand accent for card selection, the primary play control, favorites and focus, while the current station retains its own accent for artwork and existing playback-context controls. Keep the existing local system font, three-bar on-air indicator, independent 44px controls and reduced-motion behavior. No general body gradient or first-play sweep in RadioDirect; preserve the explicitly selected seasonal view. Use four main directory columns from 1024px, three at 761–1023px, two at 360–760px and one below 360px. Preserve family expansion and search alignment. The separate five-bar wordmark is static. Brand activation or restore switches the profile; do not silently migrate catalog fields or user preferences.
+
 - Shared spacing: 4, 8, 12, 16, 24, 32 px (--ui-space-1 through --ui-space-6).
 - Control, card and surface radii: 10, 12 and 16 px. Preserve existing intentional logo and artwork exceptions.
 - Shared interaction target: 44 px (--ui-touch-target); protect keyboard focus and avoid adjacent hit-area conflicts.
