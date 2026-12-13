@@ -135,7 +135,7 @@ header('X-Robots-Tag: noindex, nofollow');
 <label class="check"><input id="seoAuditIssues" type="checkbox" checked>Alleen aandachtspunten</label>
 <p id="seoAuditInactive" class="muted"></p>
 <div id="seoAuditList"></div>
-<small>Lokale logobestanden worden gecontroleerd. Externe logo’s en streams worden niet door de server opgevraagd; open een zender en gebruik Test stream om de audio op dit apparaat te controleren. Het resultaat is geen garantie van wereldwijde bereikbaarheid of indexering.</small>
+<small>Lokale logobestanden worden gecontroleerd. Externe logo’s en streams worden niet door de server opgevraagd; open een zender en gebruik Test stream om de audio op dit apparaat te controleren. Het resultaat blijft tijdens deze beheersessie zichtbaar voor hetzelfde streamadres. Het is geen garantie van wereldwijde bereikbaarheid of indexering.</small>
 </div></details>
 <details><summary>Zoekmachines en lancering</summary>
 <p>Verifieer het publieke domein in <a href="https://search.google.com/search-console" target="_blank" rel="noopener noreferrer">Google Search Console</a> en <a href="https://www.bing.com/webmasters/" target="_blank" rel="noopener noreferrer">Bing Webmaster Tools</a>. Een DNS-verificatie is ook mogelijk. Plak alleen de verificatiecode, niet de HTML-tag.</p>
