@@ -42,6 +42,9 @@ self.addEventListener("fetch", (event) => {
 
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+  // SEO JSON must never be treated as an offline HTML shell, even when
+  // someone opens the fragment URL directly in the address bar.
+  if (url.searchParams.get("radio-view") === "1") return;
 
   // Alleen navigatie naar de radiopagina: netwerk eerst,
   // offline de laatst opgehaalde versie van de radio-shell.
@@ -76,6 +79,14 @@ self.addEventListener("fetch", (event) => {
           (await caches.match("/")) || Response.error()
         )
     );
+    return;
+  }
+
+  // Station deep links remain network-first. Never replace the cached
+  // root shell with a station response, or mask an online 404.
+  if (request.mode === "navigate" && /^\/radio\/[a-z0-9][a-z0-9_-]{0,63}\/?$/.test(url.pathname)) {
+    event.respondWith(fetch(request, { cache: "no-store" })
+      .catch(async () => (await caches.match("/")) || Response.error()));
     return;
   }
 

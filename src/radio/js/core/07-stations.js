@@ -469,14 +469,8 @@ function createStationCard(
   );
 
 
-  const select =
-    document.createElement(
-      "button"
-    );
-
-
-  select.type =
-    "button";
+  const select = document.createElement("a");
+  select.href = radioStationPath(station);
 
 
   select.className =
@@ -527,17 +521,18 @@ function createStationCard(
 
   logo.src = getStationLogo(station);
 
-  select.addEventListener(
-    "click",
-    () => {
-
-      selectStation(
-        index,
-        true
-      );
-
-    }
-  );
+  // Native link behavior for open-in-new-tab, copy-link and modified clicks.
+  select.addEventListener("click", event => {
+    if (!isRadioNavigationClick(event)) return;
+    event.preventDefault();
+    selectStation(index, true);
+  });
+  // Preserve the existing Space activation on focused station cards.
+  select.addEventListener("keydown", event => {
+    if (event.code !== "Space" || event.repeat || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    event.preventDefault();
+    selectStation(index, true);
+  });
 
 
   const favorite =

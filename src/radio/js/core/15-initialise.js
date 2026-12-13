@@ -51,6 +51,303 @@ window.addEventListener(
 
 
 /* =========================================================
+   STATION URL AND SEO VIEW
+   ========================================================= */
+
+// The URL is the stable catalog ID, not a mutable display name.
+// Only the canonical origin supplied by the server may be used for SEO.
+function radioStationPath(station) {
+  return "/radio/" + station.id;
+}
+function isRadioNavigationClick(event) {
+  return !event.defaultPrevented && event.button === 0 &&
+    !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey;
+}
+const radioSeoHeadSelector = [
+  "title", 'link[rel="canonical"]', 'meta[name="description"]',
+  'meta[name="radio-entry-station"]', 'meta[name="radio-directory"]',
+  'meta[name="google-site-verification"]', 'meta[name="msvalidate.01"]',
+  'meta[property^="og:"]', 'meta[name^="twitter:"]',
+  'script[type="application/ld+json"]'
+].join(",");
+const radioInitialPath = location.pathname;
+const radioCanonicalOrigin = (() => {
+  try {
+    const url = new URL(document.querySelector('link[rel="canonical"]')?.href);
+    return url.protocol === "https:" ? url.origin : null;
+  } catch { return null; }
+})();
+const radioInitialDirectoryMeta = document.querySelector('meta[name="radio-directory"]')?.content || "";
+const radioInitialView = (() => {
+  const canonical = document.querySelector('link[rel="canonical"]');
+  const content = document.querySelector(".radio-seo");
+  if (!canonical || !content || new URL(canonical.href).pathname !== radioInitialPath) return null;
+  return {
+    path: radioInitialPath,
+    head: [...document.head.querySelectorAll(radioSeoHeadSelector)].map(node=>node.outerHTML).join(""),
+    content: content.outerHTML
+  };
+})();
+let radioInitialStationId;
+let radioInitialDirectory;
+let radioViewController = null;
+let radioViewGeneration = 0;
+let radioResolvedViewPath = radioInitialView?.path || null;
+const radioViewCache = new Map();
+
+// Keep the live document's title and existing metadata nodes stable across
+// history entries. Do not import head nodes from temporary HTML documents.
+function radioSeoNodeKey(node) {
+  if (node.localName === "title") return "title";
+  if (node.localName === "link" && node.rel === "canonical") return "canonical";
+  if (node.localName === "script" && node.type === "application/ld+json") return "schema";
+  if (node.localName === "meta") {
+    const name = node.getAttribute("name");
+    const property = node.getAttribute("property");
+    if (name) return "name:"+name;
+    if (property) return "property:"+property;
+  }
+  return null;
+}
+function syncRadioSeoHead(nodes) {
+  const existing = new Map();
+  for (const node of document.head.querySelectorAll(radioSeoHeadSelector)) {
+    const key = radioSeoNodeKey(node);
+    if (!key || existing.has(key)) node.remove();
+    else existing.set(key,node);
+  }
+  for (const source of nodes) {
+    const key = radioSeoNodeKey(source);
+    if (!key) continue;
+    if (key === "title") {
+      document.title = source.textContent;
+      existing.delete(key);
+      continue;
+    }
+    let node = existing.get(key);
+    if (!node) {
+      node = document.createElement(source.localName);
+      if (key === "schema") node.type = "application/ld+json";
+      else if (key === "canonical") node.rel = "canonical";
+      else if (key.startsWith("name:")) node.name = key.slice(5);
+      else if (key.startsWith("property:")) node.setAttribute("property",key.slice(9));
+      document.head.append(node);
+    }
+    if (key === "schema") {
+      if (node.textContent !== source.textContent) node.textContent = source.textContent;
+    } else if (key === "canonical") {
+      const href = source.getAttribute("href");
+      if (node.getAttribute("href") !== href) node.setAttribute("href",href);
+    } else if (node.content !== source.content) node.content = source.content;
+    existing.delete(key);
+  }
+  for (const [key,node] of existing) {
+    if (key !== "title") node.remove();
+  }
+}
+function applyRadioSeoView(view) {
+  if (!view || view.path !== location.pathname || !radioCanonicalOrigin ||
+      typeof view.head !== "string" || typeof view.content !== "string") return false;
+  // Parse fragments in inert templates belonging to this document. This avoids
+  // creating/importing whole detached HTML documents on each station switch.
+  const head = document.createElement("template");
+  head.innerHTML = view.head;
+  const body = document.createElement("template");
+  body.innerHTML = view.content;
+  const section = body.content.querySelector("section.radio-seo");
+  const current = document.querySelector(".radio-seo");
+  if (!section || !current || !head.content.querySelector("title") ||
+      !head.content.querySelector('meta[name="description"]') ||
+      head.content.querySelector('link[rel="canonical"]')?.getAttribute("href") !== radioCanonicalOrigin+view.path) return false;
+  // Only metadata from the escaped server renderer is accepted. JSON-LD is
+  // data, not executable JavaScript. Keep the existing SEO section mounted.
+  syncRadioSeoHead(head.content.querySelectorAll(radioSeoHeadSelector));
+  current.replaceChildren(...section.childNodes);
+  radioResolvedViewPath = view.path;
+  updateBrowserIdentity();
+  return true;
+}
+
+function showRadioSeoFallback(path,station) {
+  // While the new view loads (or offline), never leave the old station's
+  // description, canonical, structured data or related links on the new URL.
+  const brand = document.querySelector('meta[name="radio-brand"]')?.content || "radio.";
+  const title = station ? station.name+" live luisteren | "+brand : "Online radio luisteren | "+brand;
+  const description = station ? "Luister live naar "+station.name+" via "+brand+"." : "Luister online naar radiozenders via "+brand+".";
+  const nodes = [];
+  const titleNode = document.createElement("title");
+  titleNode.textContent = title;
+  nodes.push(titleNode);
+  const addMeta = (attribute,key,value) => {
+    const node = document.createElement("meta");
+    node.setAttribute(attribute,key);
+    node.content = value;
+    nodes.push(node);
+  };
+  addMeta("name","description",description);
+  if (station) addMeta("name","radio-entry-station",station.id);
+  addMeta("name","radio-directory",station ? initialRadioCountry(station) : "");
+  addMeta("property","og:title",title);
+  addMeta("property","og:description",description);
+  addMeta("name","twitter:title",title);
+  addMeta("name","twitter:description",description);
+  if (radioCanonicalOrigin) {
+    const url = radioCanonicalOrigin+path;
+    const canonical = document.createElement("link");
+    canonical.rel = "canonical";
+    canonical.href = url;
+    nodes.push(canonical);
+    addMeta("property","og:url",url);
+  }
+  syncRadioSeoHead(nodes);
+  const section = document.querySelector(".radio-seo");
+  if (section) {
+    const heading = document.createElement("h2");
+    heading.id = "radioSeoHeading";
+    heading.textContent = station ? station.name+" online luisteren" : "Online radio luisteren";
+    const text = document.createElement("p");
+    text.textContent = description;
+    const link = document.createElement("a");
+    link.href = "/";
+    link.textContent = "Bekijk alle radiozenders";
+    section.replaceChildren(heading,text);
+    if (station) section.append(link);
+  }
+  radioResolvedViewPath = null;
+  updateBrowserIdentity();
+}
+
+function cancelRadioSeoView() {
+  radioViewGeneration++;
+  radioViewController?.abort();
+  radioViewController = null;
+}
+async function syncRadioView(path,station=null) {
+  if (location.pathname !== path || radioResolvedViewPath === path) return;
+  cancelRadioSeoView();
+  if (radioInitialView?.path === path && applyRadioSeoView(radioInitialView)) return;
+  const cached = radioViewCache.get(path);
+  if (cached && applyRadioSeoView(cached)) return;
+  showRadioSeoFallback(path,station);
+  if (!radioCanonicalOrigin || navigator.onLine === false) return;
+  const generation = radioViewGeneration;
+  const controller = new AbortController();
+  radioViewController = controller;
+  try {
+    const response = await fetch(path+"?radio-view=1", {
+      cache:"no-store", credentials:"same-origin", redirect:"error",
+      headers:{Accept:"application/json"}, signal:controller.signal
+    });
+    if (!response.ok || !response.headers.get("content-type")?.includes("application/json")) return;
+    const view = await response.json();
+    if (generation !== radioViewGeneration || path !== location.pathname || (station && stations[currentIndex].id !== station.id)) return;
+    if (applyRadioSeoView(view)) {
+      radioViewCache.set(path,view);
+      if (radioViewCache.size > 12) radioViewCache.delete(radioViewCache.keys().next().value);
+    }
+  } catch {
+    // Metadata requests are independent of playback. Offline fallback remains
+    // usable; a cancelled or unsuccessful view must never change the stream.
+  } finally {
+    if (radioViewController === controller) radioViewController = null;
+  }
+}
+function syncRadioStationView(station) {
+  return syncRadioView(radioStationPath(station),station);
+}
+function defaultNonSeasonalStation() {
+  return stations.find(s=>!s.christmas && s.id===radioCatalog?.settings.defaultStation) || stations.find(s=>!s.christmas);
+}
+function leaveHiddenSeasonalRoute() {
+  const station = stations[currentIndex];
+  if (!station.christmas || location.pathname !== radioStationPath(station)) return;
+  const fallback = defaultNonSeasonalStation();
+  if (!fallback) return;
+  // Do not keep a direct seasonal URL after an explicit hide action: a
+  // refresh should follow the saved preference, rather than reopen Christmas.
+  try { history.replaceState({radioStationId:fallback.id},"","/"); }
+  catch { return; }
+  void syncRadioView("/");
+}
+function navigateRadioStation(station) {
+  const path = radioStationPath(station);
+  if (location.pathname !== path) {
+    try {
+      history.pushState({radioStationId:station.id,radioDirectory:initialRadioCountry(station)},"",path);
+    } catch { return; } // Restricted history must not block listening.
+  }
+  void syncRadioStationView(station);
+}
+
+function initialiseRadioNavigation() {
+  radioInitialStationId = stations[currentIndex].id;
+  radioInitialDirectory = radioCountryTab;
+  try {
+    history.replaceState({radioStationId:radioInitialStationId,radioDirectory:radioInitialDirectory},"");
+  } catch { /* Playback is independent of browser history. */ }
+
+  // The initial HTML already contains the correct SEO view, except when an
+  // offline station URL uses a cached root shell.
+  if (location.pathname === radioStationPath(stations[currentIndex]) && radioResolvedViewPath !== location.pathname) {
+    void syncRadioStationView(stations[currentIndex]);
+  }
+
+  window.addEventListener("popstate", event => {
+    const path = location.pathname;
+    const id = /^\/radio\/([a-z0-9][a-z0-9_-]{0,63})$/.exec(path)?.[1];
+    // Older same-document history entries may outlive a page reload.
+    // Only restore a category entry created by this player.
+    if (!id && path !== radioInitialPath && path !== "/" &&
+        (!event.state?.radioStationId || !/^\/[a-z0-9][a-z0-9-]{0,79}$/.test(path))) return;
+    let target = id || event.state?.radioStationId || radioInitialStationId;
+    if (!id && !showChristmasStations && stations.find(s=>s.id===target)?.christmas)
+      target = defaultNonSeasonalStation()?.id;
+    const index = stations.findIndex(s=>s.id===target);
+    if (index < 0) return;
+    if (stations[index].christmas && !showChristmasStations && christmasGloballyEnabled) {
+      // Explicit historical station links follow the same session-only rule
+      // as direct links; the stored seasonal preference remains unchanged.
+      showChristmasStations = true;
+      christmasToggle.checked = true;
+      renderStations();
+    }
+    cancelRadioSeoView();
+    selectStation(index,false,false);
+    if (id) void syncRadioStationView(stations[index]);
+    else {
+      const directory = event.state?.radioDirectory || (path === radioInitialPath ? radioInitialDirectory : null);
+      if (directory) window.selectRadioCountryTab?.(directory);
+      if (path === radioInitialView?.path) applyRadioSeoView(radioInitialView);
+      else void syncRadioView(path);
+    }
+  });
+  document.addEventListener("click", event => {
+    if (!isRadioNavigationClick(event)) return;
+    const link = event.target?.closest?.(".radio-seo a[href]");
+    if (!link || link.target || link.hasAttribute("download")) return;
+    const url = new URL(link.href);
+    if (url.origin !== location.origin || url.search || url.hash) return;
+    const index = stations.findIndex(station=>radioStationPath(station)===url.pathname);
+    if (index < 0) return;
+    // Keep an explicit seasonal link navigable when the seasonal directory is
+    // hidden by a personal preference.
+    if (stations[index].christmas && !showChristmasStations && christmasGloballyEnabled) {
+      showChristmasStations = true;
+      christmasToggle.checked = true;
+      renderStations();
+    }
+    event.preventDefault();
+    selectStation(index,true);
+  });
+  window.addEventListener("online",()=>{
+    if (radioResolvedViewPath === location.pathname) return;
+    if (location.pathname === radioStationPath(stations[currentIndex])) void syncRadioStationView(stations[currentIndex]);
+    else if (location.pathname === "/" || /^\/[a-z0-9][a-z0-9-]{0,79}$/.test(location.pathname))
+      void syncRadioView(location.pathname);
+  });
+}
+
+/* =========================================================
    START
    ========================================================= */
 
@@ -115,6 +412,7 @@ function initialise() {
     radioCountryTab = entryDirectory;
   }
   renderStations();
+  initialiseRadioNavigation();
 
   updateBrowserIdentity();
 

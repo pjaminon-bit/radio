@@ -24,7 +24,8 @@ function updateActiveStationCards() {
 
 function selectStation(
   index,
-  autoPlay = false
+  autoPlay = false,
+  updateRoute = true
 ) {
 
   if (
@@ -32,6 +33,7 @@ function selectStation(
     audio.src
   ) {
     followStationCountry(stations[currentIndex]);
+    if (updateRoute) navigateRadioStation(stations[currentIndex]);
 
     if (
       autoPlay &&
@@ -140,6 +142,7 @@ function selectStation(
 
   updateActiveStationCards();
   followStationCountry(station);
+  if (updateRoute) navigateRadioStation(station);
 
   updateBrowserIdentity();
 

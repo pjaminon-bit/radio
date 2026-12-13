@@ -9,6 +9,6 @@
     "test:unit": "node --test tests/radio-local-assets.test.cjs"
   },
   "devDependencies": {
-    "@playwright/test": "1.56.1"
+    "@playwright/test": "1.57.0"
   }
 }

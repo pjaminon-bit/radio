@@ -52,6 +52,28 @@ try {
         echo '<!doctype html><html lang="nl"><meta charset="utf-8"><title>Radiozender niet beschikbaar | '.seoEscape($brand['name']).'</title><h1>Radiozender niet beschikbaar</h1><p>Deze zender of zendergroep is momenteel niet beschikbaar. <a href="/">Bekijk alle radiozenders</a>.</p></html>';
         return;
     }
+    // Literal replacements in the generated template; user text is never evaluated.
+    $head=seoHead($pages[$path],$path,$brand,seoBreadcrumbs($pages,$path));
+    // Ownership verification may precede launch, but only on the configured host.
+    if ($path==='/' && strtolower($_SERVER['HTTP_HOST'] ?? '')===parse_url($brand['publicOrigin'],PHP_URL_HOST)) {
+        foreach (['googleVerification'=>'google-site-verification','bingVerification'=>'msvalidate.01'] as $key=>$meta) {
+            if ($brand[$key]!=='') $head.='<meta name="'.$meta.'" content="'.seoEscape($brand[$key]).'">';
+        }
+    }
+    $content=seoContent($pages,$path);
+    // The player requests only the SEO fragment, never a second audio/player shell.
+    // The ordinary URL remains the server-rendered, crawlable HTML document.
+    if (($_GET['radio-view'] ?? null)==='1') {
+        header('Content-Type: application/json; charset=utf-8');
+        header('Cache-Control: private, no-store');
+        header('X-Robots-Tag: noindex, follow');
+        echo json_encode([
+            'path'=>$path,
+            'head'=>$head,
+            'content'=>$content
+        ],ENCODE|JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT);
+        return;
+    }
     $html=file_get_contents(__DIR__.'/radio.html');
     if ($html===false) throw new RuntimeException('Template');
     if ($state['revision']) {
@@ -67,16 +89,8 @@ try {
         if ($start===false || $end===false || $after===false) throw new RuntimeException('Template');
         $html=substr($html,0,$start).'const radioCatalog = '.$json.";\nconst stations = radioCatalog.stations;".substr($html,$after);
     }
-    // Literal replacements in the generated template; user text is never evaluated.
-    $head=seoHead($pages[$path],$path,$brand,seoBreadcrumbs($pages,$path));
-    // Ownership verification may precede launch, but only on the configured host.
-    if ($path==='/' && strtolower($_SERVER['HTTP_HOST'] ?? '')===parse_url($brand['publicOrigin'],PHP_URL_HOST)) {
-        foreach (['googleVerification'=>'google-site-verification','bingVerification'=>'msvalidate.01'] as $key=>$meta) {
-            if ($brand[$key]!=='') $head.='<meta name="'.$meta.'" content="'.seoEscape($brand[$key]).'">';
-        }
-    }
     $html=str_replace('<title>radio.</title>',$head,$html,$headCount);
-    $html=str_replace('<!-- radio:seo-content -->',seoContent($pages,$path),$html,$bodyCount);
+    $html=str_replace('<!-- radio:seo-content -->',$content,$html,$bodyCount);
     if (isset($pages[$path]['station'])) {
         $html=str_replace('<h1 id="stationTitle"></h1>','<h1 id="stationTitle">'.seoEscape($pages[$path]['station']['name']).'</h1>',$html);
     }

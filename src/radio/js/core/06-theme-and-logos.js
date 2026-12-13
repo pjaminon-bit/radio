@@ -86,10 +86,11 @@ function updateBrowserIdentity() {
 
 
   const brandName = document.querySelector('meta[name="radio-brand"]')?.content || "radio.";
-  document.title =
-    isPlaybackActive()
-      ? `▶ ${station.name} · ${brandName}`
-      : (document.querySelector('meta[property="og:title"]')?.content || `${station.name} · ${brandName}`);
+  const seoTitle = document.querySelector('meta[property="og:title"]')?.content;
+  const stationPage = location.pathname === radioStationPath(station);
+  document.title = isPlaybackActive()
+    ? `▶ ${stationPage && seoTitle ? seoTitle : station.name + " · " + brandName}`
+    : (seoTitle || `${station.name} · ${brandName}`);
 
 
   const logo =

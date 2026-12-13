@@ -141,6 +141,17 @@ test('root service worker preserves network-first shell, legacy redirect and off
   assert.equal(await navigation('/'),cached);
   assert.equal(await navigation('/radio.html'),cached);
   assert.deepEqual(matches,['/','/']);
+  assert.equal(await navigation('/radio/538'),cached);
+  assert.equal(matches.at(-1),'/');
+  assert.equal(navigation('/radio/538?radio-view=1','cors'),undefined);
+  assert.equal(navigation('/?radio-view=1'),undefined);
+  assert.equal(navigation('/radio/538?radio-view=1'),undefined);
+  offline=false; response=network;
+  assert.equal(await navigation('/radio/538'),network);
+  assert.equal(puts.length,1,'station HTML never replaces cached root shell');
+  const notFound={ok:false,status:404};
+  response=notFound;
+  assert.equal(await navigation('/radio/nonexistent-station'),notFound,'do not mask online 404');
   for (const url of ['/beheer/','/beheer/api.php','/radio-version.json','/be-nowplaying.php?station=stubru','/radio-artwork.php','https://other.example/']) {
     assert.equal(navigation(url),undefined,'must not intercept '+url);
   }
