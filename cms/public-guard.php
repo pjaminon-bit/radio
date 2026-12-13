@@ -37,7 +37,9 @@ function radioReadBucket(string $file,string $key): ?array {
     $raw=@file_get_contents($file,false,null,0,131073);
     if (!is_string($raw) || strlen($raw)>131072) return null;
     $value=json_decode($raw,true);
-    return is_array($value) && ($value['key'] ?? null)===$key ? $value : null;
+    return is_array($value) && ($value['key'] ?? null)===$key &&
+        is_int($value['expires'] ?? null) && array_key_exists('result',$value) &&
+        ($value['result']===null || is_array($value['result'])) ? $value : null;
 }
 function radioWriteBucket(string $file,string $key,array $value): void {
     $payload=json_encode(['key'=>$key]+$value,JSON_INVALID_UTF8_SUBSTITUTE);
