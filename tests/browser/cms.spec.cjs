@@ -335,7 +335,14 @@ test('RadioDirect preset previews the mark and preserves domain and privacy sett
     const logo=section.locator('.rd-preview.rd-'+theme+' img');
     await expect(logo).toHaveAttribute('src','/assets/radio/radiodirect-v1/wordmark-'+theme+'.svg');
     await expect(logo).toHaveAttribute('alt','RadioDirect');
-    await expect.poll(()=>logo.evaluate(img=>img.complete&&img.naturalWidth===190)).toBe(true);
+    // WebKit can report rendered SVG dimensions rather than the authored viewport.
+    // Check decoded artwork and its actual layout; the HTTP suite checks exact SVG dimensions.
+    await expect.poll(()=>logo.evaluate(async img=>{
+      if(!img.complete||!img.naturalWidth||!img.naturalHeight) return false;
+      try { await img.decode(); } catch { return false; }
+      const {width,height}=img.getBoundingClientRect();
+      return width>0&&height>0&&Math.abs(height-width*40/190)<=1;
+    })).toBe(true);
   }
   await expect(section.locator('.rd-icon-preview img')).toBeVisible();
   await expect.poll(()=>section.locator('.rd-icon-preview img').evaluate(img=>img.naturalWidth)).toBe(192);
@@ -366,7 +373,14 @@ test('RadioDirect preset previews the mark and preserves domain and privacy sett
     const logo=page.locator('#cmsBrandMark img:visible');
     await expect(logo).toHaveCount(1);
     await expect(logo).toHaveAttribute('src','/assets/radio/radiodirect-v1/wordmark-'+scheme+'.svg');
-    await expect.poll(()=>logo.evaluate(img=>img.complete&&img.naturalWidth===190)).toBe(true);
+    // WebKit can report rendered SVG dimensions rather than the authored viewport.
+    // Check decoded artwork and its actual layout; the HTTP suite checks exact SVG dimensions.
+    await expect.poll(()=>logo.evaluate(async img=>{
+      if(!img.complete||!img.naturalWidth||!img.naturalHeight) return false;
+      try { await img.decode(); } catch { return false; }
+      const {width,height}=img.getBoundingClientRect();
+      return width>0&&height>0&&Math.abs(height-width*40/190)<=1;
+    })).toBe(true);
     await expect(page.locator('#cmsBrandName')).toBeHidden();
   }
   expect(f.actions).not.toContain('publish');
