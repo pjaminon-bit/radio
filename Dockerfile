@@ -25,3 +25,4 @@ RUN hash="$(find /var/www/html /opt/radio -type f -print0 | sort -z | xargs -0 s
 COPY scripts/start-radio.sh /usr/local/bin/start-radio.sh
 CMD ["sh", "/usr/local/bin/start-radio.sh"]
 EXPOSE 80
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 CMD php -r '$c=curl_init("http://127.0.0.1/"); curl_setopt_array($c,[CURLOPT_RETURNTRANSFER=>true,CURLOPT_TIMEOUT=>4]); $body=curl_exec($c); exit(curl_getinfo($c,CURLINFO_RESPONSE_CODE)===200 && is_string($body) && str_contains($body,"id=\"stationTitle\"")?0:1);'
