@@ -59,7 +59,8 @@
     .radio-live-label, .playing-indicator .live-dot { display: none; }
     body.is-playing[data-radio-live="true"] .radio-live-label,
     body.is-playing[data-radio-live="true"] .playing-indicator .live-dot { display: inline-block; }
-    body.is-playing[data-radio-live="true"] .radio-selected-label { display: none; }
+    .playing-indicator { display: none; }
+    body.is-playing[data-radio-live="true"] .playing-indicator { display: flex; }
     body[data-radio-tone="error"] .playing-indicator,
     body[data-radio-tone="progress"] .playing-indicator { visibility: hidden; }
     .playing-indicator .live-dot { animation: none !important; }
