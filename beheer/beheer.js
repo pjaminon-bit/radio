@@ -267,6 +267,7 @@ function updateSeoOverview() {
 }
 function settings() {
   updateCmsBrand(catalog.settings.branding);
+  byId('rdPresetStatus').textContent='';
   for (const input of brandFields) {
     const value=catalog.settings.branding?.[input.dataset.brandField];
     if (input.type==='checkbox') input.checked=value??input.defaultChecked;
