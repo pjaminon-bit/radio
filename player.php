@@ -100,7 +100,18 @@ try {
     $favicon=seoEscape($brand['favicon']!==''?$brand['favicon']:'/android-chrome-192x192.png');
     $apple=seoEscape($brand['icon192']!==''?$brand['icon192']:'/apple-touch-icon.png');
     $logo=$brand['logo']===''?'<span class="brand-dot"></span>':'<img class="brand-logo" src="'.seoEscape($brand['logo']).'" alt="" width="32" height="32">';
+    // Public privacy disclosures are plain text. Empty fields remain omitted.
+    $privacy='';
+    foreach (['privacyController'=>'Verantwoordelijke','privacyContact'=>'Contact','privacyLogs'=>'Serverlogs en doeleinden',
+        'privacyRetention'=>'Bewaartermijnen','privacyDetails'=>'Aanvullende privacyinformatie'] as $key=>$label) {
+        if (trim($brand[$key])==='') continue;
+        $value=seoEscape($brand[$key]);
+        $privacy.='<h3>'.seoEscape($label).'</h3><p>'.($key==='privacyContact'
+            ? '<a href="mailto:'.$value.'">'.$value.'</a>' : nl2br($value,false)).'</p>';
+    }
+    $privacy.='<h3>Je privacyrechten</h3><p>Afhankelijk van de verwerking kun je onder meer inzage, correctie, verwijdering, beperking, bezwaar of overdracht vragen. Je kunt ook een klacht indienen bij de <a href="https://autoriteitpersoonsgegevens.nl/">Autoriteit Persoonsgegevens</a>.</p>';
     $replacements=[
+        '<!-- radio:privacy-contact -->'=>$privacy,
         '<!-- radio:brand-mark --><span class="brand-dot"></span>'=>$logo,
         '<!-- radio:brand-name -->radio.'=>$name,
         '<!-- radio:install-name -->Installeer radio.'=>'Installeer '.seoEscape(brandAppName($brand)),

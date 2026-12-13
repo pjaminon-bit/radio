@@ -112,6 +112,12 @@ function validateCatalog(mixed $catalog): array {
             elseif ($key==='publicOrigin') $valid=validPublicOrigin($value);
             elseif (in_array($key,['googleVerification','bingVerification'],true)) $valid=is_string($value) && ($value==='' || preg_match('/^[A-Za-z0-9_-]{1,256}$/D',$value)===1);
             elseif (in_array($key,['logo','favicon','socialImage','icon192','icon512'],true)) $valid=brandAsset($value);
+            elseif ($key==='privacyContact') $valid=radioPrivacyEmail($value);
+            elseif (in_array($key,['privacyController','privacyLogs','privacyRetention','privacyDetails'],true)) {
+                $limit=['privacyController'=>240,'privacyLogs'=>2000,'privacyRetention'=>1000,'privacyDetails'=>6000][$key];
+                $valid=is_string($value) && strlen($value)<=$limit && preg_match('//u',$value)===1 &&
+                    !preg_match('/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/',$value) && ($value==='' || trim($value)!=='');
+            }
             else {
                 $limit=['name'=>80,'homeTitle'=>160,'appName'=>100,'appShortName'=>40][$key];
                 $valid=is_string($value) && strlen($value)<=$limit && preg_match('//u',$value)===1 &&

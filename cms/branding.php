@@ -13,7 +13,12 @@ const BRAND_DEFAULTS = [
     'appName'=>'',
     'appShortName'=>'',
     'icon192'=>'',
-    'icon512'=>''
+    'icon512'=>'',
+    'privacyController'=>'',
+    'privacyContact'=>'',
+    'privacyLogs'=>'',
+    'privacyRetention'=>'',
+    'privacyDetails'=>''
 ];
 function radioBrand(array $catalog): array {
     return array_replace(BRAND_DEFAULTS,$catalog['settings']['branding'] ?? []);
@@ -63,4 +68,24 @@ function brandManifest(array $brand,array $manifest): array {
     }
     unset($icon);
     return $manifest;
+}
+
+
+// Only deliberately published contact details are exposed. Unconfigured
+// installations retain the existing technical hostname, not a fictional email.
+function radioPrivacyEmail(mixed $value): bool {
+    return is_string($value) && strlen($value)<=254 && ($value==='' ||
+        (filter_var($value,FILTER_VALIDATE_EMAIL)!==false && !preg_match('/[^a-zA-Z0-9._+@-]/',$value)));
+}
+function radioUpstreamUserAgent(): string {
+    static $agent;
+    if ($agent!==null) return $agent;
+    $brand=BRAND_DEFAULTS;
+    try {
+        require_once __DIR__.'/storage.php';
+        if (is_file(CATALOG_DB)) $brand=radioBrand(readCatalog()['catalog']);
+    } catch (Throwable $e) { /* Artwork remains independent of CMS availability. */ }
+    $origin=validPublicOrigin($brand['publicOrigin'])?$brand['publicOrigin']:BRAND_DEFAULTS['publicOrigin'];
+    $contact=radioPrivacyEmail($brand['privacyContact'])?$brand['privacyContact']:'';
+    return $agent='RadioPlayer/2.0 ('.$origin.'/'.($contact!==''?'; contact: '.$contact:'').')';
 }
