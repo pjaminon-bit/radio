@@ -109,6 +109,59 @@
     }
 
 
+    /* RadioDirect is an opt-in identity. Legacy/custom brands retain their
+       original palette; existing station accent variables remain independent. */
+    :root[data-radio-brand="radiodirect"] {
+      --bg: #081525;
+      --panel: #0B1F3B;
+      --panel-hover: #122841;
+      --border: #2D4159;
+      --text: #F3F6FB;
+      --muted: #A6B7CC;
+      --menu-bg: #0B1F3B;
+      --studio-line: var(--border);
+      --studio-surface: var(--panel);
+      --studio-active: #102F49;
+      --rd-card-border: var(--rd-brand-accent);
+      --rd-brand-focus: #4DD2FF;
+      --rd-brand-on: #0B1F3B;
+      --rd-error: #FF8A80;
+      --play-bg: var(--rd-brand-accent);
+      --play-fg: var(--rd-brand-on);
+      --ui-radius-control: 8px;
+    }
+
+    :root[data-radio-brand="radiodirect"][data-theme="light"] {
+      --bg: #F5F7FA;
+      --panel: #FFFFFF;
+      --panel-hover: #F0F6FF;
+      --border: #DCE3EB;
+      --text: #0B1F3B;
+      --muted: #52647B;
+      --menu-bg: var(--panel);
+      --studio-active: #E8F5FF;
+      --rd-brand-focus: #0069B5;
+      --rd-brand-on: #FFFFFF;
+      --rd-error: #B42318;
+    }
+
+    @media (prefers-color-scheme: light) {
+      :root[data-radio-brand="radiodirect"][data-theme="system"] {
+        --bg: #F5F7FA;
+        --panel: #FFFFFF;
+        --panel-hover: #F0F6FF;
+        --border: #DCE3EB;
+        --text: #0B1F3B;
+        --muted: #52647B;
+        --menu-bg: var(--panel);
+        --studio-active: #E8F5FF;
+        --rd-brand-focus: #0069B5;
+        --rd-brand-on: #FFFFFF;
+        --rd-error: #B42318;
+      }
+    }
+
+
     * {
       box-sizing: border-box;
     }
