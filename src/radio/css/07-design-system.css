@@ -205,7 +205,7 @@
       height: 44px;
       border-radius: 12px;
       transform: translateY(-50%);
-      opacity: .76;
+      opacity: 1;
     }
     .favorite-button:is(:hover, :focus-visible, .active) {
       opacity: 1;

@@ -1211,6 +1211,71 @@ test('RadioDirect wordmark and fixed favicon remain readable across themes and s
 });
 
 
+test('seasonal tab uses ordinary selected and unselected surfaces in both themes',async({page},info)=>{
+  expect(BRAND,'isolated RadioDirect fixture').toBeTruthy();
+  await page.setViewportSize({width:390,height:844});
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await seed(page,{'radio-station-id':'538','radio-theme':'light'},BRAND);
+  const surface=code=>tab(page,code).evaluate(el=>{
+    const css=getComputedStyle(el);
+    return [css.backgroundColor,css.backgroundImage,css.borderTopColor,css.color,css.boxShadow];
+  });
+  for (const theme of ['light','dark']) {
+    await page.evaluate(theme=>document.documentElement.dataset.theme=theme,theme);
+    await tab(page,'NL').click();
+    await page.mouse.move(0,0);
+    await expect(tab(page,'CHRISTMAS')).toHaveAttribute('aria-selected','false');
+    await expect.poll(async()=>JSON.stringify(await surface('CHRISTMAS'))===JSON.stringify(await surface('BE'))).toBe(true);
+    const selected=await surface('NL');
+    await info.attach('seasonal-idle-'+theme,{body:await page.screenshot({animations:'disabled'}),contentType:'image/png'});
+    await tab(page,'CHRISTMAS').click();
+    await page.mouse.move(0,0);
+    await expect(tab(page,'CHRISTMAS')).toHaveAttribute('aria-selected','true');
+    await expect.poll(async()=>JSON.stringify(await surface('CHRISTMAS'))).toBe(JSON.stringify(selected));
+    await expect(page.locator('body')).not.toHaveCSS('background-image','none');
+    await info.attach('seasonal-active-'+theme,{body:await page.screenshot({animations:'disabled'}),contentType:'image/png'});
+  }
+});
+test('favorite stars remain fully opaque in both RadioDirect themes',async({page})=>{
+  expect(BRAND,'isolated RadioDirect fixture').toBeTruthy();
+  await seed(page,{'radio-station-id':'538','radio-theme':'light'},BRAND);
+  for (const theme of ['light','dark']) {
+    await page.evaluate(theme=>document.documentElement.dataset.theme=theme,theme);
+    const favorite=card(page,'538').locator('.favorite-button');
+    const country=page.locator('[data-country-favorite]');
+    for (const button of [favorite,country,page.locator('#radioRegionalFavorite')])
+      await expect(button).toHaveCSS('opacity','1');
+    const before=await favorite.getAttribute('aria-pressed');
+    await favorite.click();
+    await expect(favorite).toHaveAttribute('aria-pressed',before==='true'?'false':'true');
+    if (before==='true') await favorite.click();
+    await expect(favorite).toHaveCSS('color',theme==='light'?'rgb(0, 105, 181)':'rgb(0, 180, 255)');
+  }
+});
+test('header installation help and share action remain accessible during playback',async({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  await seed(page,{'radio-station-id':'538'});
+  await expect(page.locator('.brand-subtitle')).toBeVisible();
+  await expect(page.locator('.radio-station-heading #radioShareButton')).toBeVisible();
+  await page.locator('#playButton').click();
+  await playing(page);
+  await page.locator('#radioInstallShortcut').click();
+  await expect(page.locator('#radioInstallDialog')).toBeVisible();
+  await expect(page.locator('#radioInstallInstructions')).not.toBeEmpty();
+  await page.locator('#radioInstallClose').click();
+  await expect(page.locator('#radioInstallShortcut')).toBeFocused();
+  await playing(page);
+  await page.evaluate(()=>window.dispatchEvent(new Event('appinstalled')));
+  await expect(page.locator('#radioInstallShortcut')).toBeHidden();
+  await expect(page.locator('#pwaInstallArea')).toBeHidden();
+});
+test('installed app does not show redundant installation shortcut',async({page})=>{
+  await page.addInitScript(()=>Object.defineProperty(navigator,'standalone',{configurable:true,value:true}));
+  await seed(page,{'radio-station-id':'538'});
+  await expect(page.locator('#radioInstallShortcut')).toBeHidden();
+  await expect(page.locator('#pwaInstallArea')).toBeHidden();
+});
+
 test('RadioDirect system palette follows OS and retains audio state, favorites and the seasonal view',async({page})=>{
   expect(BRAND,'isolated RadioDirect fixture').toBeTruthy();
   await page.setViewportSize({width:390,height:844});

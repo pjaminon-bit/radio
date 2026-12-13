@@ -62,3 +62,5 @@ Christmas stations have a boolean christmas field, may belong to NL or BE, and a
 ## Public release information
 
 The shared SEO registry owns `/over`, `/contact`, `/help`, `/privacy` and `/rechten`. They have standalone HTML, canonical metadata, sitemap entries and the same published brand/contact values. The technical privacy text is shared with the existing dialog. No unverified data retention, legal permissions or contact details may be invented. Home navigation through the logo and sharing the selected station must not interrupt playback. The random preview respects hidden theme channels. The local Docker healthcheck tests player delivery independently of upstream media. Production logging, physical playback and restore acceptance remain manual checks.
+
+The header install shortcut offers the existing mobile native prompt when available, otherwise browser-specific guidance without navigating away. It is hidden when globally disabled or already installed; the settings entry remains. Sharing is located at the station heading. Preserve seasonal background only for the selected Christmas tab and use the same tab selection surface as NL and BE.

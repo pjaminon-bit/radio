@@ -69,6 +69,7 @@ function readRadioStringSet(key) {
 
       --bg: #101216;
       --rd-brand-accent: #00B4FF;
+      --seasonal-icon: #82C9A0;
       --panel: rgba(255,255,255,.055);
       --panel-hover: rgba(255,255,255,.09);
       --border: rgba(255,255,255,.09);
@@ -117,6 +118,7 @@ function readRadioStringSet(key) {
 
       --bg: #f4f5f7;
       --rd-brand-accent: #0069B5;
+      --seasonal-icon: #287044;
 
       --panel: rgba(255,255,255,.78);
       --panel-hover: rgba(255,255,255,.98);
@@ -151,6 +153,7 @@ function readRadioStringSet(key) {
 
         --bg: #f4f5f7;
       --rd-brand-accent: #0069B5;
+      --seasonal-icon: #287044;
 
         --panel: rgba(255,255,255,.78);
         --panel-hover: rgba(255,255,255,.98);
@@ -1927,13 +1930,13 @@ function readRadioStringSet(key) {
 
       cursor: pointer;
 
-      opacity: .48;
+      opacity: 1;
     }
 
 
     .favorite-button:hover,
     .favorite-button.active {
-      color: var(--accent);
+      color: var(--text);
 
       opacity: 1;
     }
@@ -2033,7 +2036,7 @@ function readRadioStringSet(key) {
       font-size:12px; font-weight:650; line-height:1.3;
       white-space:normal; overflow-wrap:anywhere;
     }
-    .station-theme-grid .favorite-button { top:20px; right:5px; opacity:.72; }
+    .station-theme-grid .favorite-button { top:20px; right:5px; opacity:1; }
     .station-theme-grid .station.active { border-color:rgba(var(--accent-rgb),.52); }
     @media (max-width:420px) {
       /* De thematekst volgt ook mobiel de reguliere titelinspringing. */
@@ -2867,25 +2870,9 @@ function readRadioStringSet(key) {
       mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 1 5 9h4l-6 6h5l-6 5h8v3h4v-3h8l-6-5h5l-6-6h4z'/%3E%3C/svg%3E") center / contain no-repeat;
     }
 
-    /* A seasonal invitation even before selection; keep the existing touch target. */
-    #radioTab-CHRISTMAS {
-      color: #fff8e6;
-      background: linear-gradient(145deg, #286344, #174730);
-      border-color: #bda36b;
-      box-shadow: inset 0 1px 0 rgba(255,255,255,.12);
-    }
-    #radioTab-CHRISTMAS::before { color: #ffda84; }
-    #radioTab-CHRISTMAS:hover:not([aria-selected="true"]) {
-      color: #fff8e6;
-      background: linear-gradient(145deg, #347650, #20573b);
-      border-color: #f0c77b;
-    }
-    #radioTab-CHRISTMAS[aria-selected="true"] {
-      color: #fff8e6;
-      background: linear-gradient(145deg, #a82f42, #762034);
-      border-color: #f0ca82;
-      box-shadow: 0 0 0 1px rgba(240,202,130,.32), 0 3px 14px rgba(128,28,44,.28);
-    }
+    /* The tree identifies the seasonal directory; only the selected tab gets a surface. */
+    #radioTab-CHRISTMAS::before { color: var(--seasonal-icon); }
+    #radioTab-CHRISTMAS[aria-selected="true"]::before { color: var(--text); }
 
     /* Static snow and festive lighting only while the visible seasonal tab is selected. */
     body:has(#radioTab-CHRISTMAS[aria-selected="true"]:not([hidden])) {
@@ -2956,11 +2943,11 @@ function readRadioStringSet(key) {
       color: var(--muted);
       cursor: pointer;
       font-size: 18px;
-      opacity: .65;
+      opacity: 1;
     }
     .radio-country-favorite:hover,
     .radio-country-favorite.active {
-      color: var(--accent);
+      color: var(--text);
       opacity: 1;
     }
     .radio-country-tab:focus-visible,
@@ -3144,7 +3131,7 @@ function readRadioStringSet(key) {
       width: 44px;
       height: 44px;
       font-size: 21px;
-      opacity: .82;
+      opacity: 1;
     }
     .station-search {
       flex: 0 1 290px;
@@ -3459,7 +3446,7 @@ function readRadioStringSet(key) {
       height: 44px;
       border-radius: 12px;
       transform: translateY(-50%);
-      opacity: .76;
+      opacity: 1;
     }
     .favorite-button:is(:hover, :focus-visible, .active) {
       opacity: 1;
@@ -3651,7 +3638,7 @@ function readRadioStringSet(key) {
     }
 
 
-    /* PWA-installatie blijft in het bestaande instellingenmenu, niet in de player. */
+    /* Installatie blijft ook beschikbaar in het instellingenmenu. */
     .pwa-install-area[hidden], .pwa-install-help[hidden], .radio-offline-notice[hidden] {
       display: none !important;
     }
@@ -4286,7 +4273,7 @@ function readRadioStringSet(key) {
   border-color:var(--rd-card-border);
 }
 :root[data-radio-brand="radiodirect"] .station .station-equalizer,
-:root[data-radio-brand="radiodirect"] .favorite-button.active {
+:root[data-radio-brand="radiodirect"] :is(.favorite-button,.radio-country-favorite).active {
   color:var(--rd-brand-accent);
 }
 :root[data-radio-brand="radiodirect"] .favorite-button.active {
@@ -4319,6 +4306,23 @@ function readRadioStringSet(key) {
 @media (max-width:359px) {
   :root[data-radio-brand="radiodirect"] .country-stations { grid-template-columns:minmax(0,1fr); }
 }
+
+/* Header and station-level utilities remain secondary to the main play control. */
+.brand-subtitle { display:block; color:var(--muted); font-size:12px; line-height:1.35; font-weight:550; letter-spacing:0; margin-top:3px; }
+.radio-station-heading { display:flex; align-items:center; gap:var(--ui-space-2); min-width:0; }
+.radio-station-heading h1 { min-width:0; overflow-wrap:anywhere; }
+.radio-share-action { position:relative; flex:0 0 var(--ui-touch-target); min-width:var(--ui-touch-target); }
+.radio-share-button { display:grid; place-items:center; width:var(--ui-touch-target); height:var(--ui-touch-target); padding:0; color:var(--muted); border-radius:var(--ui-radius-control); }
+.radio-share-button svg { width:20px; height:20px; }
+.radio-share-button:hover { color:var(--text); background:var(--panel-hover); }
+#radioShareStatus:not(:empty) { position:absolute; z-index:6; top:100%; right:0; width:max-content; max-width:180px; padding:6px 8px; border:1px solid var(--border); border-radius:8px; background:var(--menu-bg); color:var(--text); }
+@media (max-width:760px) {
+  .radio-station-heading { justify-content:center; }
+  .radio-station-heading h1 { margin-inline:0; }
+  .header-tools { gap:6px; }
+  .brand-subtitle { font-size:11px; }
+}
+@media (max-width:359px) { .brand-subtitle { display:none; } }
 </style>
 </head>
 
@@ -4331,7 +4335,7 @@ function readRadioStringSet(key) {
 
     <a class="brand radio-home-link" href="/" aria-label="Alle radiozenders">
       <!-- radio:brand-mark --><span class="brand-dot"></span>
-      <span class="brand-name"><!-- radio:brand-name -->radio.</span>
+      <span class="brand-name"><!-- radio:brand-name -->radio.<span class="brand-subtitle">Online radio luisteren</span></span>
     </a>
 
     <div class="header-tools">
@@ -4341,6 +4345,11 @@ function readRadioStringSet(key) {
         class="station-count"
       ></div>
 
+      <button id="radioInstallShortcut" class="display-settings-button" type="button" aria-label="App installeren" title="App installeren" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 3v12m-5-5 5 5 5-5M4 16v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/>
+        </svg>
+      </button>
       <button id="displaySettingsButton"
               class="display-settings-button"
               type="button"
@@ -4523,7 +4532,17 @@ function readRadioStringSet(key) {
 
       <div class="player-info">
 
-        <h1 id="stationTitle"></h1>
+        <div class="radio-station-heading">
+          <h1 id="stationTitle"></h1>
+          <div class="radio-share-action">
+            <button id="radioShareButton" class="icon-button radio-share-button" type="button" aria-label="Deel zender" title="Deel zender" aria-haspopup="dialog">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.5 6.8-4m-6.8 7 6.8 4"/>
+              </svg>
+            </button>
+            <span id="radioShareStatus" role="status" aria-live="polite"></span>
+          </div>
+        </div>
 
 
         <div
@@ -5074,17 +5093,21 @@ function readRadioStringSet(key) {
       <a href="/rechten">Rechten</a>
     </nav>
     <div class="radio-footer-links">
-      <button id="radioShareButton" class="radio-privacy-link" type="button">Deel zender</button>
       <!-- radio:report-contact --><a id="radioReportLink" class="radio-privacy-link" href="/contact">Probleem melden</a>
       <button id="radioPrivacyButton" class="radio-privacy-link" type="button"
               aria-haspopup="dialog" aria-controls="radioPrivacyDialog">Privacy en opslag</button>
     </div>
-    <span id="radioShareStatus" role="status" aria-live="polite"></span>
     <span class="radio-footer-shortcuts">Spatie: play/pauze · ← →: zender wisselen</span>
     <span class="radio-footer-copyright">© <!-- radio:year -->2026 <!-- radio:footer-brand -->radio.</span>
   </footer>
 
 </div>
+
+<dialog id="radioInstallDialog" class="radio-privacy-dialog" aria-labelledby="radioInstallTitle">
+  <div class="radio-privacy-header"><h2 id="radioInstallTitle">App installeren</h2>
+    <button id="radioInstallClose" class="radio-privacy-close" aria-label="Sluiten" type="button">×</button></div>
+  <div class="radio-privacy-body"><p id="radioInstallInstructions"></p></div>
+</dialog>
 
 <dialog id="radioShareDialog" class="radio-privacy-dialog" aria-labelledby="radioShareTitle">
   <div class="radio-privacy-header"><h2 id="radioShareTitle">Deel zender</h2>
@@ -16220,7 +16243,10 @@ if ("serviceWorker" in navigator && window.isSecureContext) {
   const installButton = document.getElementById("pwaInstallButton");
   const help = document.getElementById("pwaInstallHelp");
   const offlineNotice = document.getElementById("radioOfflineNotice");
-  if (!installArea || !installButton || !help || !offlineNotice) return;
+  const shortcut = document.getElementById("radioInstallShortcut");
+  const dialog = document.getElementById("radioInstallDialog");
+  const instructions = document.getElementById("radioInstallInstructions");
+  if (!installArea || !installButton || !help || !offlineNotice || !shortcut || !dialog || !instructions) return;
 
   const isIOS = /iPad|iPhone|iPod/i.test(navigator.userAgent) ||
     (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
@@ -16228,8 +16254,11 @@ if ("serviceWorker" in navigator && window.isSecureContext) {
     navigator.standalone === true;
 
   let pendingPrompt = null;
+  let justInstalled = false;
   const refreshInstall = () => {
-    installArea.hidden = disabledMenu.has("install") || standalone() || (!isIOS && !pendingPrompt);
+    const unavailable = disabledMenu.has("install") || standalone() || justInstalled;
+    installArea.hidden = unavailable;
+    shortcut.hidden = unavailable;
     const appName = document.querySelector('meta[name="radio-app-name"]')?.content || "radio.";
     installButton.textContent = isIOS ? `Zet ${appName} op beginscherm` : `Installeer ${appName}`;
     if (installArea.hidden) help.hidden = true;
@@ -16249,18 +16278,29 @@ if ("serviceWorker" in navigator && window.isSecureContext) {
     pendingPrompt = event;
     refreshInstall();
   });
+  window.matchMedia("(display-mode: standalone)").addEventListener?.("change", refreshInstall);
   window.addEventListener("appinstalled", () => {
+    justInstalled = true;
     pendingPrompt = null;
     refreshInstall();
   });
 
-  installButton.addEventListener("click", async () => {
-    if (isIOS) {
-      help.textContent = "Open de pagina in Safari. Kies Deel → Zet op beginscherm, schakel ‘Open als webapp’ in en tik op ‘Voeg toe’.";
-      help.hidden = false;
+  const installationHelp = () => isIOS
+    ? "Open de pagina in Safari. Kies Deel → Zet op beginscherm, schakel ‘Open als webapp’ in en tik op ‘Voeg toe’."
+    : "Open het menu van je browser en kies, als die optie beschikbaar is, App installeren of Toevoegen aan beginscherm. Niet elke browser ondersteunt installatie.";
+  const install = async (fromHeader) => {
+    if (disabledMenu.has("install") || standalone() || justInstalled) return;
+    if (!pendingPrompt || isIOS) {
+      if (fromHeader) {
+        instructions.textContent = installationHelp();
+        dialog.showModal();
+        document.getElementById("radioInstallClose").focus();
+      } else {
+        help.textContent = installationHelp();
+        help.hidden = false;
+      }
       return;
     }
-    if (!pendingPrompt) return;
     const prompt = pendingPrompt;
     pendingPrompt = null;
     refreshInstall();
@@ -16268,9 +16308,13 @@ if ("serviceWorker" in navigator && window.isSecureContext) {
       await prompt.prompt();
       await prompt.userChoice;
     } catch (error) {
-      console.warn("Installeren van radio. niet gestart:", error);
+      console.warn("Installatie niet gestart:", error);
     }
-  });
+  };
+  installButton.addEventListener("click", () => void install(false));
+  shortcut.addEventListener("click", () => void install(true));
+  document.getElementById("radioInstallClose").addEventListener("click", () => dialog.close());
+  dialog.addEventListener("close", () => { if (!shortcut.hidden) shortcut.focus(); });
 
   refreshInstall();
 })();
@@ -16373,13 +16417,18 @@ if ("serviceWorker" in navigator && window.isSecureContext) {
     field.value=url;
     dialog.showModal(); field.focus(); field.select();
   }
+  let statusTimer;
   share.addEventListener("click",async()=>{
-    const url=currentLink(); status.textContent="";
+    const url=currentLink(); clearTimeout(statusTimer); status.textContent="";
     if (typeof navigator.share==="function") {
       try { await navigator.share({title:stations[currentIndex].name,url}); return; }
       catch(error) { if (error?.name==="AbortError") return; }
     }
-    try { await navigator.clipboard.writeText(url); status.textContent="Luisterlink gekopieerd."; }
+    try {
+      await navigator.clipboard.writeText(url);
+      status.textContent="Luisterlink gekopieerd.";
+      statusTimer=setTimeout(()=>{status.textContent="";},3500);
+    }
     catch { showLink(url); }
   });
   document.getElementById("radioShareClose").addEventListener("click",()=>dialog.close());

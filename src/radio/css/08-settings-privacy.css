@@ -1,4 +1,4 @@
-    /* PWA-installatie blijft in het bestaande instellingenmenu, niet in de player. */
+    /* Installatie blijft ook beschikbaar in het instellingenmenu. */
     .pwa-install-area[hidden], .pwa-install-help[hidden], .radio-offline-notice[hidden] {
       display: none !important;
     }

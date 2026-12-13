@@ -32,13 +32,18 @@
     field.value=url;
     dialog.showModal(); field.focus(); field.select();
   }
+  let statusTimer;
   share.addEventListener("click",async()=>{
-    const url=currentLink(); status.textContent="";
+    const url=currentLink(); clearTimeout(statusTimer); status.textContent="";
     if (typeof navigator.share==="function") {
       try { await navigator.share({title:stations[currentIndex].name,url}); return; }
       catch(error) { if (error?.name==="AbortError") return; }
     }
-    try { await navigator.clipboard.writeText(url); status.textContent="Luisterlink gekopieerd."; }
+    try {
+      await navigator.clipboard.writeText(url);
+      status.textContent="Luisterlink gekopieerd.";
+      statusTimer=setTimeout(()=>{status.textContent="";},3500);
+    }
     catch { showLink(url); }
   });
   document.getElementById("radioShareClose").addEventListener("click",()=>dialog.close());
