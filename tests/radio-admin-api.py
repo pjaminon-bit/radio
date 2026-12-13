@@ -145,6 +145,11 @@ changed["settings"]["branding"] = {
     "favicon": "/android-chrome-192x192.png", "socialImage": "https://assets.example.test/share.png",
     "appName": "Mijn radio", "appShortName": "Radio",
     "icon192": "https://assets.example.test/192.png", "icon512": "https://assets.example.test/512.png",
+    "privacyController": "Test & beheer <script id='privacy-xss'>",
+    "privacyContact": "privacy@example.test",
+    "privacyLogs": "Technische verzoekgegevens voor testbeveiliging.",
+    "privacyRetention": "Testtermijn 14 dagen.",
+    "privacyDetails": "Testinformatie.\nTweede regel.",
 }
 for key, value in [
     ("googleVerification", '"><script>alert(1)</script>'),
@@ -157,6 +162,13 @@ for key, value in [
     ("logo", "//evil.test/logo.png"),
     ("indexable", "true"),
     ("name", ""),
+    ("privacyContact", "privacy@example.test?subject=invalid"),
+    ("privacyContact", "test%0a@example.test"),
+    ("privacyContact", ["privacy@example.test"]),
+    ("privacyController", " "),
+    ("privacyLogs", "x"*2001),
+    ("privacyRetention", "x\x00y"),
+    ("privacyDetails", ["invalid"]),
 ]:
     invalid = copy.deepcopy(changed)
     invalid["settings"]["branding"][key] = value
@@ -194,6 +206,12 @@ assert '"christmasEnabled":false' in body
 assert '"id":"skychristmas"' not in body and '"id":"joechristmas"' not in body
 assert "SEO test &lt;script" in body and '<script id="seo-xss">' not in body
 assert "Test &amp; publicatie" in body
+assert "Test &amp; beheer &lt;script" in body and "<script id='privacy-xss'>" not in body
+assert 'href="mailto:privacy@example.test"' in body
+assert "Technische verzoekgegevens voor testbeveiliging." in body
+assert "Testtermijn 14 dagen." in body
+assert "Testinformatie.<br>" in body and "Tweede regel." in body
+assert "Je privacyrechten" in body and "https://autoriteitpersoonsgegevens.nl/" in body
 conn.close()
 for path, status in [("/kerstradio",404),("/sitemap.xml",200)]:
     conn = http.client.HTTPConnection("127.0.0.1",8082,timeout=20)
