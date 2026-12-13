@@ -393,10 +393,10 @@
     .volume-slider {
       display: flex;
       align-items: center;
-      flex: 1 1 auto;
-      width: 100%;
-      min-width: 54px;
-      max-width: 232px;
+      flex: 1 1 0;
+      width: auto;
+      min-width: 0;
+      max-width: none;
       gap: 4px;
       min-height: 44px;
     }
@@ -417,6 +417,8 @@
       padding-left: 8px;
       border-left: 1px solid var(--border);
     }
+    /* No separator or reserved space when neither optional utility is visible. */
+    .utility-group:not(:has(> :not([hidden]))) { display: none; }
     .control-row .icon-button {
       width: 44px;
       height: 44px;
