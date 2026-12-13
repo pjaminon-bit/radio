@@ -196,6 +196,32 @@ if ($station === '' || !isset($stations[$station])) {
     respond(array('error' => 'invalid_station'));
 }
 
+require_once '/opt/radio/public-guard.php';
+$guardDir=radioGuardDirectory();
+$metadataFile=$guardDir.'/now-'.$station.'.json';
+$cached=radioReadBucket($metadataFile,$station);
+if (($cached['expires'] ?? 0)>time()) {
+    $response=$cached['result'];
+    if (!$debug) unset($response['debug']);
+    respond($response);
+}
+// One lookup per allowlisted station, plus a shared provider concurrency limit.
+// Never queue PHP workers behind an upstream request or return stale track data.
+$stationLock=radioTryLock($guardDir,'now-'.$station);
+if ($stationLock) {
+    $cached=radioReadBucket($metadataFile,$station);
+    if (($cached['expires'] ?? 0)>time()) {
+        $response=$cached['result'];
+        if (!$debug) unset($response['debug']);
+        respond($response);
+    }
+}
+$providerSlot=$stationLock?radioProviderSlot('metadata'):null;
+if (!$providerSlot) {
+    http_response_code(503);
+    header('Retry-After: 5');
+    respond(['error'=>'temporarily_busy']);
+}
 $config = $stations[$station];
 
 $program = '';
@@ -309,14 +335,17 @@ if ($track !== null) {
     $response['noTrack'] = true;
 }
 
-if ($debug) {
-    $response['debug'] = array(
-        'kind' => $config['kind'],
-        'errors' => $errors,
-        'attempts' => $attempts
-    );
-}
-
+$response['debug'] = array(
+    'kind' => $config['kind'],
+    'errors' => $errors,
+    'attempts' => $attempts
+);
+// Short, shared snapshots only: no old song presented as current.
+// Diagnostics share the same guard and snapshot; normal output omits details.
+radioWriteBucket($metadataFile,$station,[
+    'expires'=>time()+($track===null?3:8),'result'=>$response
+]);
+if (!$debug) unset($response['debug']);
 respond($response);
 
 
