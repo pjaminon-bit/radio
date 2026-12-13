@@ -112,6 +112,16 @@ header('X-Robots-Tag: noindex, nofollow');
 <label>App-icoon 512 × 512<input data-brand-field="icon512" maxlength="2048" placeholder="https://…"></label>
 <p class="muted">Gebruik echte vierkante PNG-iconen in de opgegeven afmetingen; installatie en voorkeuren zijn per domein.</p>
 </details>
+<details id="privacySettings"><summary>Privacy en contact</summary>
+<p class="muted">Deze gegevens verschijnen in de publieke privacyinformatie na publicatie. Gebruik alleen bevestigde gegevens; geen privégegevens die je niet openbaar wilt maken.</p>
+<p id="privacyReadiness" role="status"></p>
+<label>Verantwoordelijke organisatie of persoon<textarea data-brand-field="privacyController" maxlength="240" rows="2"></textarea></label>
+<label>Openbaar contactadres<input type="email" data-brand-field="privacyContact" maxlength="254" autocomplete="off"></label>
+<label>Serverlogs en doeleinden <small>Welke gegevens worden gelogd, waarom en op welke grondslag?</small><textarea data-brand-field="privacyLogs" maxlength="2000" rows="4"></textarea></label>
+<label>Bewaartermijnen <small>Beschrijf de daadwerkelijke termijnen of criteria per verwerking.</small><textarea data-brand-field="privacyRetention" maxlength="1000" rows="3"></textarea></label>
+<label>Aanvullende privacyinformatie <small>Bijvoorbeeld hosting, ontvangers, doorgifte, contactverzoeken en toepasselijke grondslagen. Gewone tekst, geen HTML.</small><textarea data-brand-field="privacyDetails" maxlength="6000" rows="6"></textarea></label>
+<small>De technische informatie over lokale opslag, streams en externe diensten blijft automatisch staan. Volledige velden zijn geen juridische goedkeuring.</small>
+</details>
 </section>
 <section id="seoSettings" data-view="seo" hidden><h2>Zoekmachineoptimalisatie (SEO)</h2>
 <p class="muted">Bewerk de titel in zoekresultaten, de korte omschrijving en de zichtbare tekst per pagina. Gebruik gewone tekst, geen HTML. Met {brand} wordt de ingestelde merknaam automatisch ingevuld. Publiceren werkt zoals bij zenders.</p>
