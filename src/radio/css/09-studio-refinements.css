@@ -322,7 +322,7 @@
 .brand-subtitle { display:block; color:var(--muted); font-size:12px; line-height:1.35; font-weight:550; letter-spacing:0; margin-top:3px; }
 .radio-station-heading { display:flex; align-items:center; gap:var(--ui-space-2); min-width:0; }
 .radio-station-heading h1 { min-width:0; overflow-wrap:anywhere; }
-.radio-share-action { position:relative; flex:0 0 var(--ui-touch-target); }
+.radio-share-action { position:relative; flex:0 0 var(--ui-touch-target); min-width:var(--ui-touch-target); }
 .radio-share-button { display:grid; place-items:center; width:var(--ui-touch-target); height:var(--ui-touch-target); padding:0; color:var(--muted); border-radius:var(--ui-radius-control); }
 .radio-share-button svg { width:20px; height:20px; }
 .radio-share-button:hover { color:var(--text); background:var(--panel-hover); }
