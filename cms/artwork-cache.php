@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/branding.php';
 // Image bytes and their rebuildable index live outside Apache's document root.
 function artworkStore($root) {
     if (!is_dir($root) && !mkdir($root, 0700, true) && !is_dir($root)) {
@@ -98,7 +99,7 @@ function fetchArtworkBytes($url) {
         curl_setopt_array($ch, [
             CURLOPT_PROTOCOLS => CURLPROTO_HTTPS, CURLOPT_FOLLOWLOCATION => false,
             CURLOPT_CONNECTTIMEOUT_MS => min(2000, $ms), CURLOPT_TIMEOUT_MS => $ms,
-            CURLOPT_USERAGENT => 'RC045-radio/2.0 (contact: webmaster@rc045.nl)',
+            CURLOPT_USERAGENT => radioUpstreamUserAgent(),
             CURLOPT_WRITEFUNCTION => static function ($ch, $chunk) use (&$bytes) {
                 if (strlen($bytes) + strlen($chunk) > 4 * 1024 * 1024) return 0;
                 $bytes .= $chunk;
