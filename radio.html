@@ -68,6 +68,7 @@ function readRadioStringSet(key) {
       color-scheme: dark;
 
       --bg: #101216;
+      --rd-brand-accent: #00B4FF;
       --panel: rgba(255,255,255,.055);
       --panel-hover: rgba(255,255,255,.09);
       --border: rgba(255,255,255,.09);
@@ -115,6 +116,7 @@ function readRadioStringSet(key) {
       color-scheme: light;
 
       --bg: #f4f5f7;
+      --rd-brand-accent: #0069B5;
 
       --panel: rgba(255,255,255,.78);
       --panel-hover: rgba(255,255,255,.98);
@@ -148,6 +150,7 @@ function readRadioStringSet(key) {
         color-scheme: light;
 
         --bg: #f4f5f7;
+      --rd-brand-accent: #0069B5;
 
         --panel: rgba(255,255,255,.78);
         --panel-hover: rgba(255,255,255,.98);
@@ -4168,6 +4171,17 @@ function readRadioStringSet(key) {
 .brand-logo { object-fit:contain; width:32px; height:32px; }
 .brand-name { min-width:0; overflow-wrap:anywhere; }
 .header-tools { flex-shrink:0; }
+
+/* RadioDirect wordmark only; custom and legacy marks retain their existing style.
+   A static five-bar mark is distinct from the existing three-bar on-air state. */
+.brand:has(.rd-mark) { gap:12px; font-size:clamp(22px, 2.5vw, 28px); font-weight:800; line-height:1.1; }
+.brand .rd-mark { width:32px; height:32px; flex:none; color:var(--rd-brand-accent); }
+.brand .rd-direct { color:var(--rd-brand-accent); }
+.brand:has(.rd-mark) .brand-name { white-space:nowrap; }
+@media (max-width:359px) {
+  .brand:has(.rd-mark) { gap:8px; }
+  .brand .rd-mark { width:28px; height:28px; }
+}
 </style>
 </head>
 
