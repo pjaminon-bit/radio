@@ -810,18 +810,26 @@ test('malformed stored preferences do not break startup or subsequent changes', 
 
 test('local playback indicator follows buffering, recovery and pause', async ({ page }) => {
   await seed(page, {'radio-station-id':'stubru'});
+  const indicator = page.locator('.playing-indicator');
+  await expect(page.locator('.radio-selected-label')).toHaveCount(0);
+  await expect(indicator).toBeHidden();
   await page.locator('#playButton').click();
   await playing(page);
+  await expect(indicator).toBeVisible();
+  await expect(indicator).toHaveText('Live');
   await expect(page.locator('body')).toHaveAttribute('data-radio-live','true');
   await expect(eq(page,'stubru')).toBeVisible();
   await page.locator('#audio').evaluate(audio => audio.dispatchEvent(new Event('waiting')));
   await expect(page.locator('body')).toHaveAttribute('data-radio-tone','progress');
+  await expect(indicator).toBeHidden();
   await expect(eq(page,'stubru')).toBeHidden();
   await page.locator('#audio').evaluate(audio => audio.dispatchEvent(new Event('playing')));
   await expect(page.locator('body')).toHaveAttribute('data-radio-live','true');
+  await expect(indicator).toBeVisible();
   await expect(eq(page,'stubru')).toBeVisible();
   await page.locator('#playButton').click();
   await expect(page.locator('#playButton')).toHaveAttribute('aria-label','Afspelen');
+  await expect(indicator).toBeHidden();
   await expect(eq(page,'stubru')).toBeHidden();
 });
 
