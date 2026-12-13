@@ -334,7 +334,7 @@
       .artwork { width: 150px; }
       .station-name { font-size: 13px; }
       .station-select { padding-right: 54px; }
-      .volume-slider { min-width: 48px; }
+      .volume-slider { min-width: 0; }
     }
     .station-search-toggle {
         display: grid;
