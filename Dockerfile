@@ -2,8 +2,9 @@ FROM node:22-alpine AS seed
 WORKDIR /build
 COPY radio.html cms/seed.cjs ./
 COPY src/radio/ ./src/radio/
-COPY scripts/build-radio.cjs ./scripts/build-radio.cjs
-RUN node scripts/build-radio.cjs --check && node seed.cjs radio.html defaults.json
+COPY scripts/build-radio.cjs scripts/build-radiodirect-brand.cjs ./scripts/
+RUN node scripts/build-radio.cjs --check && node seed.cjs radio.html defaults.json \
+ && node scripts/build-radiodirect-brand.cjs /build/radiodirect-v1
 
 FROM php:8.3-apache
 RUN a2enmod headers rewrite deflate filter setenvif && php -r 'exit(extension_loaded("curl") && class_exists("DOMDocument") && extension_loaded("pdo_sqlite") && in_array("argon2id", password_algos(), true) && function_exists("posix_geteuid") ? 0 : 1);' \
@@ -14,6 +15,7 @@ COPY radio-sw.js radio-manifest.json robots.txt .htaccess player.php ./
 COPY be-nowplaying.php radio-artwork*.php ./
 COPY apple-touch-icon.png android-chrome-*.png ./
 COPY assets/radio/ assets/radio/
+COPY --from=seed /build/radiodirect-v1/ assets/radio/radiodirect-v1/
 COPY beheer/ beheer/
 COPY cms/*.php /opt/radio/
 COPY --from=seed /build/defaults.json /opt/radio/defaults.json
