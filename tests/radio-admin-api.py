@@ -357,6 +357,7 @@ assert saved["catalog"]["settings"]["branding"]["publicOrigin"] == origin
 assert saved["catalog"]["settings"]["branding"]["indexable"] is True
 status, robots, html = public_response("/", "radio.holox.nl")
 assert status == 200 and robots == "noindex, follow"
+assert '<html lang="nl" data-radio-brand="radiodirect">' in html
 assert '<svg class="rd-mark"' in html and 'Radio<span class="rd-direct">Direct</span>' in html
 assert 'href="'+asset+'icon-180.png"' in html
 assert 'href="'+asset+'favicon.svg" data-brand-favicon="fixed"' in html
