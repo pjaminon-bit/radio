@@ -8,7 +8,7 @@
   const shortcut = document.getElementById("radioInstallShortcut");
   const dialog = document.getElementById("radioInstallDialog");
   const instructions = document.getElementById("radioInstallInstructions");
-  if (!installArea || !installButton || !help || !offlineNotice) return;
+  if (!installArea || !installButton || !help || !offlineNotice || !shortcut || !dialog || !instructions) return;
 
   const isIOS = /iPad|iPhone|iPod/i.test(navigator.userAgent) ||
     (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
@@ -16,8 +16,9 @@
     navigator.standalone === true;
 
   let pendingPrompt = null;
+  let justInstalled = false;
   const refreshInstall = () => {
-    const unavailable = disabledMenu.has("install") || standalone();
+    const unavailable = disabledMenu.has("install") || standalone() || justInstalled;
     installArea.hidden = unavailable;
     shortcut.hidden = unavailable;
     const appName = document.querySelector('meta[name="radio-app-name"]')?.content || "radio.";
@@ -41,6 +42,7 @@
   });
   window.matchMedia("(display-mode: standalone)").addEventListener?.("change", refreshInstall);
   window.addEventListener("appinstalled", () => {
+    justInstalled = true;
     pendingPrompt = null;
     refreshInstall();
   });
@@ -49,7 +51,7 @@
     ? "Open de pagina in Safari. Kies Deel → Zet op beginscherm, schakel ‘Open als webapp’ in en tik op ‘Voeg toe’."
     : "Open het menu van je browser en kies, als die optie beschikbaar is, App installeren of Toevoegen aan beginscherm. Niet elke browser ondersteunt installatie.";
   const install = async (fromHeader) => {
-    if (disabledMenu.has("install") || standalone()) return;
+    if (disabledMenu.has("install") || standalone() || justInstalled) return;
     if (!pendingPrompt || isIOS) {
       if (fromHeader) {
         instructions.textContent = installationHelp();
