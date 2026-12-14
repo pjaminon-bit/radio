@@ -1,5 +1,7 @@
 <?php
 declare(strict_types=1);
+require_once '/opt/radio/admin-access.php';
+radioRequireAccess();
 require '/opt/radio/storage.php';
 require '/opt/radio/validate.php';
 require '/opt/radio/admin-mfa.php';
