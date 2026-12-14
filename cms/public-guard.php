@@ -101,7 +101,9 @@ function radioSaveSecurityPolicy(PDO $db,mixed $limits,mixed $revision): bool {
 // Best-effort aggregate counters, no IP addresses, URLs, credentials or raw reports.
 // Fixed filenames and nonblocking locks avoid making telemetry a new DoS surface.
 function radioSecurityCounterKeys(): array {
-    return ['metadata_rejected','artwork_rejected','image_rejected','upstream_blocked','storage_rejected','csp_reports'];
+    return ['metadata_rejected','artwork_rejected','image_rejected','upstream_blocked','storage_rejected','csp_reports',
+        'csp_script','csp_style','csp_connect','csp_media','csp_image','csp_frame','csp_other',
+        'csp_inline','csp_eval','csp_google','csp_https','csp_http','csp_data_blob','csp_unknown'];
 }
 function radioSecurityCount(string $key,?string $dir=null): void {
     if (!in_array($key,radioSecurityCounterKeys(),true)) return;
@@ -114,7 +116,7 @@ function radioSecurityCount(string $key,?string $dir=null): void {
         if (ftruncate($lock,0)) { fwrite($lock,(string)($count+1)); fflush($lock); }
     } finally { fclose($lock); }
     // Test directories are isolated; never write fixture events to the real log.
-    if ($dir===null || $dir===radioGuardDirectory()) radioAuditEvent($key,true);
+    if (($dir===null || $dir===radioGuardDirectory()) && (!str_starts_with($key,'csp_') || $key==='csp_reports')) radioAuditEvent($key,true);
 }
 function radioSecurityCounters(?string $dir=null): array {
     $dir ??= radioGuardDirectory();
