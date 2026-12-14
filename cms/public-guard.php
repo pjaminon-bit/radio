@@ -23,6 +23,7 @@ function radioProviderSlot(string $kind, ?string $dir=null) {
         $lock=radioTryLock($dir,$kind.'-'.$i);
         if ($lock) return $lock;
     }
+    radioSecurityCount($kind.'_rejected',$dir);
     return null;
 }
 // Fixed buckets bound both the cache files and their lock files. A collision
@@ -54,6 +55,77 @@ function radioWriteBucket(string $file,string $key,array $value): void {
 }
 
 
+// Persistent, bounded policy. A separate table in the existing catalog DB
+// is included in SQLite backups; the public reader never creates a database.
+function radioSecurityBounds(): array {
+    return ['metadata'=>['min'=>30,'max'=>180], 'artwork'=>['min'=>10,'max'=>60],
+        'image'=>['min'=>20,'max'=>120]];
+}
+function radioSecurityPolicy(?PDO $db=null): array {
+    $bounds=radioSecurityBounds();
+    $defaults=['revision'=>0,'limits'=>array_column($bounds,'max')];
+    $defaults['limits']=array_combine(array_keys($bounds),$defaults['limits']);
+    try {
+        if ($db===null) {
+            if (!is_file('/var/lib/radio/catalog.sqlite')) return $defaults;
+            $db=new PDO('sqlite:/var/lib/radio/catalog.sqlite',null,null,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);
+            $db->exec('PRAGMA query_only=ON; PRAGMA busy_timeout=100');
+        }
+        $row=$db->query('SELECT revision,metadata,artwork,image FROM security_policy WHERE id=1')->fetch(PDO::FETCH_ASSOC);
+        if (!$row) return $defaults;
+        $limits=[];
+        foreach ($bounds as $key=>$bound) {
+            $value=(int)$row[$key];
+            $limits[$key]=max($bound['min'],min($bound['max'],$value));
+        }
+        return ['revision'=>(int)$row['revision'],'limits'=>$limits];
+    } catch (PDOException $e) { return $defaults; }
+}
+function radioSaveSecurityPolicy(PDO $db,mixed $limits,mixed $revision): bool {
+    $bounds=radioSecurityBounds();
+    if (!is_int($revision) || $revision<0 || $revision>=PHP_INT_MAX ||
+        !is_array($limits) || count($limits)!==count($bounds)) throw new InvalidArgumentException('Ongeldige beveiligingsinstellingen.');
+    foreach ($bounds as $key=>$bound) {
+        $value=$limits[$key] ?? null;
+        if (!is_int($value) || $value<$bound['min'] || $value>$bound['max'])
+            throw new InvalidArgumentException('Kies voor iedere API een geheel getal binnen de getoonde grenzen.');
+    }
+    $db->exec('CREATE TABLE IF NOT EXISTS security_policy (id INTEGER PRIMARY KEY CHECK(id=1), revision INTEGER NOT NULL, metadata INTEGER NOT NULL, artwork INTEGER NOT NULL, image INTEGER NOT NULL)');
+    $db->exec('INSERT OR IGNORE INTO security_policy VALUES(1,0,180,60,120)');
+    $stmt=$db->prepare('UPDATE security_policy SET revision=revision+1,metadata=?,artwork=?,image=? WHERE id=1 AND revision=?');
+    $stmt->execute([$limits['metadata'],$limits['artwork'],$limits['image'],$revision]);
+    return $stmt->rowCount()===1;
+}
+
+// Best-effort aggregate counters, no IP addresses, URLs, credentials or raw reports.
+// Fixed filenames and nonblocking locks avoid making telemetry a new DoS surface.
+function radioSecurityCounterKeys(): array {
+    return ['metadata_rejected','artwork_rejected','image_rejected','upstream_blocked','storage_rejected','csp_reports'];
+}
+function radioSecurityCount(string $key,?string $dir=null): void {
+    if (!in_array($key,radioSecurityCounterKeys(),true)) return;
+    $lock=radioTryLock($dir ?? radioGuardDirectory(),'counter-'.$key);
+    if (!$lock) return;
+    try {
+        rewind($lock);
+        $count=min(2147483646,max(0,(int)stream_get_contents($lock,32)));
+        rewind($lock);
+        if (ftruncate($lock,0)) { fwrite($lock,(string)($count+1)); fflush($lock); }
+    } finally { fclose($lock); }
+}
+function radioSecurityCounters(?string $dir=null): array {
+    $dir ??= radioGuardDirectory();
+    $counts=[];
+    foreach (radioSecurityCounterKeys() as $key) {
+        $raw=@file_get_contents($dir.'/counter-'.$key.'.lock',false,null,0,32);
+        $counts[$key]=max(0,(int)$raw);
+    }
+    return $counts;
+}
+function radioSecurityBudgetLimits(): array {
+    return radioSecurityPolicy()['limits'];
+}
+
 // Fixed per-container admission budget: no reliance on spoofable proxy headers.
 // Cache hits do not consume the more restrictive upstream work budget.
 function radioRequestSlot(string $kind, ?string $dir=null) {
@@ -64,10 +136,12 @@ function radioRequestSlot(string $kind, ?string $dir=null) {
         $lock=radioTryLock($dir,'request-'.$kind.'-'.$i);
         if ($lock) return $lock;
     }
+    radioSecurityCount($kind.'_rejected',$dir);
     return null;
 }
 function radioAllowProviderRequest(string $kind, ?string $dir=null, ?int $now=null): bool {
-    $limits=['metadata'=>180,'artwork'=>60,'image'=>120];
+    $limits=$dir===null?radioSecurityBudgetLimits():['metadata'=>180,'artwork'=>60,'image'=>120];
+    if ($kind==='csp') $limits['csp']=120;
     if (!isset($limits[$kind])) throw new InvalidArgumentException('Unknown provider group');
     $dir ??= radioGuardDirectory();
     $now ??= time();
@@ -78,7 +152,10 @@ function radioAllowProviderRequest(string $kind, ?string $dir=null, ?int $now=nu
         rewind($lock);
         $state=json_decode((string)stream_get_contents($lock,256),true);
         $hits=($state['window'] ?? null)===$window ? (int)($state['hits'] ?? 0) : 0;
-        if ($hits >= $limits[$kind]) return false;
+        if ($hits >= $limits[$kind]) {
+            if ($kind!=='csp') radioSecurityCount($kind.'_rejected',$dir);
+            return false;
+        }
         $payload=json_encode(['window'=>$window,'hits'=>$hits+1]);
         rewind($lock);
         if (!ftruncate($lock,0) || fwrite($lock,$payload)!==strlen($payload) || !fflush($lock)) return false;
@@ -128,9 +205,9 @@ function radioResolvePublic(string $host): array {
 }
 function radioPinnedCurl(string $url,string $group) {
     $host=radioUpstreamHost($url,$group);
-    if ($host===null) return null;
+    if ($host===null) { radioSecurityCount('upstream_blocked'); return null; }
     $ips=radioResolvePublic($host);
-    if (!$ips) return null;
+    if (!$ips) { radioSecurityCount('upstream_blocked'); return null; }
     // Keep the hostname for TLS/SNI, bind the connection to validated IPs.
     $addresses=array_map(static fn($ip)=>str_contains($ip,':')?'['.$ip.']':$ip,$ips);
     $ch=curl_init($url);
