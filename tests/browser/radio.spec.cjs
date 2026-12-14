@@ -1558,7 +1558,10 @@ test('RadioDirect mobile music disclosure keeps original track search links and 
         await expect(link).toBeVisible();
         await expect(link).toContainText(name);
         expect(new URL(await link.getAttribute('href')).hostname).toBe(host);
-        expect((await link.boundingBox()).height).toBeGreaterThanOrEqual(44);
+        // Firefox geometry can be a fraction of a thousandth of a CSS pixel below 44.
+        // Verify the actual CSS minimum as well as the rendered hit area.
+        expect(await link.evaluate(el=>parseFloat(getComputedStyle(el).minHeight))).toBeGreaterThanOrEqual(44);
+        expect((await link.boundingBox()).height).toBeGreaterThanOrEqual(44-0.001);
       }
       const box=await panel.boundingBox();
       expect(box.x).toBeGreaterThanOrEqual(0);
