@@ -281,6 +281,15 @@
             ></a>
 
             <span id="musicServiceLinks" class="music-service-links" hidden>
+              <button id="musicServicesButton" class="music-services-button" type="button"
+                      aria-expanded="false" aria-controls="musicServicesPanel">
+                <span>Luister op</span>
+                <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor"
+                     stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="m4 6 4 4 4-4"/>
+                </svg>
+              </button>
+              <span id="musicServicesPanel" class="music-services-panel">
 
               <a
                 id="spotifyTrackLink"
@@ -296,6 +305,7 @@
                   alt=""
                   decoding="async"
                 >
+                <span class="music-service-name">Spotify</span>
               </a>
 
               <a
@@ -312,6 +322,7 @@
                   alt=""
                   decoding="async"
                 >
+                <span class="music-service-name">Apple Music</span>
               </a>
 
               <a
@@ -328,6 +339,7 @@
                   alt=""
                   decoding="async"
                 >
+                <span class="music-service-name">Deezer</span>
               </a>
 
               <a
@@ -344,8 +356,10 @@
                   alt=""
                   decoding="async"
                 >
+                <span class="music-service-name">TIDAL</span>
               </a>
 
+              </span>
             </span>
 
           </span>
