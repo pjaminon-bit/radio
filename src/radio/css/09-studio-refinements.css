@@ -634,9 +634,9 @@
     width: auto;
   }
 }
-@media (max-width: 430px) {
-  /* Multiple utilities plus an adjustable slider need separate lanes on
-     phones; keep all targets and the slider usable. Native iOS stays in
+@media (max-width: 760px) {
+  /* The control strip is capped at 340px, even on wider phones.
+     Multiple utilities need separate lanes to keep the slider usable. Native iOS stays in
      one compact control group because its volume slider is absent. */
   :root[data-radio-brand="radiodirect"] .control-row:not(.native-volume-mode):has(.route-wrap:not([hidden])):has(.sleep-wrap:not([hidden])),
   :root[data-radio-brand="radiodirect"]:not([data-track-info-visible="false"]):not([data-music-services-visible="false"]) .control-row:not(.native-volume-mode):has(.music-service-links:not([hidden])):has(.route-wrap:not([hidden]),.sleep-wrap:not([hidden])) {
