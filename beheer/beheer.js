@@ -34,6 +34,7 @@ async function request(action, data={}) {
     if ((response.status===401 || response.status===403) && ['publish','history','restore','cacheStatus','saveCache','seoAudit','securityStatus','saveSecurity'].includes(action)) {
       const session=await request();
       csrf=session.csrf;
+      configureLoginMfa(session);
       if (!session.authenticated) {
         reauthPending=true;
         byId('workspace').hidden=byId('logout').hidden=true;
@@ -45,7 +46,14 @@ async function request(action, data={}) {
   }
   return result;
 }
+function configureLoginMfa(state) {
+  const otp=byId('login').elements.otp;
+  const required=state.mfaRequired===true;
+  byId('loginOtp').hidden=!required;
+  otp.disabled=!required; otp.required=required; otp.value='';
+}
 function showState(state) {
+  configureLoginMfa(state);
   invalidateSeoAudit();
   csrf = state.csrf;
   byId('login').hidden = state.authenticated;
@@ -607,6 +615,7 @@ async function updateSecurityPanel(save=false) {
       fields.querySelector('[data-security-bound="'+key+'"]').textContent=
         bound.min+'–'+bound.max+' per minuut · '+state.concurrency[key]+' gelijktijdige externe verzoeken';
     }
+    byId('securityMfa').textContent=state.mfa_enabled===true?'Actief · authenticator vereist':state.mfa_enabled===false?'Niet geactiveerd':'Onbekend';
     byId('securityCsp').textContent=state.policy_mode==='report-only'?'Report-Only · registreert, blokkeert niet':'Onbekend';
     for(const cell of document.querySelectorAll('[data-security-counter]'))
       cell.textContent=cacheNumbers.format(state.counters[cell.dataset.securityCounter]);
@@ -632,7 +641,8 @@ byId('login').onsubmit=async e=>{
   const submit=e.target.querySelector('button');
   if (submit.disabled) return;
   submit.disabled=true;
-  try { const state=await request('login',{password:pwd.value}); pwd.value='';
+  const otp=e.target.elements.otp;
+  try { const state=await request('login',{password:pwd.value,...(otp.disabled?{}:{otp:otp.value})}); pwd.value=''; otp.value='';
     if (reauthPending && dirty && catalog) {
       csrf=state.csrf; byId('login').hidden=true;
       byId('workspace').hidden=byId('logout').hidden=false;
@@ -640,7 +650,11 @@ byId('login').onsubmit=async e=>{
       showManagementView();
     } else showState(state);
     reauthPending=false; }
-  catch(err) { message(err.message,true); }
+  catch(err) {
+    pwd.value=''; otp.value='';
+    try { const state=await request(); csrf=state.csrf; configureLoginMfa(state); } catch {}
+    message(err.message,true);
+  }
   finally { submit.disabled=false; }
 };
 byId('logout').onclick=async()=>{
