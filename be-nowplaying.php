@@ -197,6 +197,11 @@ if ($station === '' || !isset($stations[$station])) {
 }
 
 require_once '/opt/radio/public-guard.php';
+$requestSlot=radioRequestSlot('metadata');
+if (!$requestSlot) {
+    http_response_code(503); header('Retry-After: 5');
+    respond(['error'=>'temporarily_busy']);
+}
 $guardDir=radioGuardDirectory();
 $metadataFile=$guardDir.'/now-'.$station.'.json';
 $cached=radioReadBucket($metadataFile,$station);
@@ -217,7 +222,7 @@ if ($stationLock) {
     }
 }
 $providerSlot=$stationLock?radioProviderSlot('metadata'):null;
-if (!$providerSlot) {
+if (!$providerSlot || !radioAllowProviderRequest('metadata')) {
     http_response_code(503);
     header('Retry-After: 5');
     respond(['error'=>'temporarily_busy']);
@@ -1026,55 +1031,59 @@ function fetchVrtIcyTrack($url, $stationLabel, $timeout = 7)
         return array('error' => 'icy_curl_unavailable');
     }
 
-    $interval = 0;
-    $payload = '';
-    $complete = false;
-    $ch = curl_init($url);
-    if ($ch === false) {
-        return array('error' => 'icy_init_failed');
-    }
+    $deadline=microtime(true)+$timeout;
+    $status=0;
+    for ($hop=0;$hop<=3;$hop++) {
+        $remaining=(int)(($deadline-microtime(true))*1000);
+        if ($remaining<=0) return ['error'=>'icy_unavailable'];
+        $interval = 0;
+        $payload = '';
+        $complete = false;
+        $ch = radioPinnedCurl($url,'stream');
+        if (!$ch) return array('error' => 'icy_unavailable');
 
-    curl_setopt_array($ch, array(
-        CURLOPT_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS,
-        CURLOPT_REDIR_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS,
-        CURLOPT_FOLLOWLOCATION => true,
-        CURLOPT_MAXREDIRS => 3,
-        CURLOPT_CONNECTTIMEOUT => 4,
-        CURLOPT_TIMEOUT => $timeout,
-        CURLOPT_HTTPHEADER => array('Icy-MetaData: 1', 'Accept: */*'),
-        CURLOPT_USERAGENT => 'RadioPlayer/2.0',
-        CURLOPT_SSL_VERIFYPEER => true,
-        CURLOPT_SSL_VERIFYHOST => 2,
-        CURLOPT_HEADERFUNCTION => function ($ch, $line) use (&$interval) {
-            if (preg_match('/^icy-metaint:\s*(\d+)/i', trim($line), $match)) {
-                $interval = (int) $match[1];
-            }
-            return strlen($line);
-        },
-        CURLOPT_WRITEFUNCTION => function ($ch, $chunk) use (&$interval, &$payload, &$complete) {
-            if ($interval < 1 || $interval > 262144) {
-                return 0;
-            }
-            $limit = $interval + 1 + 4080;
-            $payload .= substr($chunk, 0, max(0, $limit - strlen($payload)));
-            if (strlen($payload) > $interval) {
-                $length = ord($payload[$interval]) * 16;
-                if (strlen($payload) >= $interval + 1 + $length) {
-                    $complete = true;
+        curl_setopt_array($ch, array(
+            CURLOPT_CONNECTTIMEOUT_MS => min(2000,$remaining),
+            CURLOPT_TIMEOUT_MS => $remaining,
+            CURLOPT_HTTPHEADER => array('Icy-MetaData: 1', 'Accept: */*'),
+            CURLOPT_USERAGENT => 'RadioPlayer/2.0',
+            CURLOPT_SSL_VERIFYPEER => true,
+            CURLOPT_SSL_VERIFYHOST => 2,
+            CURLOPT_HEADERFUNCTION => function ($ch, $line) use (&$interval) {
+                if (preg_match('/^icy-metaint:\s*(\d+)/i', trim($line), $match)) {
+                    $interval = (int) $match[1];
+                }
+                return strlen($line);
+            },
+            CURLOPT_WRITEFUNCTION => function ($ch, $chunk) use (&$interval, &$payload, &$complete) {
+                if ($interval < 1 || $interval > 262144) {
                     return 0;
                 }
+                $limit = $interval + 1 + 4080;
+                $payload .= substr($chunk, 0, max(0, $limit - strlen($payload)));
+                if (strlen($payload) > $interval) {
+                    $length = ord($payload[$interval]) * 16;
+                    if (strlen($payload) >= $interval + 1 + $length) {
+                        $complete = true;
+                        return 0;
+                    }
+                }
+                if (strlen($payload) >= $limit) {
+                    return 0;
+                }
+                return strlen($chunk);
             }
-            if (strlen($payload) >= $limit) {
-                return 0;
-            }
-            return strlen($chunk);
-        }
-    ));
+        ));
 
-    /* De schrijfcallback stopt de stream bewust na het eerste metadatablok. */
-    curl_exec($ch);
-    $status = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    curl_close($ch);
+        /* De schrijfcallback stopt de stream bewust na het eerste metadatablok. */
+        curl_exec($ch);
+        $status = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        $next=curl_getinfo($ch,CURLINFO_REDIRECT_URL);
+        curl_close($ch);
+        if (!in_array($status,[301,302,303,307,308],true) || !$next) break;
+        $url=$next; // the next hop is independently validated and pinned
+
+    }
 
     if ($status !== 200 || !$complete) {
         return array('error' => 'icy_unavailable');
@@ -1111,222 +1120,41 @@ function fetchVrtIcyTrack($url, $stationLabel, $timeout = 7)
 
 function httpRequest($url, $method, $headers, $body, $timeout)
 {
-    $userAgent =
-        'Mozilla/5.0 (Windows NT 10.0; Win64; x64) ' .
-        'AppleWebKit/537.36 (KHTML, like Gecko) ' .
-        'Chrome/154.0.0.0 Safari/537.36';
-
-    if (
-        function_exists(
-            'curl_init'
-        )
-    ) {
-        $ch =
-            curl_init(
-                $url
-            );
-
-        if ($ch === false) {
-            return array(
-                'ok' => false,
-                'body' => '',
-                'status' => 0,
-                'final_url' => '',
-                'content_type' => ''
-            );
-        }
-
-        $options = array(
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS,
-            CURLOPT_REDIR_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS,
-            CURLOPT_FOLLOWLOCATION => true,
-            CURLOPT_MAXREDIRS => 5,
-            CURLOPT_CONNECTTIMEOUT => 4,
-            CURLOPT_TIMEOUT => $timeout,
-            CURLOPT_USERAGENT => $userAgent,
-            CURLOPT_HTTPHEADER => $headers,
-            CURLOPT_ENCODING => '',
-            CURLOPT_SSL_VERIFYPEER => true,
-            CURLOPT_SSL_VERIFYHOST => 2
-        );
-
-        if ($method === 'POST') {
-            $options[
-                CURLOPT_POST
-            ] = true;
-
-            $options[
-                CURLOPT_POSTFIELDS
-            ] = $body;
-        }
-
-        curl_setopt_array(
-            $ch,
-            $options
-        );
-
-        $response =
-            curl_exec(
-                $ch
-            );
-
-        $status =
-            (int)
-            curl_getinfo(
-                $ch,
-                CURLINFO_HTTP_CODE
-            );
-
-        $finalUrl =
-            (string)
-            curl_getinfo(
-                $ch,
-                CURLINFO_EFFECTIVE_URL
-            );
-
-        $contentType =
-            (string)
-            curl_getinfo(
-                $ch,
-                CURLINFO_CONTENT_TYPE
-            );
-
-        $errno =
-            curl_errno(
-                $ch
-            );
-
-        curl_close(
-            $ch
-        );
-
-        return array(
-            'ok' =>
-                $response !== false &&
-                $errno === 0 &&
-                $status >= 200 &&
-                $status < 300,
-
-            'body' =>
-                $response === false
-                    ? ''
-                    : $response,
-
-            'status' =>
-                $status,
-
-            'final_url' =>
-                $finalUrl,
-
-            'content_type' =>
-                $contentType
-        );
-    }
-
-    $headerText =
-        implode(
-            "\r\n",
-            $headers
-        ) .
-        "\r\nUser-Agent: " .
-        $userAgent;
-
-    $contextOptions = array(
-        'http' => array(
-            'method' => $method,
-            'header' => $headerText,
-            'timeout' => $timeout,
-            'ignore_errors' => true,
-            'follow_location' => 1,
-            'max_redirects' => 5
-        )
-    );
-
-    if ($method === 'POST') {
-        $contextOptions[
-            'http'
-        ][
-            'content'
-        ] = $body;
-    }
-
-    $context =
-        stream_context_create(
-            $contextOptions
-        );
-
-    $response =
-        @file_get_contents(
-            $url,
-            false,
-            $context
-        );
-
-    $status = 0;
-    $contentType = '';
-
-    if (
-        isset(
-            $http_response_header
-        ) &&
-        is_array(
-            $http_response_header
-        )
-    ) {
-        foreach (
-            $http_response_header
-            as $headerLine
-        ) {
-            if (
-                preg_match(
-                    '#^HTTP/\S+\s+(\d{3})#',
-                    $headerLine,
-                    $match
-                )
-            ) {
-                $status =
-                    (int)
-                    $match[1];
+    $failure=['ok'=>false,'body'=>'','status'=>0,'final_url'=>'','content_type'=>''];
+    $deadline=microtime(true)+$timeout;
+    for ($hop=0;$hop<=5;$hop++) {
+        $ch=radioPinnedCurl($url,'metadata');
+        if (!$ch) return $failure;
+        $remaining=(int)(($deadline-microtime(true))*1000);
+        if ($remaining<=0) { curl_close($ch); return $failure; }
+        $response='';
+        $options=[
+            CURLOPT_CONNECTTIMEOUT_MS=>min(2000,$remaining), CURLOPT_TIMEOUT_MS=>$remaining,
+            CURLOPT_USERAGENT=>'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36',
+            CURLOPT_HTTPHEADER=>$headers, CURLOPT_ENCODING=>'',
+            CURLOPT_WRITEFUNCTION=>static function($ch,$chunk) use (&$response) {
+                if (strlen($response)+strlen($chunk)>2*1024*1024) return 0;
+                $response.=$chunk;
+                return strlen($chunk);
             }
-
-            if (
-                stripos(
-                    $headerLine,
-                    'Content-Type:'
-                ) === 0
-            ) {
-                $contentType =
-                    trim(
-                        substr(
-                            $headerLine,
-                            strlen(
-                                'Content-Type:'
-                            )
-                        )
-                    );
+        ];
+        if ($method==='POST') { $options[CURLOPT_POST]=true; $options[CURLOPT_POSTFIELDS]=$body; }
+        curl_setopt_array($ch,$options);
+        $ok=curl_exec($ch);
+        $status=(int)curl_getinfo($ch,CURLINFO_RESPONSE_CODE);
+        $type=(string)curl_getinfo($ch,CURLINFO_CONTENT_TYPE);
+        $next=curl_getinfo($ch,CURLINFO_REDIRECT_URL);
+        curl_close($ch);
+        if ($ok===false) return $failure;
+        if (in_array($status,[301,302,303,307,308],true) && $next) {
+            if ($status===303 || (in_array($status,[301,302],true) && $method==='POST')) {
+                $method='GET'; $body=null;
             }
+            $url=$next; // no automatic redirects or insecure fallback
+            continue;
         }
+        return ['ok'=>$status>=200 && $status<300,'body'=>$response,
+            'status'=>$status,'final_url'=>$url,'content_type'=>$type];
     }
-
-    return array(
-        'ok' =>
-            $response !== false &&
-            $status >= 200 &&
-            $status < 300,
-
-        'body' =>
-            $response === false
-                ? ''
-                : $response,
-
-        'status' =>
-            $status,
-
-        'final_url' =>
-            $url,
-
-        'content_type' =>
-            $contentType
-    );
+    return $failure;
 }

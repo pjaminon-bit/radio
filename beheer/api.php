@@ -66,6 +66,22 @@ try {
         setcookie(session_name(),'', ['expires'=>1,'path'=>'/beheer/','secure'=>true,'httponly'=>true,'samesite'=>'Strict']);
         respond(200,['ok'=>true]);
     }
+    if ($op === 'securityStatus' || $op === 'saveSecurity') {
+        require_once '/opt/radio/artwork-cache.php';
+        $db=database();
+        if ($op==='saveSecurity' && !radioSaveSecurityPolicy($db,$req['limits'] ?? null,$req['revision'] ?? null))
+            deny(409,'De beveiligingsinstellingen zijn elders gewijzigd. Vernieuw de gegevens.');
+        $root=DATA_DIR.'/artwork';
+        $cache=artworkCacheStatus(artworkStore($root));
+        $free=@disk_free_space($root);
+        respond(200,radioSecurityPolicy($db)+[
+            'bounds'=>radioSecurityBounds(),'counters'=>radioSecurityCounters(),
+            'concurrency'=>['metadata'=>4,'artwork'=>3,'image'=>4],
+            'storage'=>['effective_max_mb'=>$cache['effective_max_mb'],'used_bytes'=>$cache['used_bytes'],
+                'free_bytes'=>$free===false?null:(int)$free,'reserve_mib'=>128,'image_max_mib'=>4,'image_max_pixels'=>16000000],
+            'policy_mode'=>'report-only'
+        ]);
+    }
     if ($op === 'cacheStatus' || $op === 'saveCache') {
         require_once '/opt/radio/artwork-cache.php';
         $db = artworkStore(DATA_DIR.'/artwork');

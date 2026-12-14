@@ -49,11 +49,18 @@ try {
     $db->exec('UPDATE images SET retry_after=0');
     $large = str_pad($png, 600000, "\0");
     $sources = [$source, str_replace('front-500','front-250',$source)];
-    foreach ($sources as $item) {
-        registerArtwork($db,$item,$result);
-        [$handle] = openArtworkImage($db,$root,hash('sha256',$item),fn()=>$large);
-        fclose($handle);
-    }
+    registerArtwork($db,$sources[0],$result);
+    [$handle]=openArtworkImage($db,$root,$id,fn()=>$large);
+    fclose($handle);
+    registerArtwork($db,$sources[1],$result);
+    $blocked=false;
+    try { openArtworkImage($db,$root,hash('sha256',$sources[1]),fn()=>$large); }
+    catch (ArtworkBusy $e) { $blocked=true; }
+    checkCache($blocked && (int)artworkCacheStatus($db)['used_bytes']===600000,'Hard cache limit exceeded');
+    checkCache(saveArtworkSettings($db,60,2,1),'Increase fixture capacity for eviction test');
+    [$handle]=openArtworkImage($db,$root,hash('sha256',$sources[1]),fn()=>$large);
+    fclose($handle);
+    checkCache(artworkEffectiveMaxMb(0)===1000 && artworkEffectiveMaxMb(1000000)===4096,'Default safety ceiling');
     $db->prepare('UPDATE images SET last_used=? WHERE id=?')->execute([time()-86400,$id]);
     pruneArtwork($db,$root,60,0);
     $state = artworkCacheStatus($db);

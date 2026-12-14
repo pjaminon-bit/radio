@@ -53,6 +53,11 @@ async function fixture(page) {
   const snapshots=new Map([[0,structuredClone(BASE)],[1,structuredClone(catalog)]]);
   const cache={revision:0,retention_days:30,max_mb:0,started:1700000000,last_cleanup:null,
     hits:7,downloads:3,failures:1,removed:0,files:3,used_bytes:1500000};
+  const security={revision:0,limits:{metadata:180,artwork:60,image:120},
+    bounds:{metadata:{min:30,max:180},artwork:{min:10,max:60},image:{min:20,max:120}},
+    concurrency:{metadata:4,artwork:3,image:4},policy_mode:'report-only',
+    storage:{effective_max_mb:1000,used_bytes:1500000,free_bytes:900000000,reserve_mib:128,image_max_mib:4,image_max_pixels:16000000},
+    counters:{metadata_rejected:2,artwork_rejected:1,image_rejected:0,upstream_blocked:1,storage_rejected:0,csp_reports:3}};
   const actions=[];
   const errors=[];
   page.on('pageerror',err=>errors.push(err.message));
@@ -100,6 +105,12 @@ async function fixture(page) {
     }
     if(expired){authenticated=false; return reply({error:'Log opnieuw in.'},401);}
     if(!authenticated)return reply({error:'Log opnieuw in.'},401);
+    if(req.action==='securityStatus') return reply(security);
+    if(req.action==='saveSecurity'){
+      if(req.revision!==security.revision) return reply({error:'Versieconflict'},409);
+      Object.assign(security,{revision:security.revision+1,limits:req.limits});
+      return reply(security);
+    }
     if(req.action==='cacheStatus') return reply(cache);
     if(req.action==='saveCache'){
       if(req.revision!==cache.revision) return reply({error:'Versieconflict'},409);
@@ -437,6 +448,30 @@ test('CMS shows cache use and saves policy independently of a station draft',asy
   await page.goBack();
   await expect(page.getByRole('link',{name:'Zenders',exact:true})).toHaveAttribute('aria-current','page');
   await expect(page.locator('#editor input[name=name]')).toBeVisible();
+  await expect(page.locator('#editor input[name=name]')).toHaveValue('Mijn zenderconcept');
+  expect(f.actions).not.toContain('publish');
+  expect(f.errors).toEqual([]);
+});
+
+test('CMS security settings are independent of station publication',async({page})=>{
+  const f=await fixture(page);
+  await page.setViewportSize({width:320,height:844});
+  await page.locator('#editor input[name=name]').fill('Mijn zenderconcept');
+  await page.getByRole('link',{name:'Beveiliging',exact:true}).click();
+  const field=page.locator('[data-security-limit=metadata]');
+  await expect(field).toHaveValue('180');
+  await expect(field).toHaveAttribute('min','30');
+  await expect(field).toHaveAttribute('max','180');
+  await expect(page.locator('#securityCsp')).toContainText('Report-Only');
+  await expect(page.locator('[data-security-counter=csp_reports]')).toHaveText('3');
+  await field.fill('120');
+  await page.getByRole('button',{name:'Beveiligingsinstellingen opslaan'}).click();
+  await expect(page.locator('#securityFeedback')).toContainText('Opgeslagen');
+  await page.locator('#securityRefresh').click();
+  await expect(field).toBeEnabled();
+  await expect(field).toHaveValue('120');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1)).toBe(true);
+  await page.getByRole('link',{name:'Zenders',exact:true}).click();
   await expect(page.locator('#editor input[name=name]')).toHaveValue('Mijn zenderconcept');
   expect(f.actions).not.toContain('publish');
   expect(f.errors).toEqual([]);

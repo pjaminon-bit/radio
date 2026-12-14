@@ -7,7 +7,7 @@ function radioGuardDirectory(): string {
 }
 function radioTryLock(string $dir, string $name) {
     if (!is_dir($dir) && !@mkdir($dir,0700,true) && !is_dir($dir)) return null;
-    $handle=@fopen($dir.'/'.$name.'.lock','c');
+    $handle=@fopen($dir.'/'.$name.'.lock','c+');
     if (!$handle) return null;
     if (!flock($handle,LOCK_EX|LOCK_NB)) {
         fclose($handle);
@@ -23,6 +23,7 @@ function radioProviderSlot(string $kind, ?string $dir=null) {
         $lock=radioTryLock($dir,$kind.'-'.$i);
         if ($lock) return $lock;
     }
+    radioSecurityCount($kind.'_rejected',$dir);
     return null;
 }
 // Fixed buckets bound both the cache files and their lock files. A collision
@@ -51,4 +52,170 @@ function radioWriteBucket(string $file,string $key,array $value): void {
         @rename($tmp,$file);
     }
     if (is_file($tmp)) @unlink($tmp);
+}
+
+
+// Persistent, bounded policy. A separate table in the existing catalog DB
+// is included in SQLite backups; the public reader never creates a database.
+function radioSecurityBounds(): array {
+    return ['metadata'=>['min'=>30,'max'=>180], 'artwork'=>['min'=>10,'max'=>60],
+        'image'=>['min'=>20,'max'=>120]];
+}
+function radioSecurityPolicy(?PDO $db=null): array {
+    $bounds=radioSecurityBounds();
+    $defaults=['revision'=>0,'limits'=>array_column($bounds,'max')];
+    $defaults['limits']=array_combine(array_keys($bounds),$defaults['limits']);
+    try {
+        if ($db===null) {
+            if (!is_file('/var/lib/radio/catalog.sqlite')) return $defaults;
+            $db=new PDO('sqlite:/var/lib/radio/catalog.sqlite',null,null,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);
+            $db->exec('PRAGMA query_only=ON; PRAGMA busy_timeout=100');
+        }
+        $row=$db->query('SELECT revision,metadata,artwork,image FROM security_policy WHERE id=1')->fetch(PDO::FETCH_ASSOC);
+        if (!$row) return $defaults;
+        $limits=[];
+        foreach ($bounds as $key=>$bound) {
+            $value=(int)$row[$key];
+            $limits[$key]=max($bound['min'],min($bound['max'],$value));
+        }
+        return ['revision'=>(int)$row['revision'],'limits'=>$limits];
+    } catch (PDOException $e) { return $defaults; }
+}
+function radioSaveSecurityPolicy(PDO $db,mixed $limits,mixed $revision): bool {
+    $bounds=radioSecurityBounds();
+    if (!is_int($revision) || $revision<0 || $revision>=PHP_INT_MAX ||
+        !is_array($limits) || count($limits)!==count($bounds)) throw new InvalidArgumentException('Ongeldige beveiligingsinstellingen.');
+    foreach ($bounds as $key=>$bound) {
+        $value=$limits[$key] ?? null;
+        if (!is_int($value) || $value<$bound['min'] || $value>$bound['max'])
+            throw new InvalidArgumentException('Kies voor iedere API een geheel getal binnen de getoonde grenzen.');
+    }
+    $db->exec('CREATE TABLE IF NOT EXISTS security_policy (id INTEGER PRIMARY KEY CHECK(id=1), revision INTEGER NOT NULL, metadata INTEGER NOT NULL, artwork INTEGER NOT NULL, image INTEGER NOT NULL)');
+    $db->exec('INSERT OR IGNORE INTO security_policy VALUES(1,0,180,60,120)');
+    $stmt=$db->prepare('UPDATE security_policy SET revision=revision+1,metadata=?,artwork=?,image=? WHERE id=1 AND revision=?');
+    $stmt->execute([$limits['metadata'],$limits['artwork'],$limits['image'],$revision]);
+    return $stmt->rowCount()===1;
+}
+
+// Best-effort aggregate counters, no IP addresses, URLs, credentials or raw reports.
+// Fixed filenames and nonblocking locks avoid making telemetry a new DoS surface.
+function radioSecurityCounterKeys(): array {
+    return ['metadata_rejected','artwork_rejected','image_rejected','upstream_blocked','storage_rejected','csp_reports'];
+}
+function radioSecurityCount(string $key,?string $dir=null): void {
+    if (!in_array($key,radioSecurityCounterKeys(),true)) return;
+    $lock=radioTryLock($dir ?? radioGuardDirectory(),'counter-'.$key);
+    if (!$lock) return;
+    try {
+        rewind($lock);
+        $count=min(2147483646,max(0,(int)stream_get_contents($lock,32)));
+        rewind($lock);
+        if (ftruncate($lock,0)) { fwrite($lock,(string)($count+1)); fflush($lock); }
+    } finally { fclose($lock); }
+}
+function radioSecurityCounters(?string $dir=null): array {
+    $dir ??= radioGuardDirectory();
+    $counts=[];
+    foreach (radioSecurityCounterKeys() as $key) {
+        $raw=@file_get_contents($dir.'/counter-'.$key.'.lock',false,null,0,32);
+        $counts[$key]=max(0,(int)$raw);
+    }
+    return $counts;
+}
+function radioSecurityBudgetLimits(): array {
+    return radioSecurityPolicy()['limits'];
+}
+
+// Fixed per-container admission budget: no reliance on spoofable proxy headers.
+// Cache hits do not consume the more restrictive upstream work budget.
+function radioRequestSlot(string $kind, ?string $dir=null) {
+    $limits=['metadata'=>24,'artwork'=>16,'image'=>24];
+    if (!isset($limits[$kind])) throw new InvalidArgumentException('Unknown request group');
+    $dir ??= radioGuardDirectory();
+    for ($i=0;$i<$limits[$kind];$i++) {
+        $lock=radioTryLock($dir,'request-'.$kind.'-'.$i);
+        if ($lock) return $lock;
+    }
+    radioSecurityCount($kind.'_rejected',$dir);
+    return null;
+}
+function radioAllowProviderRequest(string $kind, ?string $dir=null, ?int $now=null): bool {
+    $limits=$kind==='csp'?['csp'=>120]:($dir===null?radioSecurityBudgetLimits():['metadata'=>180,'artwork'=>60,'image'=>120]);
+    if (!isset($limits[$kind])) throw new InvalidArgumentException('Unknown provider group');
+    $dir ??= radioGuardDirectory();
+    $now ??= time();
+    $lock=radioTryLock($dir,'budget-'.$kind);
+    if (!$lock) return false;
+    try {
+        $window=intdiv($now,60);
+        rewind($lock);
+        $state=json_decode((string)stream_get_contents($lock,256),true);
+        $hits=($state['window'] ?? null)===$window ? (int)($state['hits'] ?? 0) : 0;
+        if ($hits >= $limits[$kind]) {
+            if ($kind!=='csp') radioSecurityCount($kind.'_rejected',$dir);
+            return false;
+        }
+        $payload=json_encode(['window'=>$window,'hits'=>$hits+1]);
+        rewind($lock);
+        if (!ftruncate($lock,0) || fwrite($lock,$payload)!==strlen($payload) || !fflush($lock)) return false;
+        return true;
+    } finally { fclose($lock); }
+}
+
+// Separate provider groups; suffix matching is label-boundary aware.
+function radioUpstreamHost(string $url,string $group): ?string {
+    $parts=parse_url($url);
+    if (!is_array($parts) || ($parts['scheme'] ?? '')!=='https' ||
+        isset($parts['user']) || isset($parts['pass']) || isset($parts['port']) ||
+        preg_match('/[\x00-\x20\x7f\\\\]/',$url)) return null;
+    $host=strtolower($parts['host'] ?? '');
+    $groups=[
+        'metadata'=>['nuopstubru.appspot.com','www.nuopstubru.appspot.com','nuopderadio.be','www.nuopderadio.be','radio.menu','www.radio.menu','www.vrt.be','api.joe.be','api.qmusic.be','api.willy.radio'],
+        'stream'=>['streamtheworld.com','stream.qmusic.nl','audio-streaming.joe.be','revma.com','stream.noordzee105.be','live.radiostudio.be','vrtcdn.be','qmusic.be','qmusic.nl','joe.be','radiostudio.be','noordzee105.be'],
+        'artwork'=>['musicbrainz.org','coverartarchive.org','en.wikipedia.org','nl.wikipedia.org','commons.wikimedia.org'],
+        'image'=>['coverartarchive.org','archive.org','upload.wikimedia.org','thumb.wikimedia.org']
+    ];
+    if (!isset($groups[$group])) return null;
+    foreach ($groups[$group] as $allowed) {
+        if ($host===$allowed || (in_array($group,['stream','image'],true) && str_ends_with($host,'.'.$allowed))) return $host;
+    }
+    return null;
+}
+function radioPublicIp(string $ip): bool {
+    if (!filter_var($ip,FILTER_VALIDATE_IP,FILTER_FLAG_GLOBAL_RANGE)) return false;
+    $packed=inet_pton($ip);
+    // Explicitly exclude mapped and transition addresses, including NAT64.
+    if (strlen($packed)===16 && (substr($packed,0,12)===str_repeat("\0",10)."\xff\xff" ||
+        substr($packed,0,2)==="\x20\x02" || substr($packed,0,4)==="\x20\x01\0\0" ||
+        substr($packed,0,4)==="\0\x64\xff\x9b")) return false;
+    return true;
+}
+function radioResolvePublic(string $host): array {
+    $records=@dns_get_record($host,DNS_A|DNS_AAAA);
+    if (!is_array($records)) return [];
+    $ips=[];
+    foreach ($records as $record) {
+        $ip=$record['ip'] ?? $record['ipv6'] ?? null;
+        if ($ip===null) continue;
+        if (!radioPublicIp($ip)) return [];
+        $ips[]=$ip;
+    }
+    return array_values(array_unique($ips));
+}
+function radioPinnedCurl(string $url,string $group) {
+    $host=radioUpstreamHost($url,$group);
+    if ($host===null) { radioSecurityCount('upstream_blocked'); return null; }
+    $ips=radioResolvePublic($host);
+    if (!$ips) { radioSecurityCount('upstream_blocked'); return null; }
+    // Keep the hostname for TLS/SNI, bind the connection to validated IPs.
+    $addresses=array_map(static fn($ip)=>str_contains($ip,':')?'['.$ip.']':$ip,$ips);
+    $ch=curl_init($url);
+    if (!$ch) return null;
+    if (!curl_setopt_array($ch,[
+        CURLOPT_PROTOCOLS=>CURLPROTO_HTTPS, CURLOPT_REDIR_PROTOCOLS=>CURLPROTO_HTTPS,
+        CURLOPT_FOLLOWLOCATION=>false, CURLOPT_PROXY=>'', CURLOPT_PRE_PROXY=>'',
+        CURLOPT_RESOLVE=>[$host.':443:'.implode(',',$addresses)],
+        CURLOPT_SSL_VERIFYPEER=>true, CURLOPT_SSL_VERIFYHOST=>2
+    ])) { curl_close($ch); return null; }
+    return $ch;
 }

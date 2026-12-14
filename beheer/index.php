@@ -21,6 +21,7 @@ header('X-Robots-Tag: noindex, nofollow');
 <a href="#speler">Spelerinstellingen</a>
 <a href="#gebruikersmenu">Gebruikersmenu</a>
 <a href="#statistieken">Cachestatistieken</a>
+<a href="#beveiliging">Beveiliging</a>
 <a href="#merk">Merk en domein</a>
 <a href="#seo">SEO</a>
 <a href="#historie" id="historyToggle">Versiehistorie</a>
@@ -79,12 +80,51 @@ header('X-Robots-Tag: noindex, nofollow');
 <h3>Cache-instellingen</h3>
 <form id="cacheForm"><fieldset id="cacheFields" disabled>
 <label>Bewaartermijn (dagen)<input id="cacheDays" type="number" min="1" max="3650" step="1" required></label>
-<label>Opslaglimiet (MB)<input id="cacheLimit" type="number" min="0" max="1000000" step="1" required><small>0 = onbeperkt. Het verbruik telt alleen de afbeeldingsbestanden.</small></label>
-<p class="muted">De opruimronde draait elk uur en verwijdert eerst verlopen afbeeldingen en daarna de langst ongebruikte totdat de cache binnen de ingestelde limiet past. Tussen de opruimrondes kan het verbruik hoger zijn.</p>
+<label>Opslaglimiet (MB)<input id="cacheLimit" type="number" min="0" max="1000000" step="1" required><small>0 = automatisch (1 GB). De server hanteert daarnaast een harde veiligheidslimiet en houdt minimaal 128 MiB schijfruimte vrij.</small></label>
+<p class="muted">De opruimronde draait elk uur en verwijdert eerst verlopen afbeeldingen en daarna de langst ongebruikte totdat de cache binnen de ingestelde limiet past. Nieuwe downloads worden geweigerd zodra de effectieve limiet bereikt is. De opruimronde houdt 10% ruimte vrij.</p>
 <button type="submit">Cache-instellingen opslaan</button>
 </fieldset></form>
 <button id="cacheRefresh" type="button">Gegevens vernieuwen</button>
 <p id="cacheFeedback" role="status" aria-live="polite"></p>
+</section>
+<section data-view="beveiliging" hidden aria-labelledby="securityTitle">
+<h2 id="securityTitle">Beveiliging</h2>
+<p class="muted">Serverbeveiliging en limieten voor publieke API's. Instellingen gelden direct voor nieuwe verzoeken, los van zenderpublicaties.</p>
+<h3>Beveiligingsstatus</h3>
+<dl>
+<div><dt>Publieke CSP</dt><dd id="securityCsp">—</dd></div>
+<div><dt>CMS-beveiliging</dt><dd>Strikte CSP, HTTPS-cookies, CSRF, sessieverloop en loginlimiet</dd></div>
+<div><dt>Externe verbindingen</dt><dd>HTTPS, toegestane hosts en publieke IP-adressen</dd></div>
+<div><dt>HTTP-headers</dt><dd>HSTS, framebeveiliging en Permissions-Policy geconfigureerd</dd></div>
+</dl>
+<small>Dit is de applicatieconfiguratie, geen onafhankelijke controle van Cloudflare, TLS of live HTTP-headers.</small>
+<h3>API-bescherming</h3>
+<p class="muted">Maximum nieuwe externe opzoekingen per minuut per container. Cachetreffers tellen niet mee. De vaste gelijktijdigheidslimieten blijven actief.</p>
+<form id="securityForm"><fieldset id="securityFields" disabled>
+<?php foreach (['metadata'=>'Metadata','artwork'=>'Albumhoezen en artiesten','image'=>'Afbeeldingen'] as $key=>$label): ?>
+<label><?=$label?><input type="number" step="1" required data-security-limit="<?=$key?>"><small data-security-bound="<?=$key?>">—</small></label>
+<?php endforeach; ?>
+<button type="submit">Beveiligingsinstellingen opslaan</button>
+</fieldset></form>
+<h3>Opslagbescherming</h3>
+<dl>
+<div><dt>Effectieve cachelimiet</dt><dd data-security-storage="effective_max_mb">—</dd></div>
+<div><dt>Cachegebruik</dt><dd data-security-storage="used_bytes">—</dd></div>
+<div><dt>Vrije schijfruimte</dt><dd data-security-storage="free_bytes">—</dd></div>
+<div><dt>Minimale reserve</dt><dd data-security-storage="reserve_mib">—</dd></div>
+<div><dt>Maximale afbeeldingsgrootte</dt><dd data-security-storage="image_max_mib">—</dd></div>
+<div><dt>Maximale afbeeldingsresolutie</dt><dd data-security-storage="image_max_pixels">—</dd></div>
+</dl>
+<p><a href="#statistieken">Cache-instellingen aanpassen</a></p>
+<h3>Monitoring</h3>
+<dl>
+<?php foreach (['metadata_rejected'=>'Metadata geweigerd','artwork_rejected'=>'Artwork geweigerd','image_rejected'=>'Afbeeldingen geweigerd','upstream_blocked'=>'Externe bestemming geweigerd of DNS niet gevalideerd','storage_rejected'=>'Opslaglimiet bereikt','csp_reports'=>'Ontvangen CSP-meldingen'] as $key=>$label): ?>
+<div><dt><?=$label?></dt><dd data-security-counter="<?=$key?>">—</dd></div>
+<?php endforeach; ?>
+</dl>
+<small>Indicatieve tellers per container; kunnen bij herstart vervallen. CSP-meldingen komen van browsers, zijn begrensd en niet onafhankelijk geverifieerd. Geen ruwe meldingen, IP-adressen of URL's opgeslagen.</small>
+<button id="securityRefresh" type="button">Gegevens vernieuwen</button>
+<p id="securityFeedback" role="status" aria-live="polite"></p>
 </section>
 <section id="brandSettings" data-view="merk" hidden><h2>Merknaam en domein</h2>
 <p class="muted">De publieke naam en het definitieve HTTPS-domein bepalen de website, zoekresultaten en app-identiteit. De technische host blijft werken. Zet indexering pas aan nadat het publieke domein met behoud van de Host-header is aangesloten.</p>

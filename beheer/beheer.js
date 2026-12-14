@@ -31,7 +31,7 @@ async function request(action, data={}) {
   const response = await fetch('api.php',{...options, cache:'no-store', credentials:'same-origin'});
   const result = await response.json();
   if (!response.ok) {
-    if ((response.status===401 || response.status===403) && ['publish','history','restore','cacheStatus','saveCache','seoAudit'].includes(action)) {
+    if ((response.status===401 || response.status===403) && ['publish','history','restore','cacheStatus','saveCache','seoAudit','securityStatus','saveSecurity'].includes(action)) {
       const session=await request();
       csrf=session.csrf;
       if (!session.authenticated) {
@@ -523,6 +523,7 @@ function showManagementView() {
   if (view === 'seo') updateSeoOverview();
   if (view === 'historie') void refreshHistory();
   if (view === 'statistieken' && !cacheSettings) void updateCachePanel();
+  if (view === 'beveiliging' && !securityState) void updateSecurityPanel();
 }
 function showStationEditor() {
   if (location.hash === '#zenders') return;
@@ -585,6 +586,44 @@ byId('cacheRefresh').onclick = () => void updateCachePanel();
 byId('cacheForm').onsubmit = event => {
   event.preventDefault();
   if (cacheSettings) void updateCachePanel(true);
+};
+
+let securityState=null;
+async function updateSecurityPanel(save=false) {
+  const fields=byId('securityFields'), refresh=byId('securityRefresh'), feedback=byId('securityFeedback');
+  const inputs=[...fields.querySelectorAll('[data-security-limit]')];
+  if(refresh.disabled) return;
+  if(!save && securityState && inputs.some(input=>input.valueAsNumber!==securityState.limits[input.dataset.securityLimit]) &&
+      !confirm('Je aangepaste beveiligingsinstellingen verwerpen?')) return;
+  refresh.disabled=fields.disabled=true;
+  feedback.textContent=save?'Opslaan…':'Gegevens laden…';
+  try {
+    const limits=Object.fromEntries(inputs.map(input=>[input.dataset.securityLimit,input.valueAsNumber]));
+    const state=save?await request('saveSecurity',{limits,revision:securityState.revision}):await request('securityStatus');
+    securityState=state;
+    for(const input of inputs) {
+      const key=input.dataset.securityLimit, bound=state.bounds[key];
+      input.min=bound.min; input.max=bound.max; input.value=state.limits[key];
+      fields.querySelector('[data-security-bound="'+key+'"]').textContent=
+        bound.min+'–'+bound.max+' per minuut · '+state.concurrency[key]+' gelijktijdige externe verzoeken';
+    }
+    byId('securityCsp').textContent=state.policy_mode==='report-only'?'Report-Only · registreert, blokkeert niet':'Onbekend';
+    for(const cell of document.querySelectorAll('[data-security-counter]'))
+      cell.textContent=cacheNumbers.format(state.counters[cell.dataset.securityCounter]);
+    for(const cell of document.querySelectorAll('[data-security-storage]')) {
+      const key=cell.dataset.securityStorage, value=state.storage[key];
+      cell.textContent=value===null?'Onbekend':key.endsWith('_bytes')?formatCacheBytes(value):
+        key.endsWith('_mb')?cacheNumbers.format(value)+' MB':
+        key.endsWith('_mib')?cacheNumbers.format(value)+' MiB':cacheNumbers.format(value/1000000)+' megapixel';
+    }
+    feedback.textContent=save?'Opgeslagen. De limieten zijn direct actief.':'';
+  } catch(error) { feedback.textContent=error.message; }
+  finally { refresh.disabled=false; fields.disabled=!securityState; }
+}
+byId('securityRefresh').onclick=()=>void updateSecurityPanel();
+byId('securityForm').onsubmit=event=>{
+  event.preventDefault();
+  if(securityState) void updateSecurityPanel(true);
 };
 
 byId('login').onsubmit=async e=>{

@@ -14,6 +14,12 @@ Options -Indexes
 <Files "player.php">
   Header always set X-Content-Type-Options "nosniff"
   Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set Strict-Transport-Security "max-age=31536000"
+  Header always set X-Frame-Options "SAMEORIGIN"
+  Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+  # Observation only: do not break station streams, external metadata or Cast.
+  # Inline code is intentionally reported; migrate it to hashes/nonces before enforcement.
+  Header always set Content-Security-Policy-Report-Only "default-src 'self'; script-src 'self' https://www.gstatic.com https://*.gstatic.com https://*.google.com; style-src 'self' 'unsafe-inline'; img-src 'self' https: data: blob:; media-src 'self' https: blob:; connect-src 'self' https: wss:; font-src 'self'; frame-src https://*.google.com https://*.gstatic.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; report-uri /radio-csp-report.php"
 </Files>
 RewriteEngine On
 RewriteRule ^$ player.php [END]
@@ -25,3 +31,7 @@ RewriteRule ^[a-z0-9][a-z0-9-]{0,79}/?$ player.php [END]
 RewriteRule ^radio/[a-z0-9][a-z0-9_-]{0,63}/?$ player.php [END]
 RewriteRule ^(?:sitemap\.xml|robots\.txt|radio-manifest\.json)$ player.php [END]
 RewriteRule ^beheer/$ beheer/index.php [END]
+
+<Files "radio-csp-report.php">
+  LimitRequestBody 16384
+</Files>
