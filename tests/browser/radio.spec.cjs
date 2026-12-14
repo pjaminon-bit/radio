@@ -1299,6 +1299,7 @@ test('header installation help and share action remain accessible during playbac
   await page.setViewportSize({width:390,height:844});
   await seed(page,{'radio-station-id':'538'});
   await expect(page.locator('.brand-subtitle')).toBeVisible();
+  await expect(page.locator('.brand-subtitle')).toHaveText('Gewoon radio.');
   await expect(page.locator('.radio-station-heading #radioShareButton')).toBeVisible();
   await page.locator('#playButton').click();
   await playing(page);
