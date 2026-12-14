@@ -20,9 +20,9 @@ COPY beheer/ beheer/
 COPY cms/*.php /opt/radio/
 COPY --from=seed /build/defaults.json /opt/radio/defaults.json
 COPY deploy/radio-hardening.conf deploy/radio-hardening.ini /opt/radio/hardening/
-RUN cp /opt/radio/hardening/radio-hardening.conf /etc/apache2/conf-available/radio-hardening.conf \
+RUN cp /opt/radio/hardening/radio-hardening.conf /etc/apache2/conf-available/zz-radio-hardening.conf \
  && cp /opt/radio/hardening/radio-hardening.ini /usr/local/etc/php/conf.d/zz-radio-hardening.ini \
- && a2enmod reqtimeout && a2enconf radio-hardening \
+ && a2enmod reqtimeout && a2enconf zz-radio-hardening \
  && chown -R root:root /var/www/html /opt/radio \
  && chmod -R go-w /var/www/html /opt/radio \
  && apache2ctl configtest
