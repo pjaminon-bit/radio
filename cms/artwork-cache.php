@@ -176,6 +176,7 @@ function openArtworkImage($db, $root, $id, $download = 'fetchArtworkBytes') {
             $free=@disk_free_space($root);
             if ($used+strlen($bytes)>artworkEffectiveMaxMb($policy)*1000000 ||
                 $free===false || $free-strlen($bytes)<128*1024*1024) {
+                radioSecurityCount('storage_rejected');
                 throw new ArtworkBusy('Artwork capacity limit');
             }
             $tmp = $path.'.part';
