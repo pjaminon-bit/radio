@@ -20,7 +20,7 @@ jobs:
       - run: docker build -t radio-christmas-live .
       - name: Start isolated public player
         run: |
-          docker run -d --name radio-christmas-live -p 127.0.0.1:8080:80 radio-christmas-live
+          docker run -d --name radio-christmas-live -e RADIO_METADATA_DEBUG=1 -p 127.0.0.1:8080:80 radio-christmas-live
           curl --retry 10 --retry-all-errors --retry-delay 1 --max-time 5 -fsS http://127.0.0.1:8080/ -o /dev/null
       - name: Observe live stream, metadata and artwork per station
         timeout-minutes: 6
