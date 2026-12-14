@@ -104,7 +104,7 @@ jobs:
         run: bash scripts/security-scan.sh
       - name: Upload security reports
         if: always() && steps.reuse.outputs.reused != 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: radio-security-report
           path: ${{ runner.temp }}/radio-security-reports/
@@ -116,7 +116,7 @@ jobs:
         run: python3 scripts/ci-reuse.py record
       - name: Save successful PR test evidence
         if: steps.reuse.outputs.reused != 'true' && github.event_name == 'pull_request'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: radio-tested-tree-${{ github.run_attempt }}
           path: ${{ runner.temp }}/radio-tested-tree/manifest.json
@@ -124,7 +124,7 @@ jobs:
           retention-days: 14
       - name: Upload browser reports, screenshots and traces
         if: always() && steps.reuse.outputs.reused != 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: radio-browser-report
           path: |
