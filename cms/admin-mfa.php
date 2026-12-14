@@ -68,6 +68,10 @@ function adminMfaConfigure(PDO $db,array $previous,?string $secret,int $step): b
 function adminMfaCli(array $argv): int {
     require_once __DIR__.'/storage.php';
     require_once __DIR__.'/security-audit.php';
+    if (posix_geteuid()===0) {
+        fwrite(STDERR,"Voer MFA-beheer uit als www-data, niet als root.\n");
+        return 1;
+    }
     $db=database();
     $previous=adminMfaState($db);
     $action=$argv[1]??'status';
