@@ -48,6 +48,9 @@ try {
         echo seoSitemap($pages,$brand); return;
     }
     header('Content-Type: text/html; charset=utf-8');
+    // Keep nonce-bearing HTML out of shared/ordinary HTTP caches. The
+    // service worker deliberately stores its own complete offline response.
+    header('Cache-Control: private, no-cache, no-store, max-age=0, must-revalidate');
     $nonce=base64_encode(random_bytes(24));
     radioPlayerCspHeaders($nonce);
     if (!isset($pages[$path])) {
@@ -66,7 +69,7 @@ try {
     if (!empty($pages[$path]['info'])) {
         $template=file_get_contents(__DIR__.'/radio.html');
         if ($template===false) throw new RuntimeException('Template');
-        echo radioInfoDocument($brand,radioNonceScripts($head,$nonce),$pages[$path]['heading'],radioPublicInfo($pages[$path],$path,$brand,$template));
+        echo radioInfoDocument($brand,$head,$pages[$path]['heading'],radioPublicInfo($pages[$path],$path,$brand,$template));
         return;
     }
     $content=seoContent($pages,$path);
@@ -100,7 +103,7 @@ try {
         if ($start===false || $end===false || $after===false) throw new RuntimeException('Template');
         $html=substr($html,0,$start).'const radioCatalog = '.$json.";\nconst stations = radioCatalog.stations;".substr($html,$after);
     }
-    $html=str_replace('<title>radio.</title>',radioNonceScripts($head,$nonce),$html,$headCount);
+    $html=str_replace('<title>radio.</title>',$head,$html,$headCount);
     $html=str_replace('<!-- radio:seo-content -->',$content,$html,$bodyCount);
     if (isset($pages[$path]['station'])) {
         $html=str_replace('<h1 id="stationTitle"></h1>','<h1 id="stationTitle">'.seoEscape($pages[$path]['station']['name']).'</h1>',$html);
