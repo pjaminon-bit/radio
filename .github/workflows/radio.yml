@@ -37,24 +37,24 @@ jobs:
         run: node scripts/build-radio.cjs --check
       - run: node --test tests/radio-local-assets.test.cjs
         if: steps.reuse.outputs.reused != 'true'
-      - run: docker build -t rc045-radio .
+      - run: docker build -t radiodirect-ci .
         if: steps.reuse.outputs.reused != 'true'
       - name: Check PHP and Apache
         if: steps.reuse.outputs.reused != 'true'
         run: |
-          docker run --rm rc045-radio sh -ec 'for f in *.php beheer/*.php /opt/radio/*.php; do php -l "$f"; done'
-          docker run --rm -v "$PWD:/app:ro" -w /app rc045-radio php tests/radio-catalog.php
-          docker run --rm -v "$PWD:/app:ro" -w /app rc045-radio php tests/radio-history.php
-          docker run --rm -v "$PWD:/app:ro" -w /app rc045-radio php tests/radio-christmas-catalog.php
-          docker run --rm -v "$PWD:/app:ro" -w /app rc045-radio php tests/radio-christmas-metadata.php
-          docker run --rm -v "$PWD:/app:ro" -w /app rc045-radio php tests/radio-vrt-playlist.php
-          docker run --rm -v "$PWD:/app:ro" -w /app rc045-radio php tests/radio-artwork-photo-select.php
-          docker run --rm -v "$PWD:/app:ro" -w /app rc045-radio php tests/radio-artwork-cache.php
-          docker run --rm -v "$PWD:/app:ro" -w /app rc045-radio php tests/radio-public-guard.php
-          docker run --rm -v "$PWD:/app:ro" -w /app rc045-radio php tests/radio-admin-mfa.php
-          docker run --rm -v "$PWD:/app:ro" -w /app rc045-radio php tests/radio-backup.php
-          docker run --rm -v "$PWD:/app:ro" -w /app rc045-radio php tests/radio-artwork-release-select.php
-          docker run -d --name radio -p 127.0.0.1:8080:80 rc045-radio
+          docker run --rm radiodirect-ci sh -ec 'for f in *.php beheer/*.php /opt/radio/*.php; do php -l "$f"; done'
+          docker run --rm -v "$PWD:/app:ro" -w /app radiodirect-ci php tests/radio-catalog.php
+          docker run --rm -v "$PWD:/app:ro" -w /app radiodirect-ci php tests/radio-history.php
+          docker run --rm -v "$PWD:/app:ro" -w /app radiodirect-ci php tests/radio-christmas-catalog.php
+          docker run --rm -v "$PWD:/app:ro" -w /app radiodirect-ci php tests/radio-christmas-metadata.php
+          docker run --rm -v "$PWD:/app:ro" -w /app radiodirect-ci php tests/radio-vrt-playlist.php
+          docker run --rm -v "$PWD:/app:ro" -w /app radiodirect-ci php tests/radio-artwork-photo-select.php
+          docker run --rm -v "$PWD:/app:ro" -w /app radiodirect-ci php tests/radio-artwork-cache.php
+          docker run --rm -v "$PWD:/app:ro" -w /app radiodirect-ci php tests/radio-public-guard.php
+          docker run --rm -v "$PWD:/app:ro" -w /app radiodirect-ci php tests/radio-admin-mfa.php
+          docker run --rm -v "$PWD:/app:ro" -w /app radiodirect-ci php tests/radio-backup.php
+          docker run --rm -v "$PWD:/app:ro" -w /app radiodirect-ci php tests/radio-artwork-release-select.php
+          docker run -d --name radio -p 127.0.0.1:8080:80 radiodirect-ci
           curl --retry 10 --retry-all-errors --retry-delay 1 --max-time 5 -fsS -D /tmp/radio-root.headers http://127.0.0.1:8080/ -o /tmp/radio.html
           grep -F '<link rel="canonical" href="https://radio.holox.nl/">' /tmp/radio.html
           python3 tests/radio-seo.py
@@ -69,21 +69,21 @@ jobs:
         env:
           RADIO_TEST_PASSWORD: radio-fixture-only-not-production-2026
         run: |
-          docker run -d --name radio-admin -p 127.0.0.1:8082:80 rc045-radio
+          docker run -d --name radio-admin -p 127.0.0.1:8082:80 radiodirect-ci
           docker exec -u www-data -e RADIO_TEST_PASSWORD radio-admin php -r 'umask(0077); file_put_contents("/var/lib/radio/admin.hash",password_hash(getenv("RADIO_TEST_PASSWORD"),PASSWORD_ARGON2ID));'
           curl --retry 10 --retry-all-errors --retry-delay 1 --max-time 5 -fsS http://127.0.0.1:8082/beheer/api.php -o /dev/null
           python3 tests/radio-admin-api.py
       - name: Prepare isolated published-catalog fixture
         if: steps.reuse.outputs.reused != 'true'
         run: |
-          docker run -d --name radio-catalog -p 127.0.0.1:8081:80 rc045-radio
+          docker run -d --name radio-catalog -p 127.0.0.1:8081:80 radiodirect-ci
           docker exec -u www-data radio-catalog php -r 'require "/opt/radio/storage.php"; $c=readCatalog()["catalog"]; foreach ($c["stations"] as &$s) { if ($s["id"] === "npo1") $s["hidden"]=true; } unset($s); $c["settings"]["defaultStation"]="stubru"; $c["settings"]["disabledMenu"]=["order"]; $c["settings"]["christmasEnabled"]=false; if (!publish($c,0)) exit(1);'
           curl --retry 10 --retry-all-errors --retry-delay 1 --max-time 5 -fsS http://127.0.0.1:8081/ -o /tmp/radio-catalog.html
           curl -fsS http://127.0.0.1:8080/radio-version.json | grep -Eq '"build":"build-[a-f0-9]{12}"'
       - name: Prepare isolated RadioDirect identity fixture
         if: steps.reuse.outputs.reused != 'true'
         run: |
-          docker run -d --name radio-brand -p 127.0.0.1:8083:80 rc045-radio
+          docker run -d --name radio-brand -p 127.0.0.1:8083:80 radiodirect-ci
           docker exec -u www-data radio-brand php -r 'require "/opt/radio/storage.php"; require_once "/opt/radio/branding.php"; $c=readCatalog()["catalog"]; $c["settings"]["branding"]=RADIODIRECT_PRESET; if (!publish($c,0)) exit(1);'
           curl --retry 10 --retry-all-errors --retry-delay 1 --max-time 5 -fsS http://127.0.0.1:8083/ -o /tmp/radio-brand.html
       - uses: actions/setup-node@v7

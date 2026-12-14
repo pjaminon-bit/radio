@@ -30,7 +30,7 @@ docker run --rm --network none -v "$work/source:/src:ro" "$GITLEAKS" \
 printf 'Gitleaks: no secrets detected in the checked-out tree.\n' >> "$GITHUB_STEP_SUMMARY"
 
 # Scan the very same local image tested by the existing quality gate.
-docker save rc045-radio -o "$work/radio.tar"
+docker save radiodirect-ci -o "$work/radio.tar"
 docker run --rm -v "$work/radio.tar:/image/radio.tar:ro" "$TRIVY" \
   image --input /image/radio.tar --scanners vuln --severity HIGH,CRITICAL \
   --format json --exit-code 0 --timeout 8m > "$reports/trivy.json"
@@ -47,7 +47,7 @@ docker run --rm -v "$work/source:/src:ro" -w /src "$SEMGREP" \
 # Start a completely fresh application with no production volume or credentials.
 docker pull "$ZAP"
 docker network create --internal "$network" >/dev/null
-docker run -d --name "$target" --network "$network" rc045-radio >/dev/null
+docker run -d --name "$target" --network "$network" radiodirect-ci >/dev/null
 ready=0
 for i in $(seq 1 30); do
   if docker exec "$target" php -r '$s=@file_get_contents("http://127.0.0.1/"); exit(is_string($s) && str_contains($s,"stationTitle")?0:1);'; then
