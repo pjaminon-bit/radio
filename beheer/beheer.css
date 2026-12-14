@@ -116,3 +116,8 @@ input,select,textarea{font-size:16px}
 [data-view="beveiliging"] dt { color:var(--muted); }
 [data-view="beveiliging"] dd { margin:0; font-variant-numeric:tabular-nums; min-width:0; }
 [data-view="beveiliging"] h3 { margin-top:24px; }
+
+/* Audit rows use the established compact history layout. */
+#auditRows { max-height: min(60vh, 32rem); overflow-y:auto; overscroll-behavior:contain; }
+.audit-row > small { flex:0 0 auto; }
+#auditForm { margin-bottom:12px; }
