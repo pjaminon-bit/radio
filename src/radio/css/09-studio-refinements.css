@@ -334,3 +334,197 @@
   .brand-subtitle { font-size:11px; }
 }
 @media (max-width:359px) { .brand-subtitle { display:none; } }
+
+/* RadioDirect mobile: a single tuner card with artwork and metadata side by
+   side, then full-width playback. Keep the existing DOM, media state and
+   native-volume handling; the desktop and custom-brand layout is unchanged. */
+@media (max-width: 760px) {
+  :root[data-radio-brand="radiodirect"] .player {
+    --rd-mobile-art-size: clamp(80px, 23vw, 112px);
+    display: grid;
+    grid-template-columns: var(--rd-mobile-art-size) minmax(0, 1fr);
+    grid-template-rows: auto auto auto auto;
+    align-items: start;
+    align-content: start;
+    column-gap: var(--ui-space-3);
+    row-gap: 0;
+    min-height: 0;
+    padding: var(--ui-space-4);
+    margin-bottom: var(--ui-space-4);
+    border: 1px solid var(--studio-line);
+    border-radius: var(--ui-radius-surface);
+    background: var(--studio-surface);
+  }
+  :root[data-radio-brand="radiodirect"] .player-ambient {
+    inset: 0;
+    border-radius: inherit;
+  }
+  :root[data-radio-brand="radiodirect"] .artwork {
+    grid-column: 1;
+    grid-row: 1 / 4;
+    align-self: start;
+    justify-self: start;
+    width: 100%;
+    border-radius: var(--ui-radius-card);
+    box-shadow: none;
+  }
+  :root[data-radio-brand="radiodirect"] .artwork:not(.has-track-artwork) {
+    background: var(--logo-surface);
+  }
+  :root[data-radio-brand="radiodirect"] .artwork:not(.has-track-artwork)::before,
+  :root[data-radio-brand="radiodirect"] .artwork:not(.has-track-artwork)::after {
+    content: none;
+  }
+  :root[data-radio-brand="radiodirect"] .artwork:not(.has-track-artwork) .main-logo-surface {
+    inset: 0;
+    width: 100%;
+    padding: 14%;
+    transform: none;
+    border-radius: inherit;
+  }
+  :root[data-radio-brand="radiodirect"] .artwork.has-track-artwork .main-logo-surface {
+    top: 4px;
+    left: 4px;
+    width: 32px;
+    padding: 4px;
+    border-radius: 7px;
+  }
+  :root[data-radio-brand="radiodirect"] .artwork .station-mark {
+    font-size: clamp(16px, 5vw, 25px);
+    letter-spacing: -.04em;
+  }
+  :root[data-radio-brand="radiodirect"] .artwork.has-track-artwork .station-mark {
+    font-size: 11px;
+  }
+  :root[data-radio-brand="radiodirect"] .artwork .playing-indicator {
+    right: 4px;
+    bottom: 4px;
+    height: 18px;
+    padding-inline: 5px;
+    gap: 3px;
+    font-size: 9px;
+  }
+  :root[data-radio-brand="radiodirect"] .artwork-credit {
+    left: 4px;
+    right: 4px;
+    bottom: 4px;
+    max-width: none;
+    padding: 3px 4px;
+    border-radius: 5px;
+  }
+  :root[data-radio-brand="radiodirect"] .artwork:has(.artwork-credit:not([hidden])) .playing-indicator {
+    top: 4px;
+    bottom: auto;
+  }
+
+  /* Only the generic layout wrapper is flattened; live regions, headings,
+     links and buttons retain their own DOM boxes and accessibility roles. */
+  :root[data-radio-brand="radiodirect"] .player-info {
+    display: contents;
+    text-align: left;
+  }
+  :root[data-radio-brand="radiodirect"] .radio-station-heading {
+    grid-column: 2;
+    grid-row: 1;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--ui-space-1);
+  }
+  :root[data-radio-brand="radiodirect"] .player-info h1 {
+    margin: 0;
+    font-size: clamp(19px, 5.5vw, 26px);
+    line-height: 1.16;
+    letter-spacing: -.025em;
+    text-wrap: initial;
+  }
+  :root[data-radio-brand="radiodirect"] .program-title {
+    grid-column: 2;
+    grid-row: 2;
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.4;
+  }
+  :root[data-radio-brand="radiodirect"] .track {
+    grid-column: 2;
+    grid-row: 3;
+    margin-top: var(--ui-space-2);
+    min-width: 0;
+  }
+  :root[data-radio-brand="radiodirect"] .track-artist {
+    margin-inline: 0;
+    font-size: 17px;
+    line-height: 1.3;
+  }
+  :root[data-radio-brand="radiodirect"] .track-title {
+    margin-inline: 0;
+    font-size: 14px;
+    line-height: 1.35;
+  }
+  :root[data-radio-brand="radiodirect"] .track-title-row {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: flex-start;
+    gap: 0;
+  }
+  :root[data-radio-brand="radiodirect"] .track-title-row .track-title {
+    flex: none;
+    width: auto;
+    text-align: left;
+  }
+  :root[data-radio-brand="radiodirect"] .music-service-links {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    max-width: 100%;
+  }
+  :root[data-radio-brand="radiodirect"] .music-service-link {
+    opacity: 1;
+  }
+  :root[data-radio-brand="radiodirect"] .music-service-link img {
+    width: 20px;
+    height: 20px;
+  }
+  :root[data-radio-brand="radiodirect"] .controls {
+    grid-column: 1 / -1;
+    grid-row: 4;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--ui-space-3);
+    margin-top: var(--ui-space-3);
+    min-width: 0;
+  }
+  :root[data-radio-brand="radiodirect"] .player .controls .secondary-controls {
+    width: min(100%, 340px);
+    max-width: 100%;
+  }
+  :root[data-radio-brand="radiodirect"] .control-row {
+    background: var(--panel-hover);
+    border-radius: var(--ui-radius-card);
+  }
+  :root[data-radio-brand="radiodirect"] .control-row:not(.native-volume-mode) #volume {
+    background-image: linear-gradient(to right,
+      var(--rd-brand-accent) 0, var(--rd-brand-accent) var(--volume),
+      var(--border) var(--volume), var(--border) 100%);
+  }
+}
+@media (max-width: 359px) {
+  :root[data-radio-brand="radiodirect"] .player {
+    padding: var(--ui-space-3);
+  }
+  /* Both optional utilities may be visible with a timer countdown. Give
+     the volume its own row rather than squeezing the slider to nothing. */
+  :root[data-radio-brand="radiodirect"] .control-row:not(.native-volume-mode):has(.route-wrap:not([hidden])):has(.sleep-wrap:not([hidden])) {
+    flex-wrap: wrap;
+    gap: var(--ui-space-1);
+  }
+  :root[data-radio-brand="radiodirect"] .control-row:not(.native-volume-mode):has(.route-wrap:not([hidden])):has(.sleep-wrap:not([hidden])) .volume-group {
+    flex-basis: 100%;
+  }
+  :root[data-radio-brand="radiodirect"] .control-row:not(.native-volume-mode):has(.route-wrap:not([hidden])):has(.sleep-wrap:not([hidden])) .utility-group {
+    flex-basis: 100%;
+    justify-content: flex-end;
+    margin-left: 0;
+    padding: var(--ui-space-1) 0 0;
+    border-left: 0;
+    border-top: 1px solid var(--border);
+  }
+}
