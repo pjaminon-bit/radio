@@ -48,6 +48,22 @@ try {
     guardCheck(radioReadBucket($file,$collision)['result']['title']==='Song B','Oversized payload replaced cache');
     fclose($lock);
     guardCheck(!is_file($file.'.part'),'Temporary file not removed');
+    guardCheck(radioUpstreamHost('https://api.joe.be/2.4/tracks/plays','metadata')==='api.joe.be','Known metadata host');
+    guardCheck(radioUpstreamHost('https://cdn.streamtheworld.com/live','stream')!==null,'Known stream subdomain');
+    guardCheck(radioUpstreamHost('https://upload.wikimedia.org/a.jpg','image')!==null,'Known image host');
+    foreach (['http://api.joe.be/','https://api.joe.be.invalid/','https://user@api.joe.be/','https://api.joe.be:8443/','https://127.0.0.1/','https://api.joe.be\\@invalid/'] as $url)
+        guardCheck(radioUpstreamHost($url,'metadata')===null,'Unsafe URL allowed');
+    foreach (['127.0.0.1','10.0.0.1','169.254.169.254','100.64.0.1','::1','::ffff:127.0.0.1','fc00::1','fe80::1','64:ff9b::a00:1','2002:7f00:1::'] as $ip)
+        guardCheck(!radioPublicIp($ip),'Nonpublic IP allowed');
+    guardCheck(radioPublicIp('8.8.8.8') && radioPublicIp('2606:4700:4700::1111'),'Public IP blocked');
+    for ($i=0;$i<60;$i++) guardCheck(radioAllowProviderRequest('artwork',$dir,120),'Budget rejected early');
+    guardCheck(!radioAllowProviderRequest('artwork',$dir,120),'Budget exceeded');
+    guardCheck(radioAllowProviderRequest('metadata',$dir,120),'Independent budget blocked');
+    guardCheck(radioAllowProviderRequest('artwork',$dir,180),'New window blocked');
+    $requests=[];
+    for ($i=0;$i<16;$i++) { $slot=radioRequestSlot('artwork',$dir); guardCheck(is_resource($slot),'Request slot missing'); $requests[]=$slot; }
+    guardCheck(radioRequestSlot('artwork',$dir)===null,'Request admission exceeded');
+    foreach ($requests as $slot) fclose($slot);
     echo "Public provider guard checks passed\n";
 } finally {
     foreach (glob($dir.'/*') ?: [] as $file) unlink($file);
