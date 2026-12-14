@@ -37,12 +37,20 @@ function artworkDefaultDays() {
     return $days ?: 30;
 }
 
+// The saved zero policy means automatic (1 GB), not unlimited.
+// A deployment-wide ceiling remains in force even for older large settings.
+function artworkEffectiveMaxMb(int $configured): int {
+    $ceiling=filter_var(getenv('RADIO_ARTWORK_HARD_MAX_MB'),FILTER_VALIDATE_INT,
+        ['options'=>['min_range'=>1,'max_range'=>1000000]]) ?: 4096;
+    return min($configured>0?$configured:1000,$ceiling);
+}
 function artworkCacheStatus($db) {
     $row = $db->query('SELECT cache_control.*,
         (SELECT COUNT(*) FROM images WHERE mime IS NOT NULL) AS files,
         (SELECT COALESCE(SUM(bytes),0) FROM images WHERE mime IS NOT NULL) AS used_bytes
         FROM cache_control WHERE id=1')->fetch();
     $row['retention_days'] ??= artworkDefaultDays();
+    $row['effective_max_mb']=artworkEffectiveMaxMb((int)$row['max_mb']);
     unset($row['id']);
     return $row;
 }
@@ -65,11 +73,14 @@ function registerArtwork($db, $url, $result) {
     if (!$cover && artworkCommonsFilename($url) === null) return null;
     $id = hash('sha256', $url);
     $query = $db->prepare('INSERT INTO images(id,source,credit_url,credit_label,last_used)
-        VALUES(?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET
+        SELECT ?,?,?,?,? WHERE EXISTS(SELECT 1 FROM images WHERE id=?)
+          OR (SELECT COUNT(*) FROM images)<50000 ON CONFLICT(id) DO UPDATE SET
         credit_url=excluded.credit_url, credit_label=excluded.credit_label
         WHERE credit_url<>excluded.credit_url OR credit_label<>excluded.credit_label');
-    $query->execute([$id, $url, $result['creditUrl'], $result['creditLabel'] ?? '', time()]);
-    return '/radio-artwork-image.php?id='.$id;
+    $query->execute([$id, $url, $result['creditUrl'], $result['creditLabel'] ?? '', time(),$id]);
+    $exists=$db->prepare('SELECT 1 FROM images WHERE id=?');
+    $exists->execute([$id]);
+    return $exists->fetchColumn()?'/radio-artwork-image.php?id='.$id:null;
 }
 
 function artworkShard($root, $id) {
@@ -103,7 +114,8 @@ function fetchArtworkBytes($url) {
         $ms = (int)(1000 * ($deadline - microtime(true)));
         if ($ms <= 0) return null;
         $bytes = '';
-        $ch = curl_init($url);
+        $ch = radioPinnedCurl($url,'image');
+        if (!$ch) return null;
         curl_setopt_array($ch, [
             CURLOPT_PROTOCOLS => CURLPROTO_HTTPS, CURLOPT_FOLLOWLOCATION => false,
             CURLOPT_CONNECTTIMEOUT_MS => min(2000, $ms), CURLOPT_TIMEOUT_MS => $ms,
@@ -135,6 +147,7 @@ function openArtworkImage($db, $root, $id, $download = 'fetchArtworkBytes') {
     $dir = artworkShard($root, $id);
     $lock = lockArtworkShard($dir,true);
     $providerSlot = null;
+    $capacityLock = null;
     try {
         $lookup->execute([$id]);
         $row = $lookup->fetch();
@@ -144,13 +157,26 @@ function openArtworkImage($db, $root, $id, $download = 'fetchArtworkBytes') {
         $miss = !$row['mime'] || !is_file($path);
         if ($miss) {
             $providerSlot=radioProviderSlot('image');
-            if (!$providerSlot) throw new ArtworkBusy('Image provider temporarily busy');
+            if (!$providerSlot || !radioAllowProviderRequest('image')) throw new ArtworkBusy('Image provider temporarily busy');
             $bytes = $download($row['source']);
             $info = is_string($bytes) ? @getimagesizefromstring($bytes) : false;
-            if (!$info || !in_array($info['mime'], ['image/jpeg','image/webp','image/png'], true)) {
+            if (!$info || strlen($bytes)>4*1024*1024 ||
+                $info[0]<1 || $info[1]<1 || $info[0]>6000 || $info[1]>6000 || $info[0]*$info[1]>16000000 ||
+                !in_array($info['mime'], ['image/jpeg','image/webp','image/png'], true)) {
                 $db->prepare('UPDATE images SET retry_after=? WHERE id=?')->execute([time()+60,$id]);
                 $db->exec('UPDATE cache_control SET failures=failures+1 WHERE id=1');
                 return null;
+            }
+            // Serialize admission and writes across different shards. Cached
+            // files remain available; an over-budget miss is temporary, not corrupt.
+            $capacityLock=radioTryLock($root,'capacity');
+            if (!$capacityLock) throw new ArtworkBusy('Artwork capacity temporarily busy');
+            $policy=(int)$db->query('SELECT max_mb FROM cache_control WHERE id=1')->fetchColumn();
+            $used=(int)$db->query('SELECT COALESCE(SUM(bytes),0) FROM images')->fetchColumn();
+            $free=@disk_free_space($root);
+            if ($used+strlen($bytes)>artworkEffectiveMaxMb($policy)*1000000 ||
+                $free===false || $free-strlen($bytes)<128*1024*1024) {
+                throw new ArtworkBusy('Artwork capacity limit');
             }
             $tmp = $path.'.part';
             try {
@@ -173,6 +199,7 @@ function openArtworkImage($db, $root, $id, $download = 'fetchArtworkBytes') {
             : 'UPDATE cache_control SET hits=hits+1 WHERE id=1');
         return [$file, $row['mime'], $row['bytes']];
     } finally {
+        if ($capacityLock) fclose($capacityLock);
         if ($providerSlot) fclose($providerSlot);
         fclose($lock);
     }
