@@ -318,6 +318,49 @@ test('Category history retains its URL and directory after switching stations', 
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href',canonical);
 });
 
+test('Mobile genre links reveal the selected station list without interrupting playback', async ({page}) => {
+  await page.setViewportSize({width:390,height:844});
+  await seed(page, {'radio-station-id':'npo1'});
+  await page.locator('#playButton').click();
+  await playing(page);
+  await page.evaluate(()=>window.__genreAudio=document.getElementById('audio'));
+  const discover=page.locator('.radio-seo nav[aria-label="Radio ontdekken"]');
+  for(const [path,name] of [['/rock-radio','Rockradio'],['/dance-radio','Dance radio']]){
+    await discover.getByRole('link',{name,exact:true}).click();
+    await expect(page).toHaveURL(new URL(path,ROOT).href);
+    const list=page.locator('.radio-seo details[data-seo-stations]');
+    await expect(list).toHaveAttribute('open','');
+    await expect(list.locator('summary')).toBeFocused();
+    await expect(list.locator('summary')).toBeInViewport();
+    await expect(list.locator('li a').first()).toBeInViewport();
+    expect(await page.evaluate(()=>window.scrollY)).toBeGreaterThan(0);
+    expect(await page.evaluate(()=>window.__genreAudio===document.getElementById('audio'))).toBe(true);
+    await expect(title(page)).toHaveText('NPO Radio 1');
+    await playing(page);
+  }
+  await page.goBack();
+  await expect(page).toHaveURL(new URL('/rock-radio',ROOT).href);
+  await expect(page.locator('#radioSeoHeading')).toHaveText('Rockradio online luisteren');
+  await playing(page);
+});
+
+test('Mobile genre request failure allows retry without reloading the player', async ({page}) => {
+  await page.setViewportSize({width:320,height:844});
+  await seed(page, {'radio-station-id':'npo1'});
+  await page.locator('#playButton').click();
+  await playing(page);
+  await page.route('**/rock-radio?radio-view=1',route=>route.fulfill({status:503,body:'Unavailable'}));
+  await page.locator('.radio-seo a[href="/rock-radio"]').click();
+  const retry=page.getByRole('link',{name:'Selectie opnieuw laden'});
+  await expect(retry).toBeVisible();
+  await playing(page);
+  await page.unroute('**/rock-radio?radio-view=1');
+  await retry.click();
+  await expect(page.locator('.radio-seo details[data-seo-stations] summary')).toBeInViewport();
+  await expect(page.locator('#radioSeoHeading')).toHaveText('Rockradio online luisteren');
+  await playing(page);
+});
+
 test('Failed SEO request leaves matching fallback and playback intact', async ({page}) => {
   await seed(page, {'radio-station-id':'npo1'});
   const rootCanonical=await page.locator('link[rel="canonical"]').getAttribute('href');
