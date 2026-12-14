@@ -1402,3 +1402,67 @@ test('existing running sleep timer remains visible after upgrade',async({page})=
   await expect(page.locator('#sleepButton')).toBeVisible();
   await expect(page.locator('#sleepButton')).toHaveClass(/\bactive\b/);
 });
+
+test('RadioDirect integrated mobile player preserves playback and fits both themes', async ({page},info) => {
+  expect(BRAND,'isolated RadioDirect fixture').toBeTruthy();
+  await page.setViewportSize({width:390,height:844});
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await seed(page, {'radio-station-id':'stubru','radio-theme':'dark','radio-albumart-visible':'false'},BRAND);
+  await page.locator('#playButton').click();
+  await playing(page);
+  await expect(page.locator('#trackTitle')).toHaveText('Testnummer');
+  for(const width of [320,390,760]){
+    await page.setViewportSize({width,height:844});
+    for(const theme of ['light','dark']){
+      await page.evaluate(theme=>document.documentElement.dataset.theme=theme,theme);
+      const geometry=await page.evaluate(()=>{
+        const rect=selector=>document.querySelector(selector).getBoundingClientRect();
+        const player=rect('.player'), art=rect('#stationArtwork'), heading=rect('.radio-station-heading');
+        const controls=rect('.controls'), play=rect('#playButton'), share=rect('#radioShareButton');
+        const toolbar=rect('.station-toolbar');
+        const links=[...document.querySelectorAll('.music-service-links:not([hidden]) .music-service-link:not([hidden])')].filter(el=>el.getClientRects().length).map(el=>el.getBoundingClientRect());
+        const fits=r=>r.left>=player.left-1&&r.right<=player.right+1&&r.top>=player.top-1&&r.bottom<=player.bottom+1;
+        return {sideBySide:art.right<=heading.left+1, artWidth:art.width,
+          centered:Math.abs((play.left+play.right-player.left-player.right)/2)<1,
+          below:controls.top>=art.bottom-1&&controls.top>=heading.bottom-1,
+          aligned:Math.abs(toolbar.left-player.left)<1&&Math.abs(toolbar.right-player.right)<1,
+          controlsFit:[play,share,...links].every(fits),
+          touch:share.width>=44&&share.height>=44&&links.every(r=>r.width>=44&&r.height>=44),
+          overflow:document.documentElement.scrollWidth>document.documentElement.clientWidth+1};
+      });
+      expect(geometry.sideBySide).toBe(true);
+      expect(geometry.artWidth).toBeGreaterThanOrEqual(80);
+      expect(geometry.artWidth).toBeLessThanOrEqual(112);
+      expect(geometry.centered).toBe(true);
+      expect(geometry.below).toBe(true);
+      expect(geometry.aligned).toBe(true);
+      expect(geometry.controlsFit).toBe(true);
+      expect(geometry.touch).toBe(true);
+      expect(geometry.overflow).toBe(false);
+      await info.attach('integrated-player-'+width+'-'+theme,{body:await page.screenshot({animations:'disabled'}),contentType:'image/png'});
+    }
+  }
+  await page.setViewportSize({width:320,height:844});
+  await menu(page);
+  await page.locator('#settingsDisplayOptions summary').click();
+  await page.locator('#sleepTimerToggle').check();
+  await closeSettingsMenu(page);
+  await page.locator('#routeWrap').evaluate(el=>el.hidden=false);
+  await page.locator('#sleepButton').click();
+  await page.locator('.sleep-option[data-minutes="15"]').click();
+  await expect(page.locator('#sleepButton')).toHaveClass(/\bactive\b/);
+  const fit=await page.evaluate(()=>{
+    const volume=document.querySelector('#volume').getBoundingClientRect();
+    const row=document.querySelector('.control-row').getBoundingClientRect();
+    const timer=document.querySelector('#sleepButton').getBoundingClientRect();
+    return {slider:volume.width, fits:timer.right<=row.right&&timer.bottom<=row.bottom,
+      overflow:document.documentElement.scrollWidth>document.documentElement.clientWidth+1};
+  });
+  expect(fit.slider).toBeGreaterThan(20);
+  expect(fit.fits).toBe(true);
+  expect(fit.overflow).toBe(false);
+  await page.locator('#playButton').click();
+  await expect(page.locator('#playButton')).toHaveAttribute('aria-label','Afspelen');
+  await page.setViewportSize({width:761,height:844});
+  await expect(page.locator('.player-info')).not.toHaveCSS('display','contents');
+});
