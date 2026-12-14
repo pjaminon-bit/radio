@@ -1,4 +1,6 @@
 <?php
+require_once '/opt/radio/admin-access.php';
+radioRequireAccess(true);
 require_once '/opt/radio/seo.php';
 header("Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; media-src https:; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
 header('Strict-Transport-Security: max-age=31536000');
