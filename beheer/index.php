@@ -100,6 +100,13 @@ header('X-Robots-Tag: noindex, nofollow');
 </dl>
 <small>MFA wordt uitsluitend via de private containerterminal geactiveerd of hersteld. Cloudflare Access is een aparte, optionele toegangslaag.</small>
 <small>Dit is de applicatieconfiguratie, geen onafhankelijke controle van Cloudflare, TLS of live HTTP-headers.</small>
+<h3>Containerbeveiliging</h3>
+<dl>
+<?php foreach (['worker_nonroot'=>'Webproces zonder rootrechten','code_readonly'=>'Applicatiecode niet schrijfbaar voor webproces','php_version_hidden'=>'PHP-versieheader uitgeschakeld','display_errors_off'=>'Interne PHP-fouten niet zichtbaar','no_new_privileges'=>'No-new-privileges'] as $key=>$label): ?>
+<div><dt><?=$label?></dt><dd data-security-runtime="<?=$key?>">—</dd></div>
+<?php endforeach; ?>
+</dl>
+<small>Gemeten vanuit het CMS-proces. Containerrechten, netwerktoegang en resource-limieten op de host worden afzonderlijk in Coolify beheerd.</small>
 <h3>API-bescherming</h3>
 <p class="muted">Maximum nieuwe externe opzoekingen per minuut per container. Cachetreffers tellen niet mee. De vaste gelijktijdigheidslimieten blijven actief.</p>
 <form id="securityForm"><fieldset id="securityFields" disabled>
@@ -127,6 +134,17 @@ header('X-Robots-Tag: noindex, nofollow');
 <small>Indicatieve tellers per container; kunnen bij herstart vervallen. CSP-meldingen komen van browsers, zijn begrensd en niet onafhankelijk geverifieerd. Geen ruwe meldingen, IP-adressen of URL's opgeslagen.</small>
 <button id="securityRefresh" type="button">Gegevens vernieuwen</button>
 <p id="securityFeedback" role="status" aria-live="polite"></p>
+<h3>Beveiligingslogboek</h3>
+<p class="muted">Gebeurtenissen worden per minuut gegroepeerd. Bij publieke blokkades en CSP-meldingen wordt maximaal één waarneming per type per minuut opgeslagen; de tellers hierboven geven aanvullende indicaties. Het logboek bevat geen IP-adressen, URL's of inloggegevens.</p>
+<form id="auditForm"><fieldset id="auditFields" disabled>
+<label>Bewaartermijn (dagen)<input id="auditDays" type="number" min="7" max="90" step="1" required><small>7–90 dagen; standaard 30. Maximaal 10.000 logregels, oudste eerst verwijderd.</small></label>
+<button type="submit">Bewaartermijn opslaan</button>
+</fieldset></form>
+<button id="auditRefresh" type="button">Logboek vernieuwen</button>
+<p id="auditFeedback" role="status" aria-live="polite"></p>
+<p id="auditSummary" class="muted"></p>
+<div id="auditRows"></div>
+<small>Indicatief logboek op het datavolume; geen fraudebestendige externe auditopslag. Bij opslagproblemen kunnen gebeurtenissen ontbreken.</small>
 </section>
 <section id="brandSettings" data-view="merk" hidden><h2>Merknaam en domein</h2>
 <p class="muted">De publieke naam en het definitieve HTTPS-domein bepalen de website, zoekresultaten en app-identiteit. De technische host blijft werken. Zet indexering pas aan nadat het publieke domein met behoud van de Host-header is aangesloten.</p>
