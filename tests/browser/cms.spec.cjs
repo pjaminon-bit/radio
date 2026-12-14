@@ -57,7 +57,7 @@ async function fixture(page, {mfa=false}={}) {
     bounds:{metadata:{min:30,max:180},artwork:{min:10,max:60},image:{min:20,max:120}},
     concurrency:{metadata:4,artwork:3,image:4},policy_mode:'report-only',
     storage:{effective_max_mb:1000,used_bytes:1500000,free_bytes:900000000,reserve_mib:128,image_max_mib:4,image_max_pixels:16000000},
-    counters:{metadata_rejected:2,artwork_rejected:1,image_rejected:0,upstream_blocked:1,storage_rejected:0,csp_reports:3}};
+    counters:{metadata_rejected:2,artwork_rejected:1,image_rejected:0,upstream_blocked:1,storage_rejected:0,csp_reports:3,csp_script:2,csp_inline:1}};
   security.runtime={worker_nonroot:true,code_readonly:true,php_version_hidden:true,display_errors_off:true,no_new_privileges:false};
   const auditLog={days:30,revision:0,total:2,rows:[
     {time:1700000000,event:'login_ok',label:'Succesvolle aanmelding',hits:1,sampled:false},
@@ -480,6 +480,8 @@ test('CMS security settings are independent of station publication',async({page}
   await expect(field).toHaveAttribute('max','180');
   await expect(page.locator('#securityCsp')).toContainText('Report-Only');
   await expect(page.locator('[data-security-counter=csp_reports]')).toHaveText('3');
+  await expect(page.locator('[data-security-counter=csp_script]')).toHaveText('2');
+  await expect(page.locator('[data-security-counter=csp_inline]')).toHaveText('1');
   await field.fill('120');
   await page.getByRole('button',{name:'Beveiligingsinstellingen opslaan'}).click();
   await expect(page.locator('#securityFeedback')).toContainText('Opgeslagen');
