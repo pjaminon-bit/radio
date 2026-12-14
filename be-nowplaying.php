@@ -31,7 +31,8 @@ $station = is_string($rawStation) && strlen($rawStation) <= 64
     ? strtolower(trim($rawStation))
     : '';
 
-$debug = isset($_GET['debug']) && $_GET['debug'] === '1';
+// Explicit isolated diagnostic opt-in only. A public query flag is not authorization.
+$debug = getenv('RADIO_METADATA_DEBUG') === '1' && isset($_GET['debug']) && $_GET['debug'] === '1';
 
 $stations = array(
     'skychristmas' => array(
