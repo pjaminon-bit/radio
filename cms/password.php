@@ -25,4 +25,12 @@ try {
         (posix_geteuid() === 0 && !chown($tmp, 'www-data')) ||
         !rename($tmp, DATA_DIR . '/admin.hash')) throw new RuntimeException('Opslaan mislukt');
 } finally { if (is_file($tmp)) unlink($tmp); }
+// The audit file must remain owned by the web worker, also for root CLI use.
+if (posix_geteuid()===0) {
+    $record = 'require "/opt/radio/security-audit.php"; radioAuditEvent("password_changed");';
+    system('su -s /bin/sh www-data -c '.escapeshellarg('php -r '.escapeshellarg($record)));
+} else {
+    require_once __DIR__.'/security-audit.php';
+    radioAuditEvent('password_changed');
+}
 echo "Wachtwoord opgeslagen. Log in op /beheer/.\n";

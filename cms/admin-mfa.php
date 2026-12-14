@@ -67,6 +67,11 @@ function adminMfaConfigure(PDO $db,array $previous,?string $secret,int $step): b
 
 function adminMfaCli(array $argv): int {
     require_once __DIR__.'/storage.php';
+    require_once __DIR__.'/security-audit.php';
+    if (posix_geteuid()===0) {
+        fwrite(STDERR,"Voer MFA-beheer uit als www-data, niet als root.\n");
+        return 1;
+    }
     $db=database();
     $previous=adminMfaState($db);
     $action=$argv[1]??'status';
@@ -81,6 +86,7 @@ function adminMfaCli(array $argv): int {
         echo "MFA uitschakelen en alle bestaande sessies intrekken? Typ UITSCHAKELEN: ";
         if (trim((string)fgets(STDIN))!=='UITSCHAKELEN') return 1;
         if (!adminMfaConfigure($db,$previous,null,-1)) return 1;
+        radioAuditEvent('mfa_disabled');
         echo "MFA uitgeschakeld. Meld opnieuw aan; activeer zo snel mogelijk een nieuwe authenticator.\n"; return 0;
     }
     if (!is_readable(DATA_DIR.'/admin.hash')) { fwrite(STDERR,"Stel eerst het beheerwachtwoord in.\n"); return 1; }
@@ -91,6 +97,7 @@ function adminMfaCli(array $argv): int {
     $step=adminMfaMatchingStep($secret,trim((string)fgets(STDIN)),time());
     if ($step===null) { fwrite(STDERR,"Code ongeldig; bestaande instellingen ongewijzigd.\n"); return 1; }
     if (!adminMfaConfigure($db,$previous,$secret,$step)) { fwrite(STDERR,"Instellingen gewijzigd; probeer opnieuw.\n"); return 1; }
+    radioAuditEvent('mfa_enabled');
     echo "MFA actief. Alle sessies zijn ingetrokken. Gebruik bij inloggen een nieuwe code; bewaar de sleutel veilig buiten de server.\n";
     return 0;
 }

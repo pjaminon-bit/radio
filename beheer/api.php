@@ -3,6 +3,7 @@ declare(strict_types=1);
 require '/opt/radio/storage.php';
 require '/opt/radio/validate.php';
 require '/opt/radio/admin-mfa.php';
+require_once '/opt/radio/security-audit.php';
 header('Cache-Control: no-store');
 header('Content-Type: application/json; charset=utf-8');
 header('X-Content-Type-Options: nosniff');
@@ -38,7 +39,10 @@ try {
     }
     if ($method !== 'POST') deny(405,'Onbekende methode.');
     if (($_SERVER['HTTP_ORIGIN'] ?? '') !== 'https://'.($_SERVER['HTTP_HOST'] ?? '') ||
-        !hash_equals($_SESSION['csrf'], $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '')) deny(403,'Vernieuw de pagina en probeer opnieuw.');
+        !hash_equals($_SESSION['csrf'], $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '')) {
+        radioAuditEvent('csrf_rejected',true);
+        deny(403,'Vernieuw de pagina en probeer opnieuw.');
+    }
     if (strtolower(trim(explode(';', $_SERVER['CONTENT_TYPE'] ?? '')[0])) !== 'application/json') deny(415,'JSON vereist.');
     $body = file_get_contents('php://input',false,null,0,1048577);
     if (strlen($body)>1048576) deny(413,'Catalogus te groot.');
@@ -56,28 +60,42 @@ try {
           WHERE hits<10 OR started<=?");
         $cut=$now-600;
         $stmt->execute([$now,$cut,$cut,$cut]);
-        if (!$stmt->rowCount()) { header('Retry-After: 600'); deny(429,'Te veel pogingen. Probeer het over tien minuten opnieuw.'); }
-        if (!password_verify($password,$hash)) deny(401,'Inloggegevens onjuist.');
-        if ($mfa['secret']!==null && !adminMfaConsume($db,$mfa,$req['otp'] ?? null,$now))
+        if (!$stmt->rowCount()) { radioAuditEvent('login_limited',true); header('Retry-After: 600'); deny(429,'Te veel pogingen. Probeer het over tien minuten opnieuw.'); }
+        if (!password_verify($password,$hash)) { radioAuditEvent('login_failed'); deny(401,'Inloggegevens onjuist.'); }
+        if ($mfa['secret']!==null && !adminMfaConsume($db,$mfa,$req['otp'] ?? null,$now)) {
+            radioAuditEvent('mfa_failed');
             deny(401,'Inloggegevens onjuist of code al gebruikt.');
+        }
         if (!hash_equals($mfa['generation'],adminMfaState($db)['generation']))
             deny(401,'Inloggegevens gewijzigd. Probeer opnieuw.');
         $db->exec("DELETE FROM attempts WHERE bucket='admin'");
         session_regenerate_id(true);
         $_SESSION=['csrf'=>bin2hex(random_bytes(32)), 'credential'=>$credential,'since'=>$now,'seen'=>$now];
+        radioAuditEvent('login_ok');
         respond(200,['authenticated'=>true,'csrf'=>$_SESSION['csrf'],'mfaRequired'=>$mfa['secret']!==null]+readCatalog());
     }
     if (!$auth) deny(401,'Log opnieuw in.');
     if ($op === 'logout') {
+        radioAuditEvent('logout');
         $_SESSION=[]; session_destroy();
         setcookie(session_name(),'', ['expires'=>1,'path'=>'/beheer/','secure'=>true,'httponly'=>true,'samesite'=>'Strict']);
         respond(200,['ok'=>true]);
+    }
+    if ($op === 'auditStatus' || $op === 'saveAudit') {
+        $audit=radioAuditOpen();
+        if ($op==='saveAudit') {
+            if (!radioAuditSave($audit,$req['days'] ?? null,$req['revision'] ?? null))
+                deny(409,'De bewaartermijn is elders gewijzigd. Vernieuw het logboek.');
+            radioAuditEvent('audit_saved');
+        }
+        respond(200,radioAuditStatus($audit));
     }
     if ($op === 'securityStatus' || $op === 'saveSecurity') {
         require_once '/opt/radio/artwork-cache.php';
         $db=database();
         if ($op==='saveSecurity' && !radioSaveSecurityPolicy($db,$req['limits'] ?? null,$req['revision'] ?? null))
             deny(409,'De beveiligingsinstellingen zijn elders gewijzigd. Vernieuw de gegevens.');
+        if ($op==='saveSecurity') radioAuditEvent('security_saved');
         $root=DATA_DIR.'/artwork';
         $cache=artworkCacheStatus(artworkStore($root));
         $free=@disk_free_space($root);
@@ -86,7 +104,8 @@ try {
             'concurrency'=>['metadata'=>4,'artwork'=>3,'image'=>4],
             'storage'=>['effective_max_mb'=>$cache['effective_max_mb'],'used_bytes'=>$cache['used_bytes'],
                 'free_bytes'=>$free===false?null:(int)$free,'reserve_mib'=>128,'image_max_mib'=>4,'image_max_pixels'=>16000000],
-            'policy_mode'=>'report-only','mfa_enabled'=>$mfa['secret']!==null
+            'policy_mode'=>'report-only','mfa_enabled'=>$mfa['secret']!==null,
+            'runtime'=>radioRuntimeStatus()
         ]);
     }
     if ($op === 'cacheStatus' || $op === 'saveCache') {
@@ -96,6 +115,7 @@ try {
             $req['maxMb'] ?? null, $req['revision'] ?? null)) {
             deny(409,'De cache-instellingen zijn elders gewijzigd. Vernieuw de gegevens en probeer opnieuw.');
         }
+        if ($op==='saveCache') radioAuditEvent('cache_saved');
         respond(200,artworkCacheStatus($db));
     }
     if ($op === 'seoAudit') {
@@ -113,10 +133,12 @@ try {
         $state = restoreCatalog($source,$revision);
         if ($state === false) deny(409,$conflict);
         if ($state === null) deny(404,'Deze versie is niet meer beschikbaar.');
+        radioAuditEvent('catalog_restored');
         respond(200,$state);
     }
     $catalog = validateCatalog($req['catalog'] ?? null);
     if (!publish($catalog,$revision)) deny(409,$conflict);
+    radioAuditEvent('catalog_published');
     respond(200,['revision'=>$revision+1,'catalog'=>$catalog]);
 } catch (InvalidArgumentException $e) { deny(422,$e->getMessage()); }
 catch (JsonException $e) { deny(400,'Ongeldige JSON.'); }

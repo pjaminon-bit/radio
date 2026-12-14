@@ -65,6 +65,8 @@ admin = Client()
 state = admin.call()
 assert state["authenticated"] is False
 assert "catalog" not in state and "history" not in state
+admin.call("auditStatus", expected=401)
+admin.call("saveAudit", expected=401)
 admin.call("securityStatus", expected=401)
 admin.call("saveSecurity", expected=401)
 admin.call("cacheStatus", expected=401)
@@ -83,6 +85,23 @@ initial = state["catalog"]
 security = admin.call("securityStatus")
 assert security["limits"] == {"metadata":180,"artwork":60,"image":120}
 assert security["policy_mode"] == "report-only" and security["storage"]["effective_max_mb"] == 1000
+assert security["runtime"]["worker_nonroot"] is True
+assert security["runtime"]["code_readonly"] is True
+assert security["runtime"]["display_errors_off"] is True
+assert security["runtime"]["php_version_hidden"] is True
+audit_log=admin.call("auditStatus")
+assert audit_log["days"] == 30
+assert any(row["event"]=="login_ok" for row in audit_log["rows"])
+assert any(row["event"]=="csrf_rejected" for row in audit_log["rows"])
+log_policy={"days":14,"revision":audit_log["revision"]}
+admin.call("saveAudit",log_policy,csrf=False,expected=403)
+for days in [0,91,14.5,True]:
+    admin.call("saveAudit",{**log_policy,"days":days},expected=422)
+updated_log=admin.call("saveAudit",log_policy)
+assert updated_log["days"]==14 and updated_log["revision"]==audit_log["revision"]+1
+assert any(row["event"]=="audit_saved" for row in updated_log["rows"])
+admin.call("saveAudit",log_policy,expected=409)
+assert admin.call()["revision"]==0
 security_policy = {"limits":{"metadata":120,"artwork":40,"image":80},"revision":security["revision"]}
 admin.call("saveSecurity", security_policy, csrf=False, expected=403)
 admin.call("saveSecurity", security_policy, origin="https://invalid.example", expected=403)
@@ -451,6 +470,7 @@ code=otp_at(step)
 client.call("login",{"password":PASSWORD,"otp":"not-a-code"},expected=401)
 assert client.call("login",{"password":PASSWORD,"otp":code})["authenticated"]
 assert client.call("securityStatus")["mfa_enabled"] is True
+assert any(row["event"]=="mfa_failed" for row in client.call("auditStatus")["rows"])
 other=Client()
 other.call()
 other.call("login",{"password":PASSWORD,"otp":code},expected=401)

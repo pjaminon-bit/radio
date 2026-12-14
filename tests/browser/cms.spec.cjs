@@ -58,6 +58,11 @@ async function fixture(page, {mfa=false}={}) {
     concurrency:{metadata:4,artwork:3,image:4},policy_mode:'report-only',
     storage:{effective_max_mb:1000,used_bytes:1500000,free_bytes:900000000,reserve_mib:128,image_max_mib:4,image_max_pixels:16000000},
     counters:{metadata_rejected:2,artwork_rejected:1,image_rejected:0,upstream_blocked:1,storage_rejected:0,csp_reports:3}};
+  security.runtime={worker_nonroot:true,code_readonly:true,php_version_hidden:true,display_errors_off:true,no_new_privileges:false};
+  const auditLog={days:30,revision:0,total:2,rows:[
+    {time:1700000000,event:'login_ok',label:'Succesvolle aanmelding',hits:1,sampled:false},
+    {time:1700000000,event:'upstream_blocked',label:'Externe verbinding geweigerd',hits:1,sampled:true}
+  ]};
   const actions=[];
   const errors=[];
   page.on('pageerror',err=>errors.push(err.message));
@@ -106,6 +111,12 @@ async function fixture(page, {mfa=false}={}) {
     }
     if(expired){authenticated=false; return reply({error:'Log opnieuw in.'},401);}
     if(!authenticated)return reply({error:'Log opnieuw in.'},401);
+    if(req.action==='auditStatus') return reply(auditLog);
+    if(req.action==='saveAudit'){
+      if(req.revision!==auditLog.revision) return reply({error:'Versieconflict'},409);
+      Object.assign(auditLog,{days:req.days,revision:auditLog.revision+1});
+      return reply(auditLog);
+    }
     if(req.action==='securityStatus') return reply(security);
     if(req.action==='saveSecurity'){
       if(req.revision!==security.revision) return reply({error:'Versieconflict'},409);
@@ -507,5 +518,29 @@ test('CMS MFA login displays and submits the authenticator code',async({page})=>
   const f=await fixture(page,{mfa:true});
   await expect(page.locator('#workspace')).toBeVisible();
   await expect(page.locator('#login')).toBeHidden();
+  expect(f.errors).toEqual([]);
+});
+
+
+test('CMS displays runtime controls and saves log retention independently',async({page})=>{
+  const f=await fixture(page);
+  await page.setViewportSize({width:320,height:844});
+  await page.locator('#editor input[name=name]').fill('Mijn zenderconcept');
+  await page.getByRole('link',{name:'Beveiliging',exact:true}).click();
+  await expect(page.locator('[data-security-runtime=worker_nonroot]')).toHaveText('Actief');
+  await expect(page.locator('[data-security-runtime=no_new_privileges]')).toHaveText('Niet actief');
+  await expect(page.locator('#auditRows')).toContainText('Succesvolle aanmelding');
+  await expect(page.locator('#auditRows')).toContainText('Waargenomen');
+  await expect(page.locator('#auditDays')).toHaveValue('30');
+  await page.locator('#auditDays').fill('14');
+  await page.getByRole('button',{name:'Bewaartermijn opslaan'}).click();
+  await expect(page.locator('#auditFeedback')).toContainText('Bewaartermijn opgeslagen');
+  await page.locator('#auditRefresh').click();
+  await expect(page.locator('#auditDays')).toBeEnabled();
+  await expect(page.locator('#auditDays')).toHaveValue('14');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1)).toBe(true);
+  await page.getByRole('link',{name:'Zenders',exact:true}).click();
+  await expect(page.locator('#editor input[name=name]')).toHaveValue('Mijn zenderconcept');
+  expect(f.actions).not.toContain('publish');
   expect(f.errors).toEqual([]);
 });

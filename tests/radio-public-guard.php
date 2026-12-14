@@ -76,7 +76,37 @@ try {
     radioSecurityCount('csp_reports',$dir);
     guardCheck(radioSecurityCounters($dir)['csp_reports']===1,'CSP count not registered');
     guardCheck(radioSecurityCounters($dir)['artwork_rejected']>=1,'Rejection count missing');
-    echo "Public provider guard checks passed\n";
+    $audit=radioAuditOpen(':memory:');
+    $now=time();
+    guardCheck(radioAuditPolicy($audit)===['days'=>30,'revision'=>0],'Audit defaults');
+    radioAuditWrite($audit,'login_ok',$now);
+    radioAuditWrite($audit,'login_ok',$now);
+    radioAuditWrite($audit,'upstream_blocked',$now,true);
+    radioAuditWrite($audit,'upstream_blocked',$now,true);
+    $rows=array_column(radioAuditStatus($audit)['rows'],null,'event');
+    guardCheck($rows['login_ok']['hits']===2 && !$rows['login_ok']['sampled'],'Login aggregation');
+    guardCheck($rows['upstream_blocked']['hits']===1 && $rows['upstream_blocked']['sampled'],'Public event sampling');
+    $bad=false;
+    try { radioAuditWrite($audit,'https://private.example/secret',$now); }
+    catch (InvalidArgumentException $e) { $bad=true; }
+    guardCheck($bad,'Arbitrary audit text accepted');
+    $old=intdiv($now-8*86400,60);
+    $audit->prepare("INSERT INTO audit_events VALUES(?,'login_failed',1)")->execute([$old]);
+    guardCheck(radioAuditSave($audit,7,0),'Audit retention save');
+    guardCheck(!radioAuditSave($audit,30,0),'Stale retention accepted');
+    guardCheck(radioAuditStatus($audit)['total']===2,'Expired event retained');
+    $bad=false;
+    try { radioAuditSave($audit,0,1); } catch (InvalidArgumentException $e) { $bad=true; }
+    guardCheck($bad,'Invalid retention accepted');
+    guardCheck(radioAuditSave($audit,30,1),'Restore default retention');
+    $minute=intdiv($now,60);
+    $bulk=$audit->prepare("WITH RECURSIVE seq(n) AS (SELECT 1 UNION ALL SELECT n+1 FROM seq WHERE n<10005)
+        INSERT INTO audit_events SELECT ?-n,'login_failed',1 FROM seq");
+    $bulk->execute([$minute]);
+    radioAuditPrune($audit,$now);
+    guardCheck(radioAuditStatus($audit)['total']===10000,'Audit row cap exceeded');
+    guardCheck(count(radioAuditStatus($audit)['rows'])===100,'Audit response unbounded');
+    echo "Public provider guard and security audit checks passed\n";
 } finally {
     foreach (glob($dir.'/*') ?: [] as $file) unlink($file);
     if (is_dir($dir)) rmdir($dir);

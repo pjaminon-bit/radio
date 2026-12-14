@@ -66,6 +66,16 @@ try:
     status, headers, body = get("/")
     assert status == 200, "Player must remain available during provider saturation"
     assert headers.get("x-frame-options") == "SAMEORIGIN"
+    assert headers.get("server","") == "Apache", headers.get("server")
+    assert "x-powered-by" not in headers
+    trace = http.client.HTTPConnection("127.0.0.1",8080,timeout=10)
+    try:
+        trace.request("TRACE","/")
+        response=trace.getresponse()
+        assert response.status == 405
+        response.read()
+    finally:
+        trace.close()
     assert headers.get("strict-transport-security") == "max-age=31536000"
     assert "camera=()" in headers.get("permissions-policy","")
     assert "object-src 'none'" in headers.get("content-security-policy-report-only","")
@@ -87,3 +97,31 @@ finally:
     proc.stdin.close()
     assert proc.wait(timeout=10) == 0
 print("Public provider HTTP guard checks passed")
+
+
+# Verify a candidate runtime profile on the exact built image in isolation.
+# This is a startup/health smoke check, not a production resource sizing test.
+import time
+image_id=subprocess.check_output(["docker","inspect","--format","{{.Image}}","radio"],text=True).strip()
+name="radio-hardening-check"
+subprocess.run(["docker","run","-d","--name",name,"--network","none",
+    "--security-opt","no-new-privileges=true","--cap-drop","NET_RAW",
+    "--pids-limit","128","--memory","512m","--cpus","1.0",image_id],check=True)
+try:
+    check='require "/opt/radio/security-audit.php"; echo json_encode(radioRuntimeStatus());'
+    for attempt in range(30):
+        result=subprocess.run(["docker","exec",name,"php","-r",
+            '$s=@file_get_contents("http://127.0.0.1/"); exit(is_string($s) && str_contains($s,"stationTitle")?0:1);'],
+            capture_output=True)
+        if result.returncode==0:
+            break
+        time.sleep(1)
+    else:
+        raise AssertionError("Hardened test container did not start")
+    runtime=json.loads(subprocess.check_output(["docker","exec","-u","www-data",name,"php","-r",check],text=True))
+    assert runtime["worker_nonroot"] and runtime["code_readonly"]
+    assert runtime["php_version_hidden"] and runtime["display_errors_off"]
+    assert runtime["no_new_privileges"] is True
+finally:
+    subprocess.run(["docker","rm","-f",name],check=True)
+print("Container hardening profile startup and worker protection checks passed")
