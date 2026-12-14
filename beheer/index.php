@@ -125,6 +125,14 @@ header('X-Robots-Tag: noindex, nofollow');
 <div><dt>Maximale afbeeldingsresolutie</dt><dd data-security-storage="image_max_pixels">—</dd></div>
 </dl>
 <p><a href="#statistieken">Cache-instellingen aanpassen</a></p>
+<h3>CSP-waarnemingen</h3>
+<p class="muted">De basis-CSP blokkeert plugins, ongewenste frames, externe base-URL's en formulierbestemmingen. Het uitgebreide beleid is standaard Report-Only; activering gebeurt pas na praktijktests via Coolify.</p>
+<dl>
+<?php foreach (['csp_script'=>'Scripts','csp_style'=>'Stijlen','csp_connect'=>'Netwerkverbindingen','csp_media'=>'Media','csp_image'=>'Afbeeldingen','csp_frame'=>'Frames','csp_other'=>'Andere richtlijnen','csp_inline'=>'Inline bron','csp_eval'=>'Dynamische code-evaluatie','csp_google'=>'Google/Cast-bron','csp_https'=>'Andere HTTPS-bron','csp_http'=>'HTTP-bron','csp_data_blob'=>'Data/blob-bron','csp_unknown'=>'Onbekende bron'] as $key=>$label): ?>
+<div><dt><?=$label?></dt><dd data-security-counter="<?=$key?>">—</dd></div>
+<?php endforeach; ?>
+</dl>
+<small>Elke geaccepteerde melding telt in één richtlijngroep en één brongroep. Geen hostnamen, URL's, codefragmenten of bronadressen worden opgeslagen. Onbetrouwbare browsertelemetrie, begrensd en resetbaar bij herstart.</small>
 <h3>Monitoring</h3>
 <dl>
 <?php foreach (['metadata_rejected'=>'Metadata geweigerd','artwork_rejected'=>'Artwork geweigerd','image_rejected'=>'Afbeeldingen geweigerd','upstream_blocked'=>'Externe bestemming geweigerd of DNS niet gevalideerd','storage_rejected'=>'Opslaglimiet bereikt','csp_reports'=>'Ontvangen CSP-meldingen'] as $key=>$label): ?>
