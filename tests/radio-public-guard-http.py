@@ -63,7 +63,16 @@ try:
         assert status == 503 and headers.get("retry-after") == "5", (path, status, body)
         assert "Expired song" not in body.decode()
     assert get("/be-nowplaying.php?station=invalid-fixture")[0] == 400
-    assert get("/")[0] == 200, "Player must remain available during provider saturation"
+    status, headers, body = get("/")
+    assert status == 200, "Player must remain available during provider saturation"
+    assert headers.get("x-frame-options") == "SAMEORIGIN"
+    assert headers.get("strict-transport-security") == "max-age=31536000"
+    assert "camera=()" in headers.get("permissions-policy","")
+    assert "object-src 'none'" in headers.get("content-security-policy-report-only","")
+    assert "content-security-policy" not in headers, "Public CSP must remain report-only"
+    status, headers, _ = get("/beheer/")
+    assert status == 200 and "default-src 'none'" in headers.get("content-security-policy","")
+    assert headers.get("x-frame-options") == "DENY"
 finally:
     proc.stdin.close()
     assert proc.wait(timeout=10) == 0
