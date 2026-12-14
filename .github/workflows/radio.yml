@@ -61,6 +61,7 @@ jobs:
           grep -F '<link rel="canonical" href="https://radio.holox.nl/">' /tmp/radio.html
           python3 tests/radio-seo.py
           python3 tests/radio-public-guard-http.py
+          python3 tests/radio-access-http.py
           grep -Eq '^HTTP/[^ ]+ 200' /tmp/radio-root.headers
           grep -Ei '^Cache-Control:.*no-cache' /tmp/radio-root.headers
           test "$(curl -sS -o /dev/null -w '%{http_code}' 'http://127.0.0.1:8080/radio.html?legacy=1')" = 301

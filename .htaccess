@@ -27,6 +27,8 @@ RewriteRule ^[a-z0-9][a-z0-9-]{0,79}/?$ player.php [END]
 RewriteRule ^radio/[a-z0-9][a-z0-9_-]{0,63}/?$ player.php [END]
 RewriteRule ^(?:sitemap\.xml|robots\.txt|radio-manifest\.json)$ player.php [END]
 RewriteRule ^beheer/$ beheer/index.php [END]
+# Route CMS assets through the same Access gate, without changing their URLs.
+RewriteRule ^beheer/(beheer\.js|beheer\.css)$ beheer/access-assets.php [END]
 
 <Files "radio-csp-report.php">
   LimitRequestBody 16384
