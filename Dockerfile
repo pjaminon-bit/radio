@@ -19,6 +19,13 @@ COPY --from=seed /build/radiodirect-v1/ assets/radio/radiodirect-v1/
 COPY beheer/ beheer/
 COPY cms/*.php /opt/radio/
 COPY --from=seed /build/defaults.json /opt/radio/defaults.json
+COPY deploy/radio-hardening.conf deploy/radio-hardening.ini /opt/radio/hardening/
+RUN cp /opt/radio/hardening/radio-hardening.conf /etc/apache2/conf-available/radio-hardening.conf \
+ && cp /opt/radio/hardening/radio-hardening.ini /usr/local/etc/php/conf.d/zz-radio-hardening.ini \
+ && a2enmod reqtimeout && a2enconf radio-hardening \
+ && chown -R root:root /var/www/html /opt/radio \
+ && chmod -R go-w /var/www/html /opt/radio \
+ && apache2ctl configtest
 # Fingerprint the actual image contents, independent of the deployment provider.
 RUN hash="$(find /var/www/html /opt/radio -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum | cut -c1-12)" \
  && printf '{"build":"build-%s"}\n' "$hash" > radio-version.json
