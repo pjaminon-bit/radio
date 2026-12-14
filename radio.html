@@ -15549,6 +15549,46 @@ function initialiseRadioNavigation() {
     if (!link || link.target || link.hasAttribute("download")) return;
     const url = new URL(link.href);
     if (url.origin !== location.origin || url.search || url.hash) return;
+    // Genre lists live below the directory. On phones, open the real category
+    // URL in this document and reveal its station list instead of resetting
+    // the viewport (and the current audio stream) with a full navigation.
+    if (link.hasAttribute("data-seo-genre") && matchMedia("(max-width: 760px)").matches && radioCanonicalOrigin) {
+      if (location.pathname !== url.pathname) {
+        try {
+          history.pushState({radioStationId:stations[currentIndex].id,radioDirectory:radioCountryTab},"",url.pathname);
+        } catch { return; }
+      }
+      event.preventDefault();
+      const request = syncRadioView(url.pathname);
+      const generation = radioViewGeneration;
+      void request.then(() => {
+        if (location.pathname !== url.pathname || radioViewGeneration !== generation) return;
+        const section = document.querySelector(".radio-seo");
+        if (!section) return;
+        if (radioResolvedViewPath !== url.pathname) {
+          // A failed fragment request must not stop audio. Offer a retry in
+          // the same document, retaining the canonical link for normal navigation.
+          if (!section.querySelector("[data-seo-genre]")) {
+            const retry = document.createElement("a");
+            retry.href = url.pathname;
+            retry.dataset.seoGenre = "";
+            retry.textContent = "Selectie opnieuw laden";
+            section.append(retry);
+          }
+          section.querySelector("[data-seo-genre]").focus({preventScroll:true});
+          section.scrollIntoView({block:"start",behavior:"instant"});
+          return;
+        }
+        const list = section.querySelector("details[data-seo-stations]");
+        if (list) list.open = true;
+        const target = list?.querySelector("summary") || section.querySelector("h2");
+        if (!target) return;
+        if (target.localName !== "summary") target.tabIndex = -1;
+        target.focus({preventScroll:true});
+        target.scrollIntoView({block:"start",behavior:"instant"});
+      });
+      return;
+    }
     const index = stations.findIndex(station=>radioStationPath(station)===url.pathname);
     if (index < 0) return;
     // Keep an explicit seasonal link navigable when the seasonal directory is
