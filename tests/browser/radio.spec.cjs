@@ -1624,6 +1624,78 @@ test('RadioDirect native mobile controls share one row without scattered metadat
   expect(await page.locator('#trackInfo').evaluate(el=>getComputedStyle(el).gridTemplateColumns.trim().split(/\s+/).length)).toBe(1);
 });
 
+test('RadioDirect mobile playback controls remain aligned with missing or hidden track information', async ({page},info) => {
+  expect(BRAND,'isolated RadioDirect fixture').toBeTruthy();
+  await page.setViewportSize({width:390,height:844});
+  await page.emulateMedia({reducedMotion:'reduce'});
+  let metadataAvailable=false;
+  await page.route('**/be-nowplaying.php?*',route=>route.fulfill({json:metadataAvailable
+    ? {artist:'Testartiest',title:'Testnummer',program:'Testprogramma'}
+    : {noTrack:true,program:'Testprogramma'}}));
+  await seed(page, {'radio-station-id':'mnmhits','radio-theme':'dark','radio-albumart-visible':'false'},BRAND);
+  await page.locator('#playButton').click();
+  await playing(page);
+  await page.evaluate(()=>refreshMetadata());
+  const track=page.locator('#trackInfo'), music=page.locator('#musicServicesButton');
+  await expect(track).toBeHidden();
+  await expect(music).toBeHidden();
+  const geometry=()=>page.evaluate(()=>{
+    const box=s=>document.querySelector(s).getBoundingClientRect();
+    const p=box('.player'), b=box('.playback-band'), a=box('#stationArtwork'), play=box('#playButton');
+    const mute=box('#muteButton'), route=box('#routeButton'), row=box('.control-row');
+    const border=getComputedStyle(document.querySelector('.playback-band'));
+    return {playWidth:play.width,playHeight:play.height,
+      left:Math.abs(play.left-a.left)<=1,
+      divider:border.borderTopStyle==='solid'&&parseFloat(border.borderTopWidth)>0,
+      bandAligned:Math.abs(b.left-a.left)<=1&&b.top>=a.bottom-1,
+      muteFits:mute.left>=p.left&&mute.right<=p.right&&mute.width>=44&&mute.height>=44,
+      routeFits:route.left>=p.left&&route.right<=p.right&&route.width>=44&&route.height>=44,
+      noOverlap:row.left>=play.right-1||row.top>=play.bottom-1,
+      sameRow:Math.abs((row.top+row.bottom-play.top-play.bottom)/2)<=1,
+      right:Math.abs(row.right-b.right)<=1,
+      overflow:document.documentElement.scrollWidth>document.documentElement.clientWidth+1};
+  });
+  const stable=async(native)=>{
+    expect(await geometry()).toMatchObject({playWidth:48,playHeight:48,left:true,divider:true,bandAligned:true,muteFits:true,routeFits:true,noOverlap:true,right:true,overflow:false});
+    if(native) expect((await geometry()).sameRow).toBe(true);
+    else expect(await page.locator('#volume').evaluate(el=>el.getBoundingClientRect().width)).toBeGreaterThan(20);
+  };
+  for(const native of [true,false]){
+    await page.evaluate(native=>{
+      document.querySelector('.control-row').classList.toggle('native-volume-mode',native);
+      document.querySelector('#volumeSlider').hidden=native;
+      document.querySelector('#routeWrap').hidden=false;
+    },native);
+    for(const width of [320,360,390,430,760]){
+      await page.setViewportSize({width,height:844});
+      for(const theme of ['light','dark']){
+        await page.evaluate(theme=>document.documentElement.dataset.theme=theme,theme);
+        await stable(native);
+      }
+    }
+  }
+  await page.setViewportSize({width:390,height:844});
+  metadataAvailable=true;
+  await page.evaluate(()=>refreshMetadata());
+  await expect(track).toBeVisible();
+  await expect(music).toBeVisible();
+  await page.evaluate(()=>document.documentElement.dataset.musicServicesVisible='false');
+  await expect(music).toBeHidden();
+  await expect(track).toBeVisible();
+  expect(await geometry()).toMatchObject({playWidth:48,playHeight:48,left:true,divider:true,noOverlap:true,overflow:false});
+  await page.evaluate(()=>document.documentElement.dataset.trackInfoVisible='false');
+  await expect(track).toBeHidden();
+  await stable(false);
+  await page.evaluate(()=>{
+    document.documentElement.dataset.trackInfoVisible='true';
+    document.documentElement.dataset.musicServicesVisible='true';
+  });
+  await expect(track).toBeVisible();
+  await expect(music).toBeVisible();
+  await playing(page);
+  await info.attach('missing-track-player-restored',{body:await page.screenshot({animations:'disabled'}),contentType:'image/png'});
+});
+
 test('RadioDirect mobile music disclosure keeps original track search links and closes safely', async ({page},info) => {
   expect(BRAND,'isolated RadioDirect fixture').toBeTruthy();
   await page.setViewportSize({width:320,height:844});
