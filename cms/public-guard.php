@@ -7,7 +7,7 @@ function radioGuardDirectory(): string {
 }
 function radioTryLock(string $dir, string $name) {
     if (!is_dir($dir) && !@mkdir($dir,0700,true) && !is_dir($dir)) return null;
-    $handle=@fopen($dir.'/'.$name.'.lock','c');
+    $handle=@fopen($dir.'/'.$name.'.lock','c+');
     if (!$handle) return null;
     if (!flock($handle,LOCK_EX|LOCK_NB)) {
         fclose($handle);
