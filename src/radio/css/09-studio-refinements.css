@@ -335,12 +335,12 @@
 }
 @media (max-width:359px) { .brand-subtitle { display:none; } }
 
-/* RadioDirect mobile: a single tuner card with artwork and metadata side by
-   side, then full-width playback. Keep the existing DOM, media state and
-   native-volume handling; the desktop and custom-brand layout is unchanged. */
+/* RadioDirect mobile: three compact bands with shared content edges:
+   station identity, current track and services, playback. Existing DOM,
+   media state and native-volume handling are preserved. */
 @media (max-width: 760px) {
   :root[data-radio-brand="radiodirect"] .player {
-    --rd-mobile-art-size: clamp(80px, 23vw, 112px);
+    --rd-mobile-art-size: clamp(80px, 21vw, 96px);
     display: grid;
     grid-template-columns: var(--rd-mobile-art-size) minmax(0, 1fr);
     grid-template-rows: auto auto auto auto;
@@ -447,45 +447,56 @@
     line-height: 1.4;
   }
   :root[data-radio-brand="radiodirect"] .track {
-    /* The station header is two columns; music metadata uses the entire
-       card width so that the artwork never leaves an empty left column. */
     grid-column: 1 / -1;
     grid-row: 3;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    gap: 2px var(--ui-space-2);
     margin-top: var(--ui-space-3);
+    padding-top: var(--ui-space-3);
+    border-top: 1px solid var(--studio-line);
     min-width: 0;
   }
   :root[data-radio-brand="radiodirect"] .track-artist {
-    margin-inline: 0;
+    grid-column: 1;
+    grid-row: 1;
+    margin: 0;
     font-size: 17px;
     line-height: 1.3;
   }
   :root[data-radio-brand="radiodirect"] .track-title {
-    margin-inline: 0;
+    grid-column: 1;
+    grid-row: 2;
+    margin: 0;
     font-size: 14px;
     line-height: 1.35;
   }
   :root[data-radio-brand="radiodirect"] .track-title-row {
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0 var(--ui-space-2);
+    /* The span has no role; flatten only this presentation wrapper so
+       artist and title align together independently of the services. */
+    display: contents;
   }
   :root[data-radio-brand="radiodirect"] .track-title-row .track-title {
-    flex: 1 1 120px;
-    width: auto;
+    width: fit-content;
     min-width: 0;
+    max-width: 100%;
     text-align: left;
   }
-  :root[data-radio-brand="radiodirect"] .music-service-links {
-    flex-wrap: wrap;
-    justify-content: flex-start;
-    max-width: 100%;
+  :root[data-radio-brand="radiodirect"] .track.single {
+    row-gap: 0;
   }
-  /* A single control row on most phones; on narrower widths the services
-     wrap below the title without reducing their touch targets. */
-  :root[data-radio-brand="radiodirect"] .track-title-row .music-service-links {
-    flex: 0 0 auto;
+  :root[data-radio-brand="radiodirect"] .track.single .track-artist {
+    display: none;
+  }
+  :root[data-radio-brand="radiodirect"] .music-service-links {
+    grid-column: 1;
+    grid-row: 3;
+    flex-wrap: wrap;
+    justify-content: center;
+    justify-self: center;
+    max-width: 100%;
+    margin: 0;
   }
   :root[data-radio-brand="radiodirect"] .music-service-link {
     opacity: 1;
@@ -499,13 +510,39 @@
     grid-row: 4;
     flex-direction: column;
     align-items: center;
-    gap: var(--ui-space-3);
-    margin-top: var(--ui-space-2);
+    justify-content: center;
+    gap: var(--ui-space-2);
+    margin-top: var(--ui-space-3);
     min-width: 0;
+  }
+  :root[data-radio-brand="radiodirect"] .player .play-button {
+    width: 60px;
+    height: 60px;
+    flex-basis: 60px;
+  }
+  :root[data-radio-brand="radiodirect"] .player .play-button svg {
+    width: 32px;
+    height: 32px;
   }
   :root[data-radio-brand="radiodirect"] .player .controls .secondary-controls {
     width: min(100%, 340px);
     max-width: 100%;
+  }
+  /* iOS has no adjustable local volume slider: make playback and its
+     secondary controls one compact, centered group, not two stacked rows.
+     Flex wrapping retains all controls if an active timer needs extra room. */
+  :root[data-radio-brand="radiodirect"] .controls:has(.native-volume-mode) {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: var(--ui-space-3);
+  }
+  :root[data-radio-brand="radiodirect"] .player .controls .secondary-controls:has(.native-volume-mode) {
+    width: fit-content;
+    flex: 0 1 auto;
+  }
+  :root[data-radio-brand="radiodirect"] .control-row.native-volume-mode {
+    margin-inline: 0;
+    background: transparent;
   }
   :root[data-radio-brand="radiodirect"] .control-row {
     background: var(--panel-hover);
@@ -515,6 +552,30 @@
     background-image: linear-gradient(to right,
       var(--rd-brand-accent) 0, var(--rd-brand-accent) var(--volume),
       var(--border) var(--volume), var(--border) 100%);
+  }
+}
+@media (min-width: 380px) and (max-width: 760px) {
+  /* On ordinary phones use a dedicated service column spanning BOTH text
+     lines. Only reserve that column when service links are actually shown. */
+  :root[data-radio-brand="radiodirect"]:not([data-music-services-visible="false"]) .track:has(.music-service-links:not([hidden])) {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  :root[data-radio-brand="radiodirect"] .track .music-service-links {
+    grid-column: 2;
+    grid-row: 1 / 3;
+    align-self: center;
+    justify-self: end;
+  }
+}
+@media (min-width: 390px) and (max-width: 760px) {
+  /* Adjustable volume can share the playback row only without optional
+     utilities; otherwise give the slider its full, usable width. */
+  :root[data-radio-brand="radiodirect"] .controls:has(.control-row:not(.native-volume-mode)):not(:has(.utility-group > :not([hidden]))) {
+    flex-direction: row;
+  }
+  :root[data-radio-brand="radiodirect"] .player .controls:not(:has(.native-volume-mode)):not(:has(.utility-group > :not([hidden]))) .secondary-controls {
+    flex: 0 1 260px;
+    width: auto;
   }
 }
 @media (max-width: 359px) {
