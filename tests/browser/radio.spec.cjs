@@ -1420,9 +1420,13 @@ test('RadioDirect integrated mobile player preserves playback and fits both them
         const player=rect('.player'), art=rect('#stationArtwork'), heading=rect('.radio-station-heading');
         const controls=rect('.controls'), play=rect('#playButton'), share=rect('#radioShareButton');
         const toolbar=rect('.station-toolbar');
+        const track=rect('#trackInfo'), artist=rect('#trackArtist');
         const links=[...document.querySelectorAll('.music-service-links:not([hidden]) .music-service-link:not([hidden])')].filter(el=>el.getClientRects().length).map(el=>el.getBoundingClientRect());
         const fits=r=>r.left>=player.left-1&&r.right<=player.right+1&&r.top>=player.top-1&&r.bottom<=player.bottom+1;
         return {sideBySide:art.right<=heading.left+1, artWidth:art.width,
+          fullTrack:Math.abs(track.left-art.left)<1&&Math.abs(track.right-heading.right)<1&&track.top>=art.bottom-1,
+          artistAligned:Math.abs(artist.left-art.left)<1,
+          trackBeforeControls:track.bottom<=controls.top+1,
           centered:Math.abs((play.left+play.right-player.left-player.right)/2)<1,
           below:controls.top>=art.bottom-1&&controls.top>=heading.bottom-1,
           aligned:Math.abs(toolbar.left-player.left)<1&&Math.abs(toolbar.right-player.right)<1,
@@ -1431,6 +1435,9 @@ test('RadioDirect integrated mobile player preserves playback and fits both them
           overflow:document.documentElement.scrollWidth>document.documentElement.clientWidth+1};
       });
       expect(geometry.sideBySide).toBe(true);
+      expect(geometry.fullTrack).toBe(true);
+      expect(geometry.artistAligned).toBe(true);
+      expect(geometry.trackBeforeControls).toBe(true);
       expect(geometry.artWidth).toBeGreaterThanOrEqual(80);
       expect(geometry.artWidth).toBeLessThanOrEqual(112);
       expect(geometry.centered).toBe(true);

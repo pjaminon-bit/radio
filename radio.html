@@ -4350,7 +4350,7 @@ function readRadioStringSet(key) {
   }
   :root[data-radio-brand="radiodirect"] .artwork {
     grid-column: 1;
-    grid-row: 1 / 4;
+    grid-row: 1 / 3;
     align-self: start;
     justify-self: start;
     width: 100%;
@@ -4415,6 +4415,7 @@ function readRadioStringSet(key) {
   :root[data-radio-brand="radiodirect"] .radio-station-heading {
     grid-column: 2;
     grid-row: 1;
+    align-self: end;
     justify-content: space-between;
     align-items: center;
     gap: var(--ui-space-1);
@@ -4429,14 +4430,17 @@ function readRadioStringSet(key) {
   :root[data-radio-brand="radiodirect"] .program-title {
     grid-column: 2;
     grid-row: 2;
+    align-self: start;
     margin: 0;
     font-size: 13px;
     line-height: 1.4;
   }
   :root[data-radio-brand="radiodirect"] .track {
-    grid-column: 2;
+    /* The station header is two columns; music metadata uses the entire
+       card width so that the artwork never leaves an empty left column. */
+    grid-column: 1 / -1;
     grid-row: 3;
-    margin-top: var(--ui-space-2);
+    margin-top: var(--ui-space-3);
     min-width: 0;
   }
   :root[data-radio-brand="radiodirect"] .track-artist {
@@ -4450,20 +4454,27 @@ function readRadioStringSet(key) {
     line-height: 1.35;
   }
   :root[data-radio-brand="radiodirect"] .track-title-row {
-    flex-direction: column;
-    flex-wrap: nowrap;
-    align-items: flex-start;
-    gap: 0;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0 var(--ui-space-2);
   }
   :root[data-radio-brand="radiodirect"] .track-title-row .track-title {
-    flex: none;
+    flex: 1 1 120px;
     width: auto;
+    min-width: 0;
     text-align: left;
   }
   :root[data-radio-brand="radiodirect"] .music-service-links {
     flex-wrap: wrap;
     justify-content: flex-start;
     max-width: 100%;
+  }
+  /* A single control row on most phones; on narrower widths the services
+     wrap below the title without reducing their touch targets. */
+  :root[data-radio-brand="radiodirect"] .track-title-row .music-service-links {
+    flex: 0 0 auto;
   }
   :root[data-radio-brand="radiodirect"] .music-service-link {
     opacity: 1;
@@ -4478,7 +4489,7 @@ function readRadioStringSet(key) {
     flex-direction: column;
     align-items: center;
     gap: var(--ui-space-3);
-    margin-top: var(--ui-space-3);
+    margin-top: var(--ui-space-2);
     min-width: 0;
   }
   :root[data-radio-brand="radiodirect"] .player .controls .secondary-controls {
