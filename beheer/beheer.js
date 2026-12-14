@@ -619,13 +619,13 @@ async function updateSecurityPanel(save=false) {
         bound.min+'–'+bound.max+' per minuut · '+state.concurrency[key]+' gelijktijdige externe verzoeken';
     }
     byId('securityMfa').textContent=state.mfa_enabled===true?'Actief · authenticator vereist':state.mfa_enabled===false?'Niet geactiveerd':'Onbekend';
-    byId('securityCsp').textContent=state.policy_mode==='report-only'?'Report-Only · registreert, blokkeert niet':'Onbekend';
+    byId('securityCsp').textContent=state.policy_mode==='enforce'?'Uitgebreid beleid actief':state.policy_mode==='report-only'?'Basis-CSP actief · uitgebreid beleid Report-Only':'Onbekend';
     for(const cell of document.querySelectorAll('[data-security-runtime]')) {
       const value=state.runtime?.[cell.dataset.securityRuntime];
       cell.textContent=value===true?'Actief':value===false?'Niet actief':'Onbekend';
     }
     for(const cell of document.querySelectorAll('[data-security-counter]'))
-      cell.textContent=cacheNumbers.format(state.counters[cell.dataset.securityCounter]);
+      cell.textContent=cacheNumbers.format(state.counters[cell.dataset.securityCounter]??0);
     for(const cell of document.querySelectorAll('[data-security-storage]')) {
       const key=cell.dataset.securityStorage, value=state.storage[key];
       cell.textContent=value===null?'Onbekend':key.endsWith('_bytes')?formatCacheBytes(value):
