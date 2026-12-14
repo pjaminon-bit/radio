@@ -112,7 +112,9 @@ document.addEventListener("pointerdown", event => {
   if (!musicServiceLinks.contains(event.target)) closeMusicServices();
 });
 musicServiceLinks.addEventListener("focusout", event => {
-  if (!musicServiceLinks.contains(event.relatedTarget)) closeMusicServices();
+  // Safari may report null when a pointer activates a link without focusing it.
+  // Outside pointer presses already close the disclosure independently.
+  if (event.relatedTarget && !musicServiceLinks.contains(event.relatedTarget)) closeMusicServices();
 });
 document.addEventListener("keydown", event => {
   if (event.key === "Escape" && musicServicesButton.getAttribute("aria-expanded") === "true") {
