@@ -59,6 +59,8 @@ if ($artist === '' || $title === '' || strlen($artist) < 2 || strlen($title) < 2
 
 require_once '/opt/radio/branding.php';
 require_once '/opt/radio/public-guard.php';
+$requestSlot=radioRequestSlot('artwork');
+if (!$requestSlot) { header('Retry-After: 5'); outputArtwork(['image'=>null,'status'=>'temporary_error'],503); }
 require_once __DIR__ . '/radio-artwork-release-select.php';
 
 /** Per request work budget; trackinfo and radio playback are independent. */
@@ -78,9 +80,14 @@ function jsonArtworkRequest($url, $timeout = 3, $musicbrainz = false) {
     $available = $GLOBALS['artworkDeadline'] - microtime(true) - 0.2;
     $timeout = max(1, min((float)$timeout,$available));
     if ($musicbrainz) ++$GLOBALS['artworkCounters']['musicbrainz'];
-    $ch = curl_init($url);
+    $ch = radioPinnedCurl($url,'artwork');
+    if (!$ch) { $GLOBALS['artworkTemporaryFailure']=true; return null; }
+    $body='';
     curl_setopt_array($ch, array(
-        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_WRITEFUNCTION => static function($ch,$chunk) use (&$body) {
+            if (strlen($body)+strlen($chunk)>800000) return 0;
+            $body.=$chunk; return strlen($chunk);
+        },
         CURLOPT_CONNECTTIMEOUT => min(1.5, $timeout),
         CURLOPT_TIMEOUT => $timeout,
         CURLOPT_FOLLOWLOCATION => false,
@@ -90,10 +97,10 @@ function jsonArtworkRequest($url, $timeout = 3, $musicbrainz = false) {
         CURLOPT_HTTPHEADER => array('Accept: application/json'),
         CURLOPT_USERAGENT => radioUpstreamUserAgent()
     ));
-    $body = curl_exec($ch);
+    $success = curl_exec($ch);
     $code = (int)curl_getinfo($ch,CURLINFO_RESPONSE_CODE);
     curl_close($ch);
-    if ($body === false || $code === 429 || $code >= 500 || $code === 0) {
+    if ($success === false || $code === 429 || $code >= 500 || $code === 0) {
         $GLOBALS['artworkTemporaryFailure'] = true;
         return null;
     }
@@ -164,7 +171,8 @@ function availableCoverArtwork($groupId) {
     // One 500px HEAD is normally enough; the browser can fall back to 250px.
     ++$GLOBALS['artworkCounters']['cover_checks'];
     $url = 'https://coverartarchive.org/release-group/'.$groupId.'/front-500';
-    $ch = curl_init($url);
+    $ch = radioPinnedCurl($url,'artwork');
+    if (!$ch) { $GLOBALS['artworkTemporaryFailure']=true; return null; }
     curl_setopt_array($ch,array(
         CURLOPT_NOBODY=>true,CURLOPT_CONNECTTIMEOUT=>1,
         CURLOPT_TIMEOUT=>min(2.0,max(1.0,$GLOBALS['artworkDeadline']-microtime(true)-0.2)),
@@ -183,7 +191,8 @@ function availableCoverArtwork($groupId) {
     // Some covers exist only as 250px; use a bounded second HEAD.
     if ($code !== 404 || !artworkWithinBudget(1.3)) return null;
     ++$GLOBALS['artworkCounters']['cover_checks'];
-    $ch = curl_init(str_replace('/front-500','/front-250',$url));
+    $ch = radioPinnedCurl(str_replace('/front-500','/front-250',$url),'artwork');
+    if (!$ch) { $GLOBALS['artworkTemporaryFailure']=true; return null; }
     curl_setopt_array($ch,array(
         CURLOPT_NOBODY=>true,CURLOPT_CONNECTTIMEOUT=>1,CURLOPT_TIMEOUT=>1.8,
         CURLOPT_RETURNTRANSFER=>true,CURLOPT_FOLLOWLOCATION=>false,
@@ -432,7 +441,7 @@ if (is_array($cached) && (int)($cached['expires'] ?? 0)>time()) {
 }
 // Only uncached work consumes a shared slot; cached lookups stay available.
 $providerSlot=radioProviderSlot('artwork');
-if (!$providerSlot) {
+if (!$providerSlot || !radioAllowProviderRequest('artwork')) {
     fclose($lock);
     header('Retry-After: 5');
     outputArtwork(['image'=>null,'status'=>'temporary_error'],503);
