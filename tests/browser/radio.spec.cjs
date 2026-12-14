@@ -1563,6 +1563,29 @@ test('RadioDirect native mobile controls share one row without scattered metadat
       expect(geometry.overflow).toBe(false);
       expect(geometry.height,'compact player with short metadata').toBeLessThanOrEqual(310);
       await info.attach('native-compact-player-'+width+'-'+theme,{body:await page.screenshot({animations:'disabled'}),contentType:'image/png'});
+      // Buffering must not move any existing player or directory controls.
+      const bounds=()=>page.evaluate(()=>Object.fromEntries(
+        ['.player','#stationArtwork','#playButton','#trackInfo','.control-row','.station-toolbar']
+          .map(selector=>{
+            const {x,y,width,height}=document.querySelector(selector).getBoundingClientRect();
+            return [selector,[x,y,width,height]];
+          })));
+      const before=await bounds();
+      await page.locator('#audio').evaluate(audio=>audio.dispatchEvent(new Event('waiting')));
+      await expect(page.locator('body')).toHaveAttribute('data-radio-tone','progress');
+      await expect(page.locator('#status')).toContainText(/buffer/i);
+      await expect(page.locator('#status')).toHaveCSS('position','absolute');
+      await expect(page.locator('#status')).toHaveCSS('clip-path','inset(50%)');
+      const ring=()=>page.locator('#stationArtwork').evaluate(el=>{
+        const style=getComputedStyle(el,'::after');
+        return {content:style.content,opacity:style.opacity,animation:style.animationName,pointerEvents:style.pointerEvents};
+      });
+      expect(await ring()).toMatchObject({content:'""',opacity:'1',animation:'none',pointerEvents:'none'});
+      expect(await bounds()).toEqual(before);
+      await page.locator('#audio').evaluate(audio=>audio.dispatchEvent(new Event('playing')));
+      await expect(page.locator('body')).toHaveAttribute('data-radio-live','true');
+      expect(await bounds()).toEqual(before);
+      expect((await ring()).content).toBe('none');
     }
   }
   await page.evaluate(()=>{
