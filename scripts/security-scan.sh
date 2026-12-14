@@ -21,8 +21,8 @@ chmod 755 "$work" "$work/source"
 # Scanner images pinned where verified; no runner token or Docker socket passed.
 GITLEAKS='ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:b109bc5f8f76a38196a3e413704fc5b9e3c32360bce4e4b603bd6f45b3721dbb'
 TRIVY='ghcr.io/aquasecurity/trivy:0.76.0@sha256:166061a4a15c64a94a3aab430659e2c166dc0815fbc54a222c6d56d64132f552'
-SEMGREP='semgrep/semgrep:1.189.0'
-ZAP='ghcr.io/zaproxy/zaproxy:stable'
+SEMGREP='semgrep/semgrep:1.189.0@sha256:2408c330d17e5454690bb878ecbe48161ca20dca131c763128f0dc4b01e27d40'
+ZAP='ghcr.io/zaproxy/zaproxy:stable@sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c'
 
 # Secrets are a blocking gate. The log is redacted; no raw findings artifact.
 docker run --rm --network none -v "$work/source:/src:ro" "$GITLEAKS" \
@@ -35,7 +35,7 @@ docker run --rm -v "$work/radio.tar:/image/radio.tar:ro" "$TRIVY" \
   image --input /image/radio.tar --scanners vuln --severity HIGH,CRITICAL \
   --format json --exit-code 0 --timeout 8m > "$reports/trivy.json"
 
-# Initial baseline: report findings; fail if the scanner itself cannot execute.
+# Findings are evaluated by the blocking gate after collecting the reports.
 # No Semgrep account/token, no source upload; registry rule download only.
 docker run --rm -v "$work/source:/src:ro" -w /src "$SEMGREP" \
   semgrep scan --config p/security-audit --metrics=off --disable-version-check \
@@ -67,22 +67,4 @@ docker run --rm --network "$network" -v "$work/zap:/zap/wrk:rw" "$ZAP" \
 if [ "$zap_status" -gt 2 ]; then exit "$zap_status"; fi
 test -s "$work/zap/zap.json"
 cp "$work/zap/zap.json" "$reports/zap.json"
-python3 - "$reports" <<'PY'
-import json, os, sys
-from pathlib import Path
-p=Path(sys.argv[1])
-trivy=json.loads((p/"trivy.json").read_text())
-semgrep=json.loads((p/"semgrep.json").read_text())
-zap=json.loads((p/"zap.json").read_text())
-vulns=sum(len(r.get("Vulnerabilities") or []) for r in trivy.get("Results",[]))
-findings=len(semgrep.get("results",[]))
-alerts=sum(len(site.get("alerts",[])) for site in zap.get("site",[]))
-with open(os.environ["GITHUB_STEP_SUMMARY"],"a",encoding="utf-8") as f:
-    f.write(f"\n### Security baseline (review required)\n\n"
-            f"- Trivy high/critical findings: {vulns}\n"
-            f"- Semgrep findings: {findings}\n"
-            f"- ZAP passive alert types: {alerts}\n"
-            "\nFindings are advisory until reviewed; scanner execution and secret detection are blocking. Download radio-security-report for details. This is not a production penetration test.\n")
-if not isinstance(trivy.get("Results"),list) or not isinstance(semgrep.get("results"),list) or not zap.get("site"):
-    raise SystemExit("Missing or incomplete security scan results")
-PY
+python3 scripts/security-gate.py "$reports"
