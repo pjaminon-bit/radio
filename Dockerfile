@@ -6,7 +6,7 @@ COPY scripts/build-radio.cjs scripts/build-radiodirect-brand.cjs ./scripts/
 RUN node scripts/build-radio.cjs --check && node seed.cjs radio.html defaults.json \
  && node scripts/build-radiodirect-brand.cjs /build/radiodirect-v1
 
-FROM php:8.3-apache
+FROM php:8.6-apache
 RUN a2enmod headers rewrite deflate filter setenvif && php -r 'exit(extension_loaded("curl") && class_exists("DOMDocument") && extension_loaded("pdo_sqlite") && in_array("argon2id", password_algos(), true) && function_exists("posix_geteuid") ? 0 : 1);' \
  && install -d -o www-data -g www-data -m 0700 /var/lib/radio
 WORKDIR /var/www/html
