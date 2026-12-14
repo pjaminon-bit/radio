@@ -46,7 +46,7 @@ const BASE = {
 // HTTPS loopback server with a separate in-memory API fixture per test.
 // Backend security is tested separately against the real PHP/SQLite HTTP
 // endpoint; no production URL or credential is used.
-async function fixture(page) {
+async function fixture(page, {mfa=false}={}) {
   let authenticated=false, revision=1, csrf='fixture-csrf-1', expired=false;
   let catalog=structuredClone(BASE);
   catalog.stations[1].name='Studio Brussel nieuw';
@@ -66,7 +66,7 @@ async function fixture(page) {
     restored_from:null,station_count:c.stations.length,
     visible_count:c.stations.filter(s=>!s.hidden).length
   }));
-  const state=()=>({authenticated,csrf,...(authenticated?{catalog,revision}:{})});
+  const state=()=>({authenticated,csrf,mfaRequired:mfa,...(authenticated?{catalog,revision}:{})});
   const handle = async (request,response) => {
     const url=new URL(request.url,'https://127.0.0.1');
     const reply=(json,status=200)=>{
@@ -100,6 +100,7 @@ async function fixture(page) {
     actions.push(req.action);
     if(request.headers['x-csrf-token']!==csrf) return reply({error:'Vernieuw de pagina.'},403);
     if(req.action==='login'){
+      if(mfa && req.otp!=='123456') return reply({error:'Inloggegevens onjuist.'},401);
       authenticated=true; expired=false; csrf+='-new';
       return reply(state());
     }
@@ -161,6 +162,10 @@ async function fixture(page) {
   await expect(page.locator('#login')).toBeVisible();
   await expect(page.locator('#workspace')).toBeHidden();
   await page.locator('#login input[name=password]').fill('fixture-only-password');
+  if(mfa) {
+    await expect(page.locator('#login input[name=otp]')).toBeVisible();
+    await page.locator('#login input[name=otp]').fill('123456');
+  }
   await page.getByRole('button',{name:'Inloggen',exact:true}).click();
   await expect(page.locator('#workspace')).toBeVisible();
   return {actions,errors,expire:()=>{expired=true;},externalPublish:()=>{
@@ -494,5 +499,13 @@ test('beheer menu opens only the selected section and restores deep links',async
   await expect(page.locator('[data-view=statistieken]')).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1)).toBe(true);
   await info.attach('cms-cache-menu-320',{body:await page.screenshot({fullPage:true}),contentType:'image/png'});
+  expect(f.errors).toEqual([]);
+});
+
+
+test('CMS MFA login displays and submits the authenticator code',async({page})=>{
+  const f=await fixture(page,{mfa:true});
+  await expect(page.locator('#workspace')).toBeVisible();
+  await expect(page.locator('#login')).toBeHidden();
   expect(f.errors).toEqual([]);
 });

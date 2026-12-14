@@ -14,7 +14,7 @@ header('X-Robots-Tag: noindex, nofollow');
 <body><main>
 <header><div><a href="/">← Naar de speler</a><h1><span id="cmsBrandMark" hidden><?=radioDirectWordmark('light').radioDirectWordmark('dark')?></span><span id="cmsBrandName">RADIO</span> <span>Beheer</span></h1></div><button id="logout" hidden>Uitloggen</button></header>
 <p id="status" role="status" aria-live="polite">Beheer laden…</p>
-<form id="login" method="post" hidden><label>Beheerwachtwoord<input name="password" type="password" autocomplete="current-password" maxlength="256" required></label><button class="primary">Inloggen</button></form>
+<form id="login" method="post" hidden><label>Beheerwachtwoord<input name="password" type="password" autocomplete="current-password" maxlength="256" required></label><label id="loginOtp" hidden>Authenticatiecode<input name="otp" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" disabled><small>Gebruik een nieuwe zescijferige code uit je authenticator.</small></label><button class="primary">Inloggen</button></form>
 <div id="workspace" hidden>
 <nav id="beheerMenu" aria-label="Beheermenu">
 <a href="#zenders" aria-current="page">Zenders</a>
@@ -93,10 +93,12 @@ header('X-Robots-Tag: noindex, nofollow');
 <h3>Beveiligingsstatus</h3>
 <dl>
 <div><dt>Publieke CSP</dt><dd id="securityCsp">—</dd></div>
+<div><dt>Tweestapsverificatie</dt><dd id="securityMfa">—</dd></div>
 <div><dt>CMS-beveiliging</dt><dd>Strikte CSP, HTTPS-cookies, CSRF, sessieverloop en loginlimiet</dd></div>
 <div><dt>Externe verbindingen</dt><dd>HTTPS, toegestane hosts en publieke IP-adressen</dd></div>
 <div><dt>HTTP-headers</dt><dd>HSTS, framebeveiliging en Permissions-Policy geconfigureerd</dd></div>
 </dl>
+<small>MFA wordt uitsluitend via de private containerterminal geactiveerd of hersteld. Cloudflare Access is een aparte, optionele toegangslaag.</small>
 <small>Dit is de applicatieconfiguratie, geen onafhankelijke controle van Cloudflare, TLS of live HTTP-headers.</small>
 <h3>API-bescherming</h3>
 <p class="muted">Maximum nieuwe externe opzoekingen per minuut per container. Cachetreffers tellen niet mee. De vaste gelijktijdigheidslimieten blijven actief.</p>

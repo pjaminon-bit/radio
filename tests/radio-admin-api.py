@@ -422,6 +422,43 @@ admin.call("logout")
 admin.call()
 admin.call("history", expected=401)
 admin.call("restore", {"revision": 3, "sourceRevision": 0}, expected=401)
+# Enable MFA only inside the disposable fixture, using an independently calculated TOTP.
+import hashlib
+import hmac
+import secrets
+import subprocess
+import time
+mfa_secret = secrets.token_hex(20)
+def configure_mfa(secret):
+    php = r'require "/opt/radio/storage.php"; require "/opt/radio/admin-mfa.php"; $db=database(); $s=getenv("FIXTURE_MFA"); if (!adminMfaConfigure($db,adminMfaState($db),$s===""?null:$s,-1)) exit(1);'
+    subprocess.run(["docker","exec","-u","www-data","-e","FIXTURE_MFA="+secret,"radio-admin","php","-r",php],check=True)
+def otp_at(step):
+    digest=hmac.new(bytes.fromhex(mfa_secret),step.to_bytes(8,"big"),hashlib.sha1).digest()
+    offset=digest[-1]&15
+    return str((int.from_bytes(digest[offset:offset+4],"big")&0x7fffffff)%1000000).zfill(6)
+old = Client()
+old.call()
+old.call("login", {"password":PASSWORD})
+configure_mfa(mfa_secret)
+assert old.call()["authenticated"] is False
+assert old.call()["mfaRequired"] is True
+old.call("history",expected=401)
+client=Client()
+assert client.call()["mfaRequired"] is True
+client.call("login",{"password":PASSWORD},expected=401)
+step=int(time.time())//30
+code=otp_at(step)
+client.call("login",{"password":PASSWORD,"otp":"not-a-code"},expected=401)
+assert client.call("login",{"password":PASSWORD,"otp":code})["authenticated"]
+assert client.call("securityStatus")["mfa_enabled"] is True
+other=Client()
+other.call()
+other.call("login",{"password":PASSWORD,"otp":code},expected=401)
+configure_mfa("")
+assert client.call()["authenticated"] is False
+assert client.call()["mfaRequired"] is False
+client.call("login",{"password":PASSWORD})
+client.call("logout")
 # Rate limiting is account-wide across sessions. A valid password is also
 # rejected while the bucket is blocked; do this last in the disposable DB.
 for attempt in range(10):
