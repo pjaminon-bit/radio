@@ -1,4 +1,4 @@
-FROM node:22-alpine AS seed
+FROM node:22-alpine@sha256:2dcba0c1231f6aeb65339ab6c76a46f4c1e5f697de5a48243abdcbf50edbc498 AS seed
 WORKDIR /build
 COPY radio.html cms/seed.cjs ./
 COPY src/radio/ ./src/radio/
@@ -7,13 +7,13 @@ RUN node scripts/build-radio.cjs --check && node seed.cjs radio.html defaults.js
  && node scripts/build-radiodirect-brand.cjs /build/radiodirect-v1
 
 # Keep the existing PHP and Debian release lines; apply available OS security fixes.
-FROM php:8.3-apache-trixie
+FROM php:8.3-apache@sha256:28e8ffe3a7265b554113c252d42f1367edcc7f2d4d925f87c31b8529e1e58fcd
 RUN apt-get update \
  && DEBIAN_FRONTEND=noninteractive apt-get upgrade -y --no-install-recommends \
  && DEBIAN_FRONTEND=noninteractive apt-get purge -y autoconf dpkg-dev g++ gcc make pkg-config re2c linux-libc-dev \
  && rm -rf /var/lib/apt/lists/* \
  && test -z "$(dpkg --audit)" \
- && ! dpkg-query -W -f='\${db:Status-Status}' linux-libc-dev 2>/dev/null | grep -qx installed
+ && ! dpkg-query -W -f='${db:Status-Status}' linux-libc-dev 2>/dev/null | grep -qx installed
 RUN a2enmod headers rewrite deflate filter setenvif && php -r 'exit(extension_loaded("curl") && class_exists("DOMDocument") && extension_loaded("pdo_sqlite") && in_array("argon2id", password_algos(), true) && function_exists("posix_geteuid") ? 0 : 1);' \
  && install -d -o www-data -g www-data -m 0700 /var/lib/radio
 WORKDIR /var/www/html
@@ -33,10 +33,11 @@ RUN cp /opt/radio/hardening/radio-hardening.conf /etc/apache2/conf-available/zz-
  && chown -R root:root /var/www/html /opt/radio \
  && chmod -R go-w /var/www/html /opt/radio \
  && apache2ctl configtest
-# Fingerprint the actual image contents, independent of the deployment provider.
-RUN hash="$(find /var/www/html /opt/radio -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum | cut -c1-12)" \
- && printf '{"build":"build-%s"}\n' "$hash" > radio-version.json
 COPY scripts/start-radio.sh /usr/local/bin/start-radio.sh
+# Fingerprint application/configuration contents AND installed package versions.
+# This is a deployment comparison, not a cryptographic attestation of the image.
+RUN hash="$( { find /var/www/html /opt/radio /usr/local/bin/start-radio.sh -type f -print0 | sort -z | xargs -0 sha256sum; dpkg-query -W -f='${binary:Package} ${Version}\n' | sort; php -r 'echo PHP_VERSION, "\n";'; } | sha256sum | cut -c1-12)" \
+ && printf '{"build":"build-%s"}\n' "$hash" > radio-version.json
 CMD ["sh", "/usr/local/bin/start-radio.sh"]
 EXPOSE 80
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 CMD php -r '$c=curl_init("http://127.0.0.1/"); curl_setopt_array($c,[CURLOPT_RETURNTRANSFER=>true,CURLOPT_TIMEOUT=>4]); $body=curl_exec($c); exit(curl_getinfo($c,CURLINFO_RESPONSE_CODE)===200 && is_string($body) && str_contains($body,"id=\"stationTitle\"")?0:1);'
