@@ -495,45 +495,48 @@
   :root[data-radio-brand="radiodirect"] .track.single .track-artist {
     display: none;
   }
-  :root[data-radio-brand="radiodirect"]:not([data-music-services-visible="false"]) .track:has(.music-service-links:not([hidden])) {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-  :root[data-radio-brand="radiodirect"] .music-service-links {
+  /* The same service links move into the actual playback utility group
+     on mobile, restoring the entire track width to metadata. */
+  :root[data-radio-brand="radiodirect"] .control-row .music-service-links {
     position: relative;
-    grid-column: 2;
-    grid-row: 1 / 3;
-    align-self: center;
-    justify-self: end;
+    flex: 0 0 var(--ui-touch-target);
+    width: var(--ui-touch-target);
+    height: var(--ui-touch-target);
     margin: 0;
-    max-width: 100%;
+  }
+  :root[data-radio-brand="radiodirect"][data-track-info-visible="false"] #musicServiceLinks {
+    display: none !important;
+  }
+  :root[data-radio-brand="radiodirect"]:is([data-track-info-visible="false"],[data-music-services-visible="false"]) .utility-group:not(:has(.route-wrap:not([hidden]),.sleep-wrap:not([hidden]))) {
+    display: none;
   }
   :root[data-radio-brand="radiodirect"] .music-services-button {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    min-height: var(--ui-touch-target);
-    padding: 0 10px;
-    border: 1px solid var(--border);
+    display: grid;
+    place-items: center;
+    width: var(--ui-touch-target);
+    height: var(--ui-touch-target);
+    padding: 0;
+    border: 1px solid transparent;
     border-radius: var(--ui-radius-control);
-    background: var(--studio-surface);
+    background: transparent;
     color: var(--muted);
-    font-size: 13px;
-    font-weight: 650;
-    white-space: nowrap;
     cursor: pointer;
+  }
+  :root[data-radio-brand="radiodirect"] .music-services-button svg {
+    width: 19px;
+    height: 19px;
   }
   :root[data-radio-brand="radiodirect"] .music-services-button:is(:hover,[aria-expanded="true"]) {
     color: var(--text);
     background: var(--panel-hover);
   }
-  :root[data-radio-brand="radiodirect"] .music-services-button[aria-expanded="true"] svg {
-    transform: rotate(180deg);
+  :root[data-radio-brand="radiodirect"] .music-services-button[aria-expanded="true"] {
+    color: var(--rd-brand-accent);
   }
   :root[data-radio-brand="radiodirect"] .music-services-panel {
     display: none;
     position: absolute;
-    top: calc(100% + 6px);
+    bottom: calc(100% + 6px);
     right: 0;
     z-index: 45;
     width: 174px;
@@ -631,25 +634,34 @@
     width: auto;
   }
 }
-@media (max-width: 359px) {
-  :root[data-radio-brand="radiodirect"] .player {
-    padding: var(--ui-space-3);
-  }
-  /* Both optional utilities may be visible with a timer countdown. Give
-     the volume its own row rather than squeezing the slider to nothing. */
-  :root[data-radio-brand="radiodirect"] .control-row:not(.native-volume-mode):has(.route-wrap:not([hidden])):has(.sleep-wrap:not([hidden])) {
+@media (max-width: 760px) {
+  /* The control strip is capped at 340px, even on wider phones.
+     Multiple utilities need separate lanes to keep the slider usable. Native iOS stays in
+     one compact control group because its volume slider is absent. */
+  :root[data-radio-brand="radiodirect"] .control-row:not(.native-volume-mode):has(.route-wrap:not([hidden])):has(.sleep-wrap:not([hidden])),
+  :root[data-radio-brand="radiodirect"]:not([data-track-info-visible="false"]):not([data-music-services-visible="false"]) .control-row:not(.native-volume-mode):has(.music-service-links:not([hidden])):has(.route-wrap:not([hidden]),.sleep-wrap:not([hidden])) {
     flex-wrap: wrap;
     gap: var(--ui-space-1);
   }
-  :root[data-radio-brand="radiodirect"] .control-row:not(.native-volume-mode):has(.route-wrap:not([hidden])):has(.sleep-wrap:not([hidden])) .volume-group {
+  :root[data-radio-brand="radiodirect"] .control-row:not(.native-volume-mode):has(.route-wrap:not([hidden])):has(.sleep-wrap:not([hidden])) .volume-group,
+  :root[data-radio-brand="radiodirect"]:not([data-track-info-visible="false"]):not([data-music-services-visible="false"]) .control-row:not(.native-volume-mode):has(.music-service-links:not([hidden])):has(.route-wrap:not([hidden]),.sleep-wrap:not([hidden])) .volume-group {
     flex-basis: 100%;
   }
-  :root[data-radio-brand="radiodirect"] .control-row:not(.native-volume-mode):has(.route-wrap:not([hidden])):has(.sleep-wrap:not([hidden])) .utility-group {
+  :root[data-radio-brand="radiodirect"] .control-row:not(.native-volume-mode):has(.route-wrap:not([hidden])):has(.sleep-wrap:not([hidden])) .utility-group,
+  :root[data-radio-brand="radiodirect"]:not([data-track-info-visible="false"]):not([data-music-services-visible="false"]) .control-row:not(.native-volume-mode):has(.music-service-links:not([hidden])):has(.route-wrap:not([hidden]),.sleep-wrap:not([hidden])) .utility-group {
     flex-basis: 100%;
     justify-content: flex-end;
     margin-left: 0;
     padding: var(--ui-space-1) 0 0;
     border-left: 0;
     border-top: 1px solid var(--border);
+  }
+}
+@media (max-width: 359px) {
+  :root[data-radio-brand="radiodirect"] .player {
+    padding: var(--ui-space-3);
+  }
+  :root[data-radio-brand="radiodirect"] .control-row.native-volume-mode {
+    flex-wrap: wrap;
   }
 }
