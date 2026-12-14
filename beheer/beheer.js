@@ -31,7 +31,7 @@ async function request(action, data={}) {
   const response = await fetch('api.php',{...options, cache:'no-store', credentials:'same-origin'});
   const result = await response.json();
   if (!response.ok) {
-    if ((response.status===401 || response.status===403) && ['publish','history','restore','cacheStatus','saveCache','seoAudit','securityStatus','saveSecurity'].includes(action)) {
+    if ((response.status===401 || response.status===403) && ['publish','history','restore','cacheStatus','saveCache','seoAudit','securityStatus','saveSecurity','auditStatus','saveAudit'].includes(action)) {
       const session=await request();
       csrf=session.csrf;
       configureLoginMfa(session);
@@ -531,7 +531,10 @@ function showManagementView() {
   if (view === 'seo') updateSeoOverview();
   if (view === 'historie') void refreshHistory();
   if (view === 'statistieken' && !cacheSettings) void updateCachePanel();
-  if (view === 'beveiliging' && !securityState) void updateSecurityPanel();
+  if (view === 'beveiliging') {
+    if (!securityState) void updateSecurityPanel();
+    if (!auditState) void updateAuditPanel();
+  }
 }
 function showStationEditor() {
   if (location.hash === '#zenders') return;
@@ -617,6 +620,10 @@ async function updateSecurityPanel(save=false) {
     }
     byId('securityMfa').textContent=state.mfa_enabled===true?'Actief · authenticator vereist':state.mfa_enabled===false?'Niet geactiveerd':'Onbekend';
     byId('securityCsp').textContent=state.policy_mode==='report-only'?'Report-Only · registreert, blokkeert niet':'Onbekend';
+    for(const cell of document.querySelectorAll('[data-security-runtime]')) {
+      const value=state.runtime?.[cell.dataset.securityRuntime];
+      cell.textContent=value===true?'Actief':value===false?'Niet actief':'Onbekend';
+    }
     for(const cell of document.querySelectorAll('[data-security-counter]'))
       cell.textContent=cacheNumbers.format(state.counters[cell.dataset.securityCounter]);
     for(const cell of document.querySelectorAll('[data-security-storage]')) {
@@ -633,6 +640,40 @@ byId('securityRefresh').onclick=()=>void updateSecurityPanel();
 byId('securityForm').onsubmit=event=>{
   event.preventDefault();
   if(securityState) void updateSecurityPanel(true);
+};
+
+let auditState=null;
+async function updateAuditPanel(save=false) {
+  const fields=byId('auditFields'), refresh=byId('auditRefresh'), feedback=byId('auditFeedback'), days=byId('auditDays');
+  if (refresh.disabled) return;
+  if (!save && auditState && days.valueAsNumber!==auditState.days &&
+      !confirm('Je aangepaste bewaartermijn verwerpen?')) return;
+  refresh.disabled=fields.disabled=true;
+  feedback.textContent=save?'Opslaan…':'Logboek laden…';
+  try {
+    const state=save?await request('saveAudit',{days:days.valueAsNumber,revision:auditState.revision}):await request('auditStatus');
+    auditState=state;
+    days.value=state.days;
+    const rows=state.rows.map(event=>{
+      const row=document.createElement('div'); row.className='history-row audit-row';
+      const copy=document.createElement('div'); copy.className='history-copy';
+      const title=document.createElement('strong'); title.textContent=event.label;
+      const date=document.createElement('small'); date.textContent=cacheDates.format(new Date(event.time*1000));
+      const count=document.createElement('small');
+      count.textContent=event.sampled?'Waargenomen':cacheNumbers.format(event.hits)+' ×';
+      copy.append(title,date); row.append(copy,count);
+      return row;
+    });
+    byId('auditRows').replaceChildren(...rows);
+    byId('auditSummary').textContent=state.total?rows.length+' meest recente regels van '+cacheNumbers.format(state.total):'Nog geen gebeurtenissen vastgelegd.';
+    feedback.textContent=save?'Bewaartermijn opgeslagen. Verlopen regels zijn opgeruimd.':'';
+  } catch(error) { feedback.textContent=error.message; }
+  finally { refresh.disabled=false; fields.disabled=!auditState; }
+}
+byId('auditRefresh').onclick=()=>void updateAuditPanel();
+byId('auditForm').onsubmit=event=>{
+  event.preventDefault();
+  if (auditState) void updateAuditPanel(true);
 };
 
 byId('login').onsubmit=async e=>{
