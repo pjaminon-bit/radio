@@ -726,19 +726,69 @@
 @media (min-width: 390px) and (max-width: 760px) {
   /* Native volume has no slider. Fit the three quiet utilities to the
      right of the metadata when there is room; leave a separate full-width
-     lane for adjustable volume, narrow phones, timers and status messages. */
-  :root[data-radio-brand="radiodirect"]:not([data-track-info-visible="false"]) .playback-band:has(> .track:not([hidden])):has(.native-volume-mode):not(:has(.sleep-wrap:not([hidden]), .status:not(:empty):not(.status-live-only))) {
+     lane for adjustable volume, narrow phones, timers and non-progress messages. */
+  :root[data-radio-brand="radiodirect"]:not([data-track-info-visible="false"]) .playback-band:has(> .track:not([hidden])):has(.native-volume-mode):not(:has(.sleep-wrap:not([hidden]), .status:not(:empty):not(.status-live-only):not([data-tone="progress"]))) {
     grid-template-columns: 48px minmax(0, 1fr) auto;
   }
-  :root[data-radio-brand="radiodirect"]:not([data-track-info-visible="false"]) .playback-band:has(> .track:not([hidden])):has(.native-volume-mode):not(:has(.sleep-wrap:not([hidden]), .status:not(:empty):not(.status-live-only))) .secondary-controls {
+  :root[data-radio-brand="radiodirect"]:not([data-track-info-visible="false"]) .playback-band:has(> .track:not([hidden])):has(.native-volume-mode):not(:has(.sleep-wrap:not([hidden]), .status:not(:empty):not(.status-live-only):not([data-tone="progress"]))) .secondary-controls {
     grid-column: 3;
     grid-row: 1;
     align-self: center;
   }
-  :root[data-radio-brand="radiodirect"]:not([data-track-info-visible="false"]) .playback-band:has(> .track:not([hidden])):has(.native-volume-mode):not(:has(.sleep-wrap:not([hidden]), .status:not(:empty):not(.status-live-only))) .track-artist {
+  :root[data-radio-brand="radiodirect"]:not([data-track-info-visible="false"]) .playback-band:has(> .track:not([hidden])):has(.native-volume-mode):not(:has(.sleep-wrap:not([hidden]), .status:not(:empty):not(.status-live-only):not([data-tone="progress"]))) .track-artist {
     font-size: 15px;
   }
-  :root[data-radio-brand="radiodirect"]:not([data-track-info-visible="false"]) .playback-band:has(> .track:not([hidden])):has(.native-volume-mode):not(:has(.sleep-wrap:not([hidden]), .status:not(:empty):not(.status-live-only))) .track-title {
+  :root[data-radio-brand="radiodirect"]:not([data-track-info-visible="false"]) .playback-band:has(> .track:not([hidden])):has(.native-volume-mode):not(:has(.sleep-wrap:not([hidden]), .status:not(:empty):not(.status-live-only):not([data-tone="progress"]))) .track-title {
     font-size: 13px;
+  }
+}
+
+/* Temporary progress belongs on the artwork, not in the playback grid.
+   Keep the live region available to assistive technology; errors stay visible. */
+:root[data-radio-brand="radiodirect"] .status[data-tone="progress"] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@property --rd-buffer-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+:root[data-radio-brand="radiodirect"] body[data-radio-tone="progress"] .artwork::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: auto;
+  height: auto;
+  z-index: 4;
+  border: 3px solid var(--rd-brand-accent);
+  border-radius: inherit;
+  opacity: 1;
+  pointer-events: none;
+  transition: none;
+}
+@supports (mask-composite: exclude) {
+  :root[data-radio-brand="radiodirect"] body[data-radio-tone="progress"] .artwork::after {
+    border: 0;
+    padding: 3px;
+    background: conic-gradient(from var(--rd-buffer-angle, 0deg),
+      var(--rd-brand-accent), transparent 28%, transparent 58%, var(--rd-brand-accent));
+    mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    mask-composite: exclude;
+    animation: rd-buffer-ring 1.4s linear infinite;
+  }
+}
+@keyframes rd-buffer-ring {
+  to { --rd-buffer-angle: 360deg; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root[data-radio-brand="radiodirect"] body[data-radio-tone="progress"] .artwork::after {
+    animation: none;
   }
 }
