@@ -57,7 +57,7 @@ function radioAuditWrite(PDO $db,string $event,?int $now=null,bool $sampled=fals
     $now ??= time();
     $db->exec('BEGIN IMMEDIATE');
     try {
-        $stmt=$db->prepare('INSERT INTO audit_events VALUES(?,?,1) ON CONFLICT(minute,event) DO UPDATE SET hits=CASE WHEN ?=1 THEN hits ELSE MIN(hits+1,2147483647) END');
+        $stmt=$db->prepare('INSERT INTO audit_events VALUES(?,?,1) ON CONFLICT(minute,event) DO UPDATE SET hits=CASE WHEN CAST(? AS INTEGER)=1 THEN hits ELSE MIN(hits+1,2147483647) END');
         $stmt->execute([intdiv($now,60),$event,$sampled?1:0]);
         radioAuditPrune($db,$now);
         $db->exec('COMMIT');
@@ -78,9 +78,10 @@ function radioAuditEvent(string $event,bool $sampled=false): void {
                 if (!flock($lock,LOCK_EX|LOCK_NB)) return;
                 $minute=(string)intdiv(time(),60);
                 if (stream_get_contents($lock,32)===$minute) return;
-                radioAuditWrite(radioAuditOpen(),$event,null,true);
+                // Record the attempt before SQLite access, including on failure.
                 rewind($lock);
-                if (ftruncate($lock,0)) { fwrite($lock,$minute); fflush($lock); }
+                if (!ftruncate($lock,0) || fwrite($lock,$minute)!==strlen($minute) || !fflush($lock)) return;
+                radioAuditWrite(radioAuditOpen(),$event,null,true);
             } finally { fclose($lock); }
         } else radioAuditWrite(radioAuditOpen(),$event);
     } catch (Throwable $e) { error_log('Radio audit: opslag niet beschikbaar'); }
@@ -88,11 +89,15 @@ function radioAuditEvent(string $event,bool $sampled=false): void {
 function radioAuditSave(PDO $db,mixed $days,mixed $revision): bool {
     if (!is_int($days) || $days<7 || $days>90 || !is_int($revision) || $revision<0 || $revision>=PHP_INT_MAX)
         throw new InvalidArgumentException('Kies 7–90 dagen in hele getallen.');
-    $stmt=$db->prepare('UPDATE audit_policy SET days=?,revision=revision+1 WHERE id=1 AND revision=?');
-    $stmt->execute([$days,$revision]);
-    if ($stmt->rowCount()!==1) return false;
-    radioAuditPrune($db);
-    return true;
+    $db->exec('BEGIN IMMEDIATE');
+    try {
+        $stmt=$db->prepare('UPDATE audit_policy SET days=?,revision=revision+1 WHERE id=1 AND revision=?');
+        $stmt->execute([$days,$revision]);
+        if ($stmt->rowCount()!==1) { $db->exec('ROLLBACK'); return false; }
+        radioAuditPrune($db);
+        $db->exec('COMMIT');
+        return true;
+    } catch (Throwable $e) { $db->exec('ROLLBACK'); throw $e; }
 }
 function radioAuditStatus(PDO $db): array {
     radioAuditPrune($db);
