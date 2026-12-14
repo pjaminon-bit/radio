@@ -105,7 +105,7 @@ import time
 image_id=subprocess.check_output(["docker","inspect","--format","{{.Image}}","radio"],text=True).strip()
 name="radio-hardening-check"
 subprocess.run(["docker","run","-d","--name",name,"--network","none",
-    "--security-opt","no-new-privileges:true","--cap-drop","NET_RAW",
+    "--security-opt","no-new-privileges=true","--cap-drop","NET_RAW",
     "--pids-limit","128","--memory","512m","--cpus","1.0",image_id],check=True)
 try:
     check='require "/opt/radio/security-audit.php"; echo json_encode(radioRuntimeStatus());'
