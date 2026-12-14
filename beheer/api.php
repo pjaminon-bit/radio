@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require '/opt/radio/storage.php';
 require '/opt/radio/validate.php';
+require '/opt/radio/admin-mfa.php';
 header('Cache-Control: no-store');
 header('Content-Type: application/json; charset=utf-8');
 header('X-Content-Type-Options: nosniff');
@@ -25,13 +26,15 @@ try {
     session_start();
     $_SESSION['csrf'] ??= bin2hex(random_bytes(32));
     $now = time();
-    $auth = isset($_SESSION['credential']) && hash_equals(hash('sha256',$hash), $_SESSION['credential'])
+    $mfa=adminMfaState(database());
+    $credential=adminMfaCredential($hash,$mfa);
+    $auth = isset($_SESSION['credential']) && hash_equals($credential, $_SESSION['credential'])
         && $now - $_SESSION['seen'] < 1800 && $now - $_SESSION['since'] < 28800;
     if ($auth) $_SESSION['seen'] = $now;
     else unset($_SESSION['credential']);
     $method = $_SERVER['REQUEST_METHOD'];
     if ($method === 'GET') {
-        respond(200,['authenticated'=>$auth,'csrf'=>$_SESSION['csrf']] + ($auth ? readCatalog() : []));
+        respond(200,['authenticated'=>$auth,'csrf'=>$_SESSION['csrf'],'mfaRequired'=>$mfa['secret']!==null] + ($auth ? readCatalog() : []));
     }
     if ($method !== 'POST') deny(405,'Onbekende methode.');
     if (($_SERVER['HTTP_ORIGIN'] ?? '') !== 'https://'.($_SERVER['HTTP_HOST'] ?? '') ||
@@ -54,11 +57,15 @@ try {
         $cut=$now-600;
         $stmt->execute([$now,$cut,$cut,$cut]);
         if (!$stmt->rowCount()) { header('Retry-After: 600'); deny(429,'Te veel pogingen. Probeer het over tien minuten opnieuw.'); }
-        if (!password_verify($password,$hash)) deny(401,'Wachtwoord onjuist.');
+        if (!password_verify($password,$hash)) deny(401,'Inloggegevens onjuist.');
+        if ($mfa['secret']!==null && !adminMfaConsume($db,$mfa,$req['otp'] ?? null,$now))
+            deny(401,'Inloggegevens onjuist of code al gebruikt.');
+        if (!hash_equals($mfa['generation'],adminMfaState($db)['generation']))
+            deny(401,'Inloggegevens gewijzigd. Probeer opnieuw.');
         $db->exec("DELETE FROM attempts WHERE bucket='admin'");
         session_regenerate_id(true);
-        $_SESSION=['csrf'=>bin2hex(random_bytes(32)), 'credential'=>hash('sha256',$hash),'since'=>$now,'seen'=>$now];
-        respond(200,['authenticated'=>true,'csrf'=>$_SESSION['csrf']]+readCatalog());
+        $_SESSION=['csrf'=>bin2hex(random_bytes(32)), 'credential'=>$credential,'since'=>$now,'seen'=>$now];
+        respond(200,['authenticated'=>true,'csrf'=>$_SESSION['csrf'],'mfaRequired'=>$mfa['secret']!==null]+readCatalog());
     }
     if (!$auth) deny(401,'Log opnieuw in.');
     if ($op === 'logout') {
@@ -79,7 +86,7 @@ try {
             'concurrency'=>['metadata'=>4,'artwork'=>3,'image'=>4],
             'storage'=>['effective_max_mb'=>$cache['effective_max_mb'],'used_bytes'=>$cache['used_bytes'],
                 'free_bytes'=>$free===false?null:(int)$free,'reserve_mib'=>128,'image_max_mib'=>4,'image_max_pixels'=>16000000],
-            'policy_mode'=>'report-only'
+            'policy_mode'=>'report-only','mfa_enabled'=>$mfa['secret']!==null
         ]);
     }
     if ($op === 'cacheStatus' || $op === 'saveCache') {
