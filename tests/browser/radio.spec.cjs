@@ -1420,14 +1420,17 @@ test('RadioDirect integrated mobile player preserves playback and fits both them
         const player=rect('.player'), art=rect('#stationArtwork'), heading=rect('.radio-station-heading');
         const controls=rect('.controls'), play=rect('#playButton'), share=rect('#radioShareButton');
         const toolbar=rect('.station-toolbar');
-        const track=rect('#trackInfo'), artist=rect('#trackArtist');
+        const track=rect('#trackInfo'), artist=rect('#trackArtist'), song=rect('#trackTitle');
+        const secondary=rect('.secondary-controls');
         const links=[...document.querySelectorAll('.music-service-links:not([hidden]) .music-service-link:not([hidden])')].filter(el=>el.getClientRects().length).map(el=>el.getBoundingClientRect());
         const fits=r=>r.left>=player.left-1&&r.right<=player.right+1&&r.top>=player.top-1&&r.bottom<=player.bottom+1;
         return {sideBySide:art.right<=heading.left+1, artWidth:art.width,
           fullTrack:Math.abs(track.left-art.left)<1&&Math.abs(track.right-heading.right)<1&&track.top>=art.bottom-1,
           artistAligned:Math.abs(artist.left-art.left)<1,
           trackBeforeControls:track.bottom<=controls.top+1,
-          centered:Math.abs((play.left+play.right-player.left-player.right)/2)<1,
+          centered:Math.abs((Math.min(play.left,secondary.left)+Math.max(play.right,secondary.right)-player.left-player.right)/2)<1,
+          textGrouped:song.top>=artist.bottom-1&&song.top-artist.bottom<=4&&Math.abs(song.left-artist.left)<1,
+          serviceAlignment:!links.length||(window.innerWidth<380?links.every(r=>r.top>=song.bottom-1):links.every(r=>r.left>=Math.max(song.right,artist.right)-1&&Math.abs((r.top+r.bottom-artist.top-song.bottom)/2)<=2)),
           below:controls.top>=art.bottom-1&&controls.top>=heading.bottom-1,
           aligned:Math.abs(toolbar.left-player.left)<1&&Math.abs(toolbar.right-player.right)<1,
           controlsFit:[play,share,...links].every(fits),
@@ -1437,9 +1440,11 @@ test('RadioDirect integrated mobile player preserves playback and fits both them
       expect(geometry.sideBySide).toBe(true);
       expect(geometry.fullTrack).toBe(true);
       expect(geometry.artistAligned).toBe(true);
+      expect(geometry.textGrouped).toBe(true);
+      expect(geometry.serviceAlignment).toBe(true);
       expect(geometry.trackBeforeControls).toBe(true);
       expect(geometry.artWidth).toBeGreaterThanOrEqual(80);
-      expect(geometry.artWidth).toBeLessThanOrEqual(112);
+      expect(geometry.artWidth).toBeLessThanOrEqual(96);
       expect(geometry.centered).toBe(true);
       expect(geometry.below).toBe(true);
       expect(geometry.aligned).toBe(true);
@@ -1472,4 +1477,53 @@ test('RadioDirect integrated mobile player preserves playback and fits both them
   await expect(page.locator('#playButton')).toHaveAttribute('aria-label','Afspelen');
   await page.setViewportSize({width:761,height:844});
   await expect(page.locator('.player-info')).not.toHaveCSS('display','contents');
+});
+
+test('RadioDirect native mobile controls share one row without scattered metadata', async ({page},info) => {
+  expect(BRAND,'isolated RadioDirect fixture').toBeTruthy();
+  await page.setViewportSize({width:390,height:844});
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await seed(page, {'radio-station-id':'stubru','radio-theme':'light','radio-albumart-visible':'false'},BRAND);
+  await page.locator('#playButton').click();
+  await playing(page);
+  await expect(page.locator('#trackTitle')).toHaveText('Testnummer');
+  // Simulate only the native-volume presentation and available route.
+  // Hardware/transport behavior remains covered by separate manual checks.
+  await page.evaluate(()=>{
+    document.querySelector('.control-row').classList.add('native-volume-mode');
+    document.querySelector('#volumeSlider').hidden=true;
+    document.querySelector('#routeWrap').hidden=false;
+  });
+  for(const width of [320,360,390,430]){
+    await page.setViewportSize({width,height:844});
+    for(const theme of ['light','dark']){
+      await page.evaluate(theme=>document.documentElement.dataset.theme=theme,theme);
+      const geometry=await page.evaluate(()=>{
+        const rect=s=>document.querySelector(s).getBoundingClientRect();
+        const p=rect('.player'), b=rect('#playButton'), v=rect('.control-row'), m=rect('#muteButton'), c=rect('#routeButton');
+        return {height:p.height, sameRow:Math.abs((b.top+b.bottom-v.top-v.bottom)/2)<=1,
+          ordered:b.right<=v.left+1&&m.right<=c.left+1,
+          touch:[m,c].every(r=>r.width>=44&&r.height>=44),
+          overflow:document.documentElement.scrollWidth>document.documentElement.clientWidth+1};
+      });
+      expect(geometry.sameRow).toBe(true);
+      expect(geometry.ordered).toBe(true);
+      expect(geometry.touch).toBe(true);
+      expect(geometry.overflow).toBe(false);
+      expect(geometry.height,'compact player with short metadata').toBeLessThanOrEqual(310);
+      await info.attach('native-compact-player-'+width+'-'+theme,{body:await page.screenshot({animations:'disabled'}),contentType:'image/png'});
+    }
+  }
+  await page.evaluate(()=>{
+    setTrack('A very long artist name with multiple collaborators','A very long song title with a subtitle and additional information');
+  });
+  const fits=await page.evaluate(()=>{
+    const p=document.querySelector('.player').getBoundingClientRect();
+    return [...document.querySelectorAll('#trackArtist,#trackTitle,.music-service-link:not([hidden])')]
+      .filter(el=>el.getClientRects().length).every(el=>{const r=el.getBoundingClientRect();return r.left>=p.left&&r.right<=p.right;});
+  });
+  expect(fits).toBe(true);
+  await page.evaluate(()=>document.documentElement.dataset.musicServicesVisible='false');
+  await expect(page.locator('#musicServiceLinks')).toBeHidden();
+  expect(await page.locator('#trackInfo').evaluate(el=>getComputedStyle(el).gridTemplateColumns.trim().split(/\s+/).length)).toBe(1);
 });
