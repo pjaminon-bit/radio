@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__.'/security-audit.php';
 
 // Local to one container: no client IPs, unbounded keys or external services.
 function radioGuardDirectory(): string {
@@ -112,6 +113,8 @@ function radioSecurityCount(string $key,?string $dir=null): void {
         rewind($lock);
         if (ftruncate($lock,0)) { fwrite($lock,(string)($count+1)); fflush($lock); }
     } finally { fclose($lock); }
+    // Test directories are isolated; never write fixture events to the real log.
+    if ($dir===null || $dir===radioGuardDirectory()) radioAuditEvent($key,true);
 }
 function radioSecurityCounters(?string $dir=null): array {
     $dir ??= radioGuardDirectory();
