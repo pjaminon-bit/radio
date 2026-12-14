@@ -4,6 +4,7 @@ require '/opt/radio/storage.php';
 require '/opt/radio/validate.php';
 require '/opt/radio/admin-mfa.php';
 require_once '/opt/radio/security-audit.php';
+require_once '/opt/radio/player-security.php';
 header('Cache-Control: no-store');
 header('Content-Type: application/json; charset=utf-8');
 header('X-Content-Type-Options: nosniff');
@@ -104,7 +105,7 @@ try {
             'concurrency'=>['metadata'=>4,'artwork'=>3,'image'=>4],
             'storage'=>['effective_max_mb'=>$cache['effective_max_mb'],'used_bytes'=>$cache['used_bytes'],
                 'free_bytes'=>$free===false?null:(int)$free,'reserve_mib'=>128,'image_max_mib'=>4,'image_max_pixels'=>16000000],
-            'policy_mode'=>'report-only','mfa_enabled'=>$mfa['secret']!==null,
+            'policy_mode'=>radioPlayerCspMode(),'mfa_enabled'=>$mfa['secret']!==null,
             'runtime'=>radioRuntimeStatus()
         ]);
     }
