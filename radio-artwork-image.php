@@ -13,6 +13,10 @@ if (!is_string($id) || !preg_match('/^[0-9a-f]{64}$/D', $id)) {
     http_response_code(404);
     exit;
 }
+$requestSlot=radioRequestSlot('image');
+if (!$requestSlot) {
+    header('Retry-After: 5'); http_response_code(503); exit;
+}
 try {
     $root = '/var/lib/radio/artwork';
     $image = openArtworkImage(artworkStore($root), $root, $id);
