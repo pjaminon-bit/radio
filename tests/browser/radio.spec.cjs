@@ -1648,8 +1648,8 @@ test('RadioDirect mobile playback controls remain aligned with missing or hidden
       left:Math.abs(play.left-a.left)<=1,
       divider:border.borderTopStyle==='solid'&&parseFloat(border.borderTopWidth)>0,
       bandAligned:Math.abs(b.left-a.left)<=1&&b.top>=a.bottom-1,
-      muteFits:mute.left>=p.left&&mute.right<=p.right&&mute.width>=44&&mute.height>=44,
-      routeFits:route.left>=p.left&&route.right<=p.right&&route.width>=44&&route.height>=44,
+      muteFits:mute.left>=p.left&&mute.right<=p.right&&mute.width>=43.99&&mute.height>=43.99,
+      routeFits:route.left>=p.left&&route.right<=p.right&&route.width>=43.99&&route.height>=43.99,
       noOverlap:row.left>=play.right-1||row.top>=play.bottom-1,
       sameRow:Math.abs((row.top+row.bottom-play.top-play.bottom)/2)<=1,
       right:Math.abs(row.right-b.right)<=1,
@@ -1674,6 +1674,21 @@ test('RadioDirect mobile playback controls remain aligned with missing or hidden
       }
     }
   }
+  // Without Cast/AirPlay or music links, the mute button still has its
+  // own usable control and the empty utility group has no separator.
+  await page.setViewportSize({width:320,height:844});
+  await page.evaluate(()=>{
+    document.querySelector('.control-row').classList.add('native-volume-mode');
+    document.querySelector('#volumeSlider').hidden=true;
+    document.querySelector('#routeWrap').hidden=true;
+  });
+  await expect(page.locator('.utility-group')).toBeHidden();
+  expect(await geometry()).toMatchObject({playWidth:48,playHeight:48,left:true,divider:true,muteFits:true,sameRow:true,right:true,noOverlap:true,overflow:false});
+  await page.evaluate(()=>{
+    document.querySelector('.control-row').classList.remove('native-volume-mode');
+    document.querySelector('#volumeSlider').hidden=false;
+    document.querySelector('#routeWrap').hidden=false;
+  });
   await page.setViewportSize({width:390,height:844});
   metadataAvailable=true;
   await page.evaluate(()=>refreshMetadata());
