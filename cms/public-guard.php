@@ -140,8 +140,7 @@ function radioRequestSlot(string $kind, ?string $dir=null) {
     return null;
 }
 function radioAllowProviderRequest(string $kind, ?string $dir=null, ?int $now=null): bool {
-    $limits=$dir===null?radioSecurityBudgetLimits():['metadata'=>180,'artwork'=>60,'image'=>120];
-    if ($kind==='csp') $limits['csp']=120;
+    $limits=$kind==='csp'?['csp'=>120]:($dir===null?radioSecurityBudgetLimits():['metadata'=>180,'artwork'=>60,'image'=>120]);
     if (!isset($limits[$kind])) throw new InvalidArgumentException('Unknown provider group');
     $dir ??= radioGuardDirectory();
     $now ??= time();
