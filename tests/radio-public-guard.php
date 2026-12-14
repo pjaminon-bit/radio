@@ -64,6 +64,18 @@ try {
     for ($i=0;$i<16;$i++) { $slot=radioRequestSlot('artwork',$dir); guardCheck(is_resource($slot),'Request slot missing'); $requests[]=$slot; }
     guardCheck(radioRequestSlot('artwork',$dir)===null,'Request admission exceeded');
     foreach ($requests as $slot) fclose($slot);
+    $policyDb=new PDO('sqlite::memory:',null,null,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);
+    guardCheck(radioSecurityPolicy($policyDb)['limits']===['metadata'=>180,'artwork'=>60,'image'=>120],'Default security policy');
+    guardCheck(radioSaveSecurityPolicy($policyDb,['metadata'=>120,'artwork'=>40,'image'=>80],0),'Save policy');
+    guardCheck(radioSecurityPolicy($policyDb)===['revision'=>1,'limits'=>['metadata'=>120,'artwork'=>40,'image'=>80]],'Policy roundtrip');
+    guardCheck(!radioSaveSecurityPolicy($policyDb,['metadata'=>120,'artwork'=>40,'image'=>80],0),'Stale policy accepted');
+    $rejected=false;
+    try { radioSaveSecurityPolicy($policyDb,['metadata'=>0,'artwork'=>40,'image'=>80],1); }
+    catch (InvalidArgumentException $e) { $rejected=true; }
+    guardCheck($rejected,'Unsafe policy accepted');
+    radioSecurityCount('csp_reports',$dir);
+    guardCheck(radioSecurityCounters($dir)['csp_reports']===1,'CSP count not registered');
+    guardCheck(radioSecurityCounters($dir)['artwork_rejected']>=1,'Rejection count missing');
     echo "Public provider guard checks passed\n";
 } finally {
     foreach (glob($dir.'/*') ?: [] as $file) unlink($file);
