@@ -4654,6 +4654,83 @@ function readRadioStringSet(key) {
     flex-wrap: wrap;
   }
 }
+
+/* The playback band is transparent to the desktop and legacy layouts.
+   On RadioDirect phones, keep the primary action beside the current track. */
+.playback-band { display: contents; }
+
+@media (max-width: 760px) {
+  :root[data-radio-brand="radiodirect"]:not([data-track-info-visible="false"]) .playback-band:has(> .track:not([hidden])) {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    display: grid;
+    grid-template-columns: 48px minmax(0, 1fr);
+    align-items: center;
+    gap: var(--ui-space-2);
+    min-width: 0;
+    margin-top: var(--ui-space-3);
+    padding-top: var(--ui-space-3);
+    border-top: 1px solid var(--studio-line);
+  }
+  :root[data-radio-brand="radiodirect"]:not([data-track-info-visible="false"]) .playback-band:has(> .track:not([hidden])) > .track {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: center;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  :root[data-radio-brand="radiodirect"]:not([data-track-info-visible="false"]) .playback-band:has(> .track:not([hidden])) > .controls {
+    display: contents;
+  }
+  :root[data-radio-brand="radiodirect"]:not([data-track-info-visible="false"]) .playback-band:has(> .track:not([hidden])) .play-button {
+    grid-column: 1;
+    grid-row: 1;
+    width: 48px;
+    height: 48px;
+    flex-basis: 48px;
+    align-self: center;
+  }
+  :root[data-radio-brand="radiodirect"]:not([data-track-info-visible="false"]) .playback-band:has(> .track:not([hidden])) .play-button svg {
+    width: 27px;
+    height: 27px;
+  }
+  :root[data-radio-brand="radiodirect"]:not([data-track-info-visible="false"]) .playback-band:has(> .track:not([hidden])) .secondary-controls {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    justify-self: end;
+    width: min(100%, 340px);
+    max-width: 100%;
+    min-width: 0;
+  }
+  :root[data-radio-brand="radiodirect"]:not([data-track-info-visible="false"]) .playback-band:has(> .track:not([hidden])) .secondary-controls:has(.native-volume-mode) {
+    width: fit-content;
+    max-width: 100%;
+  }
+  :root[data-radio-brand="radiodirect"]:not([data-track-info-visible="false"]) .playback-band:has(> .track:not([hidden])) .control-row.native-volume-mode {
+    margin-inline: auto 0;
+    padding-inline: var(--ui-space-1);
+  }
+}
+@media (min-width: 390px) and (max-width: 760px) {
+  /* Native volume has no slider. Fit the three quiet utilities to the
+     right of the metadata when there is room; leave a separate full-width
+     lane for adjustable volume, narrow phones, timers and status messages. */
+  :root[data-radio-brand="radiodirect"]:not([data-track-info-visible="false"]) .playback-band:has(> .track:not([hidden])):has(.native-volume-mode):not(:has(.sleep-wrap:not([hidden]), .status:not(:empty):not(.status-live-only))) {
+    grid-template-columns: 48px minmax(0, 1fr) auto;
+  }
+  :root[data-radio-brand="radiodirect"]:not([data-track-info-visible="false"]) .playback-band:has(> .track:not([hidden])):has(.native-volume-mode):not(:has(.sleep-wrap:not([hidden]), .status:not(:empty):not(.status-live-only))) .secondary-controls {
+    grid-column: 3;
+    grid-row: 1;
+    align-self: center;
+  }
+  :root[data-radio-brand="radiodirect"]:not([data-track-info-visible="false"]) .playback-band:has(> .track:not([hidden])):has(.native-volume-mode):not(:has(.sleep-wrap:not([hidden]), .status:not(:empty):not(.status-live-only))) .track-artist {
+    font-size: 15px;
+  }
+  :root[data-radio-brand="radiodirect"]:not([data-track-info-visible="false"]) .playback-band:has(> .track:not([hidden])):has(.native-volume-mode):not(:has(.sleep-wrap:not([hidden]), .status:not(:empty):not(.status-live-only))) .track-title {
+    font-size: 13px;
+  }
+}
 </style>
 </head>
 
@@ -4882,6 +4959,8 @@ function readRadioStringSet(key) {
           hidden
         ></div>
 
+
+        <div class="playback-band">
 
         <div
           id="trackInfo"
@@ -5367,6 +5446,8 @@ function readRadioStringSet(key) {
           </div>
 
         </div>
+
+        </div><!-- playback-band -->
 
       </div>
 

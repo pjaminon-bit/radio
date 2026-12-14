@@ -1418,34 +1418,34 @@ test('RadioDirect integrated mobile player preserves playback and fits both them
       const geometry=await page.evaluate(()=>{
         const rect=selector=>document.querySelector(selector).getBoundingClientRect();
         const player=rect('.player'), art=rect('#stationArtwork'), heading=rect('.radio-station-heading');
-        const controls=rect('.controls'), play=rect('#playButton'), share=rect('#radioShareButton');
+        const band=rect('.playback-band'), play=rect('#playButton'), share=rect('#radioShareButton');
         const toolbar=rect('.station-toolbar');
         const track=rect('#trackInfo'), artist=rect('#trackArtist'), song=rect('#trackTitle');
         const secondary=rect('.secondary-controls');
         const links=[...document.querySelectorAll('.music-services-button')].filter(el=>el.getClientRects().length).map(el=>el.getBoundingClientRect());
         const fits=r=>r.left>=player.left-1&&r.right<=player.right+1&&r.top>=player.top-1&&r.bottom<=player.bottom+1;
         return {sideBySide:art.right<=heading.left+1, artWidth:art.width,
-          fullTrack:Math.abs(track.left-art.left)<1&&Math.abs(track.right-heading.right)<1&&track.top>=art.bottom-1,
-          artistAligned:Math.abs(artist.left-art.left)<1,
-          trackBeforeControls:track.bottom<=controls.top+1,
-          centered:Math.abs((Math.min(play.left,secondary.left)+Math.max(play.right,secondary.right)-player.left-player.right)/2)<1,
+          fullBand:Math.abs(band.left-art.left)<1&&Math.abs(band.right-heading.right)<1&&band.top>=art.bottom-1,
+          artistAligned:Math.abs(artist.left-track.left)<1,
+          trackBeforeUtilities:track.bottom<=secondary.top+1||track.right<=secondary.left+1,
+          playAligned:Math.abs(play.left-art.left)<1&&play.right<=track.left+1&&Math.abs((play.top+play.bottom-track.top-track.bottom)/2)<=1,
           textGrouped:song.top>=artist.bottom-1&&song.top-artist.bottom<=4&&Math.abs(song.left-artist.left)<1,
-          serviceAlignment:links.length===1&&document.querySelector('.control-row .utility-group').contains(document.querySelector('#musicServicesButton'))&&links.every(r=>r.top>=track.bottom-1),
-          below:controls.top>=art.bottom-1&&controls.top>=heading.bottom-1,
+          serviceAlignment:links.length===1&&document.querySelector('.control-row .utility-group').contains(document.querySelector('#musicServicesButton'))&&links.every(r=>r.top>=track.bottom-1||r.left>=track.right-1),
+          below:band.top>=art.bottom-1&&band.top>=heading.bottom-1,
           aligned:Math.abs(toolbar.left-player.left)<1&&Math.abs(toolbar.right-player.right)<1,
           controlsFit:[play,share,...links].every(fits),
           touch:share.width>=44&&share.height>=44&&links.every(r=>r.width>=44&&r.height>=44),
           overflow:document.documentElement.scrollWidth>document.documentElement.clientWidth+1};
       });
       expect(geometry.sideBySide).toBe(true);
-      expect(geometry.fullTrack).toBe(true);
+      expect(geometry.fullBand).toBe(true);
       expect(geometry.artistAligned).toBe(true);
       expect(geometry.textGrouped).toBe(true);
       expect(geometry.serviceAlignment).toBe(true);
-      expect(geometry.trackBeforeControls).toBe(true);
+      expect(geometry.trackBeforeUtilities).toBe(true);
       expect(geometry.artWidth).toBeGreaterThanOrEqual(80);
       expect(geometry.artWidth).toBeLessThanOrEqual(96);
-      expect(geometry.centered).toBe(true);
+      expect(geometry.playAligned).toBe(true);
       expect(geometry.below).toBe(true);
       expect(geometry.aligned).toBe(true);
       expect(geometry.controlsFit).toBe(true);
@@ -1501,12 +1501,18 @@ test('RadioDirect native mobile controls share one row without scattered metadat
       const geometry=await page.evaluate(()=>{
         const rect=s=>document.querySelector(s).getBoundingClientRect();
         const p=rect('.player'), b=rect('#playButton'), v=rect('.control-row'), m=rect('#muteButton'), c=rect('#routeButton'), s=rect('#musicServicesButton');
-        return {height:p.height, sameRow:Math.abs((b.top+b.bottom-v.top-v.bottom)/2)<=1&&Math.abs(m.top-s.top)<=1&&Math.abs(c.top-s.top)<=1,
-          ordered:b.right<=v.left+1&&m.right<=c.left+1&&c.right<=s.left+1,
-          touch:[m,c,s].every(r=>r.width>=44&&r.height>=44),
+        const track=rect('#trackInfo'), art=rect('#stationArtwork');
+        return {height:p.height, sameRow:Math.abs((b.top+b.bottom-v.top-v.bottom)/2)<=1,
+          trackBesidePlay:Math.abs(b.left-art.left)<=1&&b.right<=track.left+1&&Math.abs((b.top+b.bottom-track.top-track.bottom)/2)<=1,
+          utilitiesBelow:v.top>=Math.max(b.bottom,track.bottom)-1,
+          utilitiesBeside:track.right<=v.left+1,
+          ordered:m.right<=c.left+1&&c.right<=s.left+1&&Math.abs(m.top-s.top)<=1&&Math.abs(c.top-s.top)<=1,
+          touch:[b,m,c,s].every(r=>r.width>=44&&r.height>=44),
           overflow:document.documentElement.scrollWidth>document.documentElement.clientWidth+1};
       });
-      expect(geometry.sameRow).toBe(true);
+      expect(geometry.trackBesidePlay).toBe(true);
+      expect(geometry.sameRow).toBe(width>=390);
+      expect(width>=390?geometry.utilitiesBeside:geometry.utilitiesBelow).toBe(true);
       expect(geometry.ordered).toBe(true);
       expect(geometry.touch).toBe(true);
       expect(geometry.overflow).toBe(false);
