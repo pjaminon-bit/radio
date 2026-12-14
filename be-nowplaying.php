@@ -132,43 +132,50 @@ $stations = array(
     'mnmhits' => array(
         'kind' => 'vrt-icy',
         'stream' => 'https://icecast.vrtcdn.be/mnm_hits-high.mp3',
+        'metadata_stream' => 'https://quantumcast.vrtcdn.be/mnm_hits/mp3-128/quantumcast.vrtcdn.be/',
         'label' => 'MNM Hits',
-        'playlist_url' => 'https://nuopderadio.be/mnm-hits/'
+        'playlist_urls' => ['https://nuopderadio.be/mnm-hits/', 'https://nuopstubru.appspot.com/mnm-hits/']
     ),
 
     'dejarennul' => array(
         'kind' => 'vrt-icy',
         'stream' => 'https://icecast.vrtcdn.be/stubru_dejarennul-high.mp3',
+        'metadata_stream' => 'https://quantumcast.vrtcdn.be/stubru-dejarennul/mp3-128/quantumcast.vrtcdn.be/',
         'label' => 'De Jaren Nul'
     ),
 
     'bruut' => array(
         'kind' => 'vrt-icy',
         'stream' => 'https://icecast.vrtcdn.be/stubru_bruut-high.mp3',
+        'metadata_stream' => 'https://quantumcast.vrtcdn.be/stubru-zware/mp3-128/quantumcast.vrtcdn.be/',
         'label' => 'Bruut'
     ),
 
     'untz' => array(
         'kind' => 'vrt-icy',
         'stream' => 'https://icecast.vrtcdn.be/stubru_untz-high.mp3',
+        'metadata_stream' => 'https://quantumcast.vrtcdn.be/stubru-untz/mp3-128/quantumcast.vrtcdn.be/',
         'label' => 'UNTZ'
     ),
 
     'vuurland' => array(
         'kind' => 'vrt-icy',
         'stream' => 'https://icecast.vrtcdn.be/stubru_tgs-high.mp3',
+        'metadata_stream' => 'https://quantumcast.vrtcdn.be/stubru-vuurland/mp3-128/quantumcast.vrtcdn.be/',
         'label' => 'Vuurland'
     ),
 
     'radio2relax' => array(
         'kind' => 'vrt-icy',
         'stream' => 'https://icecast.vrtcdn.be/radio2_relax-high.mp3',
+        'metadata_stream' => 'https://quantumcast.vrtcdn.be/radio2-unwind/mp3-128/quantumcast.vrtcdn.be/',
         'label' => 'Radio 2 Relax'
     ),
 
     'ketnethits' => array(
         'kind' => 'vrt-icy',
         'stream' => 'https://icecast.vrtcdn.be/ketnetradio-high.mp3',
+        'metadata_stream' => 'https://quantumcast.vrtcdn.be/ketnet_hits/mp3-128/quantumcast.vrtcdn.be/',
         'label' => 'Ketnet Hits'
     ),
 
@@ -274,38 +281,34 @@ if ($config['kind'] === 'vrt-html' || $config['kind'] === 'vrt-radiomenu') {
         $trackSource = 'vrt-graphql';
     }
 
-} elseif (in_array($config['kind'], array('vrt-icy','christmas-icy'), true)) {
-    /* Losstaande ICY-bron voor nieuwe digitale muziekkanalen.
-     * De bestaande VRT-playlistlogica blijft ongewijzigd. */
-    // MNM Hits supplies only station identification on ICY. The existing
-    // playlist mirror has actual track rows; accept only its recent first row.
-    $result = null;
-    if (isset($config['playlist_url'])) {
-        require_once '/opt/radio/vrt-playlist.php';
-        $request = httpRequest($config['playlist_url'], 'GET',
-            ['Accept: text/html', 'Cache-Control: no-cache', 'Pragma: no-cache'], null, 3);
-        if ($request['ok'] && $request['body'] !== '') {
-            $result = recentVrtPlaylistTrack($request['body']);
-        }
-        if (isset($result['artist'], $result['title'])) {
-            $track = $result;
-            $trackSource = $config['playlist_url'];
-        } elseif (($result['error'] ?? '') === 'playlist_current_item_not_track') {
-            $errors[] = $result['error'];
-        } else {
-            if (isset($result['error'])) $errors[] = $result['error'];
-            $result = fetchVrtIcyTrack($config['stream'], $config['label'], 3);
-        }
+} elseif ($config['kind'] === 'vrt-icy') {
+    // The broadcaster now lists new Quantumcast endpoints. Keep the existing
+    // audio URLs unchanged and try the current metadata endpoints first, after
+    // the known fresh playlist mirrors for MNM Hits. No old track is invented.
+    require_once '/opt/radio/vrt-playlist.php';
+    $result = resolveVrtThemeTrack($config,
+        static function ($url, $timeout) {
+            $request = httpRequest($url, 'GET',
+                ['Accept: text/html', 'Cache-Control: no-cache', 'Pragma: no-cache'], null, $timeout);
+            return $request['ok'] && $request['body'] !== ''
+                ? recentVrtPlaylistTrack($request['body'])
+                : ['error'=>'playlist_request_failed'];
+        },
+        static function ($url, $label, $timeout) {
+            return fetchVrtIcyTrack($url, $label, $timeout);
+        });
+    if (isset($result['artist'], $result['title'])) {
+        $track = ['artist'=>$result['artist'], 'title'=>$result['title']];
+        $trackSource = $result['source'];
     } else {
-        $result = fetchVrtIcyTrack($config['stream'], $config['label'], $config['kind'] === 'christmas-icy' ? 5 : 7);
+        $errors[] = $result['error'] ?? 'vrt_theme_track_unavailable';
     }
-    if ($track === null && isset($result['artist'], $result['title'])) {
-        $track = array('artist' => $result['artist'], 'title' => $result['title']);
-        if ($config['kind'] === 'christmas-icy') {
-            require_once '/opt/radio/christmas-metadata.php';
-            $track = normalizeChristmasTrack($track, $station);
-        }
-        $trackSource = $config['kind'] === 'christmas-icy' ? 'christmas-icy' : 'vrt-icy';
+} elseif ($config['kind'] === 'christmas-icy') {
+    $result = fetchVrtIcyTrack($config['stream'], $config['label'], 5);
+    if (isset($result['artist'], $result['title'])) {
+        require_once '/opt/radio/christmas-metadata.php';
+        $track = normalizeChristmasTrack(['artist'=>$result['artist'], 'title'=>$result['title']], $station);
+        $trackSource = 'christmas-icy';
     } elseif (isset($result['error'])) {
         $errors[] = $result['error'];
     }
@@ -1113,7 +1116,7 @@ function fetchVrtIcyTrack($url, $stationLabel, $timeout = 7)
     $artist = strtolower($track['artist']);
     $label = strtolower(cleanText($stationLabel));
     if ($artist === $label || $artist === 'vrt' ||
-        preg_match('/^(vrt\s+)?(studio brussel|radio\s*2|mnm(?:\s+hits)?|ketnet(?:\s+hits)?)$/i', $artist)) {
+        preg_match('/^(vrt\s+)?(studio brussel(?:\s+(?:zware gitaren|bruut|de jaren nul|untz|vuurland))?|radio\s*2(?:\s+relax)?|mnm(?:\s+hits)?|ketnet(?:\s+hits)?)$/i', $artist)) {
         return array('error' => 'icy_station_ident');
     }
     return $track;

@@ -35,3 +35,27 @@ function recentVrtPlaylistTrack($html, ?DateTimeImmutable $now = null) {
     }
     return ['error'=>'playlist_current_item_missing'];
 }
+
+
+// Keep attempts sequential under a shared budget below the browser's
+// 6500ms request timeout. A recent explicit non-music row is authoritative.
+function resolveVrtThemeTrack(array $config, callable $playlist, callable $icy): array {
+    $deadline = microtime(true) + 5.5;
+    $last = ['error'=>'vrt_theme_track_unavailable'];
+    foreach ($config['playlist_urls'] ?? [] as $url) {
+        $remaining = $deadline - microtime(true);
+        if ($remaining < 0.1) return $last;
+        $result = $playlist($url, min(1.75, $remaining));
+        if (isset($result['artist'], $result['title'])) return $result + ['source'=>$url];
+        $last = $result;
+        if (($result['error'] ?? '') === 'playlist_current_item_not_track') return $result;
+    }
+    foreach (array_unique(array_filter([$config['metadata_stream'] ?? null, $config['stream'] ?? null])) as $url) {
+        $remaining = $deadline - microtime(true);
+        if ($remaining < 0.1) return $last;
+        $result = $icy($url, $config['label'], min(3.0, $remaining));
+        if (isset($result['artist'], $result['title'])) return $result + ['source'=>'vrt-icy'];
+        $last = $result;
+    }
+    return $last;
+}
