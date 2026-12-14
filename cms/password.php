@@ -25,4 +25,6 @@ try {
         (posix_geteuid() === 0 && !chown($tmp, 'www-data')) ||
         !rename($tmp, DATA_DIR . '/admin.hash')) throw new RuntimeException('Opslaan mislukt');
 } finally { if (is_file($tmp)) unlink($tmp); }
+require_once __DIR__.'/security-audit.php';
+radioAuditEvent('password_changed');
 echo "Wachtwoord opgeslagen. Log in op /beheer/.\n";
