@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once '/opt/radio/public-guard.php';
+require_once '/opt/radio/player-security.php';
 header('Cache-Control: no-store');
 header('X-Content-Type-Options: nosniff');
 if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
@@ -15,5 +16,8 @@ $report=json_decode($raw,true,8);
 if (!is_array($report) || !is_array($report['csp-report'] ?? null)) { http_response_code(400); exit; }
 // Untrusted telemetry: aggregate only. Never persist URLs, source samples,
 // user agents or addresses. A saturated budget silently drops reports.
-if (radioAllowProviderRequest('csp')) radioSecurityCount('csp_reports');
+if (radioAllowProviderRequest('csp')) {
+    radioSecurityCount('csp_reports');
+    foreach (radioCspReportKeys($report['csp-report']) as $key) radioSecurityCount($key);
+}
 http_response_code(204);

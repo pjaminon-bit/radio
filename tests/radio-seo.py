@@ -5,6 +5,7 @@ from html.parser import HTMLParser
 import xml.etree.ElementTree as ET
 import json
 import gzip
+import re
 
 BASE = "http://127.0.0.1:8080"
 ORIGIN = "https://radio.holox.nl"
@@ -50,15 +51,36 @@ def get(path):
         assert response.getheader('X-Robots-Tag') == 'noindex, follow', 'Default is pre-launch mode'
         return response.read().decode()
 
-# Compare wire size against the exact uncompressed document.
-# This is a transfer-size gate, not a Core Web Vitals measurement.
-raw = get("/").encode()
-request = urllib.request.Request(BASE+"/", headers={"Accept-Encoding": "gzip"})
-with urllib.request.urlopen(request, timeout=10) as response:
-    compressed = response.read()
-    assert response.getheader("Content-Encoding") == "gzip"
-    assert "accept-encoding" in response.getheader("Vary", "").lower()
-assert gzip.decompress(compressed) == raw
+# Every HTML response has its own unpredictable CSP nonce. Validate each
+# nonce against its response header and normalize only matching script attributes.
+def normalized_player(body, policy):
+    match = re.search(rb"'nonce-([A-Za-z0-9+/]{32})'", policy.encode())
+    assert match, "Missing CSP nonce in policy"
+    nonce = match.group(1)
+    attributes = re.findall(rb'<script nonce="([^"]+)">', body)
+    assert attributes and all(value == nonce for value in attributes), "Script nonce/header mismatch"
+    return nonce, body.replace(b'<script nonce="' + nonce + b'">', b'<script nonce="[CSP]">')
+
+def public_html(path, encoding="identity"):
+    request = urllib.request.Request(BASE+path, headers={"Accept-Encoding": encoding})
+    with urllib.request.urlopen(request, timeout=10) as response:
+        assert response.status == 200
+        assert response.getheader("X-Robots-Tag") == "noindex, follow"
+        body = response.read()
+        if encoding == "gzip":
+            assert response.getheader("Content-Encoding") == "gzip"
+            assert "accept-encoding" in response.getheader("Vary", "").lower()
+        else:
+            assert response.getheader("Content-Encoding") in (None, "identity")
+        return body, response.getheader("Content-Security-Policy-Report-Only", "")
+
+# Verify lossless compression and the existing transfer-size gate.
+raw, raw_policy = public_html("/")
+compressed, compressed_policy = public_html("/", "gzip")
+raw_nonce, raw_normalized = normalized_player(raw, raw_policy)
+gzip_nonce, gzip_normalized = normalized_player(gzip.decompress(compressed), compressed_policy)
+assert gzip_nonce != raw_nonce, "CSP nonce reused across responses"
+assert gzip_normalized == raw_normalized
 assert len(compressed) < len(raw)*0.60, (len(compressed), len(raw))
 print(f"Public HTML transfer: {len(compressed)} bytes gzip vs {len(raw)} bytes identity")
 
@@ -178,7 +200,12 @@ for path in sorted(station_paths):
 root_html = get("/")
 root_view = json.loads(get("/?radio-view=1"))
 assert root_view["path"] == "/" and root_view["head"] in root_html and root_view["content"] in root_html
-assert get("/radio/538/?campaign=test") == get("/radio/538")
+redirect_body, redirect_policy = public_html("/radio/538/?campaign=test")
+canonical_body, canonical_policy = public_html("/radio/538")
+redirect_nonce, redirect_normalized = normalized_player(redirect_body, redirect_policy)
+canonical_nonce, canonical_normalized = normalized_player(canonical_body, canonical_policy)
+assert redirect_nonce != canonical_nonce
+assert redirect_normalized == canonical_normalized
 try:
     get("/radio/nonexistent-station")
     raise AssertionError("Unknown station must not return 200")

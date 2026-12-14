@@ -5,6 +5,7 @@ const path = require('node:path');
 const ROOT = process.env.RADIO_TEST_URL || 'http://127.0.0.1:8080';
 const CATALOG = process.env.RADIO_CATALOG_TEST_URL;
 const BRAND = process.env.RADIO_BRAND_TEST_URL;
+const CSP = process.env.RADIO_CSP_TEST_URL;
 const title = page => page.locator('#stationTitle');
 const card = (page, id) => page.locator('.station[data-station-id="' + id + '"]');
 const tab = (page, code) => page.locator('[data-radio-tab="' + (code==='LOCAL_NL'?'NL':code) + '"]');
@@ -43,7 +44,7 @@ test.beforeEach(async ({ page }) => {
   });
   await page.route('**/*', async route => {
     const url = new URL(route.request().url());
-    const local = [ROOT, CATALOG, BRAND].filter(Boolean).some(root => new URL(root).origin === url.origin);
+    const local = [ROOT, CATALOG, BRAND, CSP].filter(Boolean).some(root => new URL(root).origin === url.origin);
     if (!local) return route.abort();
     if (url.pathname === '/be-nowplaying.php') {
       return route.fulfill({ json: { artist: 'Testartiest', title: 'Testnummer', program: 'Testprogramma' } });
@@ -1652,4 +1653,30 @@ test('RadioDirect mobile music disclosure keeps original track search links and 
   await page.evaluate(()=>clearTrack());
   await expect(button).toBeHidden();
   await playing(page);
+});
+
+
+test('opt-in public CSP initializes the player and prevents unapproved inline scripts', async ({page}) => {
+  test.skip(!CSP,'Requires isolated enforcement-mode container');
+  const response=await page.goto(new URL('/radio/538',CSP).href);
+  const headers=response.headers();
+  expect(headers['content-security-policy']).toContain("script-src-attr 'none'");
+  expect(headers['content-security-policy-report-only']).toBeUndefined();
+  await expect(title(page)).toHaveText('Radio 538');
+  const nonce=await page.locator('script[nonce]').first().evaluate(node=>node.nonce);
+  expect(nonce).toMatch(/^[A-Za-z0-9+/]{32}$/);
+  expect(headers['content-security-policy']).toContain("'nonce-"+nonce+"'");
+  await page.evaluate(()=>{
+    const unapproved=document.createElement('script');
+    unapproved.textContent='window.radioFixtureUnapprovedScript = true;';
+    document.body.append(unapproved);
+    unapproved.remove();
+  });
+  expect(await page.evaluate(()=>window.radioFixtureUnapprovedScript)).toBeUndefined();
+  await page.locator('#playButton').click();
+  await playing(page);
+  await page.reload();
+  const next=await page.locator('script[nonce]').first().evaluate(node=>node.nonce);
+  expect(next).not.toBe(nonce);
+  await expect(title(page)).toHaveText('Radio 538');
 });

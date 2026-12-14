@@ -155,9 +155,19 @@ def smoke():
                 with urllib.request.urlopen(request, timeout=8) as response:
                     if response.status != 200:
                         raise ValueError("Unexpected HTTP status")
-                    return response.read()
-            actual = json.loads(read("/radio-version.json"))["build"]
-            if actual == expected and b'id="stationTitle"' in read("/"):
+                    if not response.geturl().startswith("https://"):
+                        raise ValueError("Public verification must stay on HTTPS")
+                    content = response.read(4 * 1024 * 1024 + 1)
+                    if len(content)>4 * 1024 * 1024:
+                        raise ValueError("Oversized smoke response")
+                    return content, response.headers
+            version, version_headers = read("/radio-version.json")
+            actual = json.loads(version)["build"]
+            body, headers = read("/")
+            if (actual == expected and b'id="stationTitle"' in body
+                    and headers.get("X-Content-Type-Options") == "nosniff"
+                    and "object-src 'none'" in headers.get("Content-Security-Policy", "")
+                    and "no-cache" in version_headers.get("Cache-Control", "")):
                 print(f"Live player responds with tested build {expected}.")
                 return
             print(f"Waiting for tested build {expected} (attempt {attempt + 1}/24).")

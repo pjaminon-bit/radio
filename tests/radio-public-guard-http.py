@@ -53,7 +53,7 @@ try:
     assert status == 200 and json.loads(body)["title"] == "Fixture song"
     assert "debug" not in json.loads(body)
     status, headers, body = get("/be-nowplaying.php?station=stubru&debug=1")
-    assert status == 200 and json.loads(body)["debug"] == {"fixture": True}
+    assert status == 200 and "debug" not in json.loads(body), "Public debug query must not bypass production default"
     for path in [
         "/be-nowplaying.php?station=mnm",
         "/be-nowplaying.php?station=klara&debug=1",
@@ -79,17 +79,33 @@ try:
     assert headers.get("strict-transport-security") == "max-age=31536000"
     assert "camera=()" in headers.get("permissions-policy","")
     assert "object-src 'none'" in headers.get("content-security-policy-report-only","")
-    assert "content-security-policy" not in headers, "Public CSP must remain report-only"
+    policy=headers["content-security-policy"]
+    assert "object-src 'none'" in policy and "base-uri 'self'" in policy
+    assert "script-src" not in policy, "Full policy must be opt-in"
+    import re
+    nonce=re.search(r"'nonce-([A-Za-z0-9+/]{32})'",headers["content-security-policy-report-only"])
+    assert nonce and ('nonce="'+nonce.group(1)+'"').encode() in body
+    _, next_headers, next_body=get("/")
+    next_nonce=re.search(r"'nonce-([A-Za-z0-9+/]{32})'",next_headers["content-security-policy-report-only"])
+    assert next_nonce and nonce.group(1)!=next_nonce.group(1)
+    assert ('nonce="'+next_nonce.group(1)+'"').encode() in next_body
+    for asset in ("/radio-sw.js","/android-chrome-192x192.png","/radio-version.json"):
+        status, asset_headers, _=get(asset)
+        assert status==200 and asset_headers.get("x-content-type-options")=="nosniff"
+        assert asset_headers.get("strict-transport-security")=="max-age=31536000"
     assert "report-uri /radio-csp-report.php" in headers["content-security-policy-report-only"]
     conn = http.client.HTTPConnection("127.0.0.1",8080,timeout=10)
     try:
-        conn.request("POST","/radio-csp-report.php",body=json.dumps({"csp-report":{"effective-directive":"script-src-elem"}}),headers={"Content-Type":"application/csp-report"})
+        conn.request("POST","/radio-csp-report.php",body=json.dumps({"csp-report":{"effective-directive":"script-src-elem","blocked-uri":"inline"}}),headers={"Content-Type":"application/csp-report"})
         report = conn.getresponse()
         assert report.status == 204
         report.read()
     finally:
         conn.close()
     assert get("/radio-csp-report.php")[0] == 405
+    counts=json.loads(subprocess.check_output(["docker","exec","-u","www-data","radio","php","-r",
+        'require "/opt/radio/public-guard.php"; echo json_encode(radioSecurityCounters());'],text=True))
+    assert counts["csp_script"]>=1 and counts["csp_inline"]>=1
     status, headers, _ = get("/beheer/")
     assert status == 200 and "default-src 'none'" in headers.get("content-security-policy","")
     assert headers.get("x-frame-options") == "DENY"

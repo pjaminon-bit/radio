@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require_once '/opt/radio/storage.php';
 require_once '/opt/radio/seo.php';
+require_once '/opt/radio/player-security.php';
 header('Cache-Control: private, no-cache, max-age=0, must-revalidate');
 $path=explode('?',$_SERVER['REQUEST_URI'] ?? '/',2)[0];
 if (in_array($path,['/radio.html','/player.php'],true) ||
@@ -47,6 +48,11 @@ try {
         echo seoSitemap($pages,$brand); return;
     }
     header('Content-Type: text/html; charset=utf-8');
+    // Keep nonce-bearing HTML out of shared/ordinary HTTP caches. The
+    // service worker deliberately stores its own complete offline response.
+    header('Cache-Control: private, no-cache, no-store, max-age=0, must-revalidate');
+    $nonce=base64_encode(random_bytes(24));
+    radioPlayerCspHeaders($nonce);
     if (!isset($pages[$path])) {
         http_response_code(404); header('X-Robots-Tag: noindex');
         echo radioInfoDocument($brand,'<title>Pagina niet beschikbaar | '.seoEscape($brand['name']).'</title><meta name="robots" content="noindex">','Pagina niet beschikbaar','<p>Deze pagina of zender is momenteel niet beschikbaar. <a href="/">Bekijk alle radiozenders</a>.</p>');
@@ -82,6 +88,8 @@ try {
     }
     $html=file_get_contents(__DIR__.'/radio.html');
     if ($html===false) throw new RuntimeException('Template');
+    // Only the trusted template is modified, before catalog/user data is inserted.
+    $html=radioNonceScripts($html,$nonce);
     if ($state['revision']) {
         $christmasEnabled=$catalog['settings']['christmasEnabled'] ?? false;
         $catalog['stations']=array_values(array_filter($catalog['stations'],fn($s)=>empty($s['hidden']) && ($christmasEnabled || empty($s['christmas']))));

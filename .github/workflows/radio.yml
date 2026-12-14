@@ -31,13 +31,15 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: python3 scripts/ci-reuse.py gate
       - name: Verify CI reuse policy
-        run: python3 -m unittest discover -s tests -p test_ci_reuse.py
+        run: |
+          python3 -m unittest discover -s tests -p test_ci_reuse.py
+          python3 -m unittest discover -s tests -p test_security_gate.py
       - name: Verify generated radio source and inline JavaScript
         if: steps.reuse.outputs.reused != 'true'
         run: node scripts/build-radio.cjs --check
       - run: node --test tests/radio-local-assets.test.cjs
         if: steps.reuse.outputs.reused != 'true'
-      - run: docker build -t radiodirect-ci .
+      - run: docker build --pull -t radiodirect-ci .
         if: steps.reuse.outputs.reused != 'true'
       - name: Check PHP and Apache
         if: steps.reuse.outputs.reused != 'true'
@@ -63,7 +65,10 @@ jobs:
           grep -Ei '^Cache-Control:.*no-cache' /tmp/radio-root.headers
           test "$(curl -sS -o /dev/null -w '%{http_code}' 'http://127.0.0.1:8080/radio.html?legacy=1')" = 301
           test "$(curl -sS -L -o /tmp/radio-legacy.html -w '%{url_effective}' 'http://127.0.0.1:8080/radio.html?legacy=1')" = 'http://127.0.0.1:8080/?legacy=1'
-          cmp /tmp/radio.html /tmp/radio-legacy.html
+          # Only the unique per-response CSP nonce may differ after the redirect.
+          sed -E 's/ nonce="[A-Za-z0-9+\/]{32}"/ nonce="[CSP]"/g' /tmp/radio.html > /tmp/radio-normalized.html
+          sed -E 's/ nonce="[A-Za-z0-9+\/]{32}"/ nonce="[CSP]"/g' /tmp/radio-legacy.html > /tmp/radio-legacy-normalized.html
+          cmp /tmp/radio-normalized.html /tmp/radio-legacy-normalized.html
       - name: Verify authenticated CMS API in disposable container
         if: steps.reuse.outputs.reused != 'true'
         env:
@@ -84,6 +89,8 @@ jobs:
         if: steps.reuse.outputs.reused != 'true'
         run: |
           docker run -d --name radio-brand -p 127.0.0.1:8083:80 radiodirect-ci
+          docker run -d --name radio-csp -e RADIO_PUBLIC_CSP=enforce -p 127.0.0.1:8084:80 radiodirect-ci
+          curl --retry 10 --retry-all-errors --retry-delay 1 --max-time 5 -fsS http://127.0.0.1:8084/ -o /dev/null
           docker exec -u www-data radio-brand php -r 'require "/opt/radio/storage.php"; require_once "/opt/radio/branding.php"; $c=readCatalog()["catalog"]; $c["settings"]["branding"]=RADIODIRECT_PRESET; if (!publish($c,0)) exit(1);'
           curl --retry 10 --retry-all-errors --retry-delay 1 --max-time 5 -fsS http://127.0.0.1:8083/ -o /tmp/radio-brand.html
       - uses: actions/setup-node@v7
@@ -102,6 +109,7 @@ jobs:
           RADIO_TEST_URL: http://127.0.0.1:8080
           RADIO_CATALOG_TEST_URL: http://127.0.0.1:8081
           RADIO_BRAND_TEST_URL: http://127.0.0.1:8083
+          RADIO_CSP_TEST_URL: http://127.0.0.1:8084
         run: npm run test:browser
       - name: Security scanning (Gitleaks, Trivy, Semgrep, ZAP)
         if: steps.reuse.outputs.reused != 'true'
@@ -139,7 +147,7 @@ jobs:
           retention-days: 14
       - name: Remove isolated test containers
         if: always() && steps.reuse.outputs.reused != 'true'
-        run: docker rm -f radio radio-catalog radio-admin radio-brand || true
+        run: docker rm -f radio radio-catalog radio-admin radio-brand radio-csp || true
   deploy:
     needs: test
     if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
@@ -168,15 +176,15 @@ jobs:
           TOKEN: ${{ secrets.COOLIFY_TOKEN }}
         run: |
           if [ -z "$URL" ] || [ -z "$TOKEN" ]; then
-            echo 'Coolify deployment skipped: configure COOLIFY_WEBHOOK and COOLIFY_TOKEN.' >> "$GITHUB_STEP_SUMMARY"
+            echo 'No Coolify webhook configured; checking the live build independently (e.g. Coolify auto-deploy).' >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
           curl --request POST --fail-with-body --silent --show-error --max-time 30 --output /dev/null --header "Authorization: Bearer $TOKEN" "$URL"
           echo "triggered=true" >> "$GITHUB_OUTPUT"
       - name: Confirm live tested build
-        if: steps.coolify.outputs.triggered == 'true'
+        if: steps.current.outputs.current == 'true'
         timeout-minutes: 8
         env:
           EXPECTED_BUILD: ${{ needs.test.outputs.build }}
-          RADIO_PUBLIC_URL: ${{ vars.RADIO_PUBLIC_URL || 'https://radio.holox.nl' }}
+          RADIO_PUBLIC_URL: ${{ vars.RADIO_PUBLIC_URL || 'https://radiodirect.nl' }}
         run: python3 scripts/ci-reuse.py smoke
