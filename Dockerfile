@@ -1,4 +1,4 @@
-FROM node:22-alpine AS seed
+FROM node:26-alpine AS seed
 WORKDIR /build
 COPY radio.html cms/seed.cjs ./
 COPY src/radio/ ./src/radio/
