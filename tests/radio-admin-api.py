@@ -65,6 +65,8 @@ admin = Client()
 state = admin.call()
 assert state["authenticated"] is False
 assert "catalog" not in state and "history" not in state
+admin.call("securityStatus", expected=401)
+admin.call("saveSecurity", expected=401)
 admin.call("cacheStatus", expected=401)
 admin.call("saveCache", expected=401)
 admin.call("history", expected=401)
@@ -78,6 +80,20 @@ state = admin.call("login", {"password": PASSWORD})
 assert state["authenticated"] and state["revision"] == 0
 assert admin.cookie != old_cookie and admin.csrf != old_csrf
 initial = state["catalog"]
+security = admin.call("securityStatus")
+assert security["limits"] == {"metadata":180,"artwork":60,"image":120}
+assert security["policy_mode"] == "report-only" and security["storage"]["effective_max_mb"] == 1000
+security_policy = {"limits":{"metadata":120,"artwork":40,"image":80},"revision":security["revision"]}
+admin.call("saveSecurity", security_policy, csrf=False, expected=403)
+admin.call("saveSecurity", security_policy, origin="https://invalid.example", expected=403)
+for bad in [0, 181, 30.5, True]:
+    admin.call("saveSecurity", {**security_policy,"limits":{**security_policy["limits"],"metadata":bad}}, expected=422)
+saved_security = admin.call("saveSecurity", security_policy)
+assert saved_security["limits"] == security_policy["limits"]
+assert admin.call("securityStatus")["revision"] == saved_security["revision"]
+admin.call("saveSecurity", security_policy, expected=409)
+assert admin.call()["revision"] == 0
+
 audit = admin.call("seoAudit", {"catalog": initial})
 assert audit["stationCount"] == len(initial["stations"]) == 102
 assert audit["categoryCount"] == 18
