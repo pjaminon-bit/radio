@@ -463,7 +463,7 @@ function seoContent(array $pages,string $path): string {
         }
     }
     $html.='<nav aria-label="Radio ontdekken">';
-    foreach ($pages as $url=>$entry) if ($url!==$path && !isset($entry['station']) && empty($entry['info'])) $html.='<a href="'.seoEscape($url).'">'.seoEscape($entry['label']).'</a> ';
+    foreach ($pages as $url=>$entry) if ($url!==$path && !isset($entry['station']) && empty($entry['info'])) $html.='<a href="'.seoEscape($url).'"'.(isset($entry['genre'])?' data-seo-genre=""':'').'>'.seoEscape($entry['label']).'</a> ';
     return $html.'</nav></section>';
 }
 function seoSitemap(array $pages,array $brand): string {
