@@ -72,20 +72,24 @@ function radioAccessCachePath(string $team): string {
 // deny access, never trust stale keys. The lock prevents a request stampede.
 function radioAccessCerts(string $team): array {
     $path=radioAccessCachePath($team);
+    $read=static function() use ($path): ?array {
+        $cached=@file_get_contents($path,false,null,0,131073);
+        if (!is_string($cached) || strlen($cached)>131072) return null;
+        $data=json_decode($cached,true);
+        return is_array($data) && is_int($data['expires']??null) && $data['expires']>time()
+            && $data['expires']<=time()+300 && is_array($data['certs']??null) ? $data['certs'] : null;
+    };
+    $cached=$read();
+    if ($cached!==null) return $cached;
     $lock=@fopen($path.'.lock','c');
     if ($lock===false) return [];
     try {
         if (!flock($lock,LOCK_EX|LOCK_NB)) {
             // A concurrent refresh may be in progress. Do not fetch again.
-            return [];
+            return $read()??[];
         }
-        clearstatcache(true,$path);
-        $cached=@file_get_contents($path,false,null,0,131073);
-        if (is_string($cached) && strlen($cached)<=131072) {
-            $data=json_decode($cached,true);
-            if (is_array($data) && is_int($data['expires']??null) && $data['expires']>time()
-                && $data['expires']<=time()+300 && is_array($data['certs']??null)) return $data['certs'];
-        }
+        $cached=$read();
+        if ($cached!==null) return $cached;
         $body='';
         $curl=curl_init($team.'/cdn-cgi/access/certs');
         if ($curl===false) return [];
@@ -103,7 +107,7 @@ function radioAccessCerts(string $team): array {
         if (!is_array($certs) || count($certs)>10 || !$certs) return [];
         // Never save any JWT, identity or request header.
         $encoded=json_encode(['expires'=>time()+300,'certs'=>$certs]);
-        if (!is_string($encoded) || strlen($encoded)>131072 || @file_put_contents($path,$encoded)===false) return [];
+        if (!is_string($encoded) || strlen($encoded)>131072 || @file_put_contents($path.'.new',$encoded)!==strlen($encoded) || !@rename($path.'.new',$path)) return [];
         return $certs;
     } finally { fclose($lock); }
 }
