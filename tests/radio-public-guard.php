@@ -73,6 +73,14 @@ try {
     try { radioSaveSecurityPolicy($policyDb,['metadata'=>0,'artwork'=>40,'image'=>80],1); }
     catch (InvalidArgumentException $e) { $rejected=true; }
     guardCheck($rejected,'Unsafe policy accepted');
+    require_once '/opt/radio/player-security.php';
+    guardCheck(radioCspReportKeys(['effective-directive'=>'script-src-elem','blocked-uri'=>'inline'])===['csp_script','csp_inline'],'CSP script classification');
+    guardCheck(radioCspReportKeys(['effective-directive'=>'connect-src','blocked-uri'=>'https://www.gstatic.com/path?private=1'])===['csp_connect','csp_google'],'CSP source classification');
+    guardCheck(radioCspReportKeys(['effective-directive'=>'../../private','blocked-uri'=>['malformed']])===['csp_other','csp_unknown'],'Untrusted CSP inputs not retained');
+    guardCheck(radioCspReportKeys(['blocked-uri'=>'https://gstatic.com.example.org/private'])===['csp_other','csp_https'],'CSP host boundaries');
+    $nonce=base64_encode(random_bytes(24));
+    guardCheck(str_contains(radioPlayerCspCandidate($nonce),"'nonce-".$nonce."'"),'CSP nonce policy');
+    guardCheck(str_contains(radioNonceScripts('<script>trusted()</script>',$nonce),'nonce="'.$nonce.'"'),'Trusted script nonce');
     radioSecurityCount('csp_reports',$dir);
     guardCheck(radioSecurityCounters($dir)['csp_reports']===1,'CSP count not registered');
     guardCheck(radioSecurityCounters($dir)['artwork_rejected']>=1,'Rejection count missing');
