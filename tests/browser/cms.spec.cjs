@@ -453,6 +453,30 @@ test('CMS shows cache use and saves policy independently of a station draft',asy
   expect(f.errors).toEqual([]);
 });
 
+test('CMS security settings are independent of station publication',async({page})=>{
+  const f=await fixture(page);
+  await page.setViewportSize({width:320,height:844});
+  await page.locator('#editor input[name=name]').fill('Mijn zenderconcept');
+  await page.getByRole('link',{name:'Beveiliging',exact:true}).click();
+  const field=page.locator('[data-security-limit=metadata]');
+  await expect(field).toHaveValue('180');
+  await expect(field).toHaveAttribute('min','30');
+  await expect(field).toHaveAttribute('max','180');
+  await expect(page.locator('#securityCsp')).toContainText('Report-Only');
+  await expect(page.locator('[data-security-counter=csp_reports]')).toHaveText('3');
+  await field.fill('120');
+  await page.getByRole('button',{name:'Beveiligingsinstellingen opslaan'}).click();
+  await expect(page.locator('#securityFeedback')).toContainText('Opgeslagen');
+  await page.locator('#securityRefresh').click();
+  await expect(field).toBeEnabled();
+  await expect(field).toHaveValue('120');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1)).toBe(true);
+  await page.getByRole('link',{name:'Zenders',exact:true}).click();
+  await expect(page.locator('#editor input[name=name]')).toHaveValue('Mijn zenderconcept');
+  expect(f.actions).not.toContain('publish');
+  expect(f.errors).toEqual([]);
+});
+
 test('beheer menu opens only the selected section and restores deep links',async({page},info)=>{
   const f=await fixture(page);
   await page.setViewportSize({width:320,height:844});
