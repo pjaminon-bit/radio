@@ -21,13 +21,10 @@ function radioPlayerCspHeaders(string $nonce): void {
 }
 function radioNonceScripts(string $trusted,string $nonce): string {
     if (!preg_match('/^[A-Za-z0-9+\/]{32}$/D',$nonce)) throw new InvalidArgumentException('Invalid CSP nonce');
-    // The generated template uses literal inline script tags. JSON-LD head
-    // data is hex-escaped by seoHead before adding its nonce.
-    return str_replace(
-        ['<script>','<script type="application/ld+json">'],
-        ['<script nonce="'.$nonce.'">','<script type="application/ld+json" nonce="'.$nonce.'">'],
-        $trusted
-    );
+    // Only executable scripts in the trusted template receive a nonce.
+    // The separately generated, hex-escaped application/ld+json data block
+    // is inert and stays byte-identical to the SEO navigation fragment.
+    return str_replace('<script>','<script nonce="'.$nonce.'">',$trusted);
 }
 // Fixed buckets only. Never return or store the raw directive, blocked URI,
 // document URI, script sample, source file, referrer or visitor address.
