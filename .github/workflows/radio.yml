@@ -44,6 +44,7 @@ jobs:
           docker run --rm -v "$PWD:/app:ro" -w /app rc045-radio php tests/radio-artwork-photo-select.php
           docker run --rm -v "$PWD:/app:ro" -w /app rc045-radio php tests/radio-artwork-cache.php
           docker run --rm -v "$PWD:/app:ro" -w /app rc045-radio php tests/radio-public-guard.php
+          docker run --rm -v "$PWD:/app:ro" -w /app rc045-radio php tests/radio-admin-mfa.php
           docker run --rm -v "$PWD:/app:ro" -w /app rc045-radio php tests/radio-backup.php
           docker run --rm -v "$PWD:/app:ro" -w /app rc045-radio php tests/radio-artwork-release-select.php
           docker run -d --name radio -p 127.0.0.1:8080:80 rc045-radio
