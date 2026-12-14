@@ -335,6 +335,12 @@
 }
 @media (max-width:359px) { .brand-subtitle { display:none; } }
 
+
+/* Desktop retains the direct service icons. The mobile disclosure reuses
+   exactly the same links and URLs; no duplicate interactive elements. */
+.music-services-button, .music-service-name { display: none; }
+.music-services-panel { display: contents; }
+
 /* RadioDirect mobile: three compact bands with shared content edges:
    station identity, current track and services, playback. Existing DOM,
    media state and native-volume handling are preserved. */
@@ -489,21 +495,81 @@
   :root[data-radio-brand="radiodirect"] .track.single .track-artist {
     display: none;
   }
+  :root[data-radio-brand="radiodirect"]:not([data-music-services-visible="false"]) .track:has(.music-service-links:not([hidden])) {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
   :root[data-radio-brand="radiodirect"] .music-service-links {
-    grid-column: 1;
-    grid-row: 3;
-    flex-wrap: wrap;
-    justify-content: center;
-    justify-self: center;
-    max-width: 100%;
+    position: relative;
+    grid-column: 2;
+    grid-row: 1 / 3;
+    align-self: center;
+    justify-self: end;
     margin: 0;
+    max-width: 100%;
+  }
+  :root[data-radio-brand="radiodirect"] .music-services-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: var(--ui-touch-target);
+    padding: 0 10px;
+    border: 1px solid var(--border);
+    border-radius: var(--ui-radius-control);
+    background: var(--studio-surface);
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 650;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  :root[data-radio-brand="radiodirect"] .music-services-button:is(:hover,[aria-expanded="true"]) {
+    color: var(--text);
+    background: var(--panel-hover);
+  }
+  :root[data-radio-brand="radiodirect"] .music-services-button[aria-expanded="true"] svg {
+    transform: rotate(180deg);
+  }
+  :root[data-radio-brand="radiodirect"] .music-services-panel {
+    display: none;
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    z-index: 45;
+    width: 174px;
+    padding: 4px;
+    border: 1px solid var(--border);
+    border-radius: var(--ui-radius-card);
+    background: var(--menu-bg);
+    box-shadow: 0 8px 26px rgba(0,0,0,.15);
+  }
+  :root[data-radio-brand="radiodirect"] .music-services-button[aria-expanded="true"] + .music-services-panel {
+    display: grid;
+  }
+  :root[data-radio-brand="radiodirect"] .player:has(.music-services-button[aria-expanded="true"]) {
+    z-index: 2;
   }
   :root[data-radio-brand="radiodirect"] .music-service-link {
+    width: 100%;
+    height: auto;
+    min-height: var(--ui-touch-target);
+    padding: 8px 10px;
+    justify-content: flex-start;
+    gap: 10px;
+    color: var(--text);
+    text-decoration: none;
     opacity: 1;
+    border-radius: var(--ui-radius-control);
   }
   :root[data-radio-brand="radiodirect"] .music-service-link img {
+    flex: none;
     width: 20px;
     height: 20px;
+  }
+  :root[data-radio-brand="radiodirect"] .music-service-name {
+    display: inline;
+    font-size: 13px;
+    font-weight: 600;
   }
   :root[data-radio-brand="radiodirect"] .controls {
     grid-column: 1 / -1;
@@ -552,19 +618,6 @@
     background-image: linear-gradient(to right,
       var(--rd-brand-accent) 0, var(--rd-brand-accent) var(--volume),
       var(--border) var(--volume), var(--border) 100%);
-  }
-}
-@media (min-width: 380px) and (max-width: 760px) {
-  /* On ordinary phones use a dedicated service column spanning BOTH text
-     lines. Only reserve that column when service links are actually shown. */
-  :root[data-radio-brand="radiodirect"]:not([data-music-services-visible="false"]) .track:has(.music-service-links:not([hidden])) {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-  :root[data-radio-brand="radiodirect"] .track .music-service-links {
-    grid-column: 2;
-    grid-row: 1 / 3;
-    align-self: center;
-    justify-self: end;
   }
 }
 @media (min-width: 390px) and (max-width: 760px) {

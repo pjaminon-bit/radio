@@ -1422,7 +1422,7 @@ test('RadioDirect integrated mobile player preserves playback and fits both them
         const toolbar=rect('.station-toolbar');
         const track=rect('#trackInfo'), artist=rect('#trackArtist'), song=rect('#trackTitle');
         const secondary=rect('.secondary-controls');
-        const links=[...document.querySelectorAll('.music-service-links:not([hidden]) .music-service-link:not([hidden])')].filter(el=>el.getClientRects().length).map(el=>el.getBoundingClientRect());
+        const links=[...document.querySelectorAll('.music-services-button')].filter(el=>el.getClientRects().length).map(el=>el.getBoundingClientRect());
         const fits=r=>r.left>=player.left-1&&r.right<=player.right+1&&r.top>=player.top-1&&r.bottom<=player.bottom+1;
         return {sideBySide:art.right<=heading.left+1, artWidth:art.width,
           fullTrack:Math.abs(track.left-art.left)<1&&Math.abs(track.right-heading.right)<1&&track.top>=art.bottom-1,
@@ -1430,7 +1430,7 @@ test('RadioDirect integrated mobile player preserves playback and fits both them
           trackBeforeControls:track.bottom<=controls.top+1,
           centered:Math.abs((Math.min(play.left,secondary.left)+Math.max(play.right,secondary.right)-player.left-player.right)/2)<1,
           textGrouped:song.top>=artist.bottom-1&&song.top-artist.bottom<=4&&Math.abs(song.left-artist.left)<1,
-          serviceAlignment:!links.length||(window.innerWidth<380?links.every(r=>r.top>=song.bottom-1):links.every(r=>r.left>=Math.max(song.right,artist.right)-1&&Math.abs((r.top+r.bottom-artist.top-song.bottom)/2)<=2)),
+          serviceAlignment:links.length===1&&links.every(r=>r.left>=Math.max(song.right,artist.right)-1&&Math.abs((r.top+r.bottom-artist.top-song.bottom)/2)<=3),
           below:controls.top>=art.bottom-1&&controls.top>=heading.bottom-1,
           aligned:Math.abs(toolbar.left-player.left)<1&&Math.abs(toolbar.right-player.right)<1,
           controlsFit:[play,share,...links].every(fits),
@@ -1526,4 +1526,65 @@ test('RadioDirect native mobile controls share one row without scattered metadat
   await page.evaluate(()=>document.documentElement.dataset.musicServicesVisible='false');
   await expect(page.locator('#musicServiceLinks')).toBeHidden();
   expect(await page.locator('#trackInfo').evaluate(el=>getComputedStyle(el).gridTemplateColumns.trim().split(/\s+/).length)).toBe(1);
+});
+
+test('RadioDirect mobile music disclosure keeps original track search links and closes safely', async ({page},info) => {
+  expect(BRAND,'isolated RadioDirect fixture').toBeTruthy();
+  await page.setViewportSize({width:320,height:844});
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await seed(page, {'radio-station-id':'stubru','radio-theme':'light'},BRAND);
+  await page.locator('#playButton').click();
+  await playing(page);
+  await expect(page.locator('#trackTitle')).toHaveText('Testnummer');
+  const button=page.locator('#musicServicesButton');
+  const panel=page.locator('#musicServicesPanel');
+  const links=panel.locator('a');
+  for(const width of [320,390,430,760]){
+    await page.setViewportSize({width,height:844});
+    for(const theme of ['light','dark']){
+      await page.evaluate(theme=>document.documentElement.dataset.theme=theme,theme);
+      await expect(button).toBeVisible();
+      await expect(button).toHaveAttribute('aria-expanded','false');
+      await expect(panel).toBeHidden();
+      await button.click();
+      await expect(button).toHaveAttribute('aria-expanded','true');
+      await expect(panel).toBeVisible();
+      await expect(links).toHaveCount(4);
+      for(const [index,name,host] of [[0,'Spotify','open.spotify.com'],[1,'Apple Music','music.apple.com'],[2,'Deezer','www.deezer.com'],[3,'TIDAL','tidal.com']]){
+        const link=links.nth(index);
+        await expect(link).toBeVisible();
+        await expect(link).toContainText(name);
+        expect(new URL(await link.getAttribute('href')).hostname).toBe(host);
+        expect((await link.boundingBox()).height).toBeGreaterThanOrEqual(44);
+      }
+      const box=await panel.boundingBox();
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.x+box.width).toBeLessThanOrEqual(width+1);
+      await info.attach('music-disclosure-'+width+'-'+theme,{body:await page.screenshot({animations:'disabled'}),contentType:'image/png'});
+      await button.focus();
+      await page.keyboard.press('Tab');
+      await expect(links.first()).toBeFocused();
+      await page.keyboard.press('Escape');
+      await expect(panel).toBeHidden();
+      await expect(button).toBeFocused();
+      await playing(page);
+    }
+  }
+  await button.click();
+  await page.locator('#stationTitle').click();
+  await expect(panel).toBeHidden();
+  await button.click();
+  await page.evaluate(()=>setTrack('New artist','New title'));
+  await expect(panel).toBeHidden();
+  await button.click();
+  await expect(links.first()).toHaveAttribute('href',/New%20artist%20New%20title/);
+  await page.setViewportSize({width:1024,height:844});
+  await expect(button).toBeHidden();
+  await expect(links.first()).toBeVisible();
+  await page.setViewportSize({width:390,height:844});
+  await expect(panel).toBeHidden();
+  await page.evaluate(()=>document.documentElement.dataset.musicServicesVisible='false');
+  await expect(button).toBeHidden();
+  await expect(page.locator('#musicServiceLinks')).toBeHidden();
+  await playing(page);
 });

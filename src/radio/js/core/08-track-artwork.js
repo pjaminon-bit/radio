@@ -91,7 +91,45 @@ function updateOtherMusicLinks(artist, title) {
   musicServiceLinks.hidden = false;
 }
 
+/* Accessible mobile disclosure; desktop uses the same direct links.
+   Keep the menu open on unchanged polling updates and close on a new track. */
+const musicServicesButton = document.getElementById("musicServicesButton");
+const musicServicesMedia = matchMedia("(max-width: 760px)");
+
+function closeMusicServices(restoreFocus = false) {
+  const wasOpen = musicServicesButton.getAttribute("aria-expanded") === "true";
+  musicServicesButton.setAttribute("aria-expanded", "false");
+  if (wasOpen && restoreFocus && musicServicesButton.getClientRects().length) {
+    musicServicesButton.focus();
+  }
+}
+
+musicServicesButton.addEventListener("click", () => {
+  const open = musicServicesButton.getAttribute("aria-expanded") === "true";
+  musicServicesButton.setAttribute("aria-expanded", String(!open));
+});
+document.addEventListener("pointerdown", event => {
+  if (!musicServiceLinks.contains(event.target)) closeMusicServices();
+});
+musicServiceLinks.addEventListener("focusout", event => {
+  if (!musicServiceLinks.contains(event.relatedTarget)) closeMusicServices();
+});
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && musicServicesButton.getAttribute("aria-expanded") === "true") {
+    event.preventDefault();
+    closeMusicServices(true);
+  }
+});
+musicServiceLinks.addEventListener("click", event => {
+  if (event.target.closest(".music-service-link")) closeMusicServices(true);
+});
+musicServicesMedia.addEventListener("change", () => closeMusicServices());
+for (const toggle of [musicServicesToggle, trackInfoToggle]) {
+  toggle.addEventListener("change", () => closeMusicServices());
+}
+
 function updateMusicServiceLinks(artist, title) {
+  if (!title || currentTrack.artist !== artist || currentTrack.title !== title) closeMusicServices();
   updateSpotifyLink(artist, title);
   updateOtherMusicLinks(artist, title);
 }
