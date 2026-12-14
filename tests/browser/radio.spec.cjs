@@ -1430,7 +1430,7 @@ test('RadioDirect integrated mobile player preserves playback and fits both them
           trackBeforeControls:track.bottom<=controls.top+1,
           centered:Math.abs((Math.min(play.left,secondary.left)+Math.max(play.right,secondary.right)-player.left-player.right)/2)<1,
           textGrouped:song.top>=artist.bottom-1&&song.top-artist.bottom<=4&&Math.abs(song.left-artist.left)<1,
-          serviceAlignment:links.length===1&&links.every(r=>r.left>=Math.max(song.right,artist.right)-1&&Math.abs((r.top+r.bottom-artist.top-song.bottom)/2)<=3),
+          serviceAlignment:links.length===1&&document.querySelector('.control-row .utility-group').contains(document.querySelector('#musicServicesButton'))&&links.every(r=>r.top>=track.bottom-1),
           below:controls.top>=art.bottom-1&&controls.top>=heading.bottom-1,
           aligned:Math.abs(toolbar.left-player.left)<1&&Math.abs(toolbar.right-player.right)<1,
           controlsFit:[play,share,...links].every(fits),
@@ -1500,10 +1500,10 @@ test('RadioDirect native mobile controls share one row without scattered metadat
       await page.evaluate(theme=>document.documentElement.dataset.theme=theme,theme);
       const geometry=await page.evaluate(()=>{
         const rect=s=>document.querySelector(s).getBoundingClientRect();
-        const p=rect('.player'), b=rect('#playButton'), v=rect('.control-row'), m=rect('#muteButton'), c=rect('#routeButton');
-        return {height:p.height, sameRow:Math.abs((b.top+b.bottom-v.top-v.bottom)/2)<=1,
-          ordered:b.right<=v.left+1&&m.right<=c.left+1,
-          touch:[m,c].every(r=>r.width>=44&&r.height>=44),
+        const p=rect('.player'), b=rect('#playButton'), v=rect('.control-row'), m=rect('#muteButton'), c=rect('#routeButton'), s=rect('#musicServicesButton');
+        return {height:p.height, sameRow:Math.abs((b.top+b.bottom-v.top-v.bottom)/2)<=1&&Math.abs(m.top-s.top)<=1&&Math.abs(c.top-s.top)<=1,
+          ordered:b.right<=v.left+1&&m.right<=c.left+1&&c.right<=s.left+1,
+          touch:[m,c,s].every(r=>r.width>=44&&r.height>=44),
           overflow:document.documentElement.scrollWidth>document.documentElement.clientWidth+1};
       });
       expect(geometry.sameRow).toBe(true);
@@ -1544,6 +1544,9 @@ test('RadioDirect mobile music disclosure keeps original track search links and 
     for(const theme of ['light','dark']){
       await page.evaluate(theme=>document.documentElement.dataset.theme=theme,theme);
       await expect(button).toBeVisible();
+      await expect(button).toHaveAccessibleName('Luister op');
+      await expect(button).toHaveText('');
+      await expect(page.locator('.utility-group #musicServicesButton')).toHaveCount(1);
       await expect(button).toHaveAttribute('aria-expanded','false');
       await expect(panel).toBeHidden();
       await button.click();
@@ -1581,10 +1584,19 @@ test('RadioDirect mobile music disclosure keeps original track search links and 
   await page.setViewportSize({width:1024,height:844});
   await expect(button).toBeHidden();
   await expect(links.first()).toBeVisible();
+  await expect(page.locator('#trackInfo #musicServiceLinks')).toHaveCount(1);
   await page.setViewportSize({width:390,height:844});
   await expect(panel).toBeHidden();
+  await page.evaluate(()=>document.documentElement.dataset.trackInfoVisible='false');
+  await expect(button).toBeHidden();
+  await page.evaluate(()=>document.documentElement.dataset.trackInfoVisible='true');
+  await expect(button).toBeVisible();
   await page.evaluate(()=>document.documentElement.dataset.musicServicesVisible='false');
   await expect(button).toBeHidden();
   await expect(page.locator('#musicServiceLinks')).toBeHidden();
+  await page.evaluate(()=>document.documentElement.dataset.musicServicesVisible='true');
+  await expect(button).toBeVisible();
+  await page.evaluate(()=>clearTrack());
+  await expect(button).toBeHidden();
   await playing(page);
 });

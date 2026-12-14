@@ -95,6 +95,21 @@ function updateOtherMusicLinks(artist, title) {
    Keep the menu open on unchanged polling updates and close on a new track. */
 const musicServicesButton = document.getElementById("musicServicesButton");
 const musicServicesMedia = matchMedia("(max-width: 760px)");
+const musicServicesDesktopParent = musicServiceLinks.parentElement;
+const musicServicesUtilities = document.querySelector(".control-row .utility-group");
+const musicServicesUtilityLabel = musicServicesUtilities.getAttribute("aria-label");
+
+function placeMusicServices() {
+  const mobile = musicServicesMedia.matches &&
+    document.documentElement.dataset.radioBrand === "radiodirect";
+  const target = mobile ? musicServicesUtilities : musicServicesDesktopParent;
+  if (musicServiceLinks.parentElement !== target) {
+    closeMusicServices();
+    target.append(musicServiceLinks);
+  }
+  musicServicesUtilities.setAttribute("aria-label", mobile
+    ? "Casten, slaaptimer en muziekdiensten" : musicServicesUtilityLabel);
+}
 
 function closeMusicServices(restoreFocus = false) {
   const wasOpen = musicServicesButton.getAttribute("aria-expanded") === "true";
@@ -125,7 +140,8 @@ document.addEventListener("keydown", event => {
 musicServiceLinks.addEventListener("click", event => {
   if (event.target.closest(".music-service-link")) closeMusicServices(true);
 });
-musicServicesMedia.addEventListener("change", () => closeMusicServices());
+musicServicesMedia.addEventListener("change", placeMusicServices);
+placeMusicServices();
 for (const toggle of [musicServicesToggle, trackInfoToggle]) {
   toggle.addEventListener("change", () => closeMusicServices());
 }
