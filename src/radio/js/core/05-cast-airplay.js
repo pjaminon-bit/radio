@@ -5,8 +5,8 @@
 function updateRouteUi() {
 
   const available =
-    airPlayAvailable ||
-    castAvailable;
+    !radioAwaitingStation && (airPlayAvailable ||
+    castAvailable);
 
 
   routeWrap.hidden =
@@ -201,6 +201,7 @@ function isCasting() {
 
 
 function isPlaybackActive() {
+  if (radioAwaitingStation) return false;
 
   if (
     isCasting()
@@ -220,6 +221,7 @@ function isPlaybackActive() {
 
 
 function updatePlaybackUiFromCast() {
+  if (radioAwaitingStation) { updateRouteUi(); return; }
 
   if (
     !isCasting()
@@ -332,6 +334,7 @@ function createCastMediaInfo() {
 async function loadCurrentStationOnCast(
   autoplay = true
 ) {
+  if (radioAwaitingStation) return false;
 
   if (
     !isCasting()
@@ -452,6 +455,7 @@ function updateCastAvailability(
 
 
 async function requestCastSession() {
+  if (radioAwaitingStation) return;
 
   if (
     !castApiReady ||
@@ -488,6 +492,7 @@ castRouteOption.addEventListener(
 function handleCastSessionStateChange(
   event
 ) {
+  if (radioAwaitingStation) { updateRouteUi(); return; }
 
   const state =
     event.sessionState;

@@ -426,14 +426,21 @@ function seoHead(array $page,string $path,array $brand,array $crumbs=[]): string
     $schema=json_encode(['@context'=>'https://schema.org','@graph'=>$graph],JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_THROW_ON_ERROR);
     $name=seoEscape($brand['name']);
     $social=seoEscape(brandAssetUrl($brand,'socialImage','/android-chrome-512x512.png'));
+    // Only claim known dimensions/MIME for the bundled PNG.
+    $knownSocial=$brand['socialImage']===RADIODIRECT_PRESET['socialImage'];
+    $socialMeta='<meta property="og:image:secure_url" content="'.$social.'">'.($knownSocial
+        ? '<meta property="og:image:type" content="image/png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">'
+        : '');
+    $socialMeta.='<meta property="og:image:alt" content="'.$name.'">';
+    $card=$knownSocial?'summary_large_image':'summary';
     $entryMeta=$station?'<meta name="radio-entry-station" content="'.seoEscape($station['id']).'">':'';
     return "<title>$title</title>\n<meta name=\"description\" content=\"$description\">\n".$entryMeta
         ."<link rel=\"canonical\" href=\"$url\">\n<meta name=\"radio-directory\" content=\"".seoEscape($page['group'])."\">\n"
         ."<meta name=\"robots\" content=\"max-image-preview:large\">\n"
         ."<meta property=\"og:type\" content=\"website\"><meta property=\"og:locale\" content=\"nl_NL\"><meta property=\"og:site_name\" content=\"$name\">\n"
         ."<meta property=\"og:title\" content=\"$title\"><meta property=\"og:description\" content=\"$description\"><meta property=\"og:url\" content=\"$url\">\n"
-        ."<meta property=\"og:image\" content=\"{$social}\">\n"
-        ."<meta name=\"twitter:card\" content=\"summary\"><meta name=\"twitter:title\" content=\"$title\"><meta name=\"twitter:description\" content=\"$description\">\n"
+        ."<meta property=\"og:image\" content=\"{$social}\">".$socialMeta."\n"
+        ."<meta name=\"twitter:card\" content=\"$card\"><meta name=\"twitter:title\" content=\"$title\"><meta name=\"twitter:description\" content=\"$description\">\n"
         ."<meta name=\"twitter:image\" content=\"{$social}\">\n"
         ."<script type=\"application/ld+json\">$schema</script>";
 }

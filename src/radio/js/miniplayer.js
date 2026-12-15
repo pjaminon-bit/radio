@@ -440,7 +440,7 @@
    */
   let largePlayerVisible = true;
   function applyMiniPlayerVisibility() {
-    const visible = !largePlayerVisible &&
+    const visible = !radioAwaitingStation && !largePlayerVisible &&
       document.documentElement.dataset.miniPlayerVisible !== "false";
 
     document.body.classList.toggle("mini-player-visible", visible);
@@ -562,7 +562,8 @@
       attributeFilter: [
         "data-track-info-visible",
         "data-program-info-visible",
-        "data-mini-player-visible"
+        "data-mini-player-visible",
+        "data-radio-awaiting-station"
       ]
     }
   );

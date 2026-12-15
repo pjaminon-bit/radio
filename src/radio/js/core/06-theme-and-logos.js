@@ -11,6 +11,19 @@ function getStationLogo(
 }
 
 
+function syncRadioWelcomePresentation() {
+  const brand = document.querySelector('meta[name="radio-brand"]')?.content || "radio.";
+  document.documentElement.dataset.radioAwaitingStation = String(radioAwaitingStation);
+  document.getElementById("radioWelcomeHint").hidden = !radioAwaitingStation;
+  playButton.disabled = radioAwaitingStation;
+  playButton.title = radioAwaitingStation ? "Kies eerst een zender" : "";
+  const share = document.getElementById("radioShareButton");
+  const label = radioAwaitingStation ? "Deel " + brand : "Deel zender";
+  share.setAttribute("aria-label", label);
+  share.title = label;
+  updateRouteUi();
+}
+
 function updateMainLogo() {
 
   const station =
@@ -18,7 +31,9 @@ function updateMainLogo() {
 
 
   stationMark.textContent =
-    station.mark;
+    radioAwaitingStation
+      ? (document.querySelector('meta[name="radio-brand"]')?.content || "radio.")
+      : station.mark;
 
 
   mainStationLogo.style.display =
@@ -38,9 +53,11 @@ function updateMainLogo() {
 
 
   mainStationLogo.src =
-    getStationLogo(
-      station
-    );
+    radioAwaitingStation
+      ? (document.documentElement.dataset.radioBrand === "radiodirect"
+          ? "/assets/radio/radiodirect-v1/mark.svg"
+          : (document.querySelector(".brand-logo")?.getAttribute("src") || dynamicFavicon.getAttribute("href")))
+      : getStationLogo(station);
 
 
   window.setTimeout(
@@ -87,6 +104,10 @@ function updateBrowserIdentity() {
 
   const brandName = document.querySelector('meta[name="radio-brand"]')?.content || "radio.";
   const seoTitle = document.querySelector('meta[property="og:title"]')?.content;
+  if (radioAwaitingStation) {
+    document.title = seoTitle || brandName;
+    return;
+  }
   const stationPage = location.pathname === radioStationPath(station);
   document.title = isPlaybackActive()
     ? `▶ ${stationPage && seoTitle ? seoTitle : station.name + " · " + brandName}`

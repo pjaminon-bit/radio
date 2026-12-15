@@ -254,8 +254,9 @@ let currentIndex =
   );
 
 
-// The preview is chosen at initialise(), after the theme visibility rules are available.
-const freshRadioHomepage = currentIndex < 0 && previousStationId === null && !directStationId && location.pathname === "/";
+// Keep a valid internal fallback index for existing navigation helpers, but
+// a first homepage visit has no selected station, stream or metadata.
+let radioAwaitingStation = currentIndex < 0 && previousStationId === null && !directStationId && location.pathname === "/";
 
 if (
   currentIndex < 0

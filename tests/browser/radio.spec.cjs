@@ -112,36 +112,65 @@ for (const [id, code, name] of [
   });
 }
 
-test('fresh homepage previews a random national station without autoplay and remembers it after play', async ({page}) => {
-  await page.addInitScript(() => {
-    Math.random = () => Number(sessionStorage.getItem('radio-test-start-random') || '0');
+test('fresh homepage welcomes listeners without selecting, loading or saving a station', async ({page},info) => {
+  expect(BRAND,'isolated RadioDirect fixture').toBeTruthy();
+  await page.setViewportSize({width:390,height:844});
+  const metadataRequests=[];
+  page.on('request',req=>{
+    if (/be-nowplaying\.php|radio-artwork\.php|api\/miniplayer\/info|np\.tritondigital\.com\/public\/nowplaying/.test(req.url())) metadataRequests.push(req.url());
   });
-  await page.goto(new URL('/',ROOT).href);
-  const candidates = await page.evaluate(() => stations.filter(s=>!s.hidden&&!s.christmas&&['NL','BE'].includes(s.country))
-    .map(s=>({id:s.id,name:s.name,country:s.country})));
-  const first=candidates[0];
-  const belgianIndex=candidates.findIndex(s=>s.country==='BE');
-  expect(first.country).toBe('NL');
-  expect(belgianIndex).toBeGreaterThan(0);
-  await expect(title(page)).toHaveText(first.name);
-  await expect(tab(page,first.country)).toHaveAttribute('aria-selected','true');
-  await expect(page.locator('#playButton')).toHaveAttribute('aria-label','Afspelen');
+  await page.addInitScript(()=>{
+    Object.defineProperty(navigator,'share',{configurable:true,value:undefined});
+    Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async()=>{throw new Error('denied')}}});
+  });
+  await page.goto(new URL('/',BRAND).href);
+  await expect(title(page)).toHaveText('RadioDirect');
+  await expect(page.locator('#radioWelcomeHint')).toHaveText('Kies een zender om te luisteren.');
+  await expect(page.locator('#radioWelcomeHint')).toBeVisible();
+  await expect(page.locator('#mainStationLogo')).toHaveAttribute('src','/assets/radio/radiodirect-v1/mark.svg');
+  await expect.poll(()=>page.locator('#mainStationLogo').evaluate(img=>img.complete&&img.naturalWidth>0)).toBe(true);
+  await expect(page.locator('#playButton')).toBeDisabled();
+  await expect(page.locator('#stations .station.active')).toHaveCount(0);
+  await expect(page.locator('#stations [aria-current="true"]')).toHaveCount(0);
+  await expect(page.locator('#trackInfo')).toBeHidden();
+  await expect(page.locator('#programTitle')).toBeHidden();
+  expect(await page.locator('#audio').getAttribute('src')).toBeNull();
   expect(await page.evaluate(()=>localStorage.getItem('radio-station-id'))).toBeNull();
-
-  const belgian=candidates[belgianIndex];
-  await page.evaluate(value=>sessionStorage.setItem('radio-test-start-random',String(value)),(belgianIndex+.5)/candidates.length);
+  await page.evaluate(async()=>{await refreshMetadata();await refreshProgram();await play();nextStation();});
+  expect(metadataRequests).toEqual([]);
+  await expect(title(page)).toHaveText('RadioDirect');
+  await page.locator('#radioShareButton').click();
+  await expect(page.locator('#radioShareDialog')).toBeVisible();
+  const canonical=await page.locator('link[rel="canonical"]').getAttribute('href');
+  await expect(page.locator('#radioShareUrl')).toHaveValue(canonical);
+  await page.locator('#radioShareClose').click();
+  for (const width of [320,390,1280]) {
+    await page.setViewportSize({width,height:844});
+    for (const theme of ['light','dark']) {
+      await page.evaluate(theme=>applyTheme(theme,false),theme);
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1)).toBe(true);
+      await expect(page.locator('#radioWelcomeHint')).toBeVisible();
+      await info.attach('welcome-'+width+'-'+theme,{body:await page.locator('.player').screenshot({animations:'disabled'}),contentType:'image/png'});
+    }
+  }
   await page.reload();
-  await expect(title(page)).toHaveText(belgian.name);
-  await expect(tab(page,'BE')).toHaveAttribute('aria-selected','true');
-  await expect(page.locator('#playButton')).toHaveAttribute('aria-label','Afspelen');
-  await expect(page).toHaveURL(new URL('/',ROOT).href);
-  expect(await page.evaluate(()=>document.getElementById('audio').paused)).toBe(true);
-  await page.locator('#playButton').click();
+  await expect(title(page)).toHaveText('RadioDirect');
+  await tab(page,'BE').click();
+  await card(page,'stubru').locator('.station-select').click();
   await playing(page);
-  expect(await page.evaluate(()=>localStorage.getItem('radio-station-id'))).toBe(belgian.id);
-  await page.evaluate(()=>sessionStorage.setItem('radio-test-start-random','0'));
+  await expect(title(page)).toHaveText('Studio Brussel');
+  await expect(page.locator('#radioWelcomeHint')).toBeHidden();
+  await expect(page.locator('#playButton')).toBeEnabled();
+  await expect(card(page,'stubru').locator('.station-select')).toHaveAttribute('aria-current','true');
+  await expect(page.locator('#audio')).toHaveAttribute('src','https://icecast.vrtcdn.be/stubru-high.mp3');
+  expect(await page.evaluate(()=>localStorage.getItem('radio-station-id'))).toBe('stubru');
+  await page.goBack();
+  await expect(page).toHaveURL(new URL('/',BRAND).href);
+  await expect(title(page)).toHaveText('Studio Brussel');
+  await playing(page);
   await page.reload();
-  await expect(title(page)).toHaveText(belgian.name);
+  await expect(title(page)).toHaveText('Studio Brussel');
+  await expect(page.locator('#radioWelcomeHint')).toBeHidden();
   await expect(page.locator('#playButton')).toHaveAttribute('aria-label','Afspelen');
 });
 
@@ -167,16 +196,12 @@ test('home link preserves playback and public information links exist', async ({
   await expect(page.locator('#radioReportLink')).toBeVisible();
   await expect(page.locator('#radioReportLink')).toHaveAttribute('href','/contact');
 });
-test('fresh random preview excludes hidden theme channels', async ({page}) => {
-  await page.addInitScript(()=>{Math.random=()=>.999999});
+test('fresh welcome respects hidden theme channels without choosing a station', async ({page}) => {
   await seed(page, {'radio-show-theme-stations':'false'});
-  const selected=await page.evaluate(()=>({
-    theme:isRadioThemeStation(stations[currentIndex]),
-    country:stations[currentIndex].country,paused:audio.paused
-  }));
-  expect(selected.theme).toBe(false);
-  expect(['NL','BE']).toContain(selected.country);
-  expect(selected.paused).toBe(true);
+  await expect(page.locator('#radioWelcomeHint')).toBeVisible();
+  await expect(page.locator('#stations .station.active')).toHaveCount(0);
+  expect(await page.locator('#audio').getAttribute('src')).toBeNull();
+  await expect(page.locator('#playButton')).toBeDisabled();
 });
 test('share fallback exposes the canonical station link without stopping playback', async ({page}) => {
   await page.addInitScript(()=>{

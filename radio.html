@@ -4771,6 +4771,30 @@ function readRadioStringSet(key) {
     animation: none;
   }
 }
+
+/* First visit: the ordinary player, without an implied station or a new hero. */
+.radio-welcome-hint {
+  margin: var(--ui-space-2) 0 0;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.4;
+}
+:root[data-radio-awaiting-station="true"] .play-button:disabled {
+  opacity: .48;
+  cursor: default;
+  animation: none;
+  transform: none;
+}
+:root[data-radio-awaiting-station="true"] .play-button:disabled::after { animation: none; }
+@media (max-width: 760px) {
+  :root[data-radio-brand="radiodirect"] .radio-welcome-hint {
+    grid-column: 2;
+    grid-row: 2;
+    align-self: start;
+    margin: 0;
+    font-size: 14px;
+  }
+}
 </style>
 </head>
 
@@ -4992,6 +5016,8 @@ function readRadioStringSet(key) {
           </div>
         </div>
 
+
+        <p id="radioWelcomeHint" class="radio-welcome-hint" hidden>Kies een zender om te luisteren.</p>
 
         <div
           id="programTitle"
@@ -7986,8 +8012,9 @@ let currentIndex =
   );
 
 
-// The preview is chosen at initialise(), after the theme visibility rules are available.
-const freshRadioHomepage = currentIndex < 0 && previousStationId === null && !directStationId && location.pathname === "/";
+// Keep a valid internal fallback index for existing navigation helpers, but
+// a first homepage visit has no selected station, stream or metadata.
+let radioAwaitingStation = currentIndex < 0 && previousStationId === null && !directStationId && location.pathname === "/";
 
 if (
   currentIndex < 0
@@ -8526,8 +8553,8 @@ async function fetchDocument(
 function updateRouteUi() {
 
   const available =
-    airPlayAvailable ||
-    castAvailable;
+    !radioAwaitingStation && (airPlayAvailable ||
+    castAvailable);
 
 
   routeWrap.hidden =
@@ -8722,6 +8749,7 @@ function isCasting() {
 
 
 function isPlaybackActive() {
+  if (radioAwaitingStation) return false;
 
   if (
     isCasting()
@@ -8741,6 +8769,7 @@ function isPlaybackActive() {
 
 
 function updatePlaybackUiFromCast() {
+  if (radioAwaitingStation) { updateRouteUi(); return; }
 
   if (
     !isCasting()
@@ -8853,6 +8882,7 @@ function createCastMediaInfo() {
 async function loadCurrentStationOnCast(
   autoplay = true
 ) {
+  if (radioAwaitingStation) return false;
 
   if (
     !isCasting()
@@ -8973,6 +9003,7 @@ function updateCastAvailability(
 
 
 async function requestCastSession() {
+  if (radioAwaitingStation) return;
 
   if (
     !castApiReady ||
@@ -9009,6 +9040,7 @@ castRouteOption.addEventListener(
 function handleCastSessionStateChange(
   event
 ) {
+  if (radioAwaitingStation) { updateRouteUi(); return; }
 
   const state =
     event.sessionState;
@@ -9267,6 +9299,19 @@ function getStationLogo(
 }
 
 
+function syncRadioWelcomePresentation() {
+  const brand = document.querySelector('meta[name="radio-brand"]')?.content || "radio.";
+  document.documentElement.dataset.radioAwaitingStation = String(radioAwaitingStation);
+  document.getElementById("radioWelcomeHint").hidden = !radioAwaitingStation;
+  playButton.disabled = radioAwaitingStation;
+  playButton.title = radioAwaitingStation ? "Kies eerst een zender" : "";
+  const share = document.getElementById("radioShareButton");
+  const label = radioAwaitingStation ? "Deel " + brand : "Deel zender";
+  share.setAttribute("aria-label", label);
+  share.title = label;
+  updateRouteUi();
+}
+
 function updateMainLogo() {
 
   const station =
@@ -9274,7 +9319,9 @@ function updateMainLogo() {
 
 
   stationMark.textContent =
-    station.mark;
+    radioAwaitingStation
+      ? (document.querySelector('meta[name="radio-brand"]')?.content || "radio.")
+      : station.mark;
 
 
   mainStationLogo.style.display =
@@ -9294,9 +9341,11 @@ function updateMainLogo() {
 
 
   mainStationLogo.src =
-    getStationLogo(
-      station
-    );
+    radioAwaitingStation
+      ? (document.documentElement.dataset.radioBrand === "radiodirect"
+          ? "/assets/radio/radiodirect-v1/mark.svg"
+          : (document.querySelector(".brand-logo")?.getAttribute("src") || dynamicFavicon.getAttribute("href")))
+      : getStationLogo(station);
 
 
   window.setTimeout(
@@ -9343,6 +9392,10 @@ function updateBrowserIdentity() {
 
   const brandName = document.querySelector('meta[name="radio-brand"]')?.content || "radio.";
   const seoTitle = document.querySelector('meta[property="og:title"]')?.content;
+  if (radioAwaitingStation) {
+    document.title = seoTitle || brandName;
+    return;
+  }
   const stationPage = location.pathname === radioStationPath(station);
   document.title = isPlaybackActive()
     ? `▶ ${stationPage && seoTitle ? seoTitle : station.name + " · " + brandName}`
@@ -9867,7 +9920,7 @@ function decorateRadioFamilyCard(card,family) {
   toggle.addEventListener("click",()=>toggleRadioFamily(family.id));
   // Knoppenvolgorde: zender afspelen, themazenders uitklappen, favoriet.
   card.insertBefore(toggle,card.querySelector(".favorite-button"));
-  const active=stations[currentIndex];
+  const active=radioAwaitingStation ? null : stations[currentIndex];
   if (family.themes.includes(active?.id)) {
     card.classList.add("station-family-playing");
   }
@@ -9975,7 +10028,7 @@ function createStationCard(
 
   card.classList.toggle(
     "active",
-    index === currentIndex
+    !radioAwaitingStation && index === currentIndex
   );
 
 
@@ -9988,7 +10041,7 @@ function createStationCard(
 
 
   select.setAttribute("aria-label", `Luister naar ${station.name}`);
-  if (index === currentIndex) select.setAttribute("aria-current", "true");
+  if (!radioAwaitingStation && index === currentIndex) select.setAttribute("aria-current", "true");
 
 
   const surface = document.createElement("span");
@@ -10922,7 +10975,7 @@ function setProgram(
 
 /* Alleen actieve markering aanpassen; favorietwijzigingen mogen opnieuw sorteren. */
 function updateActiveStationCards() {
-  const activeId=stations[currentIndex].id;
+  const activeId=radioAwaitingStation ? null : stations[currentIndex].id;
   for (const card of stationsContainer.querySelectorAll(".station")) {
     const active=card.dataset.stationId===activeId;
     card.classList.toggle("active",active);
@@ -10947,7 +11000,7 @@ function selectStation(
 ) {
 
   if (
-    index === currentIndex &&
+    !radioAwaitingStation && index === currentIndex &&
     audio.src
   ) {
     followStationCountry(stations[currentIndex]);
@@ -10978,6 +11031,8 @@ function selectStation(
 
   reconnectAttempts = 0;
   currentIndex = index;
+  radioAwaitingStation = false;
+  syncRadioWelcomePresentation();
 
   // Maak de oude OS-mediakaart leeg voordat het nieuwe station verschijnt.
   resetMediaSessionForStationChange();
@@ -11296,7 +11351,8 @@ function scheduleReconnect(reason, delay = 900) {
    ========================================================= */
 
 async function play() {
-  // Remember the preview only when the listener actually chooses to play it.
+  // No implicit fallback playback via keyboard or media-session actions.
+  if (radioAwaitingStation) return;
   if (readRadioPreference("radio-station-id") === null) {
     saveRadioPreference("radio-station-id", stations[currentIndex].id);
   }
@@ -11565,7 +11621,7 @@ audio.addEventListener(
   () => {
 
     if (
-      isCasting()
+      radioAwaitingStation || isCasting()
     ) {
 
       return;
@@ -12911,7 +12967,7 @@ function shouldRefreshInBackground() {
 // Eén verzoek per zender/generatie; een zenderwissel mag meteen verversen.
 let metadataRefreshFlight = null;
 function refreshMetadata() {
-  if (!shouldRefreshInBackground()) return Promise.resolve();
+  if (radioAwaitingStation || !shouldRefreshInBackground()) return Promise.resolve();
 
   const flight = metadataRefreshFlight;
   if (
@@ -13638,7 +13694,7 @@ async function resolveProgram(
 
 let programRefreshFlight = null;
 function refreshProgram() {
-  if (!shouldRefreshInBackground()) return Promise.resolve();
+  if (radioAwaitingStation || !shouldRefreshInBackground()) return Promise.resolve();
 
   const flight = programRefreshFlight;
   if (
@@ -14934,6 +14990,7 @@ window.setInterval(
 function moveStation(
   direction
 ) {
+  if (radioAwaitingStation) return;
 
   const order =
     getVisibleDisplayOrder()
@@ -15112,6 +15169,7 @@ function publishMediaSessionForPlayingAudio() {
 }
 
 function updateMediaSession() {
+  if (radioAwaitingStation) return;
 
   if (
     !(
@@ -15547,7 +15605,7 @@ function navigateRadioStation(station) {
 }
 
 function initialiseRadioNavigation() {
-  radioInitialStationId = stations[currentIndex].id;
+  radioInitialStationId = radioAwaitingStation ? null : stations[currentIndex].id;
   radioInitialDirectory = radioCountryTab;
   try {
     history.replaceState({radioStationId:radioInitialStationId,radioDirectory:radioInitialDirectory},"");
@@ -15566,7 +15624,17 @@ function initialiseRadioNavigation() {
     // Only restore a category entry created by this player.
     if (!id && path !== radioInitialPath && path !== "/" &&
         (!event.state?.radioStationId || !/^\/[a-z0-9][a-z0-9-]{0,79}$/.test(path))) return;
-    let target = id || event.state?.radioStationId || radioInitialStationId;
+    // Returning to the original welcome URL must not interrupt a station
+    // selected since that entry was created.
+    let target = id || event.state?.radioStationId || radioInitialStationId ||
+      (radioAwaitingStation ? null : stations[currentIndex].id);
+    if (!target && !id && radioAwaitingStation) {
+      cancelRadioSeoView();
+      const directory = event.state?.radioDirectory || radioInitialDirectory;
+      if (directory) window.selectRadioCountryTab?.(directory);
+      void syncRadioView(path);
+      return;
+    }
     if (!id && !showChristmasStations && stations.find(s=>s.id===target)?.christmas)
       target = defaultNonSeasonalStation()?.id;
     const index = stations.findIndex(s=>s.id===target);
@@ -15591,7 +15659,7 @@ function initialiseRadioNavigation() {
   document.querySelector(".radio-home-link")?.addEventListener("click",event=>{
     if (!isRadioNavigationClick(event)) return;
     if (location.pathname==="/") { event.preventDefault(); window.scrollTo(0,0); return; }
-    try { history.pushState({radioStationId:stations[currentIndex].id,radioDirectory:radioCountryTab},"","/"); }
+    try { history.pushState({radioStationId:radioAwaitingStation ? null : stations[currentIndex].id,radioDirectory:radioCountryTab},"","/"); }
     catch { return; }
     event.preventDefault();
     void syncRadioView("/");
@@ -15609,7 +15677,7 @@ function initialiseRadioNavigation() {
     if (link.hasAttribute("data-seo-genre") && matchMedia("(max-width: 760px)").matches && radioCanonicalOrigin) {
       if (location.pathname !== url.pathname) {
         try {
-          history.pushState({radioStationId:stations[currentIndex].id,radioDirectory:radioCountryTab},"",url.pathname);
+          history.pushState({radioStationId:radioAwaitingStation ? null : stations[currentIndex].id,radioDirectory:radioCountryTab},"",url.pathname);
         } catch { return; }
       }
       event.preventDefault();
@@ -15669,18 +15737,6 @@ function initialiseRadioNavigation() {
 
 function initialise() {
 
-  if (freshRadioHomepage) {
-    const candidates=stations.map((station,index)=>({station,index}))
-      .filter(({station})=>!station.hidden && !station.christmas &&
-        (station.country==="NL" || station.country==="BE") &&
-        (showThemeStations || !isRadioThemeStation(station)));
-    if (candidates.length) {
-      currentIndex=candidates[Math.floor(Math.random()*candidates.length)].index;
-      radioCountryTab=initialRadioCountry(stations[currentIndex]);
-      saveRadioPreference("radio-country-tab",radioCountryTab);
-    }
-  }
-
   document.body
     .classList
     .add(
@@ -15695,7 +15751,9 @@ function initialise() {
 
 
   stationTitle.textContent =
-    station.name;
+    radioAwaitingStation
+      ? (document.querySelector('meta[name="radio-brand"]')?.content || "radio.")
+      : station.name;
 
 
   stationMark.textContent =
@@ -15706,7 +15764,7 @@ function initialise() {
     .style
     .setProperty(
       "--accent",
-      station.accent
+      radioAwaitingStation ? "#0069B5" : station.accent
     );
 
 
@@ -15714,16 +15772,16 @@ function initialise() {
     .style
     .setProperty(
       "--accent-rgb",
-      station.rgb
+      radioAwaitingStation ? "0,105,181" : station.rgb
     );
 
 
-  audio.src =
-    station.stream;
+  if (!radioAwaitingStation) audio.src = station.stream;
+  syncRadioWelcomePresentation();
 
 
   preRollGuardPending =
-    Boolean(
+    !radioAwaitingStation && Boolean(
       station.preRollTrackGuardSeconds
     );
 
@@ -16214,7 +16272,7 @@ initialise();
    */
   let largePlayerVisible = true;
   function applyMiniPlayerVisibility() {
-    const visible = !largePlayerVisible &&
+    const visible = !radioAwaitingStation && !largePlayerVisible &&
       document.documentElement.dataset.miniPlayerVisible !== "false";
 
     document.body.classList.toggle("mini-player-visible", visible);
@@ -16336,7 +16394,8 @@ initialise();
       attributeFilter: [
         "data-track-info-visible",
         "data-program-info-visible",
-        "data-mini-player-visible"
+        "data-mini-player-visible",
+        "data-radio-awaiting-station"
       ]
     }
   );
@@ -16990,7 +17049,8 @@ if ("serviceWorker" in navigator && window.isSecureContext) {
   const field=document.getElementById("radioShareUrl");
   const status=document.getElementById("radioShareStatus");
   const report=document.getElementById("radioReportLink");
-  const currentLink=()=> (radioCanonicalOrigin || location.origin)+radioStationPath(stations[currentIndex]);
+  const currentLink=()=> (radioCanonicalOrigin || location.origin)+(radioAwaitingStation ? "/" : radioStationPath(stations[currentIndex]));
+  const currentName=()=>radioAwaitingStation ? (document.querySelector('meta[name="radio-brand"]')?.content || "radio.") : stations[currentIndex].name;
   function showLink(url) {
     field.value=url;
     dialog.showModal(); field.focus(); field.select();
@@ -16999,7 +17059,7 @@ if ("serviceWorker" in navigator && window.isSecureContext) {
   share.addEventListener("click",async()=>{
     const url=currentLink(); clearTimeout(statusTimer); status.textContent="";
     if (typeof navigator.share==="function") {
-      try { await navigator.share({title:stations[currentIndex].name,url}); return; }
+      try { await navigator.share({title:currentName(),url}); return; }
       catch(error) { if (error?.name==="AbortError") return; }
     }
     try {
@@ -17015,7 +17075,7 @@ if ("serviceWorker" in navigator && window.isSecureContext) {
     const email=report.dataset.contact;
     if (!email || !isRadioNavigationClick(event)) return;
     event.preventDefault();
-    const subject="Zenderprobleem: "+stations[currentIndex].name;
+    const subject=(radioAwaitingStation ? "Probleem: " : "Zenderprobleem: ")+currentName();
     const body="Luisterlink: "+currentLink()+"\n\nBeschrijf hier het probleem en wanneer het optrad:\n";
     location.href="mailto:"+email+"?subject="+encodeURIComponent(subject)+"&body="+encodeURIComponent(body);
   });

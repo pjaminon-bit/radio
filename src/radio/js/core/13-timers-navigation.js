@@ -431,6 +431,7 @@ window.setInterval(
 function moveStation(
   direction
 ) {
+  if (radioAwaitingStation) return;
 
   const order =
     getVisibleDisplayOrder()

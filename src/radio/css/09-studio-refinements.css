@@ -782,3 +782,27 @@
     animation: none;
   }
 }
+
+/* First visit: the ordinary player, without an implied station or a new hero. */
+.radio-welcome-hint {
+  margin: var(--ui-space-2) 0 0;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.4;
+}
+:root[data-radio-awaiting-station="true"] .play-button:disabled {
+  opacity: .48;
+  cursor: default;
+  animation: none;
+  transform: none;
+}
+:root[data-radio-awaiting-station="true"] .play-button:disabled::after { animation: none; }
+@media (max-width: 760px) {
+  :root[data-radio-brand="radiodirect"] .radio-welcome-hint {
+    grid-column: 2;
+    grid-row: 2;
+    align-self: start;
+    margin: 0;
+    font-size: 14px;
+  }
+}
