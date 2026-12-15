@@ -528,7 +528,7 @@ async function resolveProgram(
 
 let programRefreshFlight = null;
 function refreshProgram() {
-  if (!shouldRefreshInBackground()) return Promise.resolve();
+  if (radioAwaitingStation || !shouldRefreshInBackground()) return Promise.resolve();
 
   const flight = programRefreshFlight;
   if (
