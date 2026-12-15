@@ -1138,6 +1138,70 @@ test('NPO track and program share one request and station change aborts it', asy
   await playing(page);
 });
 
+test('RadioDirect track links keep their geometry and long program names stay compact', async ({page}) => {
+  expect(BRAND,'isolated RadioDirect fixture').toBeTruthy();
+  await page.setViewportSize({width:390,height:844});
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await seed(page, {'radio-station-id':'stubru','radio-albumart-visible':'false'},BRAND);
+  await expect(page.locator('#trackTitle')).toHaveText('Testnummer');
+  const artist=page.locator('#trackArtist');
+  const song=page.locator('#trackTitle');
+  const program=page.locator('#programTitle');
+  const geometry=()=>page.evaluate(()=>['#trackArtist','#trackTitle','#playButton','.playback-band'].map(selector=>{
+    const r=document.querySelector(selector).getBoundingClientRect();
+    return [r.x,r.y,r.width,r.height];
+  }));
+  for (const width of [320,390,760,1024]) {
+    await page.setViewportSize({width,height:844});
+    for (const theme of ['light','dark']) {
+      await page.evaluate(theme=>{
+        applyTheme(theme,false);
+        resetWikipediaLinks();
+      },theme);
+      for(const link of [artist,song]) {
+        await expect(link).not.toHaveAttribute('href',/./);
+        expect(await link.evaluate(el=>getComputedStyle(el,'::after').visibility)).toBe('hidden');
+      }
+      const before=await geometry();
+      await page.evaluate(()=>{
+        applyWikipediaLink(trackArtist,{url:'https://nl.wikipedia.org/wiki/Testartiest',title:'Testartiest'},'Testartiest');
+        applyWikipediaLink(trackTitle,{url:'https://nl.wikipedia.org/wiki/Testnummer',title:'Testnummer'},'Testnummer');
+      });
+      const after=await geometry();
+      for(let i=0;i<before.length;i++) for(let j=0;j<4;j++) expect(Math.abs(after[i][j]-before[i][j])).toBeLessThan(1);
+      for(const link of [artist,song]) {
+        await expect(link).toHaveAttribute('href',/^https:\/\/nl\.wikipedia\.org\//);
+        await expect(link).toHaveCSS('text-decoration-line','none');
+        expect(await link.evaluate(el=>getComputedStyle(el,'::after').visibility)).toBe('visible');
+      }
+      await artist.hover();
+      await expect(artist).toHaveCSS('color',theme==='light'?'rgb(0, 105, 181)':'rgb(0, 180, 255)');
+      await page.keyboard.press('Tab');
+      await artist.focus();
+      await expect(artist).toHaveCSS('outline-style','solid');
+      await page.mouse.move(0,0);
+      if(width<=760) {
+        const long='Een bijzonder lange programmanaam met interviews, muziek, achtergrondverhalen en gasten gedurende de hele avond op Studio Brussel';
+        await page.evaluate(long=>setProgram(long),long);
+        await expect(program).toHaveText(long);
+        const metrics=await program.evaluate(el=>{
+          const s=getComputedStyle(el),r=el.getBoundingClientRect(),band=document.querySelector('.playback-band').getBoundingClientRect();
+          return {height:r.height,lineHeight:parseFloat(s.lineHeight),clamp:s.webkitLineClamp,bottom:r.bottom,bandTop:band.top};
+        });
+        expect(metrics.clamp).toBe('2');
+        expect(metrics.height).toBeGreaterThan(metrics.lineHeight);
+        expect(metrics.height).toBeLessThanOrEqual(metrics.lineHeight*2+1);
+        expect(metrics.bottom).toBeLessThanOrEqual(metrics.bandTop+1);
+        await page.evaluate(()=>setProgram('Testprogramma'));
+      }
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1)).toBe(true);
+    }
+  }
+  await page.evaluate(()=>resetWikipediaLinks());
+  await expect(artist).not.toHaveAttribute('href',/./);
+  expect(await artist.evaluate(el=>getComputedStyle(el,'::after').visibility)).toBe('hidden');
+});
+
 test('superseded Wikipedia lookups are cancelled without caching a false miss', async ({page}) => {
   await page.addInitScript(() => {
     const original = window.fetch.bind(window);
