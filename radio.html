@@ -4771,6 +4771,30 @@ function readRadioStringSet(key) {
     animation: none;
   }
 }
+
+/* First visit: the ordinary player, without an implied station or a new hero. */
+.radio-welcome-hint {
+  margin: var(--ui-space-2) 0 0;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.4;
+}
+:root[data-radio-awaiting-station="true"] .play-button:disabled {
+  opacity: .48;
+  cursor: default;
+  animation: none;
+  transform: none;
+}
+:root[data-radio-awaiting-station="true"] .play-button:disabled::after { animation: none; }
+@media (max-width: 760px) {
+  :root[data-radio-brand="radiodirect"] .radio-welcome-hint {
+    grid-column: 2;
+    grid-row: 2;
+    align-self: start;
+    margin: 0;
+    font-size: 14px;
+  }
+}
 </style>
 </head>
 
@@ -14966,6 +14990,7 @@ window.setInterval(
 function moveStation(
   direction
 ) {
+  if (radioAwaitingStation) return;
 
   const order =
     getVisibleDisplayOrder()
@@ -15144,6 +15169,7 @@ function publishMediaSessionForPlayingAudio() {
 }
 
 function updateMediaSession() {
+  if (radioAwaitingStation) return;
 
   if (
     !(
@@ -15579,7 +15605,7 @@ function navigateRadioStation(station) {
 }
 
 function initialiseRadioNavigation() {
-  radioInitialStationId = stations[currentIndex].id;
+  radioInitialStationId = radioAwaitingStation ? null : stations[currentIndex].id;
   radioInitialDirectory = radioCountryTab;
   try {
     history.replaceState({radioStationId:radioInitialStationId,radioDirectory:radioInitialDirectory},"");
@@ -15598,7 +15624,17 @@ function initialiseRadioNavigation() {
     // Only restore a category entry created by this player.
     if (!id && path !== radioInitialPath && path !== "/" &&
         (!event.state?.radioStationId || !/^\/[a-z0-9][a-z0-9-]{0,79}$/.test(path))) return;
-    let target = id || event.state?.radioStationId || radioInitialStationId;
+    // Returning to the original welcome URL must not interrupt a station
+    // selected since that entry was created.
+    let target = id || event.state?.radioStationId || radioInitialStationId ||
+      (radioAwaitingStation ? null : stations[currentIndex].id);
+    if (!target && !id && radioAwaitingStation) {
+      cancelRadioSeoView();
+      const directory = event.state?.radioDirectory || radioInitialDirectory;
+      if (directory) window.selectRadioCountryTab?.(directory);
+      void syncRadioView(path);
+      return;
+    }
     if (!id && !showChristmasStations && stations.find(s=>s.id===target)?.christmas)
       target = defaultNonSeasonalStation()?.id;
     const index = stations.findIndex(s=>s.id===target);
@@ -15623,7 +15659,7 @@ function initialiseRadioNavigation() {
   document.querySelector(".radio-home-link")?.addEventListener("click",event=>{
     if (!isRadioNavigationClick(event)) return;
     if (location.pathname==="/") { event.preventDefault(); window.scrollTo(0,0); return; }
-    try { history.pushState({radioStationId:stations[currentIndex].id,radioDirectory:radioCountryTab},"","/"); }
+    try { history.pushState({radioStationId:radioAwaitingStation ? null : stations[currentIndex].id,radioDirectory:radioCountryTab},"","/"); }
     catch { return; }
     event.preventDefault();
     void syncRadioView("/");
@@ -15641,7 +15677,7 @@ function initialiseRadioNavigation() {
     if (link.hasAttribute("data-seo-genre") && matchMedia("(max-width: 760px)").matches && radioCanonicalOrigin) {
       if (location.pathname !== url.pathname) {
         try {
-          history.pushState({radioStationId:stations[currentIndex].id,radioDirectory:radioCountryTab},"",url.pathname);
+          history.pushState({radioStationId:radioAwaitingStation ? null : stations[currentIndex].id,radioDirectory:radioCountryTab},"",url.pathname);
         } catch { return; }
       }
       event.preventDefault();
@@ -15701,18 +15737,6 @@ function initialiseRadioNavigation() {
 
 function initialise() {
 
-  if (freshRadioHomepage) {
-    const candidates=stations.map((station,index)=>({station,index}))
-      .filter(({station})=>!station.hidden && !station.christmas &&
-        (station.country==="NL" || station.country==="BE") &&
-        (showThemeStations || !isRadioThemeStation(station)));
-    if (candidates.length) {
-      currentIndex=candidates[Math.floor(Math.random()*candidates.length)].index;
-      radioCountryTab=initialRadioCountry(stations[currentIndex]);
-      saveRadioPreference("radio-country-tab",radioCountryTab);
-    }
-  }
-
   document.body
     .classList
     .add(
@@ -15727,7 +15751,9 @@ function initialise() {
 
 
   stationTitle.textContent =
-    station.name;
+    radioAwaitingStation
+      ? (document.querySelector('meta[name="radio-brand"]')?.content || "radio.")
+      : station.name;
 
 
   stationMark.textContent =
@@ -15738,7 +15764,7 @@ function initialise() {
     .style
     .setProperty(
       "--accent",
-      station.accent
+      radioAwaitingStation ? "#0069B5" : station.accent
     );
 
 
@@ -15746,16 +15772,16 @@ function initialise() {
     .style
     .setProperty(
       "--accent-rgb",
-      station.rgb
+      radioAwaitingStation ? "0,105,181" : station.rgb
     );
 
 
-  audio.src =
-    station.stream;
+  if (!radioAwaitingStation) audio.src = station.stream;
+  syncRadioWelcomePresentation();
 
 
   preRollGuardPending =
-    Boolean(
+    !radioAwaitingStation && Boolean(
       station.preRollTrackGuardSeconds
     );
 
@@ -16246,7 +16272,7 @@ initialise();
    */
   let largePlayerVisible = true;
   function applyMiniPlayerVisibility() {
-    const visible = !largePlayerVisible &&
+    const visible = !radioAwaitingStation && !largePlayerVisible &&
       document.documentElement.dataset.miniPlayerVisible !== "false";
 
     document.body.classList.toggle("mini-player-visible", visible);
@@ -16368,7 +16394,8 @@ initialise();
       attributeFilter: [
         "data-track-info-visible",
         "data-program-info-visible",
-        "data-mini-player-visible"
+        "data-mini-player-visible",
+        "data-radio-awaiting-station"
       ]
     }
   );
@@ -17022,7 +17049,8 @@ if ("serviceWorker" in navigator && window.isSecureContext) {
   const field=document.getElementById("radioShareUrl");
   const status=document.getElementById("radioShareStatus");
   const report=document.getElementById("radioReportLink");
-  const currentLink=()=> (radioCanonicalOrigin || location.origin)+radioStationPath(stations[currentIndex]);
+  const currentLink=()=> (radioCanonicalOrigin || location.origin)+(radioAwaitingStation ? "/" : radioStationPath(stations[currentIndex]));
+  const currentName=()=>radioAwaitingStation ? (document.querySelector('meta[name="radio-brand"]')?.content || "radio.") : stations[currentIndex].name;
   function showLink(url) {
     field.value=url;
     dialog.showModal(); field.focus(); field.select();
@@ -17031,7 +17059,7 @@ if ("serviceWorker" in navigator && window.isSecureContext) {
   share.addEventListener("click",async()=>{
     const url=currentLink(); clearTimeout(statusTimer); status.textContent="";
     if (typeof navigator.share==="function") {
-      try { await navigator.share({title:stations[currentIndex].name,url}); return; }
+      try { await navigator.share({title:currentName(),url}); return; }
       catch(error) { if (error?.name==="AbortError") return; }
     }
     try {
@@ -17047,7 +17075,7 @@ if ("serviceWorker" in navigator && window.isSecureContext) {
     const email=report.dataset.contact;
     if (!email || !isRadioNavigationClick(event)) return;
     event.preventDefault();
-    const subject="Zenderprobleem: "+stations[currentIndex].name;
+    const subject=(radioAwaitingStation ? "Probleem: " : "Zenderprobleem: ")+currentName();
     const body="Luisterlink: "+currentLink()+"\n\nBeschrijf hier het probleem en wanneer het optrad:\n";
     location.href="mailto:"+email+"?subject="+encodeURIComponent(subject)+"&body="+encodeURIComponent(body);
   });
