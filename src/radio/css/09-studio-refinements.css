@@ -346,7 +346,7 @@
    media state and native-volume handling are preserved. */
 @media (max-width: 760px) {
   :root[data-radio-brand="radiodirect"] .player {
-    --rd-mobile-art-size: clamp(80px, 21vw, 96px);
+    --rd-mobile-art-size: clamp(100px, 29vw, 136px);
     display: grid;
     grid-template-columns: var(--rd-mobile-art-size) minmax(0, 1fr);
     grid-template-rows: auto auto auto auto;
@@ -355,8 +355,8 @@
     column-gap: var(--ui-space-3);
     row-gap: 0;
     min-height: 0;
-    padding: var(--ui-space-4);
-    margin-bottom: var(--ui-space-4);
+    padding: var(--ui-space-5) var(--ui-space-4);
+    margin-bottom: var(--ui-space-5);
     border: 1px solid var(--studio-line);
     border-radius: var(--ui-radius-surface);
     background: var(--studio-surface);
@@ -613,7 +613,7 @@
 }
 @media (max-width: 359px) {
   :root[data-radio-brand="radiodirect"] .player {
-    padding: var(--ui-space-3);
+    padding: var(--ui-space-4) var(--ui-space-3);
   }
   :root[data-radio-brand="radiodirect"] .control-row.native-volume-mode {
     flex-wrap: wrap;
@@ -634,8 +634,8 @@
     align-items: center;
     gap: var(--ui-space-2);
     min-width: 0;
-    margin-top: var(--ui-space-3);
-    padding-top: var(--ui-space-3);
+    margin-top: var(--ui-space-4);
+    padding-top: var(--ui-space-4);
     border-top: 1px solid var(--studio-line);
   }
   :root[data-radio-brand="radiodirect"] .player .playback-band > .track {
@@ -700,10 +700,10 @@
     align-self: center;
   }
   :root[data-radio-brand="radiodirect"] .player .playback-band:has(.native-volume-mode):not(:has(.sleep-wrap:not([hidden]), .status:not(:empty):not(.status-live-only):not([data-tone="progress"]))) .track-artist {
-    font-size: 15px;
+    font-size: 16px;
   }
   :root[data-radio-brand="radiodirect"] .player .playback-band:has(.native-volume-mode):not(:has(.sleep-wrap:not([hidden]), .status:not(:empty):not(.status-live-only):not([data-tone="progress"]))) .track-title {
-    font-size: 13px;
+    font-size: 14px;
   }
 }
 
@@ -713,6 +713,22 @@
     grid-row: 1;
     align-self: center;
     width: min(100%, 260px);
+  }
+}
+
+/* Give the main player visual priority without enlarging directory logos,
+   type or favorite targets. All stations remain available by scrolling. */
+@media (max-width: 760px) {
+  :root[data-radio-brand="radiodirect"] .country-stations > .station > .station-select {
+    min-height: 96px;
+    padding-block: var(--ui-space-3);
+    gap: var(--ui-space-2);
+  }
+  :root[data-radio-brand="radiodirect"] .country-stations > .station.station-family {
+    min-height: 96px;
+  }
+  :root[data-radio-brand="radiodirect"] .country-stations > .station > :is(.favorite-button, .station-family-toggle) {
+    top: var(--ui-space-2);
   }
 }
 
