@@ -85,7 +85,7 @@ function list() {
     // Only local, known-format assets: no unsolicited external logo requests.
     if (/^\/assets\/radio\/logos\/(?:themes\/)?[a-zA-Z0-9_-]+\.(?:png|svg)$/.test(s.logo || '')) {
       const image=document.createElement('img');
-      image.src=s.logo; image.alt=''; image.width=36; image.height=36;
+      image.src='/beheer'+s.logo; image.alt=''; image.width=36; image.height=36;
       image.loading='lazy'; image.decoding='async';
       image.onerror=()=>image.remove();
       logo.append(image);

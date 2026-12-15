@@ -76,7 +76,9 @@ try:
         raise AssertionError("Origin did not start")
     tokens = json.loads(subprocess.check_output(
         ["docker","exec","-u","www-data",NAME,"php","-r",PHP],text=True))
-    protected = ["/beheer/","/beheer/index.php","/beheer/api.php","/beheer/beheer.js?v=fixture","/beheer/beheer.css"]
+    protected = ["/beheer/","/beheer/index.php","/beheer/api.php","/beheer/beheer.js?v=fixture","/beheer/beheer.css",
+        "/beheer/assets/radio/logos/npo1.png", "/beheer/assets/radio/logos/themes/pinguin.png",
+        "/beheer/assets/radio/radiodirect-v1/wordmark-light.svg", "/beheer/assets/radio/radiodirect-v1/icon-192.png"]
     for path in protected:
         assert request(path)[0] == 403, path
         assert request(path,extra={"Cf-Access-Authenticated-User-Email":"fixture@example.test",
@@ -84,6 +86,13 @@ try:
         status, headers, body = request(path,token=tokens["valid"])
         assert status == 200, (path,status)
         assert "no-store" in headers["cache-control"]
+        if "/assets/radio/" in path:
+            assert headers["content-type"] == ("image/png" if path.endswith(".png") else "image/svg+xml")
+            assert body.startswith(b"\x89PNG\r\n\x1a\n") if path.endswith(".png") else b"<svg" in body
+            assert "location" not in headers
+            assert request(path,host="public.example.test",token=tokens["valid"])[0] == 403
+            assert request(path,token=tokens["valid"],method="HEAD")[2] == b""
+            assert request(path,token=tokens["valid"],method="POST")[0] == 405
         if path.endswith("api.php"):
             assert json.loads(body)["authenticated"] is False
         for key in ("tampered","expired","future","wrongAud","wrongIssuer","wrongType","wrongAlg","unknownKid","noEmail"):
@@ -97,6 +106,9 @@ try:
     assert request("/beheer/api.php",method="POST")[0] == 403
     assert request("/",host="public.example.test")[0] == 200
     assert request("/radio-version.json",host="public.example.test")[0] == 200
+    assert request("/assets/radio/logos/npo1.png",host="public.example.test")[0] == 200
+    for path in ("/beheer/assets/radio/logos/missing.png", "/beheer/assets/radio/logos/sources.json", "/beheer/assets/radio/radiodirect-v1/mark.svg"):
+        assert request(path,token=tokens["valid"])[0] == 404, path
     # Incomplete configuration cannot silently disable the gate.
     subprocess.run(["docker","exec",NAME,"php","-r",
         'putenv("RADIO_ACCESS_AUD"); require "/opt/radio/admin-access.php"; try {radioAccessConfig(); exit(1);} catch (RuntimeException) {exit(0);}'],check=True)

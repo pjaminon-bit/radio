@@ -39,9 +39,9 @@ function brandAppleIcon(array $brand): string {
         : ($brand['icon192']!==''?$brand['icon192']:'/apple-touch-icon.png');
 }
 // Keep the stored mark.svg identity unchanged for already published profiles.
-function radioDirectWordmark(string $theme): string {
+function radioDirectWordmark(string $theme, bool $cms=false): string {
     $theme=$theme==='dark'?'dark':'light';
-    return '<img class="rd-wordmark rd-wordmark-'.$theme.'" src="'.RADIODIRECT_ASSETS.'wordmark-'.$theme.'.svg" alt="RadioDirect" width="190" height="40">';
+    return '<img class="rd-wordmark rd-wordmark-'.$theme.'" src="'.($cms?'/beheer':'').RADIODIRECT_ASSETS.'wordmark-'.$theme.'.svg" alt="RadioDirect" width="190" height="40">';
 }
 function radioBrand(array $catalog): array {
     return array_replace(BRAND_DEFAULTS,$catalog['settings']['branding'] ?? []);

@@ -29,6 +29,8 @@ RewriteRule ^(?:sitemap\.xml|robots\.txt|radio-manifest\.json)$ player.php [END]
 RewriteRule ^beheer/$ beheer/index.php [END]
 # Route CMS assets through the same Access gate, without changing their URLs.
 RewriteRule ^beheer/(beheer\.js|beheer\.css)$ beheer/access-assets.php [END]
+# CMS images stay under /beheer/ so the admin-host redirect and Access policy apply consistently.
+RewriteRule ^beheer/assets/radio/ beheer/access-assets.php [END]
 
 <Files "radio-csp-report.php">
   LimitRequestBody 16384
