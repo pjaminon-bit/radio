@@ -387,6 +387,7 @@ brand = branded["settings"]["branding"]
 brand.update(name="RadioDirect", logo=asset+"mark.svg", favicon=asset+"favicon.svg",
              socialImage=asset+"social-1200x630.png", appName="RadioDirect", appShortName="RadioDirect",
              icon192=asset+"icon-192.png", icon512=asset+"icon-512.png")
+branded["settings"]["christmasEnabled"] = True
 revision = state["revision"]
 saved = admin.call("publish", {"revision": revision, "catalog": branded})
 assert saved["catalog"]["settings"]["branding"]["publicOrigin"] == origin
@@ -418,7 +419,7 @@ for theme, ink, accent in [("light","#0B1F3B","#0069B5"),("dark","#F3F6FB","#00B
 assert outlines[0] == outlines[1]
 assert 'href="'+asset+'icon-180.png"' in html
 assert 'href="'+asset+'favicon.svg" data-brand-favicon="fixed"' in html
-assert 'content="'+origin+asset+'social-1200x630.png"' in html
+assert 'content="'+origin+asset+'social-wordmark-1200x630.png"' in html
 # Verify the preview HTML as a crawler receives it, without executing scripts.
 for ua in ("WhatsApp/2.0", "facebookexternalhit/1.1"):
     conn = http.client.HTTPConnection("127.0.0.1",8082,timeout=10)
@@ -430,15 +431,15 @@ for ua in ("WhatsApp/2.0", "facebookexternalhit/1.1"):
     head = markup.split("</head>",1)[0]
     for key in ("og:title","og:description","og:url","og:site_name","og:image","og:image:secure_url","og:image:type","og:image:width","og:image:height","og:image:alt"):
         assert head.count('property="'+key+'"') == 1, key
-    assert 'property="og:image" content="'+origin+asset+'social-1200x630.png"' in head
-    assert 'property="og:image:secure_url" content="'+origin+asset+'social-1200x630.png"' in head
+    assert 'property="og:image" content="'+origin+asset+'social-wordmark-1200x630.png"' in head
+    assert 'property="og:image:secure_url" content="'+origin+asset+'social-wordmark-1200x630.png"' in head
     assert 'property="og:image:type" content="image/png"' in head
     assert 'property="og:image:width" content="1200"' in head
     assert 'property="og:image:height" content="630"' in head
     assert 'name="twitter:card" content="summary_large_image"' in head
     assert head.index('property="og:image"') < 8192
     conn = http.client.HTTPConnection("127.0.0.1",8082,timeout=10)
-    conn.request("GET",asset+"social-1200x630.png",headers={"Host":"radio.example.test","User-Agent":ua})
+    conn.request("GET",asset+"social-wordmark-1200x630.png",headers={"Host":"radio.example.test","User-Agent":ua})
     response = conn.getresponse()
     data = response.read()
     conn.close()
@@ -446,6 +447,31 @@ for ua in ("WhatsApp/2.0", "facebookexternalhit/1.1"):
     assert data[:8] == b"\x89PNG\r\n\x1a\n" and len(data) < 300000
     assert int.from_bytes(data[16:20],"big") == 1200
     assert int.from_bytes(data[20:24],"big") == 630
+# Station and category previews are server-rendered, use local PNGs, and keep SEO intact.
+for route, filename in (("/radio/538","social-stations/538-png.png"),
+                        ("/radio/bruut","social-stations/bruut-svg.png"),
+                        ("/kerstradio","social-christmas-1200x630.png")):
+    status, _, markup = public_response(route, "radio.example.test")
+    assert status == 200, route
+    head = markup.split("</head>",1)[0]
+    image_path = asset+filename
+    assert 'property="og:image" content="'+origin+image_path+'"' in head, route
+    assert 'name="twitter:image" content="'+origin+image_path+'"' in head
+    assert 'property="og:image:width" content="1200"' in head
+    assert 'property="og:image:height" content="630"' in head
+    if route == "/radio/538":
+        assert 'property="og:title" content="Radio 538 live | RadioDirect"' in head
+        assert '<title>Radio 538 live online | RadioDirect</title>' in head
+    conn = http.client.HTTPConnection("127.0.0.1",8082,timeout=10)
+    conn.request("GET",image_path)
+    response = conn.getresponse()
+    data = response.read()
+    conn.close()
+    assert response.status == 200 and data[:8] == b"\x89PNG\r\n\x1a\n"
+    assert int.from_bytes(data[16:20],"big") == 1200 and int.from_bytes(data[20:24],"big") == 630
+status, _, markup = public_response("/radio/test-future-seo", "radio.example.test")
+assert status == 200 and 'property="og:title" content="Nieuwe SEO testzender live | RadioDirect"' in markup
+assert 'property="og:image" content="'+origin+asset+'social-stations/' in markup
 status, _, body = public_response("/radio-manifest.json", "radio.example.test")
 manifest = json.loads(body)
 assert status == 200 and manifest["name"] == "RadioDirect"
