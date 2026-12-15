@@ -114,10 +114,16 @@ admin.call("saveSecurity", security_policy, expected=409)
 assert admin.call()["revision"] == 0
 
 audit = admin.call("seoAudit", {"catalog": initial})
-assert audit["stationCount"] == len(initial["stations"]) == 102
+assert audit["stationCount"] == len(initial["stations"]) == 118
 assert audit["categoryCount"] == 18
 assert audit["informationCount"] == 5
-assert len(audit["rows"]) == 125
+assert len(audit["rows"]) == 141
+# Verify every visible station has exactly one audit row, not just the total.
+expected_station_ids = {s["id"] for s in initial["stations"] if not s.get("hidden") and (not s.get("christmas") or initial["settings"]["christmasEnabled"])}
+station_rows = [row for row in audit["rows"] if row["stationId"] is not None]
+assert len(station_rows) == len(expected_station_ids)
+assert {row["stationId"] for row in station_rows} == expected_station_ids
+assert len({row["path"] for row in audit["rows"]}) == len(audit["rows"])
 assert all(row["editorial"] and row["logo"] == "local" and row["stream"] == "untested"
            for row in audit["rows"] if row["stationId"] is not None)
 assert not any(row["issues"] for row in audit["rows"])

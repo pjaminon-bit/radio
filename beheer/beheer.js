@@ -31,7 +31,7 @@ async function request(action, data={}) {
   const response = await fetch('api.php',{...options, cache:'no-store', credentials:'same-origin'});
   const result = await response.json();
   if (!response.ok) {
-    if ((response.status===401 || response.status===403) && ['publish','history','restore','stationExpansion','cacheStatus','saveCache','seoAudit','securityStatus','saveSecurity','auditStatus','saveAudit'].includes(action)) {
+    if ((response.status===401 || response.status===403) && ['publish','history','restore','cacheStatus','saveCache','seoAudit','securityStatus','saveSecurity','auditStatus','saveAudit'].includes(action)) {
       const session=await request();
       csrf=session.csrf;
       configureLoginMfa(session);
@@ -382,29 +382,6 @@ function move(delta) {
   changed(); list(); moveButtons();
 }
 byId('add').onclick=()=>create(false);
-byId('importNlExpansion').onclick=async()=>{
-  if(busy || !flush()) return;
-  if(!confirm('Nieuwe Nederlandse zenders als verborgen concept toevoegen? Bestaande zenders blijven ongewijzigd. Controleer streams, metadata en logo’s vóór zichtbaar maken.')) return;
-  busy=true; publication(); byId('workspace').inert=true;
-  try {
-    const result=await request('stationExpansion');
-    const ids=new Set(catalog.stations.map(s=>s.id));
-    const urls=new Set(catalog.stations.map(s=>s.stream));
-    const names=new Set(catalog.stations.map(s=>s.name.trim().toLocaleLowerCase('nl')));
-    const incoming=[];
-    for(const candidate of result.stations){
-      const name=candidate.name.trim().toLocaleLowerCase('nl');
-      if(ids.has(candidate.id)||urls.has(candidate.stream)||names.has(name)) continue;
-      incoming.push({...candidate,hidden:true});
-      ids.add(candidate.id);urls.add(candidate.stream);names.add(name);
-    }
-    if(!incoming.length){message('Geen nieuwe zenders om toe te voegen.');return;}
-    if(catalog.stations.length+incoming.length>1000) throw Error('Maximum van 1000 zenders overschreden.');
-    catalog.stations.push(...incoming);
-    byId('filter').value=''; byId('group').value='';
-    changed();load(incoming[0]);message(incoming.length+' verborgen zenders toegevoegd aan het concept. Nog niet gepubliceerd.');
-  }catch(e){message(e.message,true);}finally{busy=false;byId('workspace').inert=false;publication();}
-};
 byId('duplicate').onclick=()=>create(true);
 byId('up').onclick=()=>move(-1);
 byId('down').onclick=()=>move(1);

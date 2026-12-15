@@ -1,0 +1,112 @@
+{
+  "tukkerfm": {
+    "type": "source",
+    "file": "tukkerfm.png",
+    "source": "https://tukker.fm/assets/theme/tukker/logo.png",
+    "sha256": "b87050816d16eef2605b620dbf70bfd1d167ce4dffc5afb421f6c8063130a353",
+    "bytes": 20737
+  },
+  "sky0010": {
+    "type": "source",
+    "file": "sky0010.png",
+    "source": "https://images.ctfassets.net/m3kfiwxadki8/zv8E2k2HudesXp4oiH0R8/8ce425c83a0c7a639b4105cf83f387a0/sky-00s10s-tile.png",
+    "sha256": "200bb8e3cf29c57e6060a8344536066b851ceb5e72cf5d78a4338fb2618589e2",
+    "bytes": 45586
+  },
+  "sky80s": {
+    "type": "source",
+    "file": "sky80s.png",
+    "source": "https://images.ctfassets.net/m3kfiwxadki8/3i447r8acvn6WelIDN7mjK/7c312078be4e67d735e6f755e5552959/sky-80s-tile.png",
+    "sha256": "dd4ba34aa93a10716862791cf621d1f50623abd73c17db276daf97de77eae4ec",
+    "bytes": 44525
+  },
+  "skytop1000": {
+    "type": "source",
+    "file": "skytop1000.png",
+    "source": "https://images.ctfassets.net/m3kfiwxadki8/4X3g7umw5QYnsLB0HfzsJI/f8e89182cba04dfec53b4c7e1c5b6db1/sky-top1000-tile.png",
+    "sha256": "5fd0bcbd5627cc01ad5043528f9a89f1963fb8f02b0d8761c03066c668afa4e9",
+    "bytes": 43889
+  },
+  "skysummer": {
+    "type": "source",
+    "file": "skysummer.png",
+    "source": "https://images.ctfassets.net/m3kfiwxadki8/3HAA4wE39L9ARPhEOeLo73/fb0874869bc65414dfeab26aa7443a46/sky-summer-tile.png",
+    "sha256": "6e3dd3e6a4486c2070e3d3d8af5b5f841834cf3d0ac85c9038de18ab01c7c42e",
+    "bytes": 44850
+  },
+  "skysmooth": {
+    "type": "source",
+    "file": "skysmooth.png",
+    "source": "https://images.ctfassets.net/m3kfiwxadki8/4ylDGRUz7MzUhwJjpgmVmM/d7ebde86c47ebe53c964c17c193e7476/sky-smooth-tile.png",
+    "sha256": "f339d334f1e4c73b35d5abd0f2803d2263638013190817bc5878c317a75ab19e",
+    "bytes": 45312
+  },
+  "sublimejazz": {
+    "type": "source",
+    "file": "sublimejazz.png",
+    "source": "https://api.mediahuisradio.nl/media/31cdrjn2/sublime-new-website-programmas_1-1_jazz.png",
+    "sha256": "c43d22d358a3ed1a890827dd7331cec53373704904c8e416eae65921869b63b0",
+    "bytes": 32200
+  },
+  "sublimerb": {
+    "type": "source",
+    "file": "sublimerb.png",
+    "source": "https://api.mediahuisradio.nl/media/rewhresw/sublime-new-website-programmas_1-1_rb_90s_00s.png",
+    "sha256": "b91eb6a06b9b361425ca49bc6e8973c805c85663673fc9bcf0e630edd831a4f9",
+    "bytes": 41456
+  },
+  "sublimesoul": {
+    "type": "source",
+    "file": "sublimesoul.png",
+    "source": "https://api.mediahuisradio.nl/media/lwtnrnzd/sublime-new-website-programmas_1-1_soulclassics.png",
+    "sha256": "811a2ef14aa9769382423263df06d6977fb3726e885f60a09892a638dad8e21f",
+    "bytes": 39209
+  },
+  "sublimechill": {
+    "type": "source",
+    "file": "sublimechill.png",
+    "source": "https://api.mediahuisradio.nl/media/50ydnorb/sublime-new-website-programmas_1-1_sundaychill.png",
+    "sha256": "faf506ac409973d25e5061bfc3ea26b65b280a8131b693282af103ddd3f45f3f",
+    "bytes": 32441
+  },
+  "qmusiclimburg": {
+    "type": "shared-brand",
+    "file": "qmusiclimburg.png",
+    "sharedFrom": "qmusic.png"
+  },
+  "veronica80s": {
+    "type": "shared-brand",
+    "file": "veronica80s.png",
+    "sharedFrom": "veronica.png"
+  },
+  "veronicarock": {
+    "type": "shared-brand",
+    "file": "veronicarock.png",
+    "sharedFrom": "veronica.png"
+  },
+  "radio106070": {
+    "type": "shared-brand",
+    "file": "radio106070.png",
+    "sharedFrom": "radio10.png"
+  },
+  "radio10top4000": {
+    "type": "shared-brand",
+    "file": "radio10top4000.png",
+    "sharedFrom": "radio10.png"
+  },
+  "joenonstop": {
+    "type": "shared-brand",
+    "file": "joenonstop.png",
+    "sharedFrom": "joenl.png"
+  },
+  "skyhitswork": {
+    "type": "shared-brand",
+    "file": "skyhitswork.png",
+    "sharedFrom": "skyradio.png"
+  },
+  "qmusicnl": {
+    "type": "shared-brand",
+    "file": "qmusicnl.png",
+    "sharedFrom": "qmusic.png"
+  }
+}
