@@ -63,17 +63,18 @@ test('45 nieuwe station- en themalogo’s zijn lokaal aanwezig en traceerbaar', 
     path.join(themeDir, 'sources-generated.json'), 'utf8'));
   assert.equal(Object.keys(generated).length, 45);
   const sources = Object.entries(generated).filter(([,item]) => item.type === 'source');
-  const fallbacks = Object.entries(generated).filter(([,item]) => item.type === 'fallback');
-  assert.equal(sources.length, 37);
-  assert.equal(fallbacks.length, 8);
+  const fallbacks = Object.entries(generated).filter(([,item]) => item.type === 'shared-brand');
+  assert.equal(sources.length, 39);
+  assert.equal(fallbacks.length, 6);
   for (const [id,item] of Object.entries(generated)) {
     assert.equal(item.file, id + '.png');
-    assert.ok(['source','fallback'].includes(item.type));
+    assert.ok(['source','shared-brand'].includes(item.type));
     const bytes = fs.readFileSync(path.join(themeDir,item.file));
     assert.equal(bytes.subarray(0,8).toString('hex'), '89504e470d0a1a0a');
     assert.ok(bytes.length > 1000);
     const sha = require('node:crypto').createHash('sha256').update(bytes).digest('hex');
-    assert.equal(sha,item.sha256);
+    if(item.type==='shared-brand') assert.deepEqual(bytes,fs.readFileSync(path.join(themeDir,item.sharedFrom)));
+    else assert.equal(sha,item.sha256);
   }
   const themed = logos.filter(({logo}) => logo.includes('/themes/'));
   assert.equal(themed.length, 44);
@@ -351,9 +352,9 @@ test('published privacy disclosure uses one template marker and no old provider 
 });
 
 
-test('NL-uitbreiding blijft verborgen tot gecontroleerd, met unieke routes, streams en lokale assets',()=>{
+test('NL-uitbreiding is daadwerkelijk gepubliceerd, met unieke routes, streams en lokale assets',()=>{
   const added=JSON.parse(fs.readFileSync(path.join(root,'cms/nl-expansion.json'),'utf8'));
-  assert.equal(added.length,18);
+  assert.equal(added.length,16);
   assert.equal(new Set(added.map(s=>s.id)).size,added.length);
   assert.equal(new Set(added.map(s=>s.stream)).size,added.length);
   assert.equal(new Set(added.map(s=>s.seoTitle)).size,added.length);
@@ -361,13 +362,23 @@ test('NL-uitbreiding blijft verborgen tot gecontroleerd, met unieke routes, stre
   const families=html.slice(html.indexOf('const RADIO_FAMILIES = ['),html.indexOf('const radioFamilyForStation'));
   const metadata=fs.readFileSync(path.join(root,'be-nowplaying.php'),'utf8');
   for(const s of added){
-    assert.equal(s.hidden,true,s.id);
+    assert.equal(s.hidden,false,s.id);
     assert.ok(s.stream.startsWith('https://'),s.id);
-    assert.ok(!logos.some(l=>l.id===s.id),s.id);
+    assert.ok(logos.some(l=>l.id===s.id && l.logo===s.logo),s.id);
     assert.ok(fs.existsSync(path.join(root,s.logo.slice(1))),s.id);
     assert.ok(s.seoText && s.metadata.length,s.id);
     assert.ok(metadata.includes("'"+s.id+"' => array("),s.id);
     if(!['tukkerfm','qmusiclimburg'].includes(s.id)) assert.ok(families.includes('"'+s.id+'"'),s.id);
   }
   assert.equal(added.find(s=>s.id==='qmusiclimburg').province,'Limburg');
+});
+
+test('new artwork is traceable and matches local original assets',()=>{
+ const dir=path.join(root,'assets/radio/logos');
+ const manifest=JSON.parse(fs.readFileSync(path.join(dir,'nl-expansion-sources.json'),'utf8'));
+ for(const [id,item] of Object.entries(manifest)){
+  const bytes=fs.readFileSync(path.join(dir,item.file));
+  if(item.type==='shared-brand') assert.deepEqual(bytes,fs.readFileSync(path.join(dir,item.sharedFrom)),id);
+  else {assert.match(item.source,/^https:\/\//);assert.equal(require('node:crypto').createHash('sha256').update(bytes).digest('hex'),item.sha256,id);}
+ }
 });

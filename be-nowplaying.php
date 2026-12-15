@@ -35,6 +35,11 @@ $station = is_string($rawStation) && strlen($rawStation) <= 64
 $debug = getenv('RADIO_METADATA_DEBUG') === '1' && isset($_GET['debug']) && $_GET['debug'] === '1';
 
 $stations = array(
+    'veronicanonstop' => array(
+        'kind' => 'nl-icy',
+        'stream' => 'https://stream.radioveronica.nl/dab02',
+        'label' => 'Radio Veronica Non-Stop'
+    ),
     'tukkerfm' => array(
         'kind' => 'nl-icy',
         'stream' => 'https://stream.tukkerfm.nl/tukkerfm',
@@ -42,7 +47,7 @@ $stations = array(
     ),
     'qmusiclimburg' => array(
         'kind' => 'nl-icy',
-        'stream' => 'https://icecast-qmusicnl-cdp.triple-it.nl/Qmusic_qlmb.mp3',
+        'stream' => 'https://audio-streaming.qmusic.nl/Qmusic_qlmb.mp3',
         'label' => 'Qmusic Limburg'
     ),
     'veronica80s' => array(
@@ -67,7 +72,7 @@ $stations = array(
     ),
     'joenonstop' => array(
         'kind' => 'nl-icy',
-        'stream' => 'https://stream.joe.nl/nonstop/aac',
+        'stream' => 'https://audio-streaming.joe.nl/Joe_nl_nonstop_high.aac',
         'label' => 'JOE Non-Stop'
     ),
     'sky0010' => array(
@@ -396,7 +401,9 @@ if ($config['kind'] === 'vrt-html' || $config['kind'] === 'vrt-radiomenu') {
 } elseif ($config['kind'] === 'nl-icy') {
     $result=fetchVrtIcyTrack($config['stream'],$config['label'],5);
     if (isset($result['artist'],$result['title'])) {
-        $track=['artist'=>$result['artist'],'title'=>$result['title']];
+        $track=$station === 'qmusiclimburg'
+            ? ['artist'=>$result['title'],'title'=>$result['artist']]
+            : ['artist'=>$result['artist'],'title'=>$result['title']];
         $trackSource='nl-icy';
     } elseif (isset($result['error'])) {
         $errors[]=$result['error'];

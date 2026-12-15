@@ -48,6 +48,7 @@ jobs:
           docker run --rm -v "$PWD:/app:ro" -w /app radiodirect-ci php tests/radio-catalog.php
           docker run --rm -v "$PWD:/app:ro" -w /app radiodirect-ci php tests/radio-history.php
           docker run --rm -v "$PWD:/app:ro" -w /app radiodirect-ci php tests/radio-christmas-catalog.php
+          docker run --rm -v "$PWD:/app:ro" -w /app radiodirect-ci php tests/radio-nl-expansion.php
           docker run --rm -v "$PWD:/app:ro" -w /app radiodirect-ci php tests/radio-christmas-metadata.php
           docker run --rm -v "$PWD:/app:ro" -w /app radiodirect-ci php tests/radio-vrt-playlist.php
           docker run --rm -v "$PWD:/app:ro" -w /app radiodirect-ci php tests/radio-artwork-photo-select.php

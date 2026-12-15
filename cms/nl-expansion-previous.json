@@ -1,0 +1,444 @@
+[
+  {
+    "id": "tukkerfm",
+    "name": "Tukker FM",
+    "country": "NL",
+    "mark": "TUKKER",
+    "logo": "/assets/radio/logos/tukkerfm.svg",
+    "stream": "https://stream.tukkerfm.nl/tukkerfm",
+    "accent": "#215849",
+    "rgb": "33,88,73",
+    "metadata": [
+      {
+        "type": "be",
+        "station": "tukkerfm"
+      }
+    ],
+    "genres": [
+      "nederlandstalige-radio"
+    ],
+    "seoTitle": "Tukker FM live luisteren | RadioDirect",
+    "seoDescription": "Luister naar Tukker FM. Piratenmuziek, Nederlandstalige nummers en muziek uit de streek.",
+    "seoText": "Piratenmuziek, Nederlandstalige nummers en muziek uit de streek.",
+    "hidden": true
+  },
+  {
+    "id": "qmusiclimburg",
+    "name": "Qmusic Limburg",
+    "country": "LOCAL_NL",
+    "province": "Limburg",
+    "mark": "Q LIM",
+    "logo": "/assets/radio/logos/qmusiclimburg.svg",
+    "stream": "https://icecast-qmusicnl-cdp.triple-it.nl/Qmusic_qlmb.mp3",
+    "accent": "#e71d4f",
+    "rgb": "231,29,79",
+    "metadata": [
+      {
+        "type": "be",
+        "station": "qmusiclimburg"
+      }
+    ],
+    "genres": [],
+    "seoTitle": "Qmusic Limburg live luisteren | RadioDirect",
+    "seoDescription": "Luister naar Qmusic Limburg. De Limburgse editie van Qmusic, met muziek en regionale aandacht.",
+    "seoText": "De Limburgse editie van Qmusic, met muziek en regionale aandacht.",
+    "hidden": true
+  },
+  {
+    "id": "veronica80s",
+    "name": "Radio Veronica De Beste 80's",
+    "country": "NL",
+    "mark": "80s",
+    "logo": "/assets/radio/logos/veronica80s.svg",
+    "stream": "https://stream.radioveronica.nl/dab01",
+    "accent": "#169bd7",
+    "rgb": "22,155,215",
+    "metadata": [
+      {
+        "type": "be",
+        "station": "veronica80s"
+      }
+    ],
+    "genres": [
+      "jaren-80-radio"
+    ],
+    "seoTitle": "Radio Veronica De Beste 80's live luisteren | RadioDirect",
+    "seoDescription": "Luister naar Radio Veronica De Beste 80's. Muziek uit de jaren tachtig, van pop tot rock.",
+    "seoText": "Muziek uit de jaren tachtig, van pop tot rock.",
+    "hidden": true
+  },
+  {
+    "id": "veronicarock",
+    "name": "Radio Veronica Rock Radio",
+    "country": "NL",
+    "mark": "ROCK",
+    "logo": "/assets/radio/logos/veronicarock.svg",
+    "stream": "https://playerservices.streamtheworld.com/api/livestream-redirect/SRGSTR11.mp3",
+    "accent": "#169bd7",
+    "rgb": "22,155,215",
+    "metadata": [
+      {
+        "type": "triton-track",
+        "mount": "SRGSTR11"
+      },
+      {
+        "type": "be",
+        "station": "veronicarock"
+      }
+    ],
+    "genres": [
+      "rock-radio"
+    ],
+    "seoTitle": "Radio Veronica Rock Radio live luisteren | RadioDirect",
+    "seoDescription": "Luister naar Radio Veronica Rock Radio. Een themakanaal voor liefhebbers van rockmuziek.",
+    "seoText": "Een themakanaal voor liefhebbers van rockmuziek.",
+    "hidden": true
+  },
+  {
+    "id": "radio106070",
+    "name": "Radio 10 60's & 70's Hits",
+    "country": "NL",
+    "mark": "60/70",
+    "logo": "/assets/radio/logos/radio106070.svg",
+    "stream": "https://playerservices.streamtheworld.com/api/livestream-redirect/TLPSTR18.mp3",
+    "accent": "#2eb168",
+    "rgb": "46,177,104",
+    "metadata": [
+      {
+        "type": "triton-track",
+        "mount": "TLPSTR18"
+      },
+      {
+        "type": "be",
+        "station": "radio106070"
+      }
+    ],
+    "genres": [],
+    "seoTitle": "Radio 10 60's & 70's Hits live luisteren | RadioDirect",
+    "seoDescription": "Luister naar Radio 10 60's & 70's Hits. Hits uit de jaren zestig en zeventig.",
+    "seoText": "Hits uit de jaren zestig en zeventig.",
+    "hidden": true
+  },
+  {
+    "id": "radio10top4000",
+    "name": "Radio 10 Top 4000",
+    "country": "NL",
+    "mark": "4000",
+    "logo": "/assets/radio/logos/radio10top4000.svg",
+    "stream": "https://playerservices.streamtheworld.com/api/livestream-redirect/TLPSTR24.mp3",
+    "accent": "#2eb168",
+    "rgb": "46,177,104",
+    "metadata": [
+      {
+        "type": "triton-track",
+        "mount": "TLPSTR24"
+      },
+      {
+        "type": "be",
+        "station": "radio10top4000"
+      }
+    ],
+    "genres": [],
+    "seoTitle": "Radio 10 Top 4000 live luisteren | RadioDirect",
+    "seoDescription": "Luister naar Radio 10 Top 4000. Muziek uit de Top 4000 van Radio 10.",
+    "seoText": "Muziek uit de Top 4000 van Radio 10.",
+    "hidden": true
+  },
+  {
+    "id": "joenonstop",
+    "name": "JOE Non-Stop",
+    "country": "NL",
+    "mark": "JOE",
+    "logo": "/assets/radio/logos/joenonstop.svg",
+    "stream": "https://stream.joe.nl/nonstop/aac",
+    "accent": "#2968d5",
+    "rgb": "41,104,213",
+    "metadata": [
+      {
+        "type": "be",
+        "station": "joenonstop"
+      }
+    ],
+    "genres": [
+      "non-stop-radio"
+    ],
+    "seoTitle": "JOE Non-Stop live luisteren | RadioDirect",
+    "seoDescription": "Luister naar JOE Non-Stop. Een doorlopend muziekkanaal van JOE.",
+    "seoText": "Een doorlopend muziekkanaal van JOE.",
+    "hidden": true
+  },
+  {
+    "id": "sky0010",
+    "name": "Sky Radio 00's & 10's",
+    "country": "NL",
+    "mark": "00/10",
+    "logo": "/assets/radio/logos/sky0010.svg",
+    "stream": "https://playerservices.streamtheworld.com/api/livestream-redirect/SRGSTR05.mp3",
+    "accent": "#ef3123",
+    "rgb": "239,49,35",
+    "metadata": [
+      {
+        "type": "triton-track",
+        "mount": "SRGSTR05"
+      },
+      {
+        "type": "be",
+        "station": "sky0010"
+      }
+    ],
+    "genres": [
+      "jaren-2000-radio"
+    ],
+    "seoTitle": "Sky Radio 00's & 10's live luisteren | RadioDirect",
+    "seoDescription": "Luister naar Sky Radio 00's & 10's. Popmuziek uit de jaren nul en tien.",
+    "seoText": "Popmuziek uit de jaren nul en tien.",
+    "hidden": true
+  },
+  {
+    "id": "sky80s",
+    "name": "Sky Radio 80's Hits",
+    "country": "NL",
+    "mark": "80s",
+    "logo": "/assets/radio/logos/sky80s.svg",
+    "stream": "https://playerservices.streamtheworld.com/api/livestream-redirect/SRGSTR04.mp3",
+    "accent": "#ef3123",
+    "rgb": "239,49,35",
+    "metadata": [
+      {
+        "type": "triton-track",
+        "mount": "SRGSTR04"
+      },
+      {
+        "type": "be",
+        "station": "sky80s"
+      }
+    ],
+    "genres": [
+      "jaren-80-radio"
+    ],
+    "seoTitle": "Sky Radio 80's Hits live luisteren | RadioDirect",
+    "seoDescription": "Luister naar Sky Radio 80's Hits. Popklassiekers uit de jaren tachtig.",
+    "seoText": "Popklassiekers uit de jaren tachtig.",
+    "hidden": true
+  },
+  {
+    "id": "skyhitswork",
+    "name": "Sky Radio Hits@Work",
+    "country": "NL",
+    "mark": "WORK",
+    "logo": "/assets/radio/logos/skyhitswork.svg",
+    "stream": "https://playerservices.streamtheworld.com/api/livestream-redirect/SRGSTR24.mp3",
+    "accent": "#ef3123",
+    "rgb": "239,49,35",
+    "metadata": [
+      {
+        "type": "triton-track",
+        "mount": "SRGSTR24"
+      },
+      {
+        "type": "be",
+        "station": "skyhitswork"
+      }
+    ],
+    "genres": [
+      "non-stop-radio"
+    ],
+    "seoTitle": "Sky Radio Hits@Work live luisteren | RadioDirect",
+    "seoDescription": "Luister naar Sky Radio Hits@Work. Muziek voor tijdens het werken.",
+    "seoText": "Muziek voor tijdens het werken.",
+    "hidden": true
+  },
+  {
+    "id": "skytop1000",
+    "name": "Sky Radio Top 1000",
+    "country": "NL",
+    "mark": "1000",
+    "logo": "/assets/radio/logos/skytop1000.svg",
+    "stream": "https://playerservices.streamtheworld.com/api/livestream-redirect/SRGSTR07.mp3",
+    "accent": "#ef3123",
+    "rgb": "239,49,35",
+    "metadata": [
+      {
+        "type": "triton-track",
+        "mount": "SRGSTR07"
+      },
+      {
+        "type": "be",
+        "station": "skytop1000"
+      }
+    ],
+    "genres": [],
+    "seoTitle": "Sky Radio Top 1000 live luisteren | RadioDirect",
+    "seoDescription": "Luister naar Sky Radio Top 1000. Hits uit de Top 1000 van Sky Radio.",
+    "seoText": "Hits uit de Top 1000 van Sky Radio.",
+    "hidden": true
+  },
+  {
+    "id": "skysmooth",
+    "name": "Sky Radio Smooth Hits",
+    "country": "NL",
+    "mark": "SMOOTH",
+    "logo": "/assets/radio/logos/skysmooth.svg",
+    "stream": "https://playerservices.streamtheworld.com/api/livestream-redirect/SRGSTR15.mp3",
+    "accent": "#ef3123",
+    "rgb": "239,49,35",
+    "metadata": [
+      {
+        "type": "triton-track",
+        "mount": "SRGSTR15"
+      },
+      {
+        "type": "be",
+        "station": "skysmooth"
+      }
+    ],
+    "genres": [
+      "relax-radio"
+    ],
+    "seoTitle": "Sky Radio Smooth Hits live luisteren | RadioDirect",
+    "seoDescription": "Luister naar Sky Radio Smooth Hits. Rustige, melodieuze hits.",
+    "seoText": "Rustige, melodieuze hits.",
+    "hidden": true
+  },
+  {
+    "id": "skysummer",
+    "name": "Sky Radio Summer Hits",
+    "country": "NL",
+    "mark": "SUMMER",
+    "logo": "/assets/radio/logos/skysummer.svg",
+    "stream": "https://playerservices.streamtheworld.com/api/livestream-redirect/SRGSTR28.mp3",
+    "accent": "#ef3123",
+    "rgb": "239,49,35",
+    "metadata": [
+      {
+        "type": "triton-track",
+        "mount": "SRGSTR28"
+      },
+      {
+        "type": "be",
+        "station": "skysummer"
+      }
+    ],
+    "genres": [],
+    "seoTitle": "Sky Radio Summer Hits live luisteren | RadioDirect",
+    "seoDescription": "Luister naar Sky Radio Summer Hits. Een themakanaal met zomerse hits.",
+    "seoText": "Een themakanaal met zomerse hits.",
+    "hidden": true
+  },
+  {
+    "id": "sublimejazz",
+    "name": "Sublime Jazz",
+    "country": "NL",
+    "mark": "JAZZ",
+    "logo": "/assets/radio/logos/sublimejazz.svg",
+    "stream": "https://stream.sublime.nl/web21_mp3",
+    "accent": "#b13d84",
+    "rgb": "177,61,132",
+    "metadata": [
+      {
+        "type": "be",
+        "station": "sublimejazz"
+      }
+    ],
+    "genres": [
+      "jazz-soul-radio"
+    ],
+    "seoTitle": "Sublime Jazz live luisteren | RadioDirect",
+    "seoDescription": "Luister naar Sublime Jazz. Een muziekkanaal met jazz.",
+    "seoText": "Een muziekkanaal met jazz.",
+    "hidden": true
+  },
+  {
+    "id": "sublimesoul",
+    "name": "Sublime Soul Classics",
+    "country": "NL",
+    "mark": "SOUL",
+    "logo": "/assets/radio/logos/sublimesoul.svg",
+    "stream": "https://stream.sublime.nl/web22_mp3",
+    "accent": "#b13d84",
+    "rgb": "177,61,132",
+    "metadata": [
+      {
+        "type": "be",
+        "station": "sublimesoul"
+      }
+    ],
+    "genres": [
+      "jazz-soul-radio"
+    ],
+    "seoTitle": "Sublime Soul Classics live luisteren | RadioDirect",
+    "seoDescription": "Luister naar Sublime Soul Classics. Soulklassiekers van Sublime.",
+    "seoText": "Soulklassiekers van Sublime.",
+    "hidden": true
+  },
+  {
+    "id": "sublimechill",
+    "name": "Sublime Sunday Chill",
+    "country": "NL",
+    "mark": "CHILL",
+    "logo": "/assets/radio/logos/sublimechill.svg",
+    "stream": "https://stream.sublime.nl/web23_mp3",
+    "accent": "#b13d84",
+    "rgb": "177,61,132",
+    "metadata": [
+      {
+        "type": "be",
+        "station": "sublimechill"
+      }
+    ],
+    "genres": [
+      "relax-radio"
+    ],
+    "seoTitle": "Sublime Sunday Chill live luisteren | RadioDirect",
+    "seoDescription": "Luister naar Sublime Sunday Chill. Ontspannen muziek van Sublime.",
+    "seoText": "Ontspannen muziek van Sublime.",
+    "hidden": true
+  },
+  {
+    "id": "sublimerb",
+    "name": "Sublime R&B 90's & 00's",
+    "country": "NL",
+    "mark": "R&B",
+    "logo": "/assets/radio/logos/sublimerb.svg",
+    "stream": "https://stream.sublime.nl/web20_mp3",
+    "accent": "#b13d84",
+    "rgb": "177,61,132",
+    "metadata": [
+      {
+        "type": "be",
+        "station": "sublimerb"
+      }
+    ],
+    "genres": [
+      "jaren-90-radio",
+      "jaren-2000-radio"
+    ],
+    "seoTitle": "Sublime R&B 90's & 00's live luisteren | RadioDirect",
+    "seoDescription": "Luister naar Sublime R&B 90's & 00's. R&B uit de jaren negentig en nul.",
+    "seoText": "R&B uit de jaren negentig en nul.",
+    "hidden": true
+  },
+  {
+    "id": "qmusicnl",
+    "name": "Qmusic Nederlandstalig",
+    "country": "NL",
+    "mark": "NL",
+    "logo": "/assets/radio/logos/qmusicnl.svg",
+    "stream": "https://stream.qmusic.nl/nederlandstalig/mp3",
+    "accent": "#e71d4f",
+    "rgb": "231,29,79",
+    "metadata": [
+      {
+        "type": "be",
+        "station": "qmusicnl"
+      }
+    ],
+    "genres": [
+      "nederlandstalige-radio"
+    ],
+    "seoTitle": "Qmusic Nederlandstalig live luisteren | RadioDirect",
+    "seoDescription": "Luister naar Qmusic Nederlandstalig. Een themakanaal met Nederlandstalige muziek.",
+    "seoText": "Een themakanaal met Nederlandstalige muziek.",
+    "hidden": true
+  }
+]

@@ -176,7 +176,7 @@ function radioUpstreamHost(string $url,string $group): ?string {
     $host=strtolower($parts['host'] ?? '');
     $groups=[
         'metadata'=>['nuopstubru.appspot.com','www.nuopstubru.appspot.com','nuopderadio.be','www.nuopderadio.be','radio.menu','www.radio.menu','www.vrt.be','api.joe.be','api.qmusic.be','api.willy.radio'],
-        'stream'=>['streamtheworld.com','stream.qmusic.nl','audio-streaming.joe.be','revma.com','stream.noordzee105.be','live.radiostudio.be','vrtcdn.be','qmusic.be','qmusic.nl','joe.be','radiostudio.be','noordzee105.be','stream.joe.nl','icecast-qmusicnl-cdp.triple-it.nl','stream.tukkerfm.nl','stream.sublime.nl','stream.radioveronica.nl'],
+        'stream'=>['streamtheworld.com','stream.qmusic.nl','audio-streaming.joe.be','revma.com','stream.noordzee105.be','live.radiostudio.be','vrtcdn.be','qmusic.be','qmusic.nl','joe.be','radiostudio.be','noordzee105.be','stream.joe.nl','audio-streaming.joe.nl','icecast-qmusicnl-cdp.triple-it.nl','stream.tukkerfm.nl','stream.sublime.nl','stream.radioveronica.nl'],
         'artwork'=>['musicbrainz.org','coverartarchive.org','en.wikipedia.org','nl.wikipedia.org','commons.wikimedia.org'],
         'image'=>['coverartarchive.org','archive.org','upload.wikimedia.org','thumb.wikimedia.org']
     ];

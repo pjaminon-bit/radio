@@ -4,10 +4,10 @@
     "name": "Tukker FM",
     "country": "NL",
     "mark": "TUKKER",
-    "logo": "/assets/radio/logos/tukkerfm.svg",
+    "logo": "/assets/radio/logos/tukkerfm.png",
     "stream": "https://stream.tukkerfm.nl/tukkerfm",
-    "accent": "#215849",
-    "rgb": "33,88,73",
+    "accent": "#d91e25",
+    "rgb": "217,30,37",
     "metadata": [
       {
         "type": "be",
@@ -17,10 +17,10 @@
     "genres": [
       "nederlandstalige-radio"
     ],
-    "seoTitle": "Tukker FM live luisteren | RadioDirect",
+    "seoTitle": "Tukker FM live luisteren | {brand}",
     "seoDescription": "Luister naar Tukker FM. Piratenmuziek, Nederlandstalige nummers en muziek uit de streek.",
     "seoText": "Piratenmuziek, Nederlandstalige nummers en muziek uit de streek.",
-    "hidden": true
+    "hidden": false
   },
   {
     "id": "qmusiclimburg",
@@ -28,8 +28,8 @@
     "country": "LOCAL_NL",
     "province": "Limburg",
     "mark": "Q LIM",
-    "logo": "/assets/radio/logos/qmusiclimburg.svg",
-    "stream": "https://icecast-qmusicnl-cdp.triple-it.nl/Qmusic_qlmb.mp3",
+    "logo": "/assets/radio/logos/qmusiclimburg.png",
+    "stream": "https://audio-streaming.qmusic.nl/Qmusic_qlmb.mp3",
     "accent": "#e71d4f",
     "rgb": "231,29,79",
     "metadata": [
@@ -39,17 +39,17 @@
       }
     ],
     "genres": [],
-    "seoTitle": "Qmusic Limburg live luisteren | RadioDirect",
+    "seoTitle": "Qmusic Limburg live luisteren | {brand}",
     "seoDescription": "Luister naar Qmusic Limburg. De Limburgse editie van Qmusic, met muziek en regionale aandacht.",
     "seoText": "De Limburgse editie van Qmusic, met muziek en regionale aandacht.",
-    "hidden": true
+    "hidden": false
   },
   {
     "id": "veronica80s",
     "name": "Radio Veronica De Beste 80's",
     "country": "NL",
     "mark": "80s",
-    "logo": "/assets/radio/logos/veronica80s.svg",
+    "logo": "/assets/radio/logos/veronica80s.png",
     "stream": "https://stream.radioveronica.nl/dab01",
     "accent": "#169bd7",
     "rgb": "22,155,215",
@@ -62,44 +62,17 @@
     "genres": [
       "jaren-80-radio"
     ],
-    "seoTitle": "Radio Veronica De Beste 80's live luisteren | RadioDirect",
+    "seoTitle": "Radio Veronica De Beste 80's live luisteren | {brand}",
     "seoDescription": "Luister naar Radio Veronica De Beste 80's. Muziek uit de jaren tachtig, van pop tot rock.",
     "seoText": "Muziek uit de jaren tachtig, van pop tot rock.",
-    "hidden": true
-  },
-  {
-    "id": "veronicarock",
-    "name": "Radio Veronica Rock Radio",
-    "country": "NL",
-    "mark": "ROCK",
-    "logo": "/assets/radio/logos/veronicarock.svg",
-    "stream": "https://playerservices.streamtheworld.com/api/livestream-redirect/SRGSTR11.mp3",
-    "accent": "#169bd7",
-    "rgb": "22,155,215",
-    "metadata": [
-      {
-        "type": "triton-track",
-        "mount": "SRGSTR11"
-      },
-      {
-        "type": "be",
-        "station": "veronicarock"
-      }
-    ],
-    "genres": [
-      "rock-radio"
-    ],
-    "seoTitle": "Radio Veronica Rock Radio live luisteren | RadioDirect",
-    "seoDescription": "Luister naar Radio Veronica Rock Radio. Een themakanaal voor liefhebbers van rockmuziek.",
-    "seoText": "Een themakanaal voor liefhebbers van rockmuziek.",
-    "hidden": true
+    "hidden": false
   },
   {
     "id": "radio106070",
     "name": "Radio 10 60's & 70's Hits",
     "country": "NL",
     "mark": "60/70",
-    "logo": "/assets/radio/logos/radio106070.svg",
+    "logo": "/assets/radio/logos/radio106070.png",
     "stream": "https://playerservices.streamtheworld.com/api/livestream-redirect/TLPSTR18.mp3",
     "accent": "#2eb168",
     "rgb": "46,177,104",
@@ -114,17 +87,17 @@
       }
     ],
     "genres": [],
-    "seoTitle": "Radio 10 60's & 70's Hits live luisteren | RadioDirect",
+    "seoTitle": "Radio 10 60's & 70's Hits live luisteren | {brand}",
     "seoDescription": "Luister naar Radio 10 60's & 70's Hits. Hits uit de jaren zestig en zeventig.",
     "seoText": "Hits uit de jaren zestig en zeventig.",
-    "hidden": true
+    "hidden": false
   },
   {
     "id": "radio10top4000",
     "name": "Radio 10 Top 4000",
     "country": "NL",
     "mark": "4000",
-    "logo": "/assets/radio/logos/radio10top4000.svg",
+    "logo": "/assets/radio/logos/radio10top4000.png",
     "stream": "https://playerservices.streamtheworld.com/api/livestream-redirect/TLPSTR24.mp3",
     "accent": "#2eb168",
     "rgb": "46,177,104",
@@ -139,18 +112,18 @@
       }
     ],
     "genres": [],
-    "seoTitle": "Radio 10 Top 4000 live luisteren | RadioDirect",
+    "seoTitle": "Radio 10 Top 4000 live luisteren | {brand}",
     "seoDescription": "Luister naar Radio 10 Top 4000. Muziek uit de Top 4000 van Radio 10.",
     "seoText": "Muziek uit de Top 4000 van Radio 10.",
-    "hidden": true
+    "hidden": false
   },
   {
     "id": "joenonstop",
     "name": "JOE Non-Stop",
     "country": "NL",
     "mark": "JOE",
-    "logo": "/assets/radio/logos/joenonstop.svg",
-    "stream": "https://stream.joe.nl/nonstop/aac",
+    "logo": "/assets/radio/logos/joenonstop.png",
+    "stream": "https://audio-streaming.joe.nl/Joe_nl_nonstop_high.aac",
     "accent": "#2968d5",
     "rgb": "41,104,213",
     "metadata": [
@@ -162,17 +135,17 @@
     "genres": [
       "non-stop-radio"
     ],
-    "seoTitle": "JOE Non-Stop live luisteren | RadioDirect",
+    "seoTitle": "JOE Non-Stop live luisteren | {brand}",
     "seoDescription": "Luister naar JOE Non-Stop. Een doorlopend muziekkanaal van JOE.",
     "seoText": "Een doorlopend muziekkanaal van JOE.",
-    "hidden": true
+    "hidden": false
   },
   {
     "id": "sky0010",
     "name": "Sky Radio 00's & 10's",
     "country": "NL",
     "mark": "00/10",
-    "logo": "/assets/radio/logos/sky0010.svg",
+    "logo": "/assets/radio/logos/sky0010.png",
     "stream": "https://playerservices.streamtheworld.com/api/livestream-redirect/SRGSTR05.mp3",
     "accent": "#ef3123",
     "rgb": "239,49,35",
@@ -189,17 +162,17 @@
     "genres": [
       "jaren-2000-radio"
     ],
-    "seoTitle": "Sky Radio 00's & 10's live luisteren | RadioDirect",
+    "seoTitle": "Sky Radio 00's & 10's live luisteren | {brand}",
     "seoDescription": "Luister naar Sky Radio 00's & 10's. Popmuziek uit de jaren nul en tien.",
     "seoText": "Popmuziek uit de jaren nul en tien.",
-    "hidden": true
+    "hidden": false
   },
   {
     "id": "sky80s",
     "name": "Sky Radio 80's Hits",
     "country": "NL",
     "mark": "80s",
-    "logo": "/assets/radio/logos/sky80s.svg",
+    "logo": "/assets/radio/logos/sky80s.png",
     "stream": "https://playerservices.streamtheworld.com/api/livestream-redirect/SRGSTR04.mp3",
     "accent": "#ef3123",
     "rgb": "239,49,35",
@@ -216,17 +189,17 @@
     "genres": [
       "jaren-80-radio"
     ],
-    "seoTitle": "Sky Radio 80's Hits live luisteren | RadioDirect",
+    "seoTitle": "Sky Radio 80's Hits live luisteren | {brand}",
     "seoDescription": "Luister naar Sky Radio 80's Hits. Popklassiekers uit de jaren tachtig.",
     "seoText": "Popklassiekers uit de jaren tachtig.",
-    "hidden": true
+    "hidden": false
   },
   {
     "id": "skyhitswork",
     "name": "Sky Radio Hits@Work",
     "country": "NL",
     "mark": "WORK",
-    "logo": "/assets/radio/logos/skyhitswork.svg",
+    "logo": "/assets/radio/logos/skyhitswork.png",
     "stream": "https://playerservices.streamtheworld.com/api/livestream-redirect/SRGSTR24.mp3",
     "accent": "#ef3123",
     "rgb": "239,49,35",
@@ -243,17 +216,17 @@
     "genres": [
       "non-stop-radio"
     ],
-    "seoTitle": "Sky Radio Hits@Work live luisteren | RadioDirect",
+    "seoTitle": "Sky Radio Hits@Work live luisteren | {brand}",
     "seoDescription": "Luister naar Sky Radio Hits@Work. Muziek voor tijdens het werken.",
     "seoText": "Muziek voor tijdens het werken.",
-    "hidden": true
+    "hidden": false
   },
   {
     "id": "skytop1000",
     "name": "Sky Radio Top 1000",
     "country": "NL",
     "mark": "1000",
-    "logo": "/assets/radio/logos/skytop1000.svg",
+    "logo": "/assets/radio/logos/skytop1000.png",
     "stream": "https://playerservices.streamtheworld.com/api/livestream-redirect/SRGSTR07.mp3",
     "accent": "#ef3123",
     "rgb": "239,49,35",
@@ -268,17 +241,17 @@
       }
     ],
     "genres": [],
-    "seoTitle": "Sky Radio Top 1000 live luisteren | RadioDirect",
+    "seoTitle": "Sky Radio Top 1000 live luisteren | {brand}",
     "seoDescription": "Luister naar Sky Radio Top 1000. Hits uit de Top 1000 van Sky Radio.",
     "seoText": "Hits uit de Top 1000 van Sky Radio.",
-    "hidden": true
+    "hidden": false
   },
   {
     "id": "skysmooth",
     "name": "Sky Radio Smooth Hits",
     "country": "NL",
     "mark": "SMOOTH",
-    "logo": "/assets/radio/logos/skysmooth.svg",
+    "logo": "/assets/radio/logos/skysmooth.png",
     "stream": "https://playerservices.streamtheworld.com/api/livestream-redirect/SRGSTR15.mp3",
     "accent": "#ef3123",
     "rgb": "239,49,35",
@@ -295,17 +268,17 @@
     "genres": [
       "relax-radio"
     ],
-    "seoTitle": "Sky Radio Smooth Hits live luisteren | RadioDirect",
+    "seoTitle": "Sky Radio Smooth Hits live luisteren | {brand}",
     "seoDescription": "Luister naar Sky Radio Smooth Hits. Rustige, melodieuze hits.",
     "seoText": "Rustige, melodieuze hits.",
-    "hidden": true
+    "hidden": false
   },
   {
     "id": "skysummer",
     "name": "Sky Radio Summer Hits",
     "country": "NL",
     "mark": "SUMMER",
-    "logo": "/assets/radio/logos/skysummer.svg",
+    "logo": "/assets/radio/logos/skysummer.png",
     "stream": "https://playerservices.streamtheworld.com/api/livestream-redirect/SRGSTR28.mp3",
     "accent": "#ef3123",
     "rgb": "239,49,35",
@@ -320,17 +293,17 @@
       }
     ],
     "genres": [],
-    "seoTitle": "Sky Radio Summer Hits live luisteren | RadioDirect",
+    "seoTitle": "Sky Radio Summer Hits live luisteren | {brand}",
     "seoDescription": "Luister naar Sky Radio Summer Hits. Een themakanaal met zomerse hits.",
     "seoText": "Een themakanaal met zomerse hits.",
-    "hidden": true
+    "hidden": false
   },
   {
     "id": "sublimejazz",
     "name": "Sublime Jazz",
     "country": "NL",
     "mark": "JAZZ",
-    "logo": "/assets/radio/logos/sublimejazz.svg",
+    "logo": "/assets/radio/logos/sublimejazz.png",
     "stream": "https://stream.sublime.nl/web21_mp3",
     "accent": "#b13d84",
     "rgb": "177,61,132",
@@ -343,17 +316,17 @@
     "genres": [
       "jazz-soul-radio"
     ],
-    "seoTitle": "Sublime Jazz live luisteren | RadioDirect",
+    "seoTitle": "Sublime Jazz live luisteren | {brand}",
     "seoDescription": "Luister naar Sublime Jazz. Een muziekkanaal met jazz.",
     "seoText": "Een muziekkanaal met jazz.",
-    "hidden": true
+    "hidden": false
   },
   {
     "id": "sublimesoul",
     "name": "Sublime Soul Classics",
     "country": "NL",
     "mark": "SOUL",
-    "logo": "/assets/radio/logos/sublimesoul.svg",
+    "logo": "/assets/radio/logos/sublimesoul.png",
     "stream": "https://stream.sublime.nl/web22_mp3",
     "accent": "#b13d84",
     "rgb": "177,61,132",
@@ -366,17 +339,17 @@
     "genres": [
       "jazz-soul-radio"
     ],
-    "seoTitle": "Sublime Soul Classics live luisteren | RadioDirect",
+    "seoTitle": "Sublime Soul Classics live luisteren | {brand}",
     "seoDescription": "Luister naar Sublime Soul Classics. Soulklassiekers van Sublime.",
     "seoText": "Soulklassiekers van Sublime.",
-    "hidden": true
+    "hidden": false
   },
   {
     "id": "sublimechill",
     "name": "Sublime Sunday Chill",
     "country": "NL",
     "mark": "CHILL",
-    "logo": "/assets/radio/logos/sublimechill.svg",
+    "logo": "/assets/radio/logos/sublimechill.png",
     "stream": "https://stream.sublime.nl/web23_mp3",
     "accent": "#b13d84",
     "rgb": "177,61,132",
@@ -389,17 +362,17 @@
     "genres": [
       "relax-radio"
     ],
-    "seoTitle": "Sublime Sunday Chill live luisteren | RadioDirect",
+    "seoTitle": "Sublime Sunday Chill live luisteren | {brand}",
     "seoDescription": "Luister naar Sublime Sunday Chill. Ontspannen muziek van Sublime.",
     "seoText": "Ontspannen muziek van Sublime.",
-    "hidden": true
+    "hidden": false
   },
   {
     "id": "sublimerb",
     "name": "Sublime R&B 90's & 00's",
     "country": "NL",
     "mark": "R&B",
-    "logo": "/assets/radio/logos/sublimerb.svg",
+    "logo": "/assets/radio/logos/sublimerb.png",
     "stream": "https://stream.sublime.nl/web20_mp3",
     "accent": "#b13d84",
     "rgb": "177,61,132",
@@ -413,32 +386,9 @@
       "jaren-90-radio",
       "jaren-2000-radio"
     ],
-    "seoTitle": "Sublime R&B 90's & 00's live luisteren | RadioDirect",
+    "seoTitle": "Sublime R&B 90's & 00's live luisteren | {brand}",
     "seoDescription": "Luister naar Sublime R&B 90's & 00's. R&B uit de jaren negentig en nul.",
     "seoText": "R&B uit de jaren negentig en nul.",
-    "hidden": true
-  },
-  {
-    "id": "qmusicnl",
-    "name": "Qmusic Nederlandstalig",
-    "country": "NL",
-    "mark": "NL",
-    "logo": "/assets/radio/logos/qmusicnl.svg",
-    "stream": "https://stream.qmusic.nl/nederlandstalig/mp3",
-    "accent": "#e71d4f",
-    "rgb": "231,29,79",
-    "metadata": [
-      {
-        "type": "be",
-        "station": "qmusicnl"
-      }
-    ],
-    "genres": [
-      "nederlandstalige-radio"
-    ],
-    "seoTitle": "Qmusic Nederlandstalig live luisteren | RadioDirect",
-    "seoDescription": "Luister naar Qmusic Nederlandstalig. Een themakanaal met Nederlandstalige muziek.",
-    "seoText": "Een themakanaal met Nederlandstalige muziek.",
-    "hidden": true
+    "hidden": false
   }
 ]

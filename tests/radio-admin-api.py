@@ -114,7 +114,7 @@ admin.call("saveSecurity", security_policy, expected=409)
 assert admin.call()["revision"] == 0
 
 audit = admin.call("seoAudit", {"catalog": initial})
-assert audit["stationCount"] == len(initial["stations"]) == 102
+assert audit["stationCount"] == len(initial["stations"]) == 118
 assert audit["categoryCount"] == 18
 assert audit["informationCount"] == 5
 assert len(audit["rows"]) == 125

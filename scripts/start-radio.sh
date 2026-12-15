@@ -1,5 +1,9 @@
 #!/bin/sh
 set -eu
+# Upgrade only an existing published catalog before Apache serves it.
+if [ -f /var/lib/radio/catalog.sqlite ]; then
+    su -s /bin/sh www-data -c 'php /opt/radio/nl-expansion.php'
+fi
 (
     while true; do
         su -s /bin/sh www-data -c 'php /opt/radio/artwork-prune.php' || echo 'Artwork cleanup failed' >&2
