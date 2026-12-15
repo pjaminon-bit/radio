@@ -362,7 +362,7 @@ function decorateRadioFamilyCard(card,family) {
   toggle.addEventListener("click",()=>toggleRadioFamily(family.id));
   // Knoppenvolgorde: zender afspelen, themazenders uitklappen, favoriet.
   card.insertBefore(toggle,card.querySelector(".favorite-button"));
-  const active=stations[currentIndex];
+  const active=radioAwaitingStation ? null : stations[currentIndex];
   if (family.themes.includes(active?.id)) {
     card.classList.add("station-family-playing");
   }
@@ -470,7 +470,7 @@ function createStationCard(
 
   card.classList.toggle(
     "active",
-    index === currentIndex
+    !radioAwaitingStation && index === currentIndex
   );
 
 
@@ -483,7 +483,7 @@ function createStationCard(
 
 
   select.setAttribute("aria-label", `Luister naar ${station.name}`);
-  if (index === currentIndex) select.setAttribute("aria-current", "true");
+  if (!radioAwaitingStation && index === currentIndex) select.setAttribute("aria-current", "true");
 
 
   const surface = document.createElement("span");
