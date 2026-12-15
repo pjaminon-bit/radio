@@ -680,6 +680,19 @@
   }
 }
 @media (max-width: 520px) {
+  /* Keep the native playback actions on a single horizontal centerline.
+     The track keeps its existing wide text column above them. Timers,
+     errors and adjustable volume retain the full-width fallback lane. */
+  :root[data-radio-brand="radiodirect"]:not([data-track-info-visible="false"]) .player .playback-band:has(> .track:not([hidden])):has(.native-volume-mode):not(:has(.sleep-wrap:not([hidden]), .status:not(:empty):not(.status-live-only):not([data-tone="progress"]))) .play-button {
+    grid-row: 2;
+    align-self: center;
+  }
+  :root[data-radio-brand="radiodirect"]:not([data-track-info-visible="false"]) .player .playback-band:has(> .track:not([hidden])):has(.native-volume-mode):not(:has(.sleep-wrap:not([hidden]), .status:not(:empty):not(.status-live-only):not([data-tone="progress"]))) .secondary-controls {
+    grid-column: 2;
+    grid-row: 2;
+    align-self: center;
+  }
+
   /* No track to compete for horizontal space on native-volume phones.
      Keep timers and textual errors in the established full-width second row. */
   :root[data-radio-brand="radiodirect"]:is([data-track-info-visible="false"],:not(:has(.playback-band > .track:not([hidden])))) .player .playback-band:has(.native-volume-mode):not(:has(.sleep-wrap:not([hidden]), .status:not(:empty):not(.status-live-only):not([data-tone="progress"]))) .secondary-controls {

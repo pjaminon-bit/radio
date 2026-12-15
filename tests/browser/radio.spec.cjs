@@ -1558,17 +1558,27 @@ test('RadioDirect native mobile controls preserve full track width and grouped u
         const p=rect('.player'), b=rect('#playButton'), v=rect('.control-row'), m=rect('#muteButton'), c=rect('#routeButton'), s=rect('#musicServicesButton');
         const track=rect('#trackInfo'), art=rect('#stationArtwork');
         return {height:p.height, trackWidth:track.width, availableTrackWidth:p.right-track.left-(art.left-p.left), sameRow:Math.abs((b.top+b.bottom-v.top-v.bottom)/2)<=1,
-          trackBesidePlay:Math.abs(b.left-art.left)<=1&&b.right<=track.left+1&&Math.abs((b.top+b.bottom-track.top-track.bottom)/2)<=1,
-          utilitiesBelow:v.top>=Math.max(b.bottom,track.bottom)-1,
+          playLeftAligned:Math.abs(b.left-art.left)<=1,
+          trackBesidePlay:b.right<=track.left+1&&Math.abs((b.top+b.bottom-track.top-track.bottom)/2)<=1,
+          trackAboveControls:track.bottom<=Math.min(b.top,v.top)+1,
+          controlsSeparated:b.right<=v.left+1,
+          buttonsCentered:[m,c,s].every(r=>Math.abs((r.top+r.bottom-b.top-b.bottom)/2)<=1),
           utilitiesBeside:track.right<=v.left+1,
           ordered:m.right<=c.left+1&&c.right<=s.left+1&&Math.abs(m.top-s.top)<=1&&Math.abs(c.top-s.top)<=1,
           touch:[b,m,c,s].every(r=>r.width>=44&&r.height>=44),
           overflow:document.documentElement.scrollWidth>document.documentElement.clientWidth+1};
       });
-      expect(geometry.trackBesidePlay).toBe(true);
-      expect(geometry.sameRow).toBe(width>=521);
-      expect(width>=521?geometry.utilitiesBeside:geometry.utilitiesBelow).toBe(true);
-      if(width<=520) expect(geometry.trackWidth).toBeCloseTo(geometry.availableTrackWidth,0);
+      expect(geometry.playLeftAligned).toBe(true);
+      expect(geometry.sameRow).toBe(true);
+      expect(geometry.buttonsCentered).toBe(true);
+      expect(geometry.controlsSeparated).toBe(true);
+      if(width<=520) {
+        expect(geometry.trackAboveControls).toBe(true);
+        expect(geometry.trackWidth).toBeCloseTo(geometry.availableTrackWidth,0);
+      } else {
+        expect(geometry.trackBesidePlay).toBe(true);
+        expect(geometry.utilitiesBeside).toBe(true);
+      }
       expect(geometry.ordered).toBe(true);
       expect(geometry.touch).toBe(true);
       expect(geometry.overflow).toBe(false);
