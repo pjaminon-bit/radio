@@ -4285,6 +4285,18 @@ function readRadioStringSet(key) {
 :root[data-radio-brand="radiodirect"] :is(.favorite-button,.radio-country-favorite):not(.active):not(:hover) {
   color:var(--rd-favorite-idle);
 }
+/* A single vector icon, independent of OS font glyphs. The button owns state and hit area. */
+.radio-favorite-icon {
+  display:block;
+  width:18px;
+  height:18px;
+  flex:none;
+  fill:none;
+  pointer-events:none;
+}
+:is(.favorite-button,.radio-country-favorite)[aria-pressed="true"] .radio-favorite-icon {
+  fill:currentColor;
+}
 :root[data-radio-brand="radiodirect"] .favorite-button.active {
   background:var(--studio-active);
   opacity:1;
@@ -5572,9 +5584,31 @@ function readRadioStringSet(key) {
                   aria-selected="false" tabindex="-1">BE</button>
         </div>
         <div class="radio-country-favorite-wrap">
+          <!-- Favorite icon: Lucide Star (https://lucide.dev/icons/star).
+ISC License
+
+Copyright (c) 2026 Lucide Icons and Contributors
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+          -->
           <button class="radio-country-favorite" type="button" data-country-favorite="NL"
                   aria-label="Nederland toevoegen aan favorieten" aria-pressed="false"
-                  title="Favoriet voor geselecteerde zendergroep">☆</button>
+                  title="Favoriet voor geselecteerde zendergroep">
+            <svg class="radio-favorite-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+              <path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z"/>
+            </svg>
+          </button>
         </div>
         <button id="stationSearchToggle" class="station-search-toggle" type="button"
                 aria-label="Radiostations zoeken" aria-expanded="false" aria-controls="stationSearch">
@@ -9797,6 +9831,12 @@ function toggleCountryFavorite(
 }
 
 
+// All favorite buttons share the same local SVG geometry from the static toolbar.
+function appendRadioFavoriteIcon(button) {
+  const icon = document.querySelector("[data-country-favorite] .radio-favorite-icon");
+  if (icon && !button.querySelector(".radio-favorite-icon")) button.append(icon.cloneNode(true));
+}
+
 function updateCountryFavoriteButtons() {
   // The main star belongs to the main tab; the regional section has its own.
   const button = document.querySelector("[data-country-favorite]");
@@ -9811,7 +9851,7 @@ function updateCountryFavoriteButtons() {
   button.dataset.countryFavorite = mainCode;
   button.classList.toggle("active", active);
   button.setAttribute("aria-pressed", String(active));
-  button.textContent = active ? "★" : "☆";
+  appendRadioFavoriteIcon(button);
   button.setAttribute("aria-label", active
     ? `${country.name} uit favorieten`
     : `${country.name} toevoegen aan favorieten`);
@@ -10169,10 +10209,7 @@ function createStationCard(
   favorite.setAttribute("aria-pressed", String(isFavorite));
 
 
-  favorite.textContent =
-    isFavorite
-      ? "★"
-      : "☆";
+  appendRadioFavoriteIcon(favorite);
 
 
   favorite.setAttribute(
@@ -10269,7 +10306,7 @@ function renderStations() {
       favorite.classList.toggle("active",active);
       favorite.setAttribute("aria-pressed",String(active));
       favorite.setAttribute("aria-label",active?"Regionale zenders uit favorieten":"Regionale zenders toevoegen aan favorieten");
-      favorite.textContent=active?"★":"☆";
+      appendRadioFavoriteIcon(favorite);
       favorite.addEventListener("click",()=>{
         toggleCountryFavorite("LOCAL_NL");
         document.getElementById("radioRegionalFavorite")?.focus({preventScroll:true});

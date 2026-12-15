@@ -1338,15 +1338,27 @@ test('favorite stars remain fully opaque and visually secondary in explicit and 
       await expect(button).toHaveCSS('opacity','1');
       await expect(button).toHaveAttribute('aria-pressed','false');
       await expect(button).toHaveCSS('color',light?'rgb(82, 100, 123)':'rgb(185, 200, 217)');
-      await expect(button).toHaveCSS('font-weight','400');
-      await expect(button).toHaveText('☆');
+      const icon=button.locator('svg.radio-favorite-icon');
+      await expect(icon).toHaveCount(1);
+      await expect(icon).toHaveAttribute('aria-hidden','true');
+      await expect(icon).toHaveAttribute('viewBox','0 0 24 24');
+      await expect(icon).toHaveAttribute('stroke-width','1.8');
+      await expect(icon).toHaveAttribute('stroke-linejoin','round');
+      await expect(icon).toHaveCSS('width','18px');
+      await expect(icon).toHaveCSS('height','18px');
+      await expect(icon).toHaveCSS('fill','none');
+      await expect(button).toHaveCSS('width','44px');
+      await expect(button).toHaveCSS('height','44px');
     }
-    await favorite.click();
-    await expect(favorite).toHaveAttribute('aria-pressed','true');
-    await expect(favorite).toHaveText('★');
-    await expect(favorite).toHaveCSS('color',light?'rgb(0, 105, 181)':'rgb(0, 180, 255)');
-    await favorite.click();
-    await expect(favorite).toHaveAttribute('aria-pressed','false');
+    for (const button of [favorite,country,regional]) {
+      await button.click();
+      await expect(button).toHaveAttribute('aria-pressed','true');
+      await expect(button).toHaveCSS('color',light?'rgb(0, 105, 181)':'rgb(0, 180, 255)');
+      await expect(button.locator('svg.radio-favorite-icon')).toHaveCSS('fill',light?'rgb(0, 105, 181)':'rgb(0, 180, 255)');
+      await button.click();
+      await expect(button).toHaveAttribute('aria-pressed','false');
+      await expect(button.locator('svg.radio-favorite-icon')).toHaveCSS('fill','none');
+    }
   }
 });
 test('header installation help and share action remain accessible during playback',async({page})=>{
