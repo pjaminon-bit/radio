@@ -10,9 +10,9 @@ function migrateNlExpansion(PDO $db): void {
     $db->exec('BEGIN IMMEDIATE');
     try {
         $db->exec('CREATE TABLE IF NOT EXISTS catalog_upgrades (name TEXT PRIMARY KEY)');
-        $key='nl-expansion-2026-12-15';
+        $migrationName='nl-expansion-2026-12-15';
         $query=$db->prepare('SELECT 1 FROM catalog_upgrades WHERE name=?');
-        $query->execute([$key]);
+        $query->execute([$migrationName]);
         if ($query->fetchColumn()) { $db->exec('COMMIT'); return; }
         $current=currentCatalogRow($db);
         if ($current['revision']!==0) {
@@ -41,7 +41,7 @@ function migrateNlExpansion(PDO $db): void {
             unset($s);
             if ($catalog!==$original) { ensureHistory($db); writeCatalogRevision($db,$current,validateCatalog($catalog)); }
         }
-        $db->prepare('INSERT INTO catalog_upgrades(name) VALUES(?)')->execute([$key]);
+        $db->prepare('INSERT INTO catalog_upgrades(name) VALUES(?)')->execute([$migrationName]);
         $db->exec('COMMIT');
     } catch (Throwable $e) { $db->exec('ROLLBACK'); throw $e; }
 }
