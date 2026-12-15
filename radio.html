@@ -990,40 +990,31 @@ function readRadioStringSet(key) {
 
     .track-link.has-wiki {
       cursor: pointer;
-
-      text-decoration-line: underline;
-      text-decoration-style: dotted;
-      text-decoration-thickness: 1px;
-
-      text-underline-offset: 4px;
-
-      text-decoration-color:
-        rgba(var(--accent-rgb), .6);
+      text-decoration: none;
     }
 
-
-    .track-link.has-wiki::after {
-      content: " ↗";
-
+    /* Reserve the same inline width before the asynchronous lookup returns. */
+    .track-link:not(:empty)::after {
+      content: "\00a0↗";
       font-size: .68em;
       font-weight: 700;
-
-      opacity: .48;
-
+      color: var(--muted);
+      visibility: hidden;
       vertical-align: .1em;
     }
 
-
-    .track-link.has-wiki:hover {
-      color: var(--accent);
-
-      text-decoration-color:
-        var(--accent);
+    .track-link.has-wiki:not(:empty)::after {
+      visibility: visible;
     }
 
+    .track-link.has-wiki:is(:hover, :focus-visible),
+    .track-link.has-wiki:is(:hover, :focus-visible)::after {
+      color: var(--accent);
+    }
 
-    .track-link.has-wiki:hover::after {
-      opacity: .9;
+    :root[data-radio-brand="radiodirect"] .track-link.has-wiki:is(:hover, :focus-visible),
+    :root[data-radio-brand="radiodirect"] .track-link.has-wiki:is(:hover, :focus-visible)::after {
+      color: var(--rd-brand-accent);
     }
 
 
@@ -4466,6 +4457,11 @@ function readRadioStringSet(key) {
     margin: 0;
     font-size: 14px;
     line-height: 1.4;
+    /* Long show titles stay within the station identity, not the playback band. */
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
   }
   :root[data-radio-brand="radiodirect"] .track {
     grid-column: 1 / -1;
