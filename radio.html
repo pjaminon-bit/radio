@@ -4670,8 +4670,11 @@ function readRadioStringSet(key) {
 }
 @media (max-width: 520px) {
   /* Keep the native playback actions on a single horizontal centerline.
-     The track keeps its existing wide text column above them. Timers,
+     The track spans both columns above them, sharing the artwork’s left edge. Timers,
      errors and adjustable volume retain the full-width fallback lane. */
+  :root[data-radio-brand="radiodirect"]:not([data-track-info-visible="false"]) .player .playback-band:has(> .track:not([hidden])):has(.native-volume-mode):not(:has(.sleep-wrap:not([hidden]), .status:not(:empty):not(.status-live-only):not([data-tone="progress"]))) > .track {
+    grid-column: 1 / -1;
+  }
   :root[data-radio-brand="radiodirect"]:not([data-track-info-visible="false"]) .player .playback-band:has(> .track:not([hidden])):has(.native-volume-mode):not(:has(.sleep-wrap:not([hidden]), .status:not(:empty):not(.status-live-only):not([data-tone="progress"]))) .play-button {
     grid-row: 2;
     align-self: center;
