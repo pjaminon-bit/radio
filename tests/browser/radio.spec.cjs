@@ -1556,8 +1556,11 @@ test('RadioDirect native mobile controls preserve full track width and grouped u
       const geometry=await page.evaluate(()=>{
         const rect=s=>document.querySelector(s).getBoundingClientRect();
         const p=rect('.player'), b=rect('#playButton'), v=rect('.control-row'), m=rect('#muteButton'), c=rect('#routeButton'), s=rect('#musicServicesButton');
-        const track=rect('#trackInfo'), art=rect('#stationArtwork');
-        return {height:p.height, trackWidth:track.width, availableTrackWidth:p.right-track.left-(art.left-p.left), sameRow:Math.abs((b.top+b.bottom-v.top-v.bottom)/2)<=1,
+        const track=rect('#trackInfo'), art=rect('#stationArtwork'), band=rect('.playback-band');
+        const artist=rect('#trackArtist'), title=rect('#trackTitle');
+        return {height:p.height, trackWidth:track.width, availableTrackWidth:band.width,
+          trackLeftAligned:[track,artist,title].every(r=>Math.abs(r.left-art.left)<=1),
+          trackFullWidth:Math.abs(track.left-band.left)<=1&&Math.abs(track.right-band.right)<=1, sameRow:Math.abs((b.top+b.bottom-v.top-v.bottom)/2)<=1,
           playLeftAligned:Math.abs(b.left-art.left)<=1,
           trackBesidePlay:b.right<=track.left+1&&Math.abs((b.top+b.bottom-track.top-track.bottom)/2)<=1,
           trackAboveControls:track.bottom<=Math.min(b.top,v.top)+1,
@@ -1574,6 +1577,8 @@ test('RadioDirect native mobile controls preserve full track width and grouped u
       expect(geometry.controlsSeparated).toBe(true);
       if(width<=520) {
         expect(geometry.trackAboveControls).toBe(true);
+        expect(geometry.trackLeftAligned).toBe(true);
+        expect(geometry.trackFullWidth).toBe(true);
         expect(geometry.trackWidth).toBeCloseTo(geometry.availableTrackWidth,0);
       } else {
         expect(geometry.trackBesidePlay).toBe(true);
