@@ -477,7 +477,11 @@ function seoContent(array $pages,string $path): string {
     $crumbs=seoBreadcrumbs($pages,$path);
     if ($crumbs) {
         $html.='<nav aria-label="Broodkruimelpad" data-seo-breadcrumbs="">';
-        foreach ($crumbs as $crumb) $html.=$crumb['path']===$path?'<span aria-current="page">'.seoEscape($crumb['label']).'</span>':'<a href="'.seoEscape($crumb['path']).'">'.seoEscape($crumb['label']).'</a> ';
+        if (isset($page['station'])) array_pop($crumbs); // The station is already named in the heading.
+        foreach ($crumbs as $i=>$crumb) {
+            if ($i>0) $html.='<span class="seo-breadcrumb-separator" aria-hidden="true">›</span>';
+            $html.=$crumb['path']===$path?'<span aria-current="page">'.seoEscape($crumb['label']).'</span>':'<a href="'.seoEscape($crumb['path']).'">'.seoEscape($crumb['label']).'</a>';
+        }
         $html.='</nav>';
     }
     foreach (preg_split('/\R\s*\R/u',$page['text']) as $paragraph) $html.='<p>'.seoEscape($paragraph).'</p>';
