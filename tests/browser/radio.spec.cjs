@@ -1567,6 +1567,11 @@ test('RadioDirect native mobile controls share one row without scattered metadat
       expect(geometry.height,'compact player with short metadata').toBeLessThanOrEqual(310);
       await info.attach('native-compact-player-'+width+'-'+theme,{body:await page.screenshot({animations:'disabled'}),contentType:'image/png'});
       // Buffering must not move any existing player or directory controls.
+      // Resizing can put the pointer from the original Play click over the
+      // button again in WebKit. Measure the settled, non-hover layout, not
+      // the independent 1.025 hover transform; keep exact bounds assertions.
+      await page.mouse.move(0,0);
+      await expect(page.locator('#playButton')).toHaveCSS('transform','none');
       const bounds=()=>page.evaluate(()=>Object.fromEntries(
         ['.player','#stationArtwork','#playButton','#trackInfo','.control-row','.station-toolbar']
           .map(selector=>{
