@@ -4,7 +4,7 @@
 
 /* Alleen actieve markering aanpassen; favorietwijzigingen mogen opnieuw sorteren. */
 function updateActiveStationCards() {
-  const activeId=stations[currentIndex].id;
+  const activeId=radioAwaitingStation ? null : stations[currentIndex].id;
   for (const card of stationsContainer.querySelectorAll(".station")) {
     const active=card.dataset.stationId===activeId;
     card.classList.toggle("active",active);
@@ -29,7 +29,7 @@ function selectStation(
 ) {
 
   if (
-    index === currentIndex &&
+    !radioAwaitingStation && index === currentIndex &&
     audio.src
   ) {
     followStationCountry(stations[currentIndex]);
@@ -60,6 +60,8 @@ function selectStation(
 
   reconnectAttempts = 0;
   currentIndex = index;
+  radioAwaitingStation = false;
+  syncRadioWelcomePresentation();
 
   // Maak de oude OS-mediakaart leeg voordat het nieuwe station verschijnt.
   resetMediaSessionForStationChange();
@@ -378,7 +380,8 @@ function scheduleReconnect(reason, delay = 900) {
    ========================================================= */
 
 async function play() {
-  // Remember the preview only when the listener actually chooses to play it.
+  // No implicit fallback playback via keyboard or media-session actions.
+  if (radioAwaitingStation) return;
   if (readRadioPreference("radio-station-id") === null) {
     saveRadioPreference("radio-station-id", stations[currentIndex].id);
   }
@@ -647,7 +650,7 @@ audio.addEventListener(
   () => {
 
     if (
-      isCasting()
+      radioAwaitingStation || isCasting()
     ) {
 
       return;
