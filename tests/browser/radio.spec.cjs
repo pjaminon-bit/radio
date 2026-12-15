@@ -1465,11 +1465,13 @@ test('RadioDirect integrated mobile player preserves playback and fits both them
         const player=rect('.player'), art=rect('#stationArtwork'), heading=rect('.radio-station-heading');
         const band=rect('.playback-band'), play=rect('#playButton'), share=rect('#radioShareButton');
         const toolbar=rect('.station-toolbar');
+        const tiles=[...document.querySelectorAll('.country-stations > .station > .station-select')].filter(el=>el.getClientRects().length);
         const track=rect('#trackInfo'), artist=rect('#trackArtist'), song=rect('#trackTitle');
         const secondary=rect('.secondary-controls');
         const links=[...document.querySelectorAll('.music-services-button')].filter(el=>el.getClientRects().length).map(el=>el.getBoundingClientRect());
         const fits=r=>r.left>=player.left-1&&r.right<=player.right+1&&r.top>=player.top-1&&r.bottom<=player.bottom+1;
         return {sideBySide:art.right<=heading.left+1, artWidth:art.width,
+          tileCount:tiles.length, minTileHeight:Math.min(...tiles.map(el=>el.getBoundingClientRect().height)),
           fullBand:Math.abs(band.left-art.left)<1&&Math.abs(band.right-heading.right)<1&&band.top>=art.bottom-1,
           artistAligned:Math.abs(artist.left-track.left)<1,
           trackBeforeUtilities:track.bottom<=secondary.top+1||track.right<=secondary.left+1,
@@ -1488,8 +1490,9 @@ test('RadioDirect integrated mobile player preserves playback and fits both them
       expect(geometry.textGrouped).toBe(true);
       expect(geometry.serviceAlignment).toBe(true);
       expect(geometry.trackBeforeUtilities).toBe(true);
-      expect(geometry.artWidth).toBeGreaterThanOrEqual(80);
-      expect(geometry.artWidth).toBeLessThanOrEqual(96);
+      expect(geometry.artWidth).toBeCloseTo(Math.min(136,Math.max(100,width*.29)),0);
+      expect(geometry.tileCount).toBeGreaterThan(0);
+      expect(geometry.minTileHeight).toBeGreaterThanOrEqual(96);
       expect(geometry.playAligned).toBe(true);
       expect(geometry.below).toBe(true);
       expect(geometry.aligned).toBe(true);
