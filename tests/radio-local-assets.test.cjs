@@ -349,3 +349,25 @@ test('published privacy disclosure uses one template marker and no old provider 
   }
   assert.match(fs.readFileSync(path.join(root,'radio-artwork.php'),'utf8'),/radioUpstreamUserAgent\(\)/);
 });
+
+
+test('NL-uitbreiding blijft verborgen tot gecontroleerd, met unieke routes, streams en lokale assets',()=>{
+  const added=JSON.parse(fs.readFileSync(path.join(root,'cms/nl-expansion.json'),'utf8'));
+  assert.equal(added.length,18);
+  assert.equal(new Set(added.map(s=>s.id)).size,added.length);
+  assert.equal(new Set(added.map(s=>s.stream)).size,added.length);
+  assert.equal(new Set(added.map(s=>s.seoTitle)).size,added.length);
+  assert.equal(new Set(added.map(s=>s.seoDescription)).size,added.length);
+  const families=html.slice(html.indexOf('const RADIO_FAMILIES = ['),html.indexOf('const radioFamilyForStation'));
+  const metadata=fs.readFileSync(path.join(root,'be-nowplaying.php'),'utf8');
+  for(const s of added){
+    assert.equal(s.hidden,true,s.id);
+    assert.ok(s.stream.startsWith('https://'),s.id);
+    assert.ok(!logos.some(l=>l.id===s.id),s.id);
+    assert.ok(fs.existsSync(path.join(root,s.logo.slice(1))),s.id);
+    assert.ok(s.seoText && s.metadata.length,s.id);
+    assert.ok(metadata.includes("'"+s.id+"' => array("),s.id);
+    if(!['tukkerfm','qmusiclimburg'].includes(s.id)) assert.ok(families.includes('"'+s.id+'"'),s.id);
+  }
+  assert.equal(added.find(s=>s.id==='qmusiclimburg').province,'Limburg');
+});

@@ -35,6 +35,96 @@ $station = is_string($rawStation) && strlen($rawStation) <= 64
 $debug = getenv('RADIO_METADATA_DEBUG') === '1' && isset($_GET['debug']) && $_GET['debug'] === '1';
 
 $stations = array(
+    'tukkerfm' => array(
+        'kind' => 'nl-icy',
+        'stream' => 'https://stream.tukkerfm.nl/tukkerfm',
+        'label' => 'Tukker FM'
+    ),
+    'qmusiclimburg' => array(
+        'kind' => 'nl-icy',
+        'stream' => 'https://icecast-qmusicnl-cdp.triple-it.nl/Qmusic_qlmb.mp3',
+        'label' => 'Qmusic Limburg'
+    ),
+    'veronica80s' => array(
+        'kind' => 'nl-icy',
+        'stream' => 'https://stream.radioveronica.nl/dab01',
+        'label' => 'Radio Veronica De Beste 80\'s'
+    ),
+    'veronicarock' => array(
+        'kind' => 'nl-icy',
+        'stream' => 'https://playerservices.streamtheworld.com/api/livestream-redirect/SRGSTR11.mp3',
+        'label' => 'Radio Veronica Rock Radio'
+    ),
+    'radio106070' => array(
+        'kind' => 'nl-icy',
+        'stream' => 'https://playerservices.streamtheworld.com/api/livestream-redirect/TLPSTR18.mp3',
+        'label' => 'Radio 10 60\'s & 70\'s Hits'
+    ),
+    'radio10top4000' => array(
+        'kind' => 'nl-icy',
+        'stream' => 'https://playerservices.streamtheworld.com/api/livestream-redirect/TLPSTR24.mp3',
+        'label' => 'Radio 10 Top 4000'
+    ),
+    'joenonstop' => array(
+        'kind' => 'nl-icy',
+        'stream' => 'https://stream.joe.nl/nonstop/aac',
+        'label' => 'JOE Non-Stop'
+    ),
+    'sky0010' => array(
+        'kind' => 'nl-icy',
+        'stream' => 'https://playerservices.streamtheworld.com/api/livestream-redirect/SRGSTR05.mp3',
+        'label' => 'Sky Radio 00\'s & 10\'s'
+    ),
+    'sky80s' => array(
+        'kind' => 'nl-icy',
+        'stream' => 'https://playerservices.streamtheworld.com/api/livestream-redirect/SRGSTR04.mp3',
+        'label' => 'Sky Radio 80\'s Hits'
+    ),
+    'skyhitswork' => array(
+        'kind' => 'nl-icy',
+        'stream' => 'https://playerservices.streamtheworld.com/api/livestream-redirect/SRGSTR24.mp3',
+        'label' => 'Sky Radio Hits@Work'
+    ),
+    'skytop1000' => array(
+        'kind' => 'nl-icy',
+        'stream' => 'https://playerservices.streamtheworld.com/api/livestream-redirect/SRGSTR07.mp3',
+        'label' => 'Sky Radio Top 1000'
+    ),
+    'skysmooth' => array(
+        'kind' => 'nl-icy',
+        'stream' => 'https://playerservices.streamtheworld.com/api/livestream-redirect/SRGSTR15.mp3',
+        'label' => 'Sky Radio Smooth Hits'
+    ),
+    'skysummer' => array(
+        'kind' => 'nl-icy',
+        'stream' => 'https://playerservices.streamtheworld.com/api/livestream-redirect/SRGSTR28.mp3',
+        'label' => 'Sky Radio Summer Hits'
+    ),
+    'sublimejazz' => array(
+        'kind' => 'nl-icy',
+        'stream' => 'https://stream.sublime.nl/web21_mp3',
+        'label' => 'Sublime Jazz'
+    ),
+    'sublimesoul' => array(
+        'kind' => 'nl-icy',
+        'stream' => 'https://stream.sublime.nl/web22_mp3',
+        'label' => 'Sublime Soul Classics'
+    ),
+    'sublimechill' => array(
+        'kind' => 'nl-icy',
+        'stream' => 'https://stream.sublime.nl/web23_mp3',
+        'label' => 'Sublime Sunday Chill'
+    ),
+    'sublimerb' => array(
+        'kind' => 'nl-icy',
+        'stream' => 'https://stream.sublime.nl/web20_mp3',
+        'label' => 'Sublime R&B 90\'s & 00\'s'
+    ),
+    'qmusicnl' => array(
+        'kind' => 'nl-icy',
+        'stream' => 'https://stream.qmusic.nl/nederlandstalig/mp3',
+        'label' => 'Qmusic Nederlandstalig'
+    ),
     'skychristmas' => array(
         'kind' => 'christmas-icy',
         'stream' => 'https://playerservices.streamtheworld.com/api/livestream-redirect/SRGSTR08.mp3',
@@ -302,6 +392,14 @@ if ($config['kind'] === 'vrt-html' || $config['kind'] === 'vrt-radiomenu') {
         $trackSource = $result['source'];
     } else {
         $errors[] = $result['error'] ?? 'vrt_theme_track_unavailable';
+    }
+} elseif ($config['kind'] === 'nl-icy') {
+    $result=fetchVrtIcyTrack($config['stream'],$config['label'],5);
+    if (isset($result['artist'],$result['title'])) {
+        $track=['artist'=>$result['artist'],'title'=>$result['title']];
+        $trackSource='nl-icy';
+    } elseif (isset($result['error'])) {
+        $errors[]=$result['error'];
     }
 } elseif ($config['kind'] === 'christmas-icy') {
     $result = fetchVrtIcyTrack($config['stream'], $config['label'], 5);

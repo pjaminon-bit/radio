@@ -229,10 +229,10 @@ const RADIO_FAMILIES = [
     "538dance","538nonstop","538greatest","53890s","538ibiza","538party","538hitzone","538top50"
   ] },
   { id:"qmusic", name:"Qmusic", main:"qmusic", prefix:"Qmusic ", themes:[
-    "qnonstop","qeasynl","qenergynl","qfouteuur","qtop40","q90s00s","q10s","qsummer"
+    "qnonstop","qeasynl","qenergynl","qfouteuur","qtop40","q90s00s","q10s","qsummer","qmusicnl"
   ] },
   { id:"radio10", name:"Radio 10", main:"radio10", prefix:"Radio 10 ", themes:[
-    "radio1080s","radio1090s","radio10nonstop","radio10disco","radio10soul"
+    "radio1080s","radio1090s","radio10nonstop","radio10disco","radio10soul","radio106070","radio10top4000"
   ] },
   { id:"slam", name:"SLAM!", main:"slam", prefix:"SLAM! ", themes:[
     "slammix","slamnonstop","slam00s","slam10s","slamboom","slamjuize"
@@ -241,14 +241,16 @@ const RADIO_FAMILIES = [
     "100feest","100nonstop","1007080","1009000"
   ] },
   { id:"veronica", name:"Radio Veronica", main:"veronica", prefix:"Radio Veronica ",
-    themes:["veronicanonstop"] },
+    themes:["veronicanonstop","veronica80s","veronicarock"] },
   { id:"pinguin", name:"Pinguin Radio", main:null, prefix:"Pinguin ",
     logo:"/assets/radio/logos/themes/pinguin.png",
     themes:["pinguinpop","pinguinclassics","pinguingroove","pinguinblues"] },
   { id:"kink", name:"KINK", main:"kink", prefix:"KINK ",
     themes:["kink80s","kink90s","kinkdistortion"] },
   { id:"skyradio", name:"Sky Radio", main:"skyradio", prefix:"Sky Radio ",
-    themes:["skyhits","skylovesongs"] }
+    themes:["skyhits","skylovesongs","sky0010","sky80s","skyhitswork","skytop1000","skysmooth","skysummer"] },
+  { id:"joenl", name:"JOE", main:"joenl", prefix:"JOE ", themes:["joenonstop"] },
+  { id:"sublime", name:"Sublime", main:"sublime", prefix:"Sublime ", themes:["sublimejazz","sublimesoul","sublimechill","sublimerb"] }
 ];
 const radioFamilyForStation = new Map();
 const radioFamilyById = new Map();

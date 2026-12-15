@@ -38,7 +38,7 @@ header('X-Robots-Tag: noindex, nofollow');
 <div class="layout" data-view="zenders"><aside>
 <h2>Zenders</h2><label>Zoek een zender<input id="filter" type="search" placeholder="Naam of ID"></label>
 <label>Zendergroep<select id="group"><option value="">Alle zenders</option><option value="NL">Nederland</option><option value="LOCAL_NL">NL Lokaal</option><option value="BE">België</option></select></label>
-<button id="add" type="button">+ Zender toevoegen</button><p id="listCount" class="muted" aria-live="polite"></p><div id="list"></div></aside>
+<button id="add" type="button">+ Zender toevoegen</button><button id="importNlExpansion" type="button">NL-uitbreiding klaarzetten</button><p id="listCount" class="muted" aria-live="polite"></p><div id="list"></div></aside>
 <section><h2 id="editorTitle">Zender bewerken</h2>
 <form id="editor"><fieldset id="fields"><div class="pair">
 <label>Naam<input name="name" required maxlength="120"></label>

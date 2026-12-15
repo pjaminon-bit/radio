@@ -125,6 +125,11 @@ try {
         require_once '/opt/radio/seo-audit.php';
         respond(200,seoAudit(validateCatalog($req['catalog'] ?? null),dirname(__DIR__)));
     }
+    if ($op === 'stationExpansion') {
+        $stations=json_decode(file_get_contents('/opt/radio/nl-expansion.json'),true,512,JSON_THROW_ON_ERROR);
+        // Static, reviewed candidates; no database writes or user-supplied URLs.
+        respond(200,['stations'=>$stations]);
+    }
     if ($op === 'history') respond(200,catalogHistory());
     if (!in_array($op,['publish','restore'],true)) deny(400,'Onbekende actie.');
     $revision = $req['revision'] ?? null;
