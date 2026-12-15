@@ -296,6 +296,15 @@ test('Station cards update crawlable URL, exact SEO view and browser history wit
         document.querySelector('.radio-seo').outerHTML===body.content.querySelector('.radio-seo').outerHTML;
     },expectedViews.get(id));
     expect(matches).toBe(true);
+    const crumbs=page.locator('[data-seo-breadcrumbs]');
+    await expect(crumbs.locator('a')).toHaveCount(2);
+    await expect(crumbs.locator('a').first()).toHaveAttribute('href','/');
+    await expect(crumbs.locator('[aria-current="page"]')).toHaveCount(0);
+    await expect(crumbs.locator('.seo-breadcrumb-separator')).toHaveText('›');
+    await expect(crumbs).toHaveCSS('align-items','center');
+    const schemaCrumbs=await page.evaluate(()=>JSON.parse(document.querySelector('script[type="application/ld+json"]').textContent)['@graph'].find(node=>node['@type']==='BreadcrumbList').itemListElement);
+    expect(schemaCrumbs).toHaveLength(3);
+    expect(schemaCrumbs[2].item).toBe(new URL('/radio/'+id,rootCanonical).href);
     expect(await page.evaluate(()=>window.__radioHistoryProbe==='same document' &&
       window.__radioHistoryNodes.audio===document.getElementById('audio') &&
       window.__radioHistoryNodes.title===document.head.querySelector('title') &&
