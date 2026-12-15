@@ -48,7 +48,10 @@
     catch { showLink(url); }
   });
   document.getElementById("radioShareClose").addEventListener("click",()=>dialog.close());
-  dialog.addEventListener("close",()=>share.focus());
+  dialog.addEventListener("close",()=>{
+    if (share.getClientRects().length) share.focus();
+    else document.getElementById("displaySettingsButton")?.focus();
+  });
   report?.addEventListener("click",event=>{
     const email=report.dataset.contact;
     if (!email || !isRadioNavigationClick(event)) return;

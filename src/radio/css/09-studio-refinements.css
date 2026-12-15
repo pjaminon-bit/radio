@@ -343,11 +343,12 @@
 .brand-subtitle { display:block; color:var(--muted); font-size:12px; line-height:1.35; font-weight:550; letter-spacing:0; margin-top:3px; }
 .radio-station-heading { display:flex; align-items:center; gap:var(--ui-space-2); min-width:0; }
 .radio-station-heading h1 { min-width:0; overflow-wrap:anywhere; }
-.radio-share-action { position:relative; flex:0 0 var(--ui-touch-target); min-width:var(--ui-touch-target); }
-.radio-share-button { display:grid; place-items:center; width:var(--ui-touch-target); height:var(--ui-touch-target); padding:0; color:var(--muted); border-radius:var(--ui-radius-control); }
-.radio-share-button svg { width:20px; height:20px; }
-.radio-share-button:hover { color:var(--text); background:var(--panel-hover); }
-#radioShareStatus:not(:empty) { position:absolute; z-index:6; top:100%; right:0; width:max-content; max-width:180px; padding:6px 8px; border:1px solid var(--border); border-radius:8px; background:var(--menu-bg); color:var(--text); }
+.display-settings-panel .radio-share-action { border-top: 1px solid var(--border); }
+.display-settings-panel .radio-share-button { border:0; background:transparent; font:inherit; font-size:13px; font-weight:600; color:var(--text); border-radius:var(--ui-radius-control); min-height:var(--ui-touch-target); }
+.display-settings-panel .radio-share-button:hover { background:var(--panel-hover); }
+.radio-share-button svg { width:20px; height:20px; flex:none; color:var(--muted); }
+#radioShareStatus { display:block; }
+#radioShareStatus:not(:empty) { padding:0 3px 8px; color:var(--muted); }
 @media (max-width:760px) {
   .radio-station-heading { justify-content:center; }
   .radio-station-heading h1 { margin-inline:0; }
@@ -455,13 +456,8 @@
     grid-column: 2;
     grid-row: 1;
     align-self: end;
-    justify-content: space-between;
+    justify-content: flex-start;
     align-items: center;
-    flex-wrap: wrap;
-    gap: 0 var(--ui-space-1);
-  }
-  :root[data-radio-brand="radiodirect"] .radio-station-heading .radio-share-action {
-    margin-inline-start: auto;
   }
   :root[data-radio-brand="radiodirect"] .player-info h1 {
     margin: 0;

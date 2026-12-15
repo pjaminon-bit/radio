@@ -139,11 +139,14 @@ test('fresh homepage welcomes listeners without selecting, loading or saving a s
   await page.evaluate(async()=>{await refreshMetadata();await refreshProgram();await play();nextStation();});
   expect(metadataRequests).toEqual([]);
   await expect(title(page)).toHaveText('RadioDirect');
+  await menu(page);
   await page.locator('#radioShareButton').click();
   await expect(page.locator('#radioShareDialog')).toBeVisible();
   const canonical=await page.locator('link[rel="canonical"]').getAttribute('href');
   await expect(page.locator('#radioShareUrl')).toHaveValue(canonical);
   await page.locator('#radioShareClose').click();
+  await expect(page.locator('#radioShareButton')).toBeFocused();
+  await closeSettingsMenu(page);
   for (const width of [320,375,390,430,768,1024,1440,1920]) {
     await page.setViewportSize({width,height:844});
     for (const theme of ['light','dark']) {
@@ -220,10 +223,13 @@ test('share fallback exposes the canonical station link without stopping playbac
   await seed(page, {'radio-station-id':'538'});
   await page.locator('#playButton').click();
   await playing(page);
+  await menu(page);
   await page.locator('#radioShareButton').click();
   await expect(page.locator('#radioShareDialog')).toBeVisible();
   await expect(page.locator('#radioShareUrl')).toHaveValue('https://radio.holox.nl/radio/538');
   await page.locator('#radioShareClose').click();
+  await expect(page.locator('#radioShareButton')).toBeFocused();
+  await closeSettingsMenu(page);
   await expect(page.locator('#radioShareDialog')).toBeHidden();
   await playing(page);
 });
@@ -1366,7 +1372,13 @@ test('header installation help and share action remain accessible during playbac
   await seed(page,{'radio-station-id':'538'});
   await expect(page.locator('.brand-subtitle')).toBeVisible();
   await expect(page.locator('.brand-subtitle')).toHaveText('Gewoon radio.');
-  await expect(page.locator('.radio-station-heading #radioShareButton')).toBeVisible();
+  await expect(page.locator('.player #radioShareButton')).toHaveCount(0);
+  await expect(page.locator('#radioShareButton')).toBeHidden();
+  await menu(page);
+  const share=page.locator('#displaySettingsPanel #radioShareButton');
+  await expect(share).toBeVisible();
+  expect((await share.boundingBox()).height).toBeGreaterThanOrEqual(44);
+  await closeSettingsMenu(page);
   await page.locator('#playButton').click();
   await playing(page);
   await page.locator('#radioInstallShortcut').click();
@@ -1530,7 +1542,7 @@ test('RadioDirect integrated mobile player preserves playback and fits both them
       const geometry=await page.evaluate(()=>{
         const rect=selector=>document.querySelector(selector).getBoundingClientRect();
         const player=rect('.player'), art=rect('#stationArtwork'), heading=rect('.radio-station-heading');
-        const band=rect('.playback-band'), play=rect('#playButton'), share=rect('#radioShareButton');
+        const band=rect('.playback-band'), play=rect('#playButton');
         const toolbar=rect('.station-toolbar');
         const tiles=[...document.querySelectorAll('.country-stations > .station > .station-select')].filter(el=>el.getClientRects().length);
         const track=rect('#trackInfo'), artist=rect('#trackArtist'), song=rect('#trackTitle');
@@ -1548,8 +1560,9 @@ test('RadioDirect integrated mobile player preserves playback and fits both them
           serviceAlignment:links.length===1&&document.querySelector('.control-row .utility-group').contains(document.querySelector('#musicServicesButton'))&&links.every(r=>r.top>=track.bottom-1||r.left>=track.right-1),
           below:band.top>=art.bottom-1&&band.top>=heading.bottom-1,
           aligned:Math.abs(toolbar.left-player.left)<1&&Math.abs(toolbar.right-player.right)<1,
-          controlsFit:[play,share,...links].every(fits),
-          touch:share.width>=44&&share.height>=44&&links.every(r=>r.width>=44&&r.height>=44),
+          controlsFit:[play,...links].every(fits),
+          headingUnobstructed:!document.querySelector('.player #radioShareButton')&&Math.abs(heading.height-rect('#stationTitle').height)<1,
+          touch:links.every(r=>r.width>=44&&r.height>=44),
           overflow:document.documentElement.scrollWidth>document.documentElement.clientWidth+1};
       });
       expect(geometry.sideBySide).toBe(true);
@@ -1567,6 +1580,7 @@ test('RadioDirect integrated mobile player preserves playback and fits both them
       expect(geometry.below).toBe(true);
       expect(geometry.aligned).toBe(true);
       expect(geometry.controlsFit).toBe(true);
+      expect(geometry.headingUnobstructed).toBe(true);
       expect(geometry.touch).toBe(true);
       expect(geometry.overflow).toBe(false);
       await info.attach('integrated-player-'+width+'-'+theme,{body:await page.screenshot({animations:'disabled'}),contentType:'image/png'});

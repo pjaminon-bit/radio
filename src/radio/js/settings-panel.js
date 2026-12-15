@@ -16,7 +16,7 @@
   details.hidden = !details.querySelector("label:not([hidden])");
   const install = document.getElementById("pwaInstallArea");
   function refreshMenuButton() {
-    button.hidden = !panel.querySelector("[data-menu]:not([hidden])") && install.hidden;
+    button.hidden = !panel.querySelector("[data-menu]:not([hidden]), #radioShareButton") && install.hidden;
   }
   new MutationObserver(refreshMenuButton).observe(install, {attributes:true, attributeFilter:["hidden"]});
   refreshMenuButton();
@@ -48,10 +48,10 @@
   });
 
   document.addEventListener("pointerdown", event => {
-    if (!headerTools.contains(event.target)) close();
+    if (!document.getElementById("radioShareDialog")?.open && !headerTools.contains(event.target)) close();
   });
   document.addEventListener("keydown", event => {
-    if (event.key === "Escape" && headerTools.classList.contains("settings-open")) {
+    if (event.key === "Escape" && headerTools.classList.contains("settings-open") && !document.getElementById("radioShareDialog")?.open) {
       event.stopPropagation();
       close(true);
     }
