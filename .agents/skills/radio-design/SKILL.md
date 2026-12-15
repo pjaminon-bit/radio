@@ -89,7 +89,7 @@ If the task conflicts with this contract, identify the conflict and explain the 
 
 ## Public UI polish
 
-The seasonal tree may use a theme-aware green accent when idle, but the Christmas tab must have exactly the ordinary country tab's inactive and selected surfaces. The seasonal page background remains restricted to actual Christmas selection. Favorites use fully opaque muted/selected colors (RadioDirect brand accent when selected), with the existing outlined/filled star distinction. Keep the compact subtitle subordinate to the wordmark; omit it at widths below 360px. The share action sits beside the active station title and installation is directly discoverable in the header as well as settings, respecting the global install switch and standalone mode. Neither utility may change media state.
+The seasonal tree may use a theme-aware green accent when idle, but the Christmas tab must have exactly the ordinary country tab's inactive and selected surfaces. The seasonal page background remains restricted to actual Christmas selection. Favorites use fully opaque muted/selected colors (RadioDirect brand accent when selected), with the existing outlined/filled star distinction. Keep the compact subtitle subordinate to the wordmark; omit it at widths below 360px. The share action lives in the settings menu, never in the player or station title layout; installation is directly discoverable in the header as well as settings, respecting the global install switch and standalone mode. Neither utility may change media state.
 
 ### Favorite icon standard (RadioDirect)
 
