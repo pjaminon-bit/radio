@@ -289,10 +289,9 @@
 :root[data-radio-brand="radiodirect"] :is(.favorite-button,.radio-country-favorite).active {
   color:var(--rd-brand-accent);
 }
-:root[data-radio-brand="radiodirect"] :is(.favorite-button,.radio-country-favorite):not(.active) {
-  color:var(--text);
-  font-weight:650;
-  opacity:1;
+/* Unselected stars stay secondary; only the dark palette gets a contrast lift. */
+:root[data-radio-brand="radiodirect"] :is(.favorite-button,.radio-country-favorite):not(.active):not(:hover) {
+  color:var(--rd-favorite-idle);
 }
 :root[data-radio-brand="radiodirect"] .favorite-button.active {
   background:var(--studio-active);

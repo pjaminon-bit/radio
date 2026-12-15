@@ -1323,20 +1323,30 @@ test('seasonal tab uses ordinary selected and unselected surfaces in both themes
     await info.attach('seasonal-active-'+theme,{body:await page.screenshot({animations:'disabled'}),contentType:'image/png'});
   }
 });
-test('favorite stars remain fully opaque in both RadioDirect themes',async({page})=>{
+test('favorite stars remain fully opaque and visually secondary in explicit and system themes',async({page})=>{
   expect(BRAND,'isolated RadioDirect fixture').toBeTruthy();
-  await seed(page,{'radio-station-id':'538','radio-theme':'light'},BRAND);
-  for (const theme of ['light','dark']) {
+  await seed(page,{'radio-station-id':'538','radio-theme':'light','radio-favorites':'[]','radio-country-favorites':'[]'},BRAND);
+  const favorite=card(page,'538').locator('.favorite-button');
+  const country=page.locator('[data-country-favorite]');
+  const regional=page.locator('#radioRegionalFavorite');
+  for (const [theme,scheme] of [['light','dark'],['dark','light'],['system','light'],['system','dark']]) {
+    await page.emulateMedia({colorScheme:scheme,reducedMotion:'reduce'});
     await page.evaluate(theme=>document.documentElement.dataset.theme=theme,theme);
-    const favorite=card(page,'538').locator('.favorite-button');
-    const country=page.locator('[data-country-favorite]');
-    for (const button of [favorite,country,page.locator('#radioRegionalFavorite')])
+    await page.mouse.move(0,0);
+    const light=theme==='light'||(theme==='system'&&scheme==='light');
+    for (const button of [favorite,country,regional]) {
       await expect(button).toHaveCSS('opacity','1');
-    const before=await favorite.getAttribute('aria-pressed');
+      await expect(button).toHaveAttribute('aria-pressed','false');
+      await expect(button).toHaveCSS('color',light?'rgb(82, 100, 123)':'rgb(185, 200, 217)');
+      await expect(button).toHaveCSS('font-weight','400');
+      await expect(button).toHaveText('☆');
+    }
     await favorite.click();
-    await expect(favorite).toHaveAttribute('aria-pressed',before==='true'?'false':'true');
-    if (before==='true') await favorite.click();
-    await expect(favorite).toHaveCSS('color',theme==='light'?'rgb(0, 105, 181)':'rgb(0, 180, 255)');
+    await expect(favorite).toHaveAttribute('aria-pressed','true');
+    await expect(favorite).toHaveText('★');
+    await expect(favorite).toHaveCSS('color',light?'rgb(0, 105, 181)':'rgb(0, 180, 255)');
+    await favorite.click();
+    await expect(favorite).toHaveAttribute('aria-pressed','false');
   }
 });
 test('header installation help and share action remain accessible during playback',async({page})=>{
