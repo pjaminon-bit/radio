@@ -4335,7 +4335,8 @@ function readRadioStringSet(key) {
    media state and native-volume handling are preserved. */
 @media (max-width: 760px) {
   :root[data-radio-brand="radiodirect"] .player {
-    --rd-mobile-art-size: clamp(100px, 29vw, 136px);
+    --rd-mobile-art-size: clamp(112px, 37vw, 168px);
+    --rd-mobile-play-size: 56px;
     display: grid;
     grid-template-columns: var(--rd-mobile-art-size) minmax(0, 1fr);
     grid-template-rows: auto auto auto auto;
@@ -4428,7 +4429,7 @@ function readRadioStringSet(key) {
   }
   :root[data-radio-brand="radiodirect"] .player-info h1 {
     margin: 0;
-    font-size: clamp(19px, 5.5vw, 26px);
+    font-size: clamp(20px, 6vw, 28px);
     line-height: 1.16;
     letter-spacing: -.025em;
     text-wrap: initial;
@@ -4438,7 +4439,7 @@ function readRadioStringSet(key) {
     grid-row: 2;
     align-self: start;
     margin: 0;
-    font-size: 13px;
+    font-size: 14px;
     line-height: 1.4;
   }
   :root[data-radio-brand="radiodirect"] .track {
@@ -4457,14 +4458,14 @@ function readRadioStringSet(key) {
     grid-column: 1;
     grid-row: 1;
     margin: 0;
-    font-size: 17px;
+    font-size: 18px;
     line-height: 1.3;
   }
   :root[data-radio-brand="radiodirect"] .track-title {
     grid-column: 1;
     grid-row: 2;
     margin: 0;
-    font-size: 14px;
+    font-size: 16px;
     line-height: 1.35;
   }
   :root[data-radio-brand="radiodirect"] .track-title-row {
@@ -4619,7 +4620,7 @@ function readRadioStringSet(key) {
     grid-column: 1 / -1;
     grid-row: 3;
     display: grid;
-    grid-template-columns: 48px minmax(0, 1fr);
+    grid-template-columns: var(--rd-mobile-play-size) minmax(0, 1fr);
     align-items: center;
     gap: var(--ui-space-2);
     min-width: 0;
@@ -4641,14 +4642,14 @@ function readRadioStringSet(key) {
   :root[data-radio-brand="radiodirect"] .player .playback-band .play-button {
     grid-column: 1;
     grid-row: 1;
-    width: 48px;
-    height: 48px;
-    flex-basis: 48px;
+    width: var(--rd-mobile-play-size);
+    height: var(--rd-mobile-play-size);
+    flex-basis: var(--rd-mobile-play-size);
     align-self: center;
   }
   :root[data-radio-brand="radiodirect"] .player .playback-band .play-button svg {
-    width: 27px;
-    height: 27px;
+    width: 32px;
+    height: 32px;
   }
   :root[data-radio-brand="radiodirect"] .player .playback-band .secondary-controls {
     grid-column: 1 / -1;
@@ -4667,8 +4668,8 @@ function readRadioStringSet(key) {
     padding-inline: var(--ui-space-1);
   }
 }
-@media (max-width: 389px) {
-  /* No track to compete for horizontal space on narrow native-volume phones.
+@media (max-width: 520px) {
+  /* No track to compete for horizontal space on native-volume phones.
      Keep timers and textual errors in the established full-width second row. */
   :root[data-radio-brand="radiodirect"]:is([data-track-info-visible="false"],:not(:has(.playback-band > .track:not([hidden])))) .player .playback-band:has(.native-volume-mode):not(:has(.sleep-wrap:not([hidden]), .status:not(:empty):not(.status-live-only):not([data-tone="progress"]))) .secondary-controls {
     grid-column: 2;
@@ -4676,12 +4677,12 @@ function readRadioStringSet(key) {
     align-self: center;
   }
 }
-@media (min-width: 390px) and (max-width: 760px) {
-  /* Native volume has no slider. Fit the three quiet utilities to the
-     right of the metadata when there is room; leave a separate full-width
-     lane for adjustable volume, narrow phones, timers and non-progress messages. */
+@media (min-width: 521px) and (max-width: 760px) {
+  /* On wider mobile screens only, native volume can share the metadata row.
+     Phones give the track the full remaining width beside the primary action;
+     timers, errors and adjustable volume retain their own control lane. */
   :root[data-radio-brand="radiodirect"] .player .playback-band:has(.native-volume-mode):not(:has(.sleep-wrap:not([hidden]), .status:not(:empty):not(.status-live-only):not([data-tone="progress"]))) {
-    grid-template-columns: 48px minmax(0, 1fr) auto;
+    grid-template-columns: var(--rd-mobile-play-size) minmax(0, 1fr) auto;
   }
   :root[data-radio-brand="radiodirect"] .player .playback-band:has(.native-volume-mode):not(:has(.sleep-wrap:not([hidden]), .status:not(:empty):not(.status-live-only):not([data-tone="progress"]))) .secondary-controls {
     grid-column: 3;
@@ -4689,10 +4690,10 @@ function readRadioStringSet(key) {
     align-self: center;
   }
   :root[data-radio-brand="radiodirect"] .player .playback-band:has(.native-volume-mode):not(:has(.sleep-wrap:not([hidden]), .status:not(:empty):not(.status-live-only):not([data-tone="progress"]))) .track-artist {
-    font-size: 16px;
+    font-size: 18px;
   }
   :root[data-radio-brand="radiodirect"] .player .playback-band:has(.native-volume-mode):not(:has(.sleep-wrap:not([hidden]), .status:not(:empty):not(.status-live-only):not([data-tone="progress"]))) .track-title {
-    font-size: 14px;
+    font-size: 16px;
   }
 }
 
@@ -4702,22 +4703,6 @@ function readRadioStringSet(key) {
     grid-row: 1;
     align-self: center;
     width: min(100%, 260px);
-  }
-}
-
-/* Give the main player visual priority without enlarging directory logos,
-   type or favorite targets. All stations remain available by scrolling. */
-@media (max-width: 760px) {
-  :root[data-radio-brand="radiodirect"] .country-stations > .station > .station-select {
-    min-height: 96px;
-    padding-block: var(--ui-space-3);
-    gap: var(--ui-space-2);
-  }
-  :root[data-radio-brand="radiodirect"] .country-stations > .station.station-family {
-    min-height: 96px;
-  }
-  :root[data-radio-brand="radiodirect"] .country-stations > .station > :is(.favorite-button, .station-family-toggle) {
-    top: var(--ui-space-2);
   }
 }
 
