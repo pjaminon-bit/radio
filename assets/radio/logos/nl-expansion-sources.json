@@ -68,5 +68,45 @@
     "source": "https://api.mediahuisradio.nl/media/50ydnorb/sublime-new-website-programmas_1-1_sundaychill.png",
     "sha256": "faf506ac409973d25e5061bfc3ea26b65b280a8131b693282af103ddd3f45f3f",
     "bytes": 32441
+  },
+  "qmusiclimburg": {
+    "type": "shared-brand",
+    "file": "qmusiclimburg.png",
+    "sharedFrom": "qmusic.png"
+  },
+  "veronica80s": {
+    "type": "shared-brand",
+    "file": "veronica80s.png",
+    "sharedFrom": "veronica.png"
+  },
+  "veronicarock": {
+    "type": "shared-brand",
+    "file": "veronicarock.png",
+    "sharedFrom": "veronica.png"
+  },
+  "radio106070": {
+    "type": "shared-brand",
+    "file": "radio106070.png",
+    "sharedFrom": "radio10.png"
+  },
+  "radio10top4000": {
+    "type": "shared-brand",
+    "file": "radio10top4000.png",
+    "sharedFrom": "radio10.png"
+  },
+  "joenonstop": {
+    "type": "shared-brand",
+    "file": "joenonstop.png",
+    "sharedFrom": "joenl.png"
+  },
+  "skyhitswork": {
+    "type": "shared-brand",
+    "file": "skyhitswork.png",
+    "sharedFrom": "skyradio.png"
+  },
+  "qmusicnl": {
+    "type": "shared-brand",
+    "file": "qmusicnl.png",
+    "sharedFrom": "qmusic.png"
   }
 }

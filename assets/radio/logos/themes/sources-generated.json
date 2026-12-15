@@ -68,16 +68,14 @@
     "bytes": 64478
   },
   "qeasynl": {
-    "type": "fallback",
+    "type": "shared-brand",
     "file": "qeasynl.png",
-    "sha256": "42e87266d1d3686595cfe283d85666f452e5cdabc808b40a2f04587fce2fcc13",
-    "bytes": 31747
+    "sharedFrom": "../qmusic.png"
   },
   "qenergynl": {
-    "type": "fallback",
+    "type": "shared-brand",
     "file": "qenergynl.png",
-    "sha256": "5fda99f69a5151c0102c6dc3f4743e05510beae3472c67f45f51ee0d560e7911",
-    "bytes": 32755
+    "sharedFrom": "../qmusic.png"
   },
   "qfouteuur": {
     "type": "source",
@@ -194,28 +192,24 @@
     "bytes": 268524
   },
   "pinguinpop": {
-    "type": "fallback",
+    "type": "shared-brand",
     "file": "pinguinpop.png",
-    "sha256": "05afdecac2f48e9f2d34b63d4bbcfb98bce780257234dbcc2d9796d380bacc86",
-    "bytes": 26168
+    "sharedFrom": "pinguin.png"
   },
   "pinguinclassics": {
-    "type": "fallback",
+    "type": "shared-brand",
     "file": "pinguinclassics.png",
-    "sha256": "69a7358c2c4a9a3471072b3f916ef99b9bbeaa7d58156ede3e0fa48f5dee88ec",
-    "bytes": 27645
+    "sharedFrom": "pinguin.png"
   },
   "pinguingroove": {
-    "type": "fallback",
+    "type": "shared-brand",
     "file": "pinguingroove.png",
-    "sha256": "c6ca30eac606cfcf2d2694aab21ed8e72b5d44ec36dc3bfbcc447559cfa64a6b",
-    "bytes": 27787
+    "sharedFrom": "pinguin.png"
   },
   "pinguinblues": {
-    "type": "fallback",
+    "type": "shared-brand",
     "file": "pinguinblues.png",
-    "sha256": "c3f337997c83ab41d7b9c93251509d316c019a518f4cb00a08aebf98466c630b",
-    "bytes": 26877
+    "sharedFrom": "pinguin.png"
   },
   "kink80s": {
     "type": "source",
