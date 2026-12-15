@@ -1191,7 +1191,7 @@ function shouldRefreshInBackground() {
 // Eén verzoek per zender/generatie; een zenderwissel mag meteen verversen.
 let metadataRefreshFlight = null;
 function refreshMetadata() {
-  if (!shouldRefreshInBackground()) return Promise.resolve();
+  if (radioAwaitingStation || !shouldRefreshInBackground()) return Promise.resolve();
 
   const flight = metadataRefreshFlight;
   if (
