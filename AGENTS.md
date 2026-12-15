@@ -41,3 +41,15 @@ git submodule update --init -- .agents/vendor/naming-process .agents/vendor/veyr
 ```
 
 Geen externe scripts blind uitvoeren, geen domein registreren of merknaam publiceren zonder opdracht.
+
+## Aanvullende UI Skills (vastgezette upstreambestanden)
+
+Lees bij iedere visuele of interactieve wijziging, naast de bestaande verplichte projectskills, de lokale [baseline-ui](.agents/skills/baseline-ui/SKILL.md), [better-ui](.agents/skills/better-ui/SKILL.md), [fixing-accessibility](.agents/skills/fixing-accessibility/SKILL.md) en [frontend-ui-engineering](.agents/skills/frontend-ui-engineering/SKILL.md). Kies aanvullend op taak:
+
+- UI-audit of verbeterplan: [improve-ui](.agents/skills/improve-ui/SKILL.md), uitsluitend als read-only audit/planfase; een expliciet gevraagde implementatie volgt apart volgens de projectskill. Rapporteer aantoonbare bevindingen, geen verzonnen afwijkingen. Een brede projectaudit mag meer oppervlakken en bevindingen omvatten dan één upstream audit.
+- Animatie, buffering, feedback en overgang: [fixing-motion-performance](.agents/skills/fixing-motion-performance/SKILL.md) en [interaction-design](.agents/skills/interaction-design/SKILL.md).
+- CMS, beheer, instellingen en datatabellen: [interface-design](.agents/skills/interface-design/SKILL.md), aanvullend op de bestaande projectstijl; geen nieuwe parallelle designdocumentatie of ongevraagde herinrichting.
+
+De projectskill, expliciete gebruikerswensen, veiligheid, toegankelijkheid, bestaande functionaliteit en data-integriteit blijven leidend. Algemene React/Tailwind/Framer Motion/GSAP/andere framework- en installatie-instructies zijn niet van toepassing op deze bestaande stack; vertaal relevante principes naar native HTML/CSS/JS/PHP en bestaande componenten. Bestaande tokens, iconen, afmetingen en timing gaan voor upstream voorbeeldwaarden; geen nieuwe dependencies, scripts, externe uploads, MCP-verbindingen of netwerkverzoeken uitsluitend vanwege een skill. Gebruik de lokale versies en de bijbehorende MIT-licenties; herzie een pin uitsluitend via een afzonderlijke beoordeelde PR. Zie [herkomst en scope](.agents/skills/ui-skills-sources.md).
+
+Bij een UI-PR: controleer concrete toestanden (normaal, focus, geselecteerd, laden, leeg, fout en ontbrekende data waar relevant), vergelijk voor/na in de bestaande browsermatrix, beide thema's en smalle mobiele breedtes, toets toetsenbord/touch, overflow, veilige schermranden, vaste controlegeometrie en reduced motion. Voeg voor het gewijzigde gedrag waar nodig een gerichte regressietest toe. Gebruik bestaande tools en quality gate; vermeld welke skills zijn toegepast en welke controles werkelijk zijn uitgevoerd of niet geverifieerd. Geen mergeadvies voordat de verplichte checks groen zijn.
