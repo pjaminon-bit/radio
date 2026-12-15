@@ -82,8 +82,8 @@ async function fixture(page, {mfa=false}={}) {
       // Exact local paths only. Never fetch the browser's host, scheme or
       // arbitrary URL. Keep the actual PHP page headers, including its CSP.
       const allowed = ['/beheer/','/beheer/index.php','/beheer/beheer.css','/beheer/beheer.js'].includes(url.pathname)
-        || /^\/assets\/radio\/logos\/(?:themes\/)?[a-zA-Z0-9_-]+\.(?:png|svg)$/.test(url.pathname)
-        || ['/assets/radio/radiodirect-v1/icon-192.png','/assets/radio/radiodirect-v1/wordmark-light.svg','/assets/radio/radiodirect-v1/wordmark-dark.svg'].includes(url.pathname);
+        || /^\/beheer\/assets\/radio\/logos\/(?:themes\/)?[a-zA-Z0-9_-]+\.(?:png|svg)$/.test(url.pathname)
+        || ['/beheer/assets/radio/radiodirect-v1/icon-192.png','/beheer/assets/radio/radiodirect-v1/wordmark-light.svg','/beheer/assets/radio/radiodirect-v1/wordmark-dark.svg'].includes(url.pathname);
       if(!allowed || request.method!=='GET') return reply({error:'Not found'},404);
       const target = new URL(ROOT);
       target.pathname=url.pathname;
@@ -187,7 +187,8 @@ async function fixture(page, {mfa=false}={}) {
 test('CMS history restores only after confirmation and preserves a cancelled draft',async({page},info)=>{
   const f=await fixture(page);
   await expect(page.locator('#listCount')).toHaveText('2 van 2 zenders');
-  await expect(page.locator('#list .list-logo img').first()).toHaveAttribute('src','/assets/radio/logos/npo1.png');
+  await expect(page.locator('#list .list-logo img').first()).toHaveAttribute('src','/beheer/assets/radio/logos/npo1.png');
+  await expect.poll(()=>page.locator('#list .list-logo img').first().evaluate(img=>img.complete && img.naturalWidth>0)).toBe(true);
   await page.locator('#filter').fill('Studio');
   await expect(page.locator('#listCount')).toHaveText('1 van 2 zenders');
   await page.locator('#list button').click();
@@ -360,7 +361,7 @@ test('RadioDirect preset previews the mark and preserves domain and privacy sett
   await expect(section.locator('.rd-preview')).toHaveCount(2);
   for(const theme of ['light','dark']){
     const logo=section.locator('.rd-preview.rd-'+theme+' img');
-    await expect(logo).toHaveAttribute('src','/assets/radio/radiodirect-v1/wordmark-'+theme+'.svg');
+    await expect(logo).toHaveAttribute('src','/beheer/assets/radio/radiodirect-v1/wordmark-'+theme+'.svg');
     await expect(logo).toHaveAttribute('alt','RadioDirect');
     // WebKit can report rendered SVG dimensions rather than the authored viewport.
     // Check decoded artwork and its actual layout; the HTTP suite checks exact SVG dimensions.
@@ -399,7 +400,7 @@ test('RadioDirect preset previews the mark and preserves domain and privacy sett
     await expect(page.locator('#publish')).toHaveCSS('color',ink);
     const logo=page.locator('#cmsBrandMark img:visible');
     await expect(logo).toHaveCount(1);
-    await expect(logo).toHaveAttribute('src','/assets/radio/radiodirect-v1/wordmark-'+scheme+'.svg');
+    await expect(logo).toHaveAttribute('src','/beheer/assets/radio/radiodirect-v1/wordmark-'+scheme+'.svg');
     // WebKit can report rendered SVG dimensions rather than the authored viewport.
     // Check decoded artwork and its actual layout; the HTTP suite checks exact SVG dimensions.
     await expect.poll(()=>logo.evaluate(async img=>{
