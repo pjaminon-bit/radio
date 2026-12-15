@@ -474,6 +474,11 @@
     margin: 0;
     font-size: 14px;
     line-height: 1.4;
+    /* Long show titles stay within the station identity, not the playback band. */
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
   }
   :root[data-radio-brand="radiodirect"] .track {
     grid-column: 1 / -1;
