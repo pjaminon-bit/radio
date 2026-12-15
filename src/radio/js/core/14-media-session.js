@@ -60,6 +60,7 @@ function publishMediaSessionForPlayingAudio() {
 }
 
 function updateMediaSession() {
+  if (radioAwaitingStation) return;
 
   if (
     !(
