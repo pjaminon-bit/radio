@@ -192,6 +192,12 @@ function toggleCountryFavorite(
 }
 
 
+// All favorite buttons share the same local SVG geometry from the static toolbar.
+function appendRadioFavoriteIcon(button) {
+  const icon = document.querySelector("[data-country-favorite] .radio-favorite-icon");
+  if (icon && !button.querySelector(".radio-favorite-icon")) button.append(icon.cloneNode(true));
+}
+
 function updateCountryFavoriteButtons() {
   // The main star belongs to the main tab; the regional section has its own.
   const button = document.querySelector("[data-country-favorite]");
@@ -206,7 +212,7 @@ function updateCountryFavoriteButtons() {
   button.dataset.countryFavorite = mainCode;
   button.classList.toggle("active", active);
   button.setAttribute("aria-pressed", String(active));
-  button.textContent = active ? "★" : "☆";
+  appendRadioFavoriteIcon(button);
   button.setAttribute("aria-label", active
     ? `${country.name} uit favorieten`
     : `${country.name} toevoegen aan favorieten`);
@@ -564,10 +570,7 @@ function createStationCard(
   favorite.setAttribute("aria-pressed", String(isFavorite));
 
 
-  favorite.textContent =
-    isFavorite
-      ? "★"
-      : "☆";
+  appendRadioFavoriteIcon(favorite);
 
 
   favorite.setAttribute(
@@ -664,7 +667,7 @@ function renderStations() {
       favorite.classList.toggle("active",active);
       favorite.setAttribute("aria-pressed",String(active));
       favorite.setAttribute("aria-label",active?"Regionale zenders uit favorieten":"Regionale zenders toevoegen aan favorieten");
-      favorite.textContent=active?"★":"☆";
+      appendRadioFavoriteIcon(favorite);
       favorite.addEventListener("click",()=>{
         toggleCountryFavorite("LOCAL_NL");
         document.getElementById("radioRegionalFavorite")?.focus({preventScroll:true});

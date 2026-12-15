@@ -293,6 +293,18 @@
 :root[data-radio-brand="radiodirect"] :is(.favorite-button,.radio-country-favorite):not(.active):not(:hover) {
   color:var(--rd-favorite-idle);
 }
+/* A single vector icon, independent of OS font glyphs. The button owns state and hit area. */
+.radio-favorite-icon {
+  display:block;
+  width:18px;
+  height:18px;
+  flex:none;
+  fill:none;
+  pointer-events:none;
+}
+:is(.favorite-button,.radio-country-favorite)[aria-pressed="true"] .radio-favorite-icon {
+  fill:currentColor;
+}
 :root[data-radio-brand="radiodirect"] .favorite-button.active {
   background:var(--studio-active);
   opacity:1;
