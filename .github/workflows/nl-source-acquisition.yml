@@ -1,0 +1,16 @@
+name: NL source acquisition (temporary branch only)
+on:
+  push:
+    branches: [fix/nl-expansion-complete]
+permissions:
+  contents: read
+jobs:
+  sources:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch and verify public station sources
+        run: |
+          python3 -m pip install --quiet Pillow
+          python3 scripts/nl-source-acquisition.py
