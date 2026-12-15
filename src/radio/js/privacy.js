@@ -27,7 +27,8 @@
   const field=document.getElementById("radioShareUrl");
   const status=document.getElementById("radioShareStatus");
   const report=document.getElementById("radioReportLink");
-  const currentLink=()=> (radioCanonicalOrigin || location.origin)+radioStationPath(stations[currentIndex]);
+  const currentLink=()=> (radioCanonicalOrigin || location.origin)+(radioAwaitingStation ? "/" : radioStationPath(stations[currentIndex]));
+  const currentName=()=>radioAwaitingStation ? (document.querySelector('meta[name="radio-brand"]')?.content || "radio.") : stations[currentIndex].name;
   function showLink(url) {
     field.value=url;
     dialog.showModal(); field.focus(); field.select();
@@ -36,7 +37,7 @@
   share.addEventListener("click",async()=>{
     const url=currentLink(); clearTimeout(statusTimer); status.textContent="";
     if (typeof navigator.share==="function") {
-      try { await navigator.share({title:stations[currentIndex].name,url}); return; }
+      try { await navigator.share({title:currentName(),url}); return; }
       catch(error) { if (error?.name==="AbortError") return; }
     }
     try {
@@ -52,7 +53,7 @@
     const email=report.dataset.contact;
     if (!email || !isRadioNavigationClick(event)) return;
     event.preventDefault();
-    const subject="Zenderprobleem: "+stations[currentIndex].name;
+    const subject=(radioAwaitingStation ? "Probleem: " : "Zenderprobleem: ")+currentName();
     const body="Luisterlink: "+currentLink()+"\n\nBeschrijf hier het probleem en wanneer het optrad:\n";
     location.href="mailto:"+email+"?subject="+encodeURIComponent(subject)+"&body="+encodeURIComponent(body);
   });
