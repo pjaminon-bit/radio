@@ -1635,6 +1635,10 @@ test('RadioDirect mobile playback controls remain aligned with missing or hidden
   await seed(page, {'radio-station-id':'mnmhits','radio-theme':'dark','radio-albumart-visible':'false'},BRAND);
   await page.locator('#playButton').click();
   await playing(page);
+  // Move off the button before measuring layout: its existing hover
+  // transform scales 48px to 49.2px without changing the layout box.
+  await page.mouse.move(0,0);
+  await expect(page.locator('#playButton')).toHaveCSS('transform','none');
   await page.evaluate(()=>refreshMetadata());
   const track=page.locator('#trackInfo'), music=page.locator('#musicServicesButton');
   await expect(track).toBeHidden();
@@ -1644,7 +1648,8 @@ test('RadioDirect mobile playback controls remain aligned with missing or hidden
     const p=box('.player'), b=box('.playback-band'), a=box('#stationArtwork'), play=box('#playButton');
     const mute=box('#muteButton'), route=box('#routeButton'), row=box('.control-row');
     const border=getComputedStyle(document.querySelector('.playback-band'));
-    return {playWidth:play.width,playHeight:play.height,
+    const button=document.querySelector('#playButton');
+    return {playWidth:button.offsetWidth,playHeight:button.offsetHeight,
       left:Math.abs(play.left-a.left)<=1,
       divider:border.borderTopStyle==='solid'&&parseFloat(border.borderTopWidth)>0,
       bandAligned:Math.abs(b.left-a.left)<=1&&b.top>=a.bottom-1,
