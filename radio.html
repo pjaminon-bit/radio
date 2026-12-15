@@ -186,6 +186,7 @@ function readRadioStringSet(key) {
       --border: #2D4159;
       --text: #F3F6FB;
       --muted: #A6B7CC;
+      --rd-favorite-idle: #B9C8D9;
       --menu-bg: #0B1F3B;
       --studio-line: var(--border);
       --studio-surface: var(--panel);
@@ -206,6 +207,7 @@ function readRadioStringSet(key) {
       --border: #DCE3EB;
       --text: #0B1F3B;
       --muted: #52647B;
+      --rd-favorite-idle: var(--muted);
       --menu-bg: var(--panel);
       --studio-active: #E8F5FF;
       --rd-brand-focus: #0069B5;
@@ -221,6 +223,7 @@ function readRadioStringSet(key) {
         --border: #DCE3EB;
         --text: #0B1F3B;
         --muted: #52647B;
+        --rd-favorite-idle: var(--muted);
         --menu-bg: var(--panel);
         --studio-active: #E8F5FF;
         --rd-brand-focus: #0069B5;
@@ -4278,10 +4281,9 @@ function readRadioStringSet(key) {
 :root[data-radio-brand="radiodirect"] :is(.favorite-button,.radio-country-favorite).active {
   color:var(--rd-brand-accent);
 }
-:root[data-radio-brand="radiodirect"] :is(.favorite-button,.radio-country-favorite):not(.active) {
-  color:var(--text);
-  font-weight:650;
-  opacity:1;
+/* Unselected stars stay secondary; only the dark palette gets a contrast lift. */
+:root[data-radio-brand="radiodirect"] :is(.favorite-button,.radio-country-favorite):not(.active):not(:hover) {
+  color:var(--rd-favorite-idle);
 }
 :root[data-radio-brand="radiodirect"] .favorite-button.active {
   background:var(--studio-active);
