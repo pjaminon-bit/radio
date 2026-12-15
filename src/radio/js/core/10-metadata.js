@@ -1029,15 +1029,29 @@ async function getTritonTrackMetadata(
     );
 
 
+  // Radio Decibel includes a provider track code before the artist.
+  // Its fifth field is not an ISRC in this observed payload layout.
+  const decibelCode = provider.mount === "RADIODECIBEL" &&
+    /^[a-z]{0,3}\d{4,8}$/i.test(props[3]);
   const artist =
     cleanText(
-      props[3]
+      decibelCode ? props[4] : props[3]
     );
 
+  const placeholder = value =>
+    /^(?:\[?unknown\]?|null|undefined|\{[^{}]+\})$/i.test(value);
 
+  // The track endpoint can emit ad templates (e.g. Grand Prix Radio)
+  // or unknown fields (e.g. KINK). Never build artwork/music searches
+  // from those values or from a track without a valid time window.
   if (
     !title ||
-    !artist
+    !artist ||
+    placeholder(title) ||
+    placeholder(artist) ||
+    !(start > 0) ||
+    !(duration > 0) ||
+    (decibelCode && /^[A-Z]{2}[A-Z0-9]{3}\d{7}$/i.test(artist))
   ) {
 
     return {
