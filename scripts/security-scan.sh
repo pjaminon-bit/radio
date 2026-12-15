@@ -26,7 +26,7 @@ ZAP='ghcr.io/zaproxy/zaproxy:stable@sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc7
 
 # Secrets are a blocking gate. The log is redacted; no raw findings artifact.
 docker run --rm --network none -v "$work/source:/src:ro" "$GITLEAKS" \
-  dir --redact=100 --no-banner /src
+  dir --redact=100 --no-banner --verbose /src
 printf 'Gitleaks: no secrets detected in the checked-out tree.\n' >> "$GITHUB_STEP_SUMMARY"
 
 # Scan the very same local image tested by the existing quality gate.
