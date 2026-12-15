@@ -107,6 +107,16 @@
         <input id="orderEnabled" type="checkbox">
       </div>
 
+      <div class="radio-share-action">
+        <button id="radioShareButton" class="settings-row radio-share-button" type="button" aria-label="Deel zender" title="Deel zender" aria-haspopup="dialog" aria-controls="radioShareDialog">
+          <span>Deel zender</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.5 6.8-4m-6.8 7 6.8 4"/>
+          </svg>
+        </button>
+        <span id="radioShareStatus" role="status" aria-live="polite"></span>
+      </div>
+
       <details id="settingsDisplayOptions" class="settings-details">
         <summary class="settings-details-summary">
           <span>Weergaveopties</span>
@@ -243,14 +253,6 @@
 
         <div class="radio-station-heading">
           <h1 id="stationTitle"></h1>
-          <div class="radio-share-action">
-            <button id="radioShareButton" class="icon-button radio-share-button" type="button" aria-label="Deel zender" title="Deel zender" aria-haspopup="dialog">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.5 6.8-4m-6.8 7 6.8 4"/>
-              </svg>
-            </button>
-            <span id="radioShareStatus" role="status" aria-live="polite"></span>
-          </div>
         </div>
 
 
