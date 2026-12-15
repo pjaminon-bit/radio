@@ -1851,3 +1851,40 @@ test('opt-in public CSP initializes the player and prevents unapproved inline sc
   expect(next).not.toBe(nonce);
   await expect(title(page)).toHaveText('Radio 538');
 });
+
+test('Triton track metadata uses the real Decibel artist and rejects invalid ad and unknown payloads', async ({page}) => {
+  let payload = [];
+  let previous = [];
+  await page.route('https://np.tritondigital.com/public/nowplaying?*', route => {
+    const row = fields => '<nowplaying-info>' + fields.map(v => '<property><![CDATA[' + v + ']]></property>').join('') + '</nowplaying-info>';
+    return route.fulfill({contentType:'application/xml',headers:{'access-control-allow-origin':'*'},
+      body:'<nowplaying-info-list>'+row(payload)+row(previous)+'</nowplaying-info-list>'});
+  });
+  await seed(page, {'radio-station-id':'l1radio'});
+  const resolve = async (mount, fields) => {
+    payload = fields;
+    previous = ['240000', String(Date.now()), 'Previous song', 'Previous artist'];
+    return page.evaluate(mount => getTritonTrackMetadata({mount},new AbortController().signal),mount);
+  };
+  const now = String(Date.now());
+  expect(await resolve('RADIODECIBEL',['225',now,'BABY BABY','RY04775','CORONA']))
+    .toEqual({title:'BABY BABY',artist:'CORONA'});
+  expect(await resolve('RADIODECIBEL',['282',now,'OUTSIDE','02585','GEORGE MICHAEL']))
+    .toEqual({title:'OUTSIDE',artist:'GEORGE MICHAEL'});
+  expect(await resolve('RADIODECIBEL',['225',now,'BABY BABY','RY04775']))
+    .toEqual({noTrack:true});
+  expect(await resolve('KINK',['6064',now,'[Unknown]','643080']))
+    .toEqual({noTrack:true});
+  expect(await resolve('GRAND_PRIX_RADIO',['{ad_id}','break','{ad_url}','19795',now,'The Sound of Sport']))
+    .toEqual({noTrack:true});
+  expect(await resolve('RADIO538',['0',now,'Song','Artist']))
+    .toEqual({noTrack:true});
+  expect(await resolve('RADIO538',['240000','invalid','Song','Artist']))
+    .toEqual({noTrack:true});
+  expect(await resolve('RADIO538',['240000',String(Date.now()-600000),'Old song','Artist']))
+    .toEqual({noTrack:true});
+  expect(await resolve('SLAM_MP3',['168581',now,'10:35','Tiesto & Tate McRae']))
+    .toEqual({title:'10:35',artist:'Tiesto & Tate McRae'});
+  expect(await resolve('WEB13_MP3',['3676844',now,'Claptone','MixMarathon']))
+    .toEqual({title:'Claptone',artist:'MixMarathon'});
+});
