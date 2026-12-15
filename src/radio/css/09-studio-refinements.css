@@ -110,7 +110,7 @@
       -webkit-line-clamp: 2;
       line-clamp: 2;
       overflow: hidden;
-      overflow-wrap: anywhere;
+      overflow-wrap: break-word;
       white-space: normal;
       min-width: 0;
       flex: 0 1 auto;
@@ -287,6 +287,11 @@
 :root[data-radio-brand="radiodirect"] :is(.favorite-button,.radio-country-favorite).active {
   color:var(--rd-brand-accent);
 }
+:root[data-radio-brand="radiodirect"] :is(.favorite-button,.radio-country-favorite):not(.active) {
+  color:var(--text);
+  font-weight:650;
+  opacity:1;
+}
 :root[data-radio-brand="radiodirect"] .favorite-button.active {
   background:var(--studio-active);
   opacity:1;
@@ -307,8 +312,11 @@
 :root[data-radio-brand="radiodirect"] .station-logo-wrap { border-radius:8px; }
 @media (min-width:1024px) {
   :root[data-radio-brand="radiodirect"] .country-stations { grid-template-columns:repeat(4,minmax(0,1fr)); }
-  :root[data-radio-brand="radiodirect"] .country-stations > .station:not(.station-family) .station-logo-wrap {
-    width:48px; height:48px; flex-basis:48px;
+  :root[data-radio-brand="radiodirect"] .station-family .station-select {
+    gap:var(--ui-space-2);
+  }
+  :root[data-radio-brand="radiodirect"] .station-family .favorite-button {
+    margin-inline-end:4px;
   }
 }
 @media (min-width:761px) and (max-width:1023px) {
@@ -436,11 +444,16 @@
     align-self: end;
     justify-content: space-between;
     align-items: center;
-    gap: var(--ui-space-1);
+    flex-wrap: wrap;
+    gap: 0 var(--ui-space-1);
+  }
+  :root[data-radio-brand="radiodirect"] .radio-station-heading .radio-share-action {
+    margin-inline-start: auto;
   }
   :root[data-radio-brand="radiodirect"] .player-info h1 {
     margin: 0;
-    font-size: clamp(20px, 6vw, 28px);
+    font-size: clamp(18px, 5.2vw, 28px);
+    overflow-wrap: break-word;
     line-height: 1.16;
     letter-spacing: -.025em;
     text-wrap: initial;
@@ -537,7 +550,7 @@
   :root[data-radio-brand="radiodirect"] .music-services-panel {
     display: none;
     position: absolute;
-    bottom: calc(100% + 6px);
+    top: calc(100% + 6px);
     right: 0;
     z-index: 45;
     width: 174px;
@@ -783,7 +796,23 @@
   }
 }
 
-/* First visit: the ordinary player, without an implied station or a new hero. */
+/* First visit: the ordinary player, without an implied station or a new hero.
+   Use the same theme tokens as the surrounding studio, not the white station-logo tile. */
+:root[data-radio-brand="radiodirect"][data-radio-awaiting-station="true"] .artwork:not(.has-track-artwork) {
+  background: var(--studio-active);
+  box-shadow: none;
+}
+:root[data-radio-brand="radiodirect"][data-radio-awaiting-station="true"] .artwork:not(.has-track-artwork) .main-logo-surface {
+  background: transparent;
+  box-shadow: none;
+}
+:root[data-radio-brand="radiodirect"][data-radio-awaiting-station="true"] .artwork::before,
+:root[data-radio-brand="radiodirect"][data-radio-awaiting-station="true"] .artwork::after { content: none; }
+@media (min-width: 761px) {
+  :root[data-radio-brand="radiodirect"] .secondary-controls:has(.utility-group > :not([hidden])):not(:has(.native-volume-mode)) {
+    max-width: 420px;
+  }
+}
 .radio-welcome-hint {
   margin: var(--ui-space-2) 0 0;
   color: var(--muted);
@@ -798,6 +827,10 @@
 }
 :root[data-radio-awaiting-station="true"] .play-button:disabled::after { animation: none; }
 @media (max-width: 760px) {
+  :root[data-radio-brand="radiodirect"][data-radio-awaiting-station="true"] .radio-station-heading h1 {
+    font-size: clamp(16px, 5vw, 25px);
+    white-space: nowrap;
+  }
   :root[data-radio-brand="radiodirect"] .radio-welcome-hint {
     grid-column: 2;
     grid-row: 2;

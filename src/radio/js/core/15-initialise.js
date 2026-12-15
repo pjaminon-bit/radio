@@ -120,7 +120,8 @@ function syncRadioSeoHead(nodes) {
     const key = radioSeoNodeKey(source);
     if (!key) continue;
     if (key === "title") {
-      document.title = source.textContent;
+      radioDocumentSeoTitle = source.textContent;
+      document.title = radioDocumentSeoTitle;
       existing.delete(key);
       continue;
     }
