@@ -1458,6 +1458,8 @@ test('RadioDirect integrated mobile player preserves playback and fits both them
   await expect(page.locator('#trackTitle')).toHaveText('Testnummer');
   for(const width of [320,390,760]){
     await page.setViewportSize({width,height:844});
+    await page.mouse.move(0,0);
+    await expect(page.locator('#playButton')).toHaveCSS('transform','none');
     for(const theme of ['light','dark']){
       await page.evaluate(theme=>document.documentElement.dataset.theme=theme,theme);
       const geometry=await page.evaluate(()=>{
@@ -1472,6 +1474,7 @@ test('RadioDirect integrated mobile player preserves playback and fits both them
         const fits=r=>r.left>=player.left-1&&r.right<=player.right+1&&r.top>=player.top-1&&r.bottom<=player.bottom+1;
         return {sideBySide:art.right<=heading.left+1, artWidth:art.width,
           tileCount:tiles.length, minTileHeight:Math.min(...tiles.map(el=>el.getBoundingClientRect().height)),
+          tileMinHeightCSS:getComputedStyle(tiles[0]).minHeight, playSize:document.querySelector('#playButton').offsetWidth,
           fullBand:Math.abs(band.left-art.left)<1&&Math.abs(band.right-heading.right)<1&&band.top>=art.bottom-1,
           artistAligned:Math.abs(artist.left-track.left)<1,
           trackBeforeUtilities:track.bottom<=secondary.top+1||track.right<=secondary.left+1,
@@ -1490,9 +1493,11 @@ test('RadioDirect integrated mobile player preserves playback and fits both them
       expect(geometry.textGrouped).toBe(true);
       expect(geometry.serviceAlignment).toBe(true);
       expect(geometry.trackBeforeUtilities).toBe(true);
-      expect(geometry.artWidth).toBeCloseTo(Math.min(136,Math.max(100,width*.29)),0);
+      expect(geometry.artWidth).toBeCloseTo(Math.min(168,Math.max(112,width*.37)),0);
       expect(geometry.tileCount).toBeGreaterThan(0);
-      expect(geometry.minTileHeight).toBeGreaterThanOrEqual(96);
+      expect(geometry.minTileHeight).toBeGreaterThanOrEqual(78);
+      expect(geometry.tileMinHeightCSS).toBe('78px');
+      expect(geometry.playSize).toBe(56);
       expect(geometry.playAligned).toBe(true);
       expect(geometry.below).toBe(true);
       expect(geometry.aligned).toBe(true);
@@ -1527,7 +1532,7 @@ test('RadioDirect integrated mobile player preserves playback and fits both them
   await expect(page.locator('.player-info')).not.toHaveCSS('display','contents');
 });
 
-test('RadioDirect native mobile controls share one row without scattered metadata', async ({page},info) => {
+test('RadioDirect native mobile controls preserve full track width and grouped utilities', async ({page},info) => {
   expect(BRAND,'isolated RadioDirect fixture').toBeTruthy();
   await page.setViewportSize({width:390,height:844});
   await page.emulateMedia({reducedMotion:'reduce'});
@@ -1542,15 +1547,17 @@ test('RadioDirect native mobile controls share one row without scattered metadat
     document.querySelector('#volumeSlider').hidden=true;
     document.querySelector('#routeWrap').hidden=false;
   });
-  for(const width of [320,360,390,430]){
+  for(const width of [320,360,390,430,520,521,760]){
     await page.setViewportSize({width,height:844});
+    await page.mouse.move(0,0);
+    await expect(page.locator('#playButton')).toHaveCSS('transform','none');
     for(const theme of ['light','dark']){
       await page.evaluate(theme=>document.documentElement.dataset.theme=theme,theme);
       const geometry=await page.evaluate(()=>{
         const rect=s=>document.querySelector(s).getBoundingClientRect();
         const p=rect('.player'), b=rect('#playButton'), v=rect('.control-row'), m=rect('#muteButton'), c=rect('#routeButton'), s=rect('#musicServicesButton');
         const track=rect('#trackInfo'), art=rect('#stationArtwork');
-        return {height:p.height, sameRow:Math.abs((b.top+b.bottom-v.top-v.bottom)/2)<=1,
+        return {height:p.height, trackWidth:track.width, availableTrackWidth:p.right-track.left-(art.left-p.left), sameRow:Math.abs((b.top+b.bottom-v.top-v.bottom)/2)<=1,
           trackBesidePlay:Math.abs(b.left-art.left)<=1&&b.right<=track.left+1&&Math.abs((b.top+b.bottom-track.top-track.bottom)/2)<=1,
           utilitiesBelow:v.top>=Math.max(b.bottom,track.bottom)-1,
           utilitiesBeside:track.right<=v.left+1,
@@ -1559,12 +1566,15 @@ test('RadioDirect native mobile controls share one row without scattered metadat
           overflow:document.documentElement.scrollWidth>document.documentElement.clientWidth+1};
       });
       expect(geometry.trackBesidePlay).toBe(true);
-      expect(geometry.sameRow).toBe(width>=390);
-      expect(width>=390?geometry.utilitiesBeside:geometry.utilitiesBelow).toBe(true);
+      expect(geometry.sameRow).toBe(width>=521);
+      expect(width>=521?geometry.utilitiesBeside:geometry.utilitiesBelow).toBe(true);
+      if(width<=520) expect(geometry.trackWidth).toBeCloseTo(geometry.availableTrackWidth,0);
       expect(geometry.ordered).toBe(true);
       expect(geometry.touch).toBe(true);
       expect(geometry.overflow).toBe(false);
-      expect(geometry.height,'compact player with short metadata').toBeLessThanOrEqual(310);
+      // The enlarged cover and intentional utility lane add height. Keep a
+      // bounded player with short metadata instead of accepting empty space.
+      expect(geometry.height,'prominent player with short metadata').toBeLessThanOrEqual(390);
       await info.attach('native-compact-player-'+width+'-'+theme,{body:await page.screenshot({animations:'disabled'}),contentType:'image/png'});
       // Buffering must not move any existing player or directory controls.
       // Resizing can put the pointer from the original Play click over the
@@ -1596,6 +1606,7 @@ test('RadioDirect native mobile controls share one row without scattered metadat
       expect((await ring()).content).toBe('none');
     }
   }
+  await page.setViewportSize({width:430,height:844});
   // The same artwork element also receives album covers; keep the indicator
   // on its perimeter and respect both motion settings.
   await page.emulateMedia({reducedMotion:'no-preference'});
@@ -1644,7 +1655,7 @@ test('RadioDirect mobile playback controls remain aligned with missing or hidden
   await page.locator('#playButton').click();
   await playing(page);
   // Move off the button before measuring layout: its existing hover
-  // transform scales 48px to 49.2px without changing the layout box.
+  // transform scales 56px to 57.4px without changing the layout box.
   await page.mouse.move(0,0);
   await expect(page.locator('#playButton')).toHaveCSS('transform','none');
   await page.evaluate(()=>refreshMetadata());
@@ -1669,7 +1680,7 @@ test('RadioDirect mobile playback controls remain aligned with missing or hidden
       overflow:document.documentElement.scrollWidth>document.documentElement.clientWidth+1};
   });
   const stable=async(native)=>{
-    expect(await geometry()).toMatchObject({playWidth:48,playHeight:48,left:true,divider:true,bandAligned:true,muteFits:true,routeFits:true,noOverlap:true,right:true,overflow:false});
+    expect(await geometry()).toMatchObject({playWidth:56,playHeight:56,left:true,divider:true,bandAligned:true,muteFits:true,routeFits:true,noOverlap:true,right:true,overflow:false});
     if(native) expect((await geometry()).sameRow).toBe(true);
     else expect(await page.locator('#volume').evaluate(el=>el.getBoundingClientRect().width)).toBeGreaterThan(20);
   };
@@ -1696,7 +1707,7 @@ test('RadioDirect mobile playback controls remain aligned with missing or hidden
     document.querySelector('#routeWrap').hidden=true;
   });
   await expect(page.locator('.utility-group')).toBeHidden();
-  expect(await geometry()).toMatchObject({playWidth:48,playHeight:48,left:true,divider:true,muteFits:true,sameRow:true,right:true,noOverlap:true,overflow:false});
+  expect(await geometry()).toMatchObject({playWidth:56,playHeight:56,left:true,divider:true,muteFits:true,sameRow:true,right:true,noOverlap:true,overflow:false});
   await page.evaluate(()=>{
     document.querySelector('.control-row').classList.remove('native-volume-mode');
     document.querySelector('#volumeSlider').hidden=false;
@@ -1710,7 +1721,7 @@ test('RadioDirect mobile playback controls remain aligned with missing or hidden
   await page.evaluate(()=>document.documentElement.dataset.musicServicesVisible='false');
   await expect(music).toBeHidden();
   await expect(track).toBeVisible();
-  expect(await geometry()).toMatchObject({playWidth:48,playHeight:48,left:true,divider:true,noOverlap:true,overflow:false});
+  expect(await geometry()).toMatchObject({playWidth:56,playHeight:56,left:true,divider:true,noOverlap:true,overflow:false});
   await page.evaluate(()=>document.documentElement.dataset.trackInfoVisible='false');
   await expect(track).toBeHidden();
   await stable(false);
