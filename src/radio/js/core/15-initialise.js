@@ -280,7 +280,7 @@ function navigateRadioStation(station) {
 }
 
 function initialiseRadioNavigation() {
-  radioInitialStationId = stations[currentIndex].id;
+  radioInitialStationId = radioAwaitingStation ? null : stations[currentIndex].id;
   radioInitialDirectory = radioCountryTab;
   try {
     history.replaceState({radioStationId:radioInitialStationId,radioDirectory:radioInitialDirectory},"");
@@ -299,7 +299,17 @@ function initialiseRadioNavigation() {
     // Only restore a category entry created by this player.
     if (!id && path !== radioInitialPath && path !== "/" &&
         (!event.state?.radioStationId || !/^\/[a-z0-9][a-z0-9-]{0,79}$/.test(path))) return;
-    let target = id || event.state?.radioStationId || radioInitialStationId;
+    // Returning to the original welcome URL must not interrupt a station
+    // selected since that entry was created.
+    let target = id || event.state?.radioStationId || radioInitialStationId ||
+      (radioAwaitingStation ? null : stations[currentIndex].id);
+    if (!target && !id && radioAwaitingStation) {
+      cancelRadioSeoView();
+      const directory = event.state?.radioDirectory || radioInitialDirectory;
+      if (directory) window.selectRadioCountryTab?.(directory);
+      void syncRadioView(path);
+      return;
+    }
     if (!id && !showChristmasStations && stations.find(s=>s.id===target)?.christmas)
       target = defaultNonSeasonalStation()?.id;
     const index = stations.findIndex(s=>s.id===target);
@@ -324,7 +334,7 @@ function initialiseRadioNavigation() {
   document.querySelector(".radio-home-link")?.addEventListener("click",event=>{
     if (!isRadioNavigationClick(event)) return;
     if (location.pathname==="/") { event.preventDefault(); window.scrollTo(0,0); return; }
-    try { history.pushState({radioStationId:stations[currentIndex].id,radioDirectory:radioCountryTab},"","/"); }
+    try { history.pushState({radioStationId:radioAwaitingStation ? null : stations[currentIndex].id,radioDirectory:radioCountryTab},"","/"); }
     catch { return; }
     event.preventDefault();
     void syncRadioView("/");
@@ -342,7 +352,7 @@ function initialiseRadioNavigation() {
     if (link.hasAttribute("data-seo-genre") && matchMedia("(max-width: 760px)").matches && radioCanonicalOrigin) {
       if (location.pathname !== url.pathname) {
         try {
-          history.pushState({radioStationId:stations[currentIndex].id,radioDirectory:radioCountryTab},"",url.pathname);
+          history.pushState({radioStationId:radioAwaitingStation ? null : stations[currentIndex].id,radioDirectory:radioCountryTab},"",url.pathname);
         } catch { return; }
       }
       event.preventDefault();
@@ -402,18 +412,6 @@ function initialiseRadioNavigation() {
 
 function initialise() {
 
-  if (freshRadioHomepage) {
-    const candidates=stations.map((station,index)=>({station,index}))
-      .filter(({station})=>!station.hidden && !station.christmas &&
-        (station.country==="NL" || station.country==="BE") &&
-        (showThemeStations || !isRadioThemeStation(station)));
-    if (candidates.length) {
-      currentIndex=candidates[Math.floor(Math.random()*candidates.length)].index;
-      radioCountryTab=initialRadioCountry(stations[currentIndex]);
-      saveRadioPreference("radio-country-tab",radioCountryTab);
-    }
-  }
-
   document.body
     .classList
     .add(
@@ -428,7 +426,9 @@ function initialise() {
 
 
   stationTitle.textContent =
-    station.name;
+    radioAwaitingStation
+      ? (document.querySelector('meta[name="radio-brand"]')?.content || "radio.")
+      : station.name;
 
 
   stationMark.textContent =
@@ -439,7 +439,7 @@ function initialise() {
     .style
     .setProperty(
       "--accent",
-      station.accent
+      radioAwaitingStation ? "#0069B5" : station.accent
     );
 
 
@@ -447,16 +447,16 @@ function initialise() {
     .style
     .setProperty(
       "--accent-rgb",
-      station.rgb
+      radioAwaitingStation ? "0,105,181" : station.rgb
     );
 
 
-  audio.src =
-    station.stream;
+  if (!radioAwaitingStation) audio.src = station.stream;
+  syncRadioWelcomePresentation();
 
 
   preRollGuardPending =
-    Boolean(
+    !radioAwaitingStation && Boolean(
       station.preRollTrackGuardSeconds
     );
 
