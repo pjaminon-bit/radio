@@ -127,7 +127,7 @@ test('fresh homepage welcomes listeners without selecting, loading or saving a s
   await expect(title(page)).toHaveText('RadioDirect');
   await expect(page.locator('#radioWelcomeHint')).toHaveText('Kies een zender om te luisteren.');
   await expect(page.locator('#radioWelcomeHint')).toBeVisible();
-  await expect(page.locator('#mainStationLogo')).toHaveAttribute('src','/assets/radio/radiodirect-v1/mark.svg');
+  await expect(page.locator('#mainStationLogo')).toHaveAttribute('src',/\/assets\/radio\/radiodirect-v1\/mark(?:-dark)?\.svg$/);
   await expect.poll(()=>page.locator('#mainStationLogo').evaluate(img=>img.complete&&img.naturalWidth>0)).toBe(true);
   await expect(page.locator('#playButton')).toBeDisabled();
   await expect(page.locator('#stations .station.active')).toHaveCount(0);
@@ -144,12 +144,21 @@ test('fresh homepage welcomes listeners without selecting, loading or saving a s
   const canonical=await page.locator('link[rel="canonical"]').getAttribute('href');
   await expect(page.locator('#radioShareUrl')).toHaveValue(canonical);
   await page.locator('#radioShareClose').click();
-  for (const width of [320,390,1280]) {
+  for (const width of [320,375,390,430,768,1024,1440,1920]) {
     await page.setViewportSize({width,height:844});
     for (const theme of ['light','dark']) {
       await page.evaluate(theme=>applyTheme(theme,false),theme);
       expect(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1)).toBe(true);
       await expect(page.locator('#radioWelcomeHint')).toBeVisible();
+      await expect(page.locator('#mainStationLogo')).toHaveAttribute('src','/assets/radio/radiodirect-v1/mark'+(theme==='dark'?'-dark':'')+'.svg');
+      if (width <= 760) {
+        const heading = await title(page).evaluate(el => {
+          const range=document.createRange(); range.selectNodeContents(el);
+          return {lines:range.getClientRects().length, content:range.getBoundingClientRect().width, box:el.getBoundingClientRect().width};
+        });
+        expect(heading.lines,'welcome wordmark stays together').toBe(1);
+        expect(heading.content,'welcome heading fits').toBeLessThanOrEqual(heading.box+1);
+      }
       await info.attach('welcome-'+width+'-'+theme,{body:await page.locator('.player').screenshot({animations:'disabled'}),contentType:'image/png'});
     }
   }
@@ -1179,7 +1188,7 @@ async function compareReviewedSnapshot(page, info, filename, options) {
   }
 }
 
-for (const width of [1440, 1024, 820, 768, 390, 320]) {
+for (const width of [1920, 1440, 1024, 820, 768, 430, 390, 375, 320]) {
   for (const theme of ['light', 'dark']) {
     test('layout and screenshot ' + width + ' ' + theme, async ({ page }, info) => {
       await page.setViewportSize({ width, height: width <= 390 ? 844 : width === 820 ? 1180 : width === 768 ? 1024 : width === 1024 ? 768 : 900 });
@@ -1241,7 +1250,7 @@ test('RadioDirect wordmark and fixed favicon remain readable across themes and s
   await expect(mark).toHaveAttribute('alt','RadioDirect');
   await expect(page.locator('.brand').getByRole('img',{name:'RadioDirect',exact:true})).toHaveCount(1);
   await expect(page.locator('#dynamicFavicon')).toHaveAttribute('href','/assets/radio/radiodirect-v1/favicon.svg');
-  for(const width of [1440,1024,820,768,390,320]){
+  for(const width of [1920,1440,1024,820,768,430,390,375,320]){
     await page.setViewportSize({width,height:900});
     for(const theme of ['light','dark']){
       await page.evaluate(theme=>document.documentElement.dataset.theme=theme,theme);

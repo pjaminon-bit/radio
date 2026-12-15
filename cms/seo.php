@@ -426,22 +426,49 @@ function seoHead(array $page,string $path,array $brand,array $crumbs=[]): string
     $schema=json_encode(['@context'=>'https://schema.org','@graph'=>$graph],JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_THROW_ON_ERROR);
     $name=seoEscape($brand['name']);
     $social=seoEscape(brandAssetUrl($brand,'socialImage','/android-chrome-512x512.png'));
-    // Only claim known dimensions/MIME for the bundled PNG.
+    // Social previews describe the listening destination, independently of SEO copy.
+    $socialTitle=$title; $socialDescription=$description; $socialAlt=$name;
+    // Only claim known dimensions/MIME for bundled PNGs; preserve custom branding.
     $knownSocial=$brand['socialImage']===RADIODIRECT_PRESET['socialImage'];
+    if (radioDirectIdentity($brand)) {
+        if ($station) {
+            $socialTitle=seoEscape($station['name'].' live | '.$brand['name']);
+            $socialDescription=seoEscape('Luister live naar '.$station['name'].' op '.$brand['name'].'.');
+        } elseif ($path==='/') {
+            $socialTitle=seoEscape($brand['name'].' – Luister live radio');
+            $socialDescription=seoEscape('Je favoriete Nederlandse en Belgische radiozenders, op één plek.');
+        } elseif ($path==='/kerstradio') {
+            $socialTitle=seoEscape('Kerstradio | '.$brand['name']);
+            $socialDescription=seoEscape('Luister live naar kerstzenders uit Nederland en België.');
+        }
+        if ($knownSocial) {
+            $image=RADIODIRECT_ASSETS.'social-wordmark-1200x630.png';
+            if ($path==='/kerstradio') $image=RADIODIRECT_ASSETS.'social-christmas-1200x630.png';
+            // Local catalogue logos only: never fetch arbitrary CMS URLs server-side.
+            if ($station && preg_match('~^/assets/radio/logos/((?:themes/)?[a-zA-Z0-9_-]+)\\.(png|svg)$~D',$station['logo'] ?? '',$parts)) {
+                $candidate=RADIODIRECT_ASSETS.'social-stations/'.$parts[1].'-'.$parts[2].'.png';
+                if (is_file('/var/www/html'.$candidate)) {
+                    $image=$candidate;
+                    $socialAlt=seoEscape($station['name'].' · '.$brand['name']);
+                }
+            }
+            if (is_file('/var/www/html'.$image)) $social=seoEscape($brand['publicOrigin'].$image);
+        }
+    }
     $socialMeta='<meta property="og:image:secure_url" content="'.$social.'">'.($knownSocial
         ? '<meta property="og:image:type" content="image/png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">'
         : '');
-    $socialMeta.='<meta property="og:image:alt" content="'.$name.'">';
+    $socialMeta.='<meta property="og:image:alt" content="'.$socialAlt.'">';
     $card=$knownSocial?'summary_large_image':'summary';
     $entryMeta=$station?'<meta name="radio-entry-station" content="'.seoEscape($station['id']).'">':'';
     return "<title>$title</title>\n<meta name=\"description\" content=\"$description\">\n".$entryMeta
         ."<link rel=\"canonical\" href=\"$url\">\n<meta name=\"radio-directory\" content=\"".seoEscape($page['group'])."\">\n"
         ."<meta name=\"robots\" content=\"max-image-preview:large\">\n"
         ."<meta property=\"og:type\" content=\"website\"><meta property=\"og:locale\" content=\"nl_NL\"><meta property=\"og:site_name\" content=\"$name\">\n"
-        ."<meta property=\"og:title\" content=\"$title\"><meta property=\"og:description\" content=\"$description\"><meta property=\"og:url\" content=\"$url\">\n"
+        ."<meta property=\"og:title\" content=\"$socialTitle\"><meta property=\"og:description\" content=\"$socialDescription\"><meta property=\"og:url\" content=\"$url\">\n"
         ."<meta property=\"og:image\" content=\"{$social}\">".$socialMeta."\n"
-        ."<meta name=\"twitter:card\" content=\"$card\"><meta name=\"twitter:title\" content=\"$title\"><meta name=\"twitter:description\" content=\"$description\">\n"
-        ."<meta name=\"twitter:image\" content=\"{$social}\">\n"
+        ."<meta name=\"twitter:card\" content=\"$card\"><meta name=\"twitter:title\" content=\"$socialTitle\"><meta name=\"twitter:description\" content=\"$socialDescription\">\n"
+        ."<meta name=\"twitter:image\" content=\"{$social}\"><meta name=\"twitter:image:alt\" content=\"$socialAlt\">\n"
         ."<script type=\"application/ld+json\">$schema</script>";
 }
 function seoContent(array $pages,string $path): string {

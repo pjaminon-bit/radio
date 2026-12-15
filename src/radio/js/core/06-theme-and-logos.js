@@ -24,6 +24,10 @@ function syncRadioWelcomePresentation() {
   updateRouteUi();
 }
 
+function welcomeBrandLogo() {
+  return "/assets/radio/radiodirect-v1/" + (getResolvedTheme() === "dark" ? "mark-dark.svg" : "mark.svg");
+}
+
 function updateMainLogo() {
 
   const station =
@@ -55,7 +59,7 @@ function updateMainLogo() {
   mainStationLogo.src =
     radioAwaitingStation
       ? (document.documentElement.dataset.radioBrand === "radiodirect"
-          ? "/assets/radio/radiodirect-v1/mark.svg"
+          ? welcomeBrandLogo()
           : (document.querySelector(".brand-logo")?.getAttribute("src") || dynamicFavicon.getAttribute("href")))
       : getStationLogo(station);
 
@@ -96,6 +100,9 @@ mainStationLogo.addEventListener(
    TAB
    ========================================================= */
 
+// Keep the SEO title independent of the shorter social preview title.
+let radioDocumentSeoTitle = document.title;
+
 function updateBrowserIdentity() {
 
   const station =
@@ -103,7 +110,7 @@ function updateBrowserIdentity() {
 
 
   const brandName = document.querySelector('meta[name="radio-brand"]')?.content || "radio.";
-  const seoTitle = document.querySelector('meta[property="og:title"]')?.content;
+  const seoTitle = radioDocumentSeoTitle;
   if (radioAwaitingStation) {
     document.title = seoTitle || brandName;
     return;
@@ -180,6 +187,9 @@ function updateThemeColor() {
 
   const light = getResolvedTheme() === "light";
   const branded = document.documentElement.dataset.radioBrand === "radiodirect";
+  if (branded && radioAwaitingStation && mainStationLogo.getAttribute("src") !== welcomeBrandLogo()) {
+    mainStationLogo.src = welcomeBrandLogo();
+  }
   themeColor.content = branded
     ? (light ? "#F5F7FA" : "#081525")
     : (light ? "#f3f5f8" : "#080a0f");

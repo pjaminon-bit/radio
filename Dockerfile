@@ -2,9 +2,13 @@ FROM node:22-alpine@sha256:2dcba0c1231f6aeb65339ab6c76a46f4c1e5f697de5a48243abdc
 WORKDIR /build
 COPY radio.html cms/seed.cjs ./
 COPY src/radio/ ./src/radio/
-COPY scripts/build-radio.cjs scripts/build-radiodirect-brand.cjs ./scripts/
-RUN node scripts/build-radio.cjs --check && node seed.cjs radio.html defaults.json \
- && node scripts/build-radiodirect-brand.cjs /build/radiodirect-v1
+COPY scripts/build-radio.cjs scripts/build-radiodirect-brand.cjs scripts/build-radio-social.cjs ./scripts/
+COPY assets/radio/logos/ ./logos/
+# Build-only SVG rasterization for platform-compatible PNG social previews.
+RUN apk add --no-cache rsvg-convert \
+ && node scripts/build-radio.cjs --check && node seed.cjs radio.html defaults.json \
+ && node scripts/build-radiodirect-brand.cjs /build/radiodirect-v1 \
+ && node scripts/build-radio-social.cjs /build/radiodirect-v1 /build/logos
 
 # Keep the existing PHP and Debian release lines; apply available OS security fixes.
 FROM php:8.3-apache@sha256:28e8ffe3a7265b554113c252d42f1367edcc7f2d4d925f87c31b8529e1e58fcd
