@@ -419,6 +419,33 @@ assert outlines[0] == outlines[1]
 assert 'href="'+asset+'icon-180.png"' in html
 assert 'href="'+asset+'favicon.svg" data-brand-favicon="fixed"' in html
 assert 'content="'+origin+asset+'social-1200x630.png"' in html
+# Verify the preview HTML as a crawler receives it, without executing scripts.
+for ua in ("WhatsApp/2.0", "facebookexternalhit/1.1"):
+    conn = http.client.HTTPConnection("127.0.0.1",8082,timeout=10)
+    conn.request("GET","/",headers={"Host":"radio.example.test","User-Agent":ua})
+    response = conn.getresponse()
+    markup = response.read().decode()
+    conn.close()
+    assert response.status == 200 and "text/html" in response.getheader("Content-Type","")
+    head = markup.split("</head>",1)[0]
+    for key in ("og:title","og:description","og:url","og:site_name","og:image","og:image:secure_url","og:image:type","og:image:width","og:image:height","og:image:alt"):
+        assert head.count('property="'+key+'"') == 1, key
+    assert 'property="og:image" content="'+origin+asset+'social-1200x630.png"' in head
+    assert 'property="og:image:secure_url" content="'+origin+asset+'social-1200x630.png"' in head
+    assert 'property="og:image:type" content="image/png"' in head
+    assert 'property="og:image:width" content="1200"' in head
+    assert 'property="og:image:height" content="630"' in head
+    assert 'name="twitter:card" content="summary_large_image"' in head
+    assert head.index('property="og:image"') < 8192
+    conn = http.client.HTTPConnection("127.0.0.1",8082,timeout=10)
+    conn.request("GET",asset+"social-1200x630.png",headers={"Host":"radio.example.test","User-Agent":ua})
+    response = conn.getresponse()
+    data = response.read()
+    conn.close()
+    assert response.status == 200 and "image/png" in response.getheader("Content-Type","")
+    assert data[:8] == b"\x89PNG\r\n\x1a\n" and len(data) < 300000
+    assert int.from_bytes(data[16:20],"big") == 1200
+    assert int.from_bytes(data[20:24],"big") == 630
 status, _, body = public_response("/radio-manifest.json", "radio.example.test")
 manifest = json.loads(body)
 assert status == 200 and manifest["name"] == "RadioDirect"
