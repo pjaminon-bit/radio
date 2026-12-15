@@ -4563,41 +4563,6 @@ function readRadioStringSet(key) {
     font-size: 13px;
     font-weight: 600;
   }
-  :root[data-radio-brand="radiodirect"] .controls {
-    grid-column: 1 / -1;
-    grid-row: 4;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: var(--ui-space-2);
-    margin-top: var(--ui-space-3);
-    min-width: 0;
-  }
-  :root[data-radio-brand="radiodirect"] .player .play-button {
-    width: 60px;
-    height: 60px;
-    flex-basis: 60px;
-  }
-  :root[data-radio-brand="radiodirect"] .player .play-button svg {
-    width: 32px;
-    height: 32px;
-  }
-  :root[data-radio-brand="radiodirect"] .player .controls .secondary-controls {
-    width: min(100%, 340px);
-    max-width: 100%;
-  }
-  /* iOS has no adjustable local volume slider: make playback and its
-     secondary controls one compact, centered group, not two stacked rows.
-     Flex wrapping retains all controls if an active timer needs extra room. */
-  :root[data-radio-brand="radiodirect"] .controls:has(.native-volume-mode) {
-    flex-direction: row;
-    flex-wrap: wrap;
-    gap: var(--ui-space-3);
-  }
-  :root[data-radio-brand="radiodirect"] .player .controls .secondary-controls:has(.native-volume-mode) {
-    width: fit-content;
-    flex: 0 1 auto;
-  }
   :root[data-radio-brand="radiodirect"] .control-row.native-volume-mode {
     margin-inline: 0;
     background: transparent;
@@ -4610,17 +4575,6 @@ function readRadioStringSet(key) {
     background-image: linear-gradient(to right,
       var(--rd-brand-accent) 0, var(--rd-brand-accent) var(--volume),
       var(--border) var(--volume), var(--border) 100%);
-  }
-}
-@media (min-width: 390px) and (max-width: 760px) {
-  /* Adjustable volume can share the playback row only without optional
-     utilities; otherwise give the slider its full, usable width. */
-  :root[data-radio-brand="radiodirect"] .controls:has(.control-row:not(.native-volume-mode)):not(:has(.utility-group > :not([hidden]))) {
-    flex-direction: row;
-  }
-  :root[data-radio-brand="radiodirect"] .player .controls:not(:has(.native-volume-mode)):not(:has(.utility-group > :not([hidden]))) .secondary-controls {
-    flex: 0 1 260px;
-    width: auto;
   }
 }
 @media (max-width: 760px) {
@@ -4656,11 +4610,12 @@ function readRadioStringSet(key) {
 }
 
 /* The playback band is transparent to the desktop and legacy layouts.
-   On RadioDirect phones, keep the primary action beside the current track. */
+   On RadioDirect phones the divider and primary action stay in place even
+   when track metadata or music services are unavailable. */
 .playback-band { display: contents; }
 
 @media (max-width: 760px) {
-  :root[data-radio-brand="radiodirect"]:not([data-track-info-visible="false"]) .playback-band:has(> .track:not([hidden])) {
+  :root[data-radio-brand="radiodirect"] .player .playback-band {
     grid-column: 1 / -1;
     grid-row: 3;
     display: grid;
@@ -4672,7 +4627,7 @@ function readRadioStringSet(key) {
     padding-top: var(--ui-space-3);
     border-top: 1px solid var(--studio-line);
   }
-  :root[data-radio-brand="radiodirect"]:not([data-track-info-visible="false"]) .playback-band:has(> .track:not([hidden])) > .track {
+  :root[data-radio-brand="radiodirect"] .player .playback-band > .track {
     grid-column: 2;
     grid-row: 1;
     align-self: center;
@@ -4680,10 +4635,10 @@ function readRadioStringSet(key) {
     padding: 0;
     border: 0;
   }
-  :root[data-radio-brand="radiodirect"]:not([data-track-info-visible="false"]) .playback-band:has(> .track:not([hidden])) > .controls {
+  :root[data-radio-brand="radiodirect"] .player .playback-band > .controls {
     display: contents;
   }
-  :root[data-radio-brand="radiodirect"]:not([data-track-info-visible="false"]) .playback-band:has(> .track:not([hidden])) .play-button {
+  :root[data-radio-brand="radiodirect"] .player .playback-band .play-button {
     grid-column: 1;
     grid-row: 1;
     width: 48px;
@@ -4691,11 +4646,11 @@ function readRadioStringSet(key) {
     flex-basis: 48px;
     align-self: center;
   }
-  :root[data-radio-brand="radiodirect"]:not([data-track-info-visible="false"]) .playback-band:has(> .track:not([hidden])) .play-button svg {
+  :root[data-radio-brand="radiodirect"] .player .playback-band .play-button svg {
     width: 27px;
     height: 27px;
   }
-  :root[data-radio-brand="radiodirect"]:not([data-track-info-visible="false"]) .playback-band:has(> .track:not([hidden])) .secondary-controls {
+  :root[data-radio-brand="radiodirect"] .player .playback-band .secondary-controls {
     grid-column: 1 / -1;
     grid-row: 2;
     justify-self: end;
@@ -4703,32 +4658,50 @@ function readRadioStringSet(key) {
     max-width: 100%;
     min-width: 0;
   }
-  :root[data-radio-brand="radiodirect"]:not([data-track-info-visible="false"]) .playback-band:has(> .track:not([hidden])) .secondary-controls:has(.native-volume-mode) {
+  :root[data-radio-brand="radiodirect"] .player .playback-band .secondary-controls:has(.native-volume-mode) {
     width: fit-content;
     max-width: 100%;
   }
-  :root[data-radio-brand="radiodirect"]:not([data-track-info-visible="false"]) .playback-band:has(> .track:not([hidden])) .control-row.native-volume-mode {
+  :root[data-radio-brand="radiodirect"] .player .playback-band .control-row.native-volume-mode {
     margin-inline: auto 0;
     padding-inline: var(--ui-space-1);
+  }
+}
+@media (max-width: 389px) {
+  /* No track to compete for horizontal space on narrow native-volume phones.
+     Keep timers and textual errors in the established full-width second row. */
+  :root[data-radio-brand="radiodirect"]:is([data-track-info-visible="false"],:not(:has(.playback-band > .track:not([hidden])))) .player .playback-band:has(.native-volume-mode):not(:has(.sleep-wrap:not([hidden]), .status:not(:empty):not(.status-live-only):not([data-tone="progress"]))) .secondary-controls {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: center;
   }
 }
 @media (min-width: 390px) and (max-width: 760px) {
   /* Native volume has no slider. Fit the three quiet utilities to the
      right of the metadata when there is room; leave a separate full-width
      lane for adjustable volume, narrow phones, timers and non-progress messages. */
-  :root[data-radio-brand="radiodirect"]:not([data-track-info-visible="false"]) .playback-band:has(> .track:not([hidden])):has(.native-volume-mode):not(:has(.sleep-wrap:not([hidden]), .status:not(:empty):not(.status-live-only):not([data-tone="progress"]))) {
+  :root[data-radio-brand="radiodirect"] .player .playback-band:has(.native-volume-mode):not(:has(.sleep-wrap:not([hidden]), .status:not(:empty):not(.status-live-only):not([data-tone="progress"]))) {
     grid-template-columns: 48px minmax(0, 1fr) auto;
   }
-  :root[data-radio-brand="radiodirect"]:not([data-track-info-visible="false"]) .playback-band:has(> .track:not([hidden])):has(.native-volume-mode):not(:has(.sleep-wrap:not([hidden]), .status:not(:empty):not(.status-live-only):not([data-tone="progress"]))) .secondary-controls {
+  :root[data-radio-brand="radiodirect"] .player .playback-band:has(.native-volume-mode):not(:has(.sleep-wrap:not([hidden]), .status:not(:empty):not(.status-live-only):not([data-tone="progress"]))) .secondary-controls {
     grid-column: 3;
     grid-row: 1;
     align-self: center;
   }
-  :root[data-radio-brand="radiodirect"]:not([data-track-info-visible="false"]) .playback-band:has(> .track:not([hidden])):has(.native-volume-mode):not(:has(.sleep-wrap:not([hidden]), .status:not(:empty):not(.status-live-only):not([data-tone="progress"]))) .track-artist {
+  :root[data-radio-brand="radiodirect"] .player .playback-band:has(.native-volume-mode):not(:has(.sleep-wrap:not([hidden]), .status:not(:empty):not(.status-live-only):not([data-tone="progress"]))) .track-artist {
     font-size: 15px;
   }
-  :root[data-radio-brand="radiodirect"]:not([data-track-info-visible="false"]) .playback-band:has(> .track:not([hidden])):has(.native-volume-mode):not(:has(.sleep-wrap:not([hidden]), .status:not(:empty):not(.status-live-only):not([data-tone="progress"]))) .track-title {
+  :root[data-radio-brand="radiodirect"] .player .playback-band:has(.native-volume-mode):not(:has(.sleep-wrap:not([hidden]), .status:not(:empty):not(.status-live-only):not([data-tone="progress"]))) .track-title {
     font-size: 13px;
+  }
+}
+
+@media (min-width: 390px) and (max-width: 760px) {
+  :root[data-radio-brand="radiodirect"]:is([data-track-info-visible="false"],:not(:has(.playback-band > .track:not([hidden])))) .player .playback-band:not(:has(.native-volume-mode, .route-wrap:not([hidden]), .sleep-wrap:not([hidden]), .status:not(:empty):not(.status-live-only):not([data-tone="progress"]))) .secondary-controls {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: center;
+    width: min(100%, 260px);
   }
 }
 
