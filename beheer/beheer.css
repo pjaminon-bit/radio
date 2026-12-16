@@ -18,8 +18,10 @@ section+section{margin-top:14px}.pair{display:grid;grid-template-columns:1fr 1fr
 header{padding-bottom:16px;border-bottom:1px solid var(--line);margin-bottom:16px}
 h1{font-weight:750;letter-spacing:-.04em}
 h2{font-weight:700;letter-spacing:-.02em}
-button:not(:disabled):hover{background:var(--active)}
-button.primary:not(:disabled):hover{background:var(--brand);box-shadow:inset 0 0 0 2px var(--focus)}
+@media(hover:hover){
+  button:not(:disabled):hover{background:var(--active)}
+  button.primary:not(:disabled):hover{background:var(--brand);box-shadow:inset 0 0 0 2px var(--focus)}
+}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 .primary{border-color:transparent}
 .publish{border-radius:10px}
@@ -74,7 +76,7 @@ input,select,textarea{font-size:16px}
 
 #beheerMenu { display:flex; flex-wrap:wrap; gap:4px; padding:4px; margin-bottom:14px; border:1px solid var(--line); border-radius:10px; background:var(--surface); }
 #beheerMenu a { display:flex; align-items:center; min-height:44px; padding:8px 12px; color:var(--ink); text-decoration:none; border-radius:6px; font-size:14px; }
-#beheerMenu a:hover { background:var(--active); }
+@media(hover:hover){ #beheerMenu a:hover { background:var(--active); } }
 #beheerMenu a[aria-current=page] { background:var(--brand); color:var(--on-brand); font-weight:650; }
 #workspace > [data-view] { margin-top:0; }
 @media(max-width:680px) {
@@ -121,3 +123,13 @@ input,select,textarea{font-size:16px}
 #auditRows { max-height: min(60vh, 32rem); overflow-y:auto; overscroll-behavior:contain; }
 .audit-row > small { flex:0 0 auto; }
 #auditForm { margin-bottom:12px; }
+
+/* Form boundaries need sufficient non-text contrast; card borders stay subtle. */
+:root{--field-line:#75808f;--field-error:#a82a29}
+@media(prefers-color-scheme:dark){:root{--field-line:#737f90;--field-error:#ff9797}}
+:root[data-radio-brand="radiodirect"]{--field-line:#78869a;--field-error:var(--rd-error)}
+@media(prefers-color-scheme:dark){:root[data-radio-brand="radiodirect"]{--field-line:#70839b}}
+input:not([type=checkbox]):not([type=radio]),textarea,select{border-color:var(--field-line)}
+#editor [aria-invalid=true]{border-color:var(--field-error)}
+.editor-field-error{color:var(--field-error);font-weight:550;overflow-wrap:anywhere}
+#editor .check+.editor-field-error{display:block;margin:-10px 0 14px 29px}
