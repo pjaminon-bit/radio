@@ -1949,6 +1949,82 @@ test('RadioDirect mobile playback controls remain aligned with missing or hidden
   await captureRadioDirectSnapshot(page, info, 'missing-track-player-restored');
 });
 
+test('RadioDirect mobile play position survives transient short track metadata', async ({page},info) => {
+  expect(BRAND,'isolated RadioDirect fixture').toBeTruthy();
+  await page.setViewportSize({width:390,height:844});
+  await page.emulateMedia({reducedMotion:'reduce'});
+  let metadataAvailable=true;
+  await page.route('**/be-nowplaying.php?*',route=>route.fulfill({json:metadataAvailable
+    ? {artist:'Testartiest',title:'Testnummer',program:'Testprogramma'}
+    : {noTrack:true,program:'Testprogramma'}}));
+  await seed(page, {'radio-station-id':'mnmhits','radio-theme':'light','radio-albumart-visible':'false'},BRAND);
+  await page.locator('#playButton').click();
+  await playing(page);
+  await page.mouse.move(0,0);
+  const track=page.locator('#trackInfo'), music=page.locator('#musicServicesButton');
+  const bounds=()=>page.evaluate(()=>{
+    const band=document.querySelector('.playback-band').getBoundingClientRect();
+    const play=document.querySelector('#playButton').getBoundingClientRect();
+    const row=document.querySelector('.control-row').getBoundingClientRect();
+    return {x:play.left-band.left,y:play.top-band.top,w:play.width,h:play.height,
+      rowY:row.top-band.top, rowCenter:(row.top+row.bottom-play.top-play.bottom)/2,
+      overflow:document.documentElement.scrollWidth>document.documentElement.clientWidth+1};
+  });
+  const same=(a,b,keys)=>{for(const key of keys) expect(Math.abs(a[key]-b[key]),key).toBeLessThanOrEqual(1);};
+  for(const native of [true,false]){
+    await page.evaluate(native=>{
+      document.querySelector('.control-row').classList.toggle('native-volume-mode',native);
+      document.querySelector('#volumeSlider').hidden=native;
+      document.querySelector('#routeWrap').hidden=true;
+    },native);
+    for(const width of (native?[320,390,520]:[390,520,760])){
+      await page.setViewportSize({width,height:844});
+      await page.mouse.move(0,0);
+      await expect(page.locator('#playButton')).toHaveCSS('transform','none');
+      for(const theme of ['light','dark']){
+        await page.evaluate(theme=>document.documentElement.dataset.theme=theme,theme);
+        metadataAvailable=true;
+        await page.evaluate(()=>refreshMetadata());
+        await expect(track).toBeVisible();
+        await expect(music).toBeVisible();
+        const before=await bounds();
+        expect(before.overflow).toBe(false);
+        metadataAvailable=false;
+        await page.evaluate(()=>refreshMetadata());
+        await expect(track).toBeHidden();
+        await expect(music).toBeHidden();
+        const missing=await bounds();
+        same(before,missing,['x','y','w','h','rowY']);
+        expect(missing.overflow).toBe(false);
+        if(native) {
+          expect(Math.abs(before.rowCenter)).toBeLessThanOrEqual(1);
+          expect(Math.abs(missing.rowCenter)).toBeLessThanOrEqual(1);
+        }
+        metadataAvailable=true;
+        await page.evaluate(()=>refreshMetadata());
+        await expect(track).toBeVisible();
+        await expect(music).toBeVisible();
+        same(before,await bounds(),['x','y','w','h','rowY']);
+        await playing(page);
+      }
+    }
+  }
+  // An intentional preference change still collapses the native track lane.
+  await page.setViewportSize({width:390,height:844});
+  await page.evaluate(()=>{
+    document.querySelector('.control-row').classList.add('native-volume-mode');
+    document.querySelector('#volumeSlider').hidden=true;
+  });
+  const expanded=await bounds();
+  await page.evaluate(()=>document.documentElement.dataset.trackInfoVisible='false');
+  await expect(track).toBeHidden();
+  expect((await bounds()).y).toBeLessThan(expanded.y);
+  await page.evaluate(()=>document.documentElement.dataset.trackInfoVisible='true');
+  await expect(track).toBeVisible();
+  same(expanded,await bounds(),['x','y','w','h','rowY']);
+  await info.attach('stable-native-track-lane',{body:await page.screenshot({animations:'disabled'}),contentType:'image/png'});
+});
+
 test('RadioDirect mobile music disclosure keeps original track search links and closes safely', async ({page},info) => {
   expect(BRAND,'isolated RadioDirect fixture').toBeTruthy();
   await page.setViewportSize({width:320,height:844});
