@@ -139,6 +139,24 @@ def record():
         (directory / "manifest.json").write_text(json.dumps(evidence) + "\n", encoding="utf-8")
 
 
+def smoke_mismatches(expected, actual, body, headers, version_headers):
+    """Report each failed release criterion without logging response content."""
+    problems = []
+    if actual != expected:
+        # Never echo arbitrary data from the public endpoint into Actions logs.
+        safe_actual = actual if isinstance(actual, str) and BUILD.fullmatch(actual) else "invalid fingerprint"
+        problems.append(f"build mismatch (actual {safe_actual})")
+    if b'id="stationTitle"' not in body:
+        problems.append("player marker missing")
+    if headers.get("X-Content-Type-Options") != "nosniff":
+        problems.append("nosniff header missing or incorrect")
+    if "object-src 'none'" not in headers.get("Content-Security-Policy", ""):
+        problems.append("object-src CSP missing or incorrect")
+    if "no-cache" not in version_headers.get("Cache-Control", ""):
+        problems.append("version no-cache directive missing")
+    return problems
+
+
 def smoke():
     expected = os.environ.get("EXPECTED_BUILD", "")
     if not BUILD.fullmatch(expected):
@@ -164,15 +182,14 @@ def smoke():
             version, version_headers = read("/radio-version.json")
             actual = json.loads(version)["build"]
             body, headers = read("/")
-            if (actual == expected and b'id="stationTitle"' in body
-                    and headers.get("X-Content-Type-Options") == "nosniff"
-                    and "object-src 'none'" in headers.get("Content-Security-Policy", "")
-                    and "no-cache" in version_headers.get("Cache-Control", "")):
+            problems = smoke_mismatches(expected, actual, body, headers, version_headers)
+            if not problems:
                 print(f"Live player responds with tested build {expected}.")
                 return
-            print(f"Waiting for tested build {expected} (attempt {attempt + 1}/24).")
+            print(f"Waiting for tested build {expected} (attempt {attempt + 1}/24): "
+                  + "; ".join(problems), flush=True)
         except Exception as exc:
-            print(f"Live check not ready ({type(exc).__name__}, attempt {attempt + 1}/24).")
+            print(f"Live check not ready ({type(exc).__name__}, attempt {attempt + 1}/24).", flush=True)
         if attempt < 23:
             time.sleep(10)
     raise RuntimeError("Live player did not serve the tested build within the smoke-check window")
