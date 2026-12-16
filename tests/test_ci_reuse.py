@@ -53,5 +53,43 @@ class ReuseTests(unittest.TestCase):
             self.assertIsNone(ci.find_reusable(self.repo, self.commit, self.tree))
 
 
+class SmokeDiagnosticTests(unittest.TestCase):
+    def setUp(self):
+        self.expected = "build-0123456789ab"
+        self.body = b'<h1 id="stationTitle">Radio</h1>'
+        self.headers = {"X-Content-Type-Options": "nosniff",
+                        "Content-Security-Policy": "object-src 'none'"}
+        self.version_headers = {"Cache-Control": "no-cache"}
+
+    def test_exact_build_and_required_markers(self):
+        self.assertEqual(ci.smoke_mismatches(self.expected, self.expected, self.body,
+                                             self.headers, self.version_headers), [])
+
+    def test_each_failed_criterion_is_reported(self):
+        cases = [
+            ("build-aaaaaaaaaaaa", self.body, self.headers, self.version_headers,
+             "build mismatch (actual build-aaaaaaaaaaaa)"),
+            (self.expected, b"", self.headers, self.version_headers, "player marker missing"),
+            (self.expected, self.body, dict(self.headers, **{"X-Content-Type-Options": ""}),
+             self.version_headers, "nosniff header missing or incorrect"),
+            (self.expected, self.body, dict(self.headers, **{"Content-Security-Policy": ""}),
+             self.version_headers, "object-src CSP missing or incorrect"),
+            (self.expected, self.body, self.headers, {}, "version no-cache directive missing"),
+        ]
+        for actual, body, headers, version_headers, message in cases:
+            with self.subTest(message=message):
+                self.assertEqual(ci.smoke_mismatches(self.expected, actual, body, headers,
+                                                     version_headers), [message])
+
+    def test_multiple_failures_and_untrusted_fingerprint(self):
+        self.assertEqual(ci.smoke_mismatches(self.expected, "::error::untrusted", b"", {}, {}), [
+            "build mismatch (actual invalid fingerprint)",
+            "player marker missing",
+            "nosniff header missing or incorrect",
+            "object-src CSP missing or incorrect",
+            "version no-cache directive missing",
+        ])
+
+
 if __name__ == "__main__":
     unittest.main()
