@@ -40,8 +40,11 @@ RUN cp /opt/radio/hardening/radio-hardening.conf /etc/apache2/conf-available/zz-
 COPY scripts/start-radio.sh /usr/local/bin/start-radio.sh
 # Fingerprint application/configuration contents AND installed package versions.
 # This is a deployment comparison, not a cryptographic attestation of the image.
+# The display version records the actual UTC image-build time. Keep it outside
+# the content fingerprint so independent CI and Coolify builds remain comparable.
 RUN hash="$( { find /var/www/html /opt/radio /usr/local/bin/start-radio.sh -type f -print0 | sort -z | xargs -0 sha256sum; dpkg-query -W -f='${binary:Package} ${Version}\n' | sort; php -r 'echo PHP_VERSION, "\n";'; } | sha256sum | cut -c1-12)" \
- && printf '{"build":"build-%s"}\n' "$hash" > radio-version.json
+ && version="$(date -u +%Y%m%d-%H%M%S)" \
+ && printf '{"build":"build-%s","version":"%s"}\n' "$hash" "$version" > radio-version.json
 CMD ["sh", "/usr/local/bin/start-radio.sh"]
 EXPOSE 80
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 CMD php -r '$c=curl_init("http://127.0.0.1/"); curl_setopt_array($c,[CURLOPT_RETURNTRANSFER=>true,CURLOPT_TIMEOUT=>4]); $body=curl_exec($c); exit(curl_getinfo($c,CURLINFO_RESPONSE_CODE)===200 && is_string($body) && str_contains($body,"id=\"stationTitle\"")?0:1);'
