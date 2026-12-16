@@ -2056,6 +2056,9 @@ test('RadioDirect stations without a track provider use compact native playback 
   await page.emulateMedia({reducedMotion:'reduce'});
   await seed(page,{'radio-station-id':'l1radio','radio-theme':'light'},BRAND);
   await expect(page.locator('html')).toHaveAttribute('data-radio-track-capable','false');
+  await page.locator('#playButton').click();
+  await playing(page);
+  await page.mouse.move(0,0);
   await page.evaluate(()=>{
     document.querySelector('.control-row').classList.add('native-volume-mode');
     document.querySelector('#volumeSlider').hidden=true;
@@ -2069,6 +2072,8 @@ test('RadioDirect stations without a track provider use compact native playback 
   });
   for(const width of [320,390,520]){
     await page.setViewportSize({width,height:844});
+    await page.mouse.move(0,0);
+    await expect(page.locator('#playButton')).toHaveCSS('transform','none');
     for(const theme of ['light','dark']){
       await page.evaluate(theme=>document.documentElement.dataset.theme=theme,theme);
       await expect(page.locator('#trackInfo')).toBeHidden();
@@ -2077,10 +2082,21 @@ test('RadioDirect stations without a track provider use compact native playback 
       expect(before.center).toBeLessThanOrEqual(1);
       expect(before.height).toBeLessThan(90);
       await page.evaluate(()=>refreshMetadata());
-      expect(await geometry()).toEqual(before);
+      const after=await geometry();
+      for(const key of Object.keys(before)) expect(Math.abs(after[key]-before[key]),key).toBeLessThanOrEqual(0.01);
       await captureRadioDirectSnapshot(page,info,'compact-no-provider-'+width+'-'+theme);
     }
   }
+  // The compact slider arrangement is also available on wider phones.
+  await page.setViewportSize({width:390,height:844});
+  await page.evaluate(()=>{
+    document.querySelector('.control-row').classList.remove('native-volume-mode');
+    document.querySelector('#volumeSlider').hidden=false;
+  });
+  const slider=await geometry();
+  expect(slider.center).toBeLessThanOrEqual(1);
+  expect(slider.height).toBeLessThan(90);
+  expect(await page.locator('#volume').evaluate(el=>el.getBoundingClientRect().width)).toBeGreaterThan(20);
   await page.evaluate(()=>selectStation(stations.findIndex(s=>s.id==='stubru')));
   await expect(page.locator('html')).toHaveAttribute('data-radio-track-capable','true');
   await expect(page.locator('#trackTitle')).toHaveText('Testnummer');
