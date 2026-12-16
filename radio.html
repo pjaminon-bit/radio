@@ -2287,7 +2287,7 @@ function readRadioStringSet(key) {
       display: flex;
       align-items: center;
 
-      gap: 4px;
+      gap: var(--ui-space-1);
     }
 
 
@@ -2303,7 +2303,7 @@ function readRadioStringSet(key) {
       padding: 0;
 
       border: 0;
-      border-radius: 12px;
+      border-radius: var(--ui-radius-control);
 
       color: var(--muted);
       background: transparent;
@@ -2317,11 +2317,13 @@ function readRadioStringSet(key) {
     }
 
 
-    .mini-control:hover {
-      color: var(--text);
+    @media (hover: hover) {
+      .mini-control:hover {
+        color: var(--text);
 
-      background:
-        var(--panel-hover);
+        background:
+          var(--panel-hover);
+      }
     }
 
 
@@ -2354,15 +2356,17 @@ function readRadioStringSet(key) {
     }
 
 
-    .mini-play-button:hover {
-      color:
-        var(--play-fg);
+    @media (hover: hover) {
+      .mini-play-button:hover {
+        color:
+          var(--play-fg);
 
-      background:
-        var(--play-bg);
+        background:
+          var(--play-bg);
 
-      transform:
-        scale(1.045);
+        transform:
+          scale(1.045);
+      }
     }
 
 
@@ -3379,13 +3383,19 @@ function readRadioStringSet(key) {
       height: 44px;
       flex: 0 0 44px;
       opacity: .78;
-      border-radius: 12px;
+      border-radius: var(--ui-radius-control);
       transition: opacity var(--ui-motion-fast), background var(--ui-motion-fast);
     }
     .music-service-link img { width: 16.5px; height: 16.5px; }
-    .music-service-link:is(:hover, :focus-visible) {
+    .music-service-link:focus-visible {
       opacity: 1;
       background: var(--panel-hover);
+    }
+    @media (hover: hover) {
+      .music-service-link:hover {
+        opacity: 1;
+        background: var(--panel-hover);
+      }
     }
     .controls { margin-top: var(--ui-space-5); }
     .volume-slider input { touch-action: pan-y; }
@@ -4612,8 +4622,7 @@ function readRadioStringSet(key) {
       var(--rd-brand-accent) 0, var(--rd-brand-accent) var(--volume),
       var(--border) var(--volume), var(--border) 100%);
   }
-}
-@media (max-width: 760px) {
+
   /* The control strip is capped at 340px, even on wider phones.
      Multiple utilities need separate lanes to keep the slider usable. Native iOS stays in
      one compact control group because its volume slider is absent. */
@@ -4801,6 +4810,11 @@ function readRadioStringSet(key) {
 }
 @keyframes rd-buffer-ring {
   to { --rd-buffer-angle: 360deg; }
+}
+/* No continuous gradient updates when the artwork is entirely outside
+   the viewport. The ring remains intact and resumes when visible again. */
+:root[data-radio-brand="radiodirect"][data-radio-artwork-offscreen="true"] body[data-radio-tone="progress"] .artwork::after {
+  animation-play-state: paused;
 }
 @media (prefers-reduced-motion: reduce) {
   :root[data-radio-brand="radiodirect"] body[data-radio-tone="progress"] .artwork::after {
@@ -16823,6 +16837,15 @@ initialise();
   playerObserver.observe(
     largePlayer
   );
+
+  // Presentation only: an offscreen artwork does not need to animate its
+  // buffering ring. Do not tie this to the optional miniplayer preference.
+  // Keep the flag on the root so artwork mutations don't resync the mini UI.
+  const artworkObserver = new IntersectionObserver(([entry]) => {
+    if (entry) document.documentElement.dataset.radioArtworkOffscreen =
+      String(!entry.isIntersecting);
+  }, {threshold: 0});
+  artworkObserver.observe(sourceArtwork);
 
 
   /*

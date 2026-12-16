@@ -1105,6 +1105,66 @@ test('local playback indicator follows buffering, recovery and pause', async ({ 
   await expect(eq(page,'stubru')).toBeHidden();
 });
 
+test('RadioDirect buffering ring pauses when artwork leaves the viewport', async ({page})=>{
+  expect(BRAND,'isolated RadioDirect fixture').toBeTruthy();
+  await page.setViewportSize({width:390,height:844});
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await seed(page, {'radio-station-id':'stubru','radio-theme':'light','radio-albumart-visible':'false'},BRAND);
+  await page.locator('#playButton').click();
+  await playing(page);
+  const artwork=page.locator('#stationArtwork');
+  await artwork.scrollIntoViewIfNeeded();
+  await expect(page.locator('html')).toHaveAttribute('data-radio-artwork-offscreen','false');
+  await page.locator('#audio').evaluate(audio=>audio.dispatchEvent(new Event('waiting')));
+  await expect(page.locator('body')).toHaveAttribute('data-radio-tone','progress');
+  const ring=()=>artwork.evaluate(el=>{
+    const css=getComputedStyle(el,'::after');
+    return {name:css.animationName,state:css.animationPlayState,opacity:css.opacity};
+  });
+  const animated=await page.evaluate(()=>CSS.supports('mask-composite','exclude'));
+  if(animated) expect(await ring()).toMatchObject({name:'rd-buffer-ring',state:'running',opacity:'1'});
+  // Also exercise the independent preference: no miniplayer is required to pause the ring.
+  await page.evaluate(()=>{
+    document.documentElement.dataset.miniPlayerVisible='false';
+    window.scrollTo({top:document.documentElement.scrollHeight,behavior:'instant'});
+  });
+  await expect(page.locator('html')).toHaveAttribute('data-radio-artwork-offscreen','true');
+  await expect(page.locator('body')).toHaveAttribute('data-radio-tone','progress');
+  expect((await ring()).state).toBe('paused');
+  await artwork.scrollIntoViewIfNeeded();
+  await expect(page.locator('html')).toHaveAttribute('data-radio-artwork-offscreen','false');
+  if(animated) expect((await ring()).state).toBe('running');
+  await page.emulateMedia({reducedMotion:'reduce'});
+  expect((await ring()).name).toBe('none');
+  await page.locator('#audio').evaluate(audio=>audio.dispatchEvent(new Event('playing')));
+  await playing(page);
+});
+
+test('RadioDirect secondary controls share the existing control radius', async ({page})=>{
+  expect(BRAND,'isolated RadioDirect fixture').toBeTruthy();
+  await seed(page, {'radio-station-id':'stubru','radio-theme':'light'},BRAND);
+  for(const width of [320,390,1440]){
+    await page.setViewportSize({width,height:844});
+    for(const theme of ['light','dark']){
+      await page.evaluate(theme=>document.documentElement.dataset.theme=theme,theme);
+      const sizes=await page.evaluate(()=>{
+        const css=selector=>getComputedStyle(document.querySelector(selector));
+        return {
+          token:css('html').getPropertyValue('--ui-radius-control').trim(),
+          mini:css('.mini-control:not(.mini-play-button)').borderTopLeftRadius,
+          service:css('.music-service-link').borderTopLeftRadius,
+          primary:css('.mini-play-button').borderTopLeftRadius,
+          gap:css('.mini-player-controls').gap
+        };
+      });
+      expect(sizes.mini).toBe(sizes.token);
+      expect(sizes.service).toBe(sizes.token);
+      expect(sizes.primary).toBe('50%');
+      expect(sizes.gap).toBe('4px');
+    }
+  }
+});
+
 test('consolidated theme tokens retain existing computed values', async ({ page }) => {
   await seed(page, {'radio-station-id':'stubru','radio-theme':'light'});
   const read = () => page.evaluate(() => {

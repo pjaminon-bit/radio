@@ -91,7 +91,8 @@ Onderaan het instellingenmenu staat de leesbare buildversie in het formaat `YYYY
 | `css/02-header-player.css` en `03-controls.css` | Header, speler en bediening |
 | `css/04-stations.css`, `05-miniplayer-responsive.css`, `06-search-region.css` | Zendertegels, themafamilies, miniplayer, zoek- en regiobediening |
 | `css/07-design-system.css` | Gedeelde componentregels en responsive overrides |
-| `css/08-settings-privacy.css`, `09-studio-refinements.css` | Instellingen, privacy en laatste ontwerpverfijningen |
+| `css/08-settings-privacy.css`, `09-studio-refinements.css` | Instellingen, privacy en algemene ontwerpverfijningen |
+| `css/10-playback-layout.css` | RadioDirect-speler: mobiele indeling, muziekservices, bufferfeedback en welkomstoestand |
 | `js/core/01-*.js` t/m `15-*.js` | Configuratie, catalogus, status, playback, artwork, metadata, programma's, Cast, timers, Media Session en initialisatie |
 | `js/*.js` | Afzonderlijke scripts voor bootstrap, miniplayer, zoeken, volgorde, PWA, instellingen en privacy |
 

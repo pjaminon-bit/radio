@@ -234,7 +234,7 @@
       display: flex;
       align-items: center;
 
-      gap: 4px;
+      gap: var(--ui-space-1);
     }
 
 
@@ -250,7 +250,7 @@
       padding: 0;
 
       border: 0;
-      border-radius: 12px;
+      border-radius: var(--ui-radius-control);
 
       color: var(--muted);
       background: transparent;
@@ -264,11 +264,13 @@
     }
 
 
-    .mini-control:hover {
-      color: var(--text);
+    @media (hover: hover) {
+      .mini-control:hover {
+        color: var(--text);
 
-      background:
-        var(--panel-hover);
+        background:
+          var(--panel-hover);
+      }
     }
 
 
@@ -301,15 +303,17 @@
     }
 
 
-    .mini-play-button:hover {
-      color:
-        var(--play-fg);
+    @media (hover: hover) {
+      .mini-play-button:hover {
+        color:
+          var(--play-fg);
 
-      background:
-        var(--play-bg);
+        background:
+          var(--play-bg);
 
-      transform:
-        scale(1.045);
+        transform:
+          scale(1.045);
+      }
     }
 
 
