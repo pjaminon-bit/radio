@@ -479,6 +479,15 @@
     largePlayer
   );
 
+  // Presentation only: an offscreen artwork does not need to animate its
+  // buffering ring. Do not tie this to the optional miniplayer preference.
+  // Keep the flag on the root so artwork mutations don't resync the mini UI.
+  const artworkObserver = new IntersectionObserver(([entry]) => {
+    if (entry) document.documentElement.dataset.radioArtworkOffscreen =
+      String(!entry.isIntersecting);
+  }, {threshold: 0});
+  artworkObserver.observe(sourceArtwork);
+
 
   /*
    * MutationObserver kijkt uitsluitend

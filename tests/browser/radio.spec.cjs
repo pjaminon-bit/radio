@@ -1105,6 +1105,136 @@ test('local playback indicator follows buffering, recovery and pause', async ({ 
   await expect(eq(page,'stubru')).toBeHidden();
 });
 
+// Diagnostic samples only: CI resource scheduling varies, and browsers may
+// already cull offscreen paint. Never use these numbers as a timing threshold.
+async function recordBufferTrace(page, label) {
+  const session=await page.context().newCDPSession(page);
+  const eventNames=['Paint','RasterTask','Layout','UpdateLayoutTree','DrawFrame'];
+  const events=Object.fromEntries(eventNames.map(name=>[name,{count:0,durationMs:0}]));
+  let timeout;
+  try {
+    session.on('Tracing.dataCollected',({value})=>{
+      for(const event of value){
+        if(!Object.hasOwn(events,event.name) || !['X','I','i'].includes(event.ph)) continue;
+        events[event.name].count++;
+        events[event.name].durationMs+=(event.dur||0)/1000;
+      }
+    });
+    const completed=new Promise(resolve=>session.once('Tracing.tracingComplete',resolve));
+    await session.send('Tracing.start',{categories:'devtools.timeline,disabled-by-default-devtools.timeline,disabled-by-default-devtools.timeline.frame',transferMode:'ReportEvents'});
+    const started=Date.now();
+    // A fixed observation interval covers one complete 1.4 s ring cycle.
+    await page.waitForTimeout(1600);
+    const intervalMs=Date.now()-started;
+    await session.send('Tracing.end');
+    await Promise.race([completed,new Promise((_,reject)=>{
+      timeout=setTimeout(()=>reject(new Error('Chromium trace completion unavailable')),5000);
+    })]);
+    return {label,intervalMs,events};
+  } finally {
+    clearTimeout(timeout);
+    await session.detach();
+  }
+}
+
+test('RadioDirect buffering ring pauses when artwork leaves the viewport', async ({page,browserName},info)=>{
+  expect(BRAND,'isolated RadioDirect fixture').toBeTruthy();
+  await page.setViewportSize({width:390,height:844});
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await seed(page, {'radio-station-id':'stubru','radio-theme':'light','radio-albumart-visible':'false','radio-animations-visible':'true'},BRAND);
+  await page.locator('#playButton').click();
+  await playing(page);
+  const artwork=page.locator('#stationArtwork');
+  await artwork.scrollIntoViewIfNeeded();
+  await expect(page.locator('html')).toHaveAttribute('data-radio-artwork-offscreen','false');
+  await page.locator('#audio').evaluate(audio=>audio.dispatchEvent(new Event('waiting')));
+  await expect(page.locator('body')).toHaveAttribute('data-radio-tone','progress');
+  const ring=()=>artwork.evaluate(el=>{
+    const css=getComputedStyle(el,'::after');
+    return {name:css.animationName,state:css.animationPlayState,opacity:css.opacity};
+  });
+  const animated=await page.evaluate(()=>CSS.supports('mask-composite','exclude'));
+  if(animated) expect(await ring()).toMatchObject({name:'rd-buffer-ring',state:'running',opacity:'1'});
+  const samples=[];
+  let profileError=null;
+  const profile=async label=>{
+    if(browserName!=='chromium'||!animated||profileError) return;
+    // Each sample has its own fixture buffer interval; don't let the real
+    // reconnect timer become due during a later diagnostic sample.
+    await page.locator('#audio').evaluate(audio=>{
+      audio.dispatchEvent(new Event('playing'));
+      audio.dispatchEvent(new Event('waiting'));
+    });
+    await expect(page.locator('body')).toHaveAttribute('data-radio-tone','progress');
+    try { samples.push(await recordBufferTrace(page,label)); }
+    catch(error) {
+      // The measurement is diagnostic, not a way to bypass behavior checks.
+      profileError=error.message;
+      info.annotations.push({type:'buffer trace unavailable',description:profileError});
+    }
+  };
+  await profile('visible-running');
+  // Also exercise the independent preference: no miniplayer is required to pause the ring.
+  await page.evaluate(()=>{
+    document.documentElement.dataset.miniPlayerVisible='false';
+    window.scrollTo({top:document.documentElement.scrollHeight,behavior:'instant'});
+  });
+  await expect(page.locator('html')).toHaveAttribute('data-radio-artwork-offscreen','true');
+  await expect(page.locator('body')).toHaveAttribute('data-radio-tone','progress');
+  expect((await ring()).state).toBe('paused');
+  // Compare the old running offscreen state against the new paused state
+  // with the same viewport, scroll position, artwork and media fixture.
+  await profile('offscreen-paused');
+  if(browserName==='chromium' && animated && !profileError) {
+    await page.evaluate(()=>document.documentElement.dataset.radioArtworkOffscreen='false');
+    try {
+      expect((await ring()).state).toBe('running');
+      await profile('offscreen-running-reference');
+    } finally {
+      await page.evaluate(()=>document.documentElement.dataset.radioArtworkOffscreen='true');
+    }
+    expect((await ring()).state).toBe('paused');
+  }
+  if(browserName==='chromium'){
+    const report={viewport:page.viewportSize(),theme:'light',samples,profileError,
+      note:'Diagnostic Chromium timeline events; zero events may reflect browser culling. No cross-run performance threshold.'};
+    console.log('RadioDirect buffer profile: '+JSON.stringify(report));
+    await info.attach('buffer-profile',{body:JSON.stringify(report,null,2),contentType:'application/json'});
+  }
+  await artwork.scrollIntoViewIfNeeded();
+  await expect(page.locator('html')).toHaveAttribute('data-radio-artwork-offscreen','false');
+  if(animated) expect((await ring()).state).toBe('running');
+  await page.emulateMedia({reducedMotion:'reduce'});
+  expect((await ring()).name).toBe('none');
+  await page.locator('#audio').evaluate(audio=>audio.dispatchEvent(new Event('playing')));
+  await playing(page);
+});
+
+test('RadioDirect secondary controls share the existing control radius', async ({page})=>{
+  expect(BRAND,'isolated RadioDirect fixture').toBeTruthy();
+  await seed(page, {'radio-station-id':'stubru','radio-theme':'light'},BRAND);
+  for(const width of [320,390,1440]){
+    await page.setViewportSize({width,height:844});
+    for(const theme of ['light','dark']){
+      await page.evaluate(theme=>document.documentElement.dataset.theme=theme,theme);
+      const sizes=await page.evaluate(()=>{
+        const css=selector=>getComputedStyle(document.querySelector(selector));
+        return {
+          token:css('html').getPropertyValue('--ui-radius-control').trim(),
+          mini:css('.mini-control:not(.mini-play-button)').borderTopLeftRadius,
+          service:css('.music-service-link').borderTopLeftRadius,
+          primary:css('.mini-play-button').borderTopLeftRadius,
+          gap:css('.mini-player-controls').gap
+        };
+      });
+      expect(sizes.mini).toBe(sizes.token);
+      expect(sizes.service).toBe(sizes.token);
+      expect(sizes.primary).toBe('50%');
+      expect(sizes.gap).toBe('4px');
+    }
+  }
+});
+
 test('consolidated theme tokens retain existing computed values', async ({ page }) => {
   await seed(page, {'radio-station-id':'stubru','radio-theme':'light'});
   const read = () => page.evaluate(() => {

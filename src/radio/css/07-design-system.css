@@ -134,13 +134,19 @@
       height: 44px;
       flex: 0 0 44px;
       opacity: .78;
-      border-radius: 12px;
+      border-radius: var(--ui-radius-control);
       transition: opacity var(--ui-motion-fast), background var(--ui-motion-fast);
     }
     .music-service-link img { width: 16.5px; height: 16.5px; }
-    .music-service-link:is(:hover, :focus-visible) {
+    .music-service-link:focus-visible {
       opacity: 1;
       background: var(--panel-hover);
+    }
+    @media (hover: hover) {
+      .music-service-link:hover {
+        opacity: 1;
+        background: var(--panel-hover);
+      }
     }
     .controls { margin-top: var(--ui-space-5); }
     .volume-slider input { touch-action: pan-y; }
