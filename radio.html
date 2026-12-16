@@ -2649,6 +2649,15 @@ function readRadioStringSet(key) {
       }
 
 
+      /* A near-zero transition still creates a transition lifecycle.
+         RadioDirect reduced motion uses no transitions at all, including
+         inherited foreground colors during WebKit theme changes. */
+      :root[data-radio-brand="radiodirect"] *,
+      :root[data-radio-brand="radiodirect"] *::before,
+      :root[data-radio-brand="radiodirect"] *::after {
+        transition: none !important;
+      }
+
       body.awaiting-first-play
       .play-button,
       body.awaiting-first-play
@@ -4287,7 +4296,24 @@ function readRadioStringSet(key) {
 /* Resolve foreground and background together. An inherited body color
    transition can leave light-theme text on a dark surface in WebKit. */
 :root[data-radio-brand="radiodirect"] body {
+  color: var(--text);
   transition: none;
+}
+/* Resolve the actual text nodes against the current theme token rather than
+   relying on a previously inherited body color in WebKit. */
+:root[data-radio-brand="radiodirect"] :is(.radio-station-heading h1,.station-name,.station-name-text,.station-select) {
+  color: var(--text);
+}
+/* Pin the identity to the artwork's top edge; hiding supporting information
+   must not recenter the entire desktop information column. */
+@media (min-width:761px) {
+  :root[data-radio-brand="radiodirect"] .player > .artwork,
+  :root[data-radio-brand="radiodirect"] .player > .player-info {
+    align-self: start;
+  }
+  :root[data-radio-brand="radiodirect"] .player > .player-info {
+    padding-top: var(--ui-space-4);
+  }
 }
 :root[data-radio-brand="radiodirect"] .station:is(.active,.station-family-playing) {
   background:var(--studio-active);
@@ -4382,7 +4408,7 @@ function readRadioStringSet(key) {
     --rd-mobile-play-size: 56px;
     display: grid;
     grid-template-columns: var(--rd-mobile-art-size) minmax(0, 1fr);
-    grid-template-rows: auto auto auto auto;
+    grid-template-rows: max-content auto auto auto;
     align-items: start;
     align-content: start;
     column-gap: var(--ui-space-3);
@@ -4465,7 +4491,7 @@ function readRadioStringSet(key) {
   :root[data-radio-brand="radiodirect"] .radio-station-heading {
     grid-column: 2;
     grid-row: 1;
-    align-self: end;
+    align-self: start;
     justify-content: flex-start;
     align-items: center;
   }
@@ -4481,7 +4507,7 @@ function readRadioStringSet(key) {
     grid-column: 2;
     grid-row: 2;
     align-self: start;
-    margin: 0;
+    margin: var(--ui-space-1) 0 0;
     font-size: 14px;
     line-height: 1.4;
     /* Long show titles stay within the station identity, not the playback band. */
@@ -5680,14 +5706,14 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
   <footer class="radio-footer">
     <p class="radio-footer-intro">Online radio uit Nederland en België.</p>
     <nav class="radio-footer-links" aria-label="Informatie en ondersteuning">
-      <a href="/over">Over ons</a>
-      <a href="/contact">Contact</a>
-      <a href="/help">Hulp en installeren</a>
-      <a href="/privacy">Privacy</a>
-      <a href="/rechten">Rechten</a>
+      <a href="/over" target="_blank" rel="noopener noreferrer" title="Opent in een nieuw tabblad">Over ons</a>
+      <a href="/contact" target="_blank" rel="noopener noreferrer" title="Opent in een nieuw tabblad">Contact</a>
+      <a href="/help" target="_blank" rel="noopener noreferrer" title="Opent in een nieuw tabblad">Hulp en installeren</a>
+      <a href="/privacy" target="_blank" rel="noopener noreferrer" title="Opent in een nieuw tabblad">Privacy</a>
+      <a href="/rechten" target="_blank" rel="noopener noreferrer" title="Opent in een nieuw tabblad">Rechten</a>
     </nav>
     <div class="radio-footer-links">
-      <!-- radio:report-contact --><a id="radioReportLink" class="radio-privacy-link" href="/contact">Probleem melden</a>
+      <!-- radio:report-contact --><a id="radioReportLink" class="radio-privacy-link" href="/contact" target="_blank" rel="noopener noreferrer">Probleem melden</a>
       <button id="radioPrivacyButton" class="radio-privacy-link" type="button"
               aria-haspopup="dialog" aria-controls="radioPrivacyDialog">Privacy en opslag</button>
     </div>
@@ -16160,7 +16186,7 @@ function initialiseRadioNavigation() {
     // Older same-document history entries may outlive a page reload.
     // Only restore a category entry created by this player.
     if (!id && path !== radioInitialPath && path !== "/" &&
-        (!event.state?.radioStationId || !/^\/[a-z0-9][a-z0-9-]{0,79}$/.test(path))) return;
+        ((!event.state?.radioStationId && !event.state?.radioBrowse) || !/^\/[a-z0-9][a-z0-9-]{0,79}$/.test(path))) return;
     // Returning to the original welcome URL must not interrupt a station
     // selected since that entry was created.
     let target = id || event.state?.radioStationId || radioInitialStationId ||
@@ -16208,13 +16234,23 @@ function initialiseRadioNavigation() {
     if (!link || link.target || link.hasAttribute("download")) return;
     const url = new URL(link.href);
     if (url.origin !== location.origin || url.search || url.hash) return;
-    // Genre lists live below the directory. On phones, open the real category
-    // URL in this document and reveal its station list instead of resetting
-    // the viewport (and the current audio stream) with a full navigation.
-    if (link.hasAttribute("data-seo-genre") && matchMedia("(max-width: 760px)").matches && radioCanonicalOrigin) {
+    // Every server-rendered directory/breadcrumb link uses the existing SEO
+    // fragment renderer on mobile AND desktop. Do not reload the audio node.
+    // Station links below remain explicit station selections.
+    const directoryLink = link.hasAttribute("data-seo-genre") ||
+      link.hasAttribute("data-seo-directory") ||
+      link.closest('nav[aria-label="Radio ontdekken"], nav[data-seo-breadcrumbs]');
+    if (directoryLink && (url.pathname === "/" || /^\/[a-z0-9][a-z0-9-]{0,79}$/.test(url.pathname))) {
+      // If the server's canonical origin is unavailable, preserve the current
+      // document and let the genuine page open separately instead.
+      if (!radioCanonicalOrigin) {
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        return;
+      }
       if (location.pathname !== url.pathname) {
         try {
-          history.pushState({radioStationId:radioAwaitingStation ? null : stations[currentIndex].id,radioDirectory:radioCountryTab},"",url.pathname);
+          history.pushState({radioStationId:radioAwaitingStation ? null : stations[currentIndex].id,radioDirectory:radioCountryTab,radioBrowse:true},"",url.pathname);
         } catch { return; }
       }
       event.preventDefault();
@@ -16227,14 +16263,14 @@ function initialiseRadioNavigation() {
         if (radioResolvedViewPath !== url.pathname) {
           // A failed fragment request must not stop audio. Offer a retry in
           // the same document, retaining the canonical link for normal navigation.
-          if (!section.querySelector("[data-seo-genre]")) {
+          if (!section.querySelector("[data-seo-directory]")) {
             const retry = document.createElement("a");
             retry.href = url.pathname;
-            retry.dataset.seoGenre = "";
+            retry.dataset.seoDirectory = "";
             retry.textContent = "Selectie opnieuw laden";
             section.append(retry);
           }
-          section.querySelector("[data-seo-genre]").focus({preventScroll:true});
+          section.querySelector("[data-seo-directory]").focus({preventScroll:true});
           section.scrollIntoView({block:"start",behavior:"instant"});
           return;
         }
