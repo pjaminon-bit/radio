@@ -515,6 +515,48 @@ test('station favorite and country favorite survive reload', async ({ page }) =>
   await expect(countryFavorite).toHaveAttribute('aria-pressed', 'true');
 });
 
+test('keyboard favorite changes retain focus on the same station and preserve playback', async ({page}) => {
+  expect(BRAND,'isolated RadioDirect fixture').toBeTruthy();
+  await seed(page, {'radio-station-id':'stubru','radio-theme':'light'}, BRAND);
+  await page.locator('#playButton').click();
+  await playing(page);
+  const favorite = card(page,'stubru').locator('.favorite-button');
+  const currentUrl = page.url();
+  await favorite.focus();
+  const initiallyPressed = await favorite.getAttribute('aria-pressed');
+  await page.keyboard.press('Space');
+  await expect(favorite).toHaveAttribute('aria-pressed',String(initiallyPressed !== 'true'));
+  await expect(favorite).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(favorite).toHaveAttribute('aria-pressed',initiallyPressed);
+  await expect(favorite).toBeFocused();
+  await expect(title(page)).toHaveText('Studio Brussel');
+  await expect(page).toHaveURL(currentUrl);
+  await playing(page);
+});
+
+test('settings Escape restores trigger focus on desktop and mobile', async ({page}) => {
+  expect(BRAND,'isolated RadioDirect fixture').toBeTruthy();
+  await seed(page, {'radio-station-id':'stubru','radio-theme':'light'}, BRAND);
+  const trigger = page.locator('#displaySettingsButton');
+  const panel = page.locator('#displaySettingsPanel');
+  for (const width of [1440,390]) {
+    await page.setViewportSize({width,height:900});
+    for (const theme of ['light','dark']) {
+      await page.evaluate(theme=>document.documentElement.dataset.theme=theme,theme);
+      await trigger.focus();
+      await page.keyboard.press('Enter');
+      await expect(trigger).toHaveAttribute('aria-expanded','true');
+      await expect(panel).toBeVisible();
+      await expect.poll(()=>panel.evaluate(el=>el.contains(document.activeElement))).toBe(true);
+      await page.keyboard.press('Escape');
+      await expect(trigger).toHaveAttribute('aria-expanded','false');
+      await expect(panel).toBeHidden();
+      await expect(trigger).toBeFocused();
+    }
+  }
+});
+
 test('custom station order can be changed and restored', async ({ page }) => {
   await seed(page, {'radio-station-id': 'stubru'});
   await menu(page);
