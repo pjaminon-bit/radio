@@ -21,6 +21,8 @@ function syncRadioWelcomePresentation() {
   const label = radioAwaitingStation ? "Deel " + brand : "Deel zender";
   share.setAttribute("aria-label", label);
   share.title = label;
+  share.querySelector("span").textContent = label;
+  document.getElementById("radioShareTitle").textContent = label;
   updateRouteUi();
 }
 
