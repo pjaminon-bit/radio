@@ -37,7 +37,7 @@
   const close = (restoreFocus = false) => {
     headerTools.classList.remove("settings-open");
     button.setAttribute("aria-expanded", "false");
-    if (restoreFocus && mobile.matches) button.focus();
+    if (restoreFocus) button.focus({preventScroll:true});
   };
 
   button.addEventListener("click", () => {
