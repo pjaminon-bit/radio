@@ -420,6 +420,92 @@ test('Mobile genre links reveal the selected station list without interrupting p
   await playing(page);
 });
 
+test('All discovery and breadcrumb links preserve the audio session on desktop and mobile',async({page})=>{
+  expect(BRAND,'isolated RadioDirect fixture').toBeTruthy();
+  await seed(page,{'radio-station-id':'stubru'},BRAND);
+  await card(page,'stubru').locator('.station-select').click();
+  await playing(page);
+  await expect(page).toHaveURL(new URL('/radio/stubru',BRAND).href);
+  await expect.poll(()=>page.evaluate(()=>radioResolvedViewPath)).toBe('/radio/stubru');
+  const discover=page.locator('.radio-seo nav[aria-label="Radio ontdekken"]');
+  const paths=await discover.locator('a').evaluateAll(links=>links.map(a=>a.pathname));
+  expect(paths).toContain('/');
+  expect(paths).toContain('/nederlandse-radio');
+  expect(paths).toContain('/belgische-radio');
+  expect(paths).toContain('/rock-radio');
+  const canonicalOrigin=await page.evaluate(()=>radioCanonicalOrigin);
+  await page.evaluate(()=>{
+    const audio=document.getElementById('audio');
+    window.__browseProbe={audio,src:audio.src,interruptions:0};
+    for(const event of ['pause','emptied','loadstart']) audio.addEventListener(event,()=>window.__browseProbe.interruptions++);
+  });
+  const intact=async()=>{
+    expect(await page.evaluate(()=>window.__browseProbe.audio===document.getElementById('audio') &&
+      window.__browseProbe.src===document.getElementById('audio').src && window.__browseProbe.interruptions===0)).toBe(true);
+    await expect(title(page)).toHaveText('Studio Brussel');
+    await playing(page);
+  };
+  for(const width of [1440,390]){
+    await page.setViewportSize({width,height:900});
+    for(const path of paths){
+      await discover.locator('a[href="'+path+'"]').click();
+      await expect(page).toHaveURL(new URL(path,BRAND).href);
+      await expect.poll(()=>page.evaluate(()=>radioResolvedViewPath)).toBe(path);
+      await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href',new URL(path,canonicalOrigin).href);
+      await intact();
+    }
+    await page.goBack();
+    await expect.poll(()=>page.evaluate(()=>radioResolvedViewPath)).toBe(paths.at(-2));
+    await intact();
+    await page.goForward();
+    await expect.poll(()=>page.evaluate(()=>radioResolvedViewPath)).toBe(paths.at(-1));
+    await intact();
+  }
+  const root=page.locator('[data-seo-breadcrumbs] a[href="/"]');
+  await root.click();
+  await expect(page).toHaveURL(new URL('/',BRAND).href);
+  await expect.poll(()=>page.evaluate(()=>radioResolvedViewPath)).toBe('/');
+  await intact();
+});
+
+test('Discovery history before the first station choice preserves the welcome state',async({page})=>{
+  await seed(page,{},BRAND);
+  for(const path of ['/rock-radio','/belgische-radio']){
+    await page.locator('.radio-seo nav[aria-label="Radio ontdekken"] a[href="'+path+'"]').click();
+    await expect.poll(()=>page.evaluate(()=>radioResolvedViewPath)).toBe(path);
+  }
+  await page.goBack();
+  await expect(page).toHaveURL(new URL('/rock-radio',BRAND).href);
+  await expect.poll(()=>page.evaluate(()=>radioResolvedViewPath)).toBe('/rock-radio');
+  await expect(page.locator('#radioWelcomeHint')).toBeVisible();
+  expect(await page.evaluate(()=>localStorage.getItem('radio-station-id'))).toBeNull();
+  await expect(page.locator('#audio')).not.toHaveAttribute('src',/.+/);
+});
+
+test('Information pages open separately without interrupting the existing player',async({page})=>{
+  await seed(page,{'radio-station-id':'stubru'},BRAND);
+  await page.locator('#playButton').click();
+  await playing(page);
+  const links=page.locator('.radio-footer nav a');
+  await expect(links).toHaveCount(5);
+  for(const link of await links.all()){
+    await expect(link).toHaveAttribute('target','_blank');
+    await expect(link).toHaveAttribute('rel','noopener noreferrer');
+  }
+  await expect(page.locator('#radioReportLink')).toHaveAttribute('target','_blank');
+  await page.evaluate(()=>window.__infoAudio=document.getElementById('audio'));
+  const [popup]=await Promise.all([
+    page.context().waitForEvent('page'),
+    links.filter({hasText:'Over ons'}).click()
+  ]);
+  await expect(popup).toHaveURL(new URL('/over',BRAND).href);
+  await expect(popup.locator('main h1')).toBeVisible();
+  await expect(popup.locator('#audio')).toHaveCount(0);
+  await popup.close();
+  expect(await page.evaluate(()=>window.__infoAudio===document.getElementById('audio'))).toBe(true);
+  await playing(page);
+});
+
 test('Mobile genre request failure allows retry without reloading the player', async ({page}) => {
   await page.setViewportSize({width:320,height:844});
   await seed(page, {'radio-station-id':'npo1'});
@@ -2026,6 +2112,80 @@ test('RadioDirect native mobile controls preserve full track width and grouped u
   await page.evaluate(()=>document.documentElement.dataset.musicServicesVisible='false');
   await expect(page.locator('#musicServiceLinks')).toBeHidden();
   expect(await page.locator('#trackInfo').evaluate(el=>getComputedStyle(el).gridTemplateColumns.trim().split(/\s+/).length)).toBe(1);
+});
+
+test('RadioDirect reduced-motion theme switches keep primary text readable in captured views',async({page},info)=>{
+  expect(BRAND,'isolated RadioDirect fixture').toBeTruthy();
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await seed(page,{'radio-station-id':'538','radio-theme':'light'},BRAND);
+  for(const width of [1440,390,320]){
+    await page.setViewportSize({width,height:900});
+    for(const theme of ['light','dark']){
+      await page.evaluate(theme=>document.documentElement.dataset.theme=theme,theme);
+      const ink=theme==='dark'?'rgb(243, 246, 251)':'rgb(11, 31, 59)';
+      const bg=theme==='dark'?'rgb(8, 21, 37)':'rgb(245, 247, 250)';
+      const colors=()=>page.evaluate(()=>{
+        const selectors=['body','#stationTitle','.station-name-text','.station-select'];
+        return [...selectors.map(s=>getComputedStyle(document.querySelector(s)).color),getComputedStyle(document.body).backgroundColor];
+      });
+      expect(await colors()).toEqual([ink,ink,ink,ink,bg]);
+      expect(await page.locator('body').evaluate(el=>getComputedStyle(el).transitionProperty)).toBe('none');
+      await captureRadioDirectSnapshot(page,info,'reduced-motion-theme-'+width+'-'+theme);
+      expect(await colors()).toEqual([ink,ink,ink,ink,bg]);
+    }
+  }
+});
+
+test('RadioDirect station heading stays anchored when music information preferences change',async({page},info)=>{
+  expect(BRAND,'isolated RadioDirect fixture').toBeTruthy();
+  await page.setViewportSize({width:390,height:844});
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await seed(page,{'radio-station-id':'stubru','radio-theme':'light','radio-albumart-visible':'false'},BRAND);
+  await page.locator('#playButton').click();
+  await playing(page);
+  await expect(page.locator('#trackTitle')).toHaveText('Testnummer');
+  await expect(page.locator('#programTitle')).toBeVisible();
+  const position=()=>page.evaluate(()=>{
+    const title=document.querySelector('#stationTitle').getBoundingClientRect();
+    const art=document.querySelector('#stationArtwork').getBoundingClientRect();
+    return {x:title.left-art.left,y:title.top-art.top,w:title.width,h:title.height};
+  });
+  const assertStable=async(before)=>{
+    const after=await position();
+    for(const key of Object.keys(before)) expect(Math.abs(after[key]-before[key]),key).toBeLessThanOrEqual(1);
+  };
+  // Exercise the real settings menu once, then the same checkbox change
+  // handlers across the responsive/theme matrix without scrolling noise.
+  const before=await position();
+  await menu(page);
+  const details=page.locator('#settingsDisplayOptions');
+  if(await details.getAttribute('open')===null) await details.locator('summary').click();
+  await page.locator('#programInfoToggle').uncheck();
+  await expect(page.locator('#programTitle')).toBeHidden();
+  await assertStable(before);
+  await page.locator('#programInfoToggle').check();
+  await closeSettingsMenu(page);
+  await assertStable(before);
+  for(const width of [320,390,760,1024,1440]){
+    await page.setViewportSize({width,height:900});
+    for(const theme of ['light','dark']){
+      await page.evaluate(theme=>document.documentElement.dataset.theme=theme,theme);
+      const anchor=await position();
+      for(const id of ['trackInfoToggle','programInfoToggle','musicServicesToggle']){
+        await page.evaluate(id=>document.getElementById(id).click(),id);
+        await expect(page.locator('#'+id)).not.toBeChecked();
+        await assertStable(anchor);
+      }
+      await playing(page);
+      await captureRadioDirectSnapshot(page,info,'station-anchor-hidden-'+width+'-'+theme);
+      for(const id of ['musicServicesToggle','programInfoToggle','trackInfoToggle']){
+        await page.evaluate(id=>document.getElementById(id).click(),id);
+        await expect(page.locator('#'+id)).toBeChecked();
+        await assertStable(anchor);
+      }
+      await playing(page);
+    }
+  }
 });
 
 test('RadioDirect theme switches update inherited body text and background together',async({page},info)=>{
