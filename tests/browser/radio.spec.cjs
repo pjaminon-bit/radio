@@ -1267,6 +1267,15 @@ async function compareReviewedSnapshot(page, info, filename, options) {
   }
 }
 
+// Brand-specific states use the same reviewed-baseline policy as the legacy matrix.
+async function captureRadioDirectSnapshot(page, info, name) {
+  await info.attach(name, {
+    body: await page.screenshot({ animations: 'disabled' }),
+    contentType: 'image/png'
+  });
+  await compareReviewedSnapshot(page, info, name + '.png', {});
+}
+
 for (const width of [1920, 1440, 1024, 820, 768, 430, 390, 375, 320]) {
   for (const theme of ['light', 'dark']) {
     test('layout and screenshot ' + width + ' ' + theme, async ({ page }, info) => {
@@ -1323,6 +1332,7 @@ for (const width of [1920, 1440, 1024, 820, 768, 430, 390, 375, 320]) {
 
 test('RadioDirect wordmark and fixed favicon remain readable across themes and station selection',async({page},info)=>{
   expect(BRAND,'isolated RadioDirect fixture').toBeTruthy();
+  await page.emulateMedia({reducedMotion:'reduce'});
   await seed(page,{'radio-station-id':'538','radio-theme':'light'},BRAND);
   const mark=page.locator('.brand .rd-wordmark:visible');
   await expect(mark).toHaveCount(1);
@@ -1356,9 +1366,7 @@ test('RadioDirect wordmark and fixed favicon remain readable across themes and s
       });
       expect(boxes.overflow).toBe(false);
       expect(boxes.brand).toBeLessThanOrEqual(boxes.tools+1);
-      await info.attach('radiodirect-'+width+'-'+theme,{
-        body:await page.screenshot({animations:'disabled'}),contentType:'image/png'
-      });
+      await captureRadioDirectSnapshot(page, info, 'radiodirect-'+width+'-'+theme);
     }
   }
   await card(page,'npo2').locator('.station-select').click();
@@ -1647,7 +1655,7 @@ test('RadioDirect integrated mobile player preserves playback and fits both them
       expect(geometry.headingUnobstructed).toBe(true);
       expect(geometry.touch).toBe(true);
       expect(geometry.overflow).toBe(false);
-      await info.attach('integrated-player-'+width+'-'+theme,{body:await page.screenshot({animations:'disabled'}),contentType:'image/png'});
+      await captureRadioDirectSnapshot(page, info, 'integrated-player-'+width+'-'+theme);
     }
   }
   await page.setViewportSize({width:320,height:844});
@@ -1733,7 +1741,7 @@ test('RadioDirect native mobile controls preserve full track width and grouped u
       // The enlarged cover and intentional utility lane add height. Keep a
       // bounded player with short metadata instead of accepting empty space.
       expect(geometry.height,'prominent player with short metadata').toBeLessThanOrEqual(390);
-      await info.attach('native-compact-player-'+width+'-'+theme,{body:await page.screenshot({animations:'disabled'}),contentType:'image/png'});
+      await captureRadioDirectSnapshot(page, info, 'native-compact-player-'+width+'-'+theme);
       // Buffering must not move any existing player or directory controls.
       // Resizing can put the pointer from the original Play click over the
       // button again in WebKit. Measure the settled, non-hover layout, not
@@ -1758,6 +1766,9 @@ test('RadioDirect native mobile controls preserve full track width and grouped u
       });
       expect(await ring()).toMatchObject({content:'""',opacity:'1',animation:'none',pointerEvents:'none'});
       expect(await bounds()).toEqual(before);
+      if (width === 320 || width === 390) {
+        await captureRadioDirectSnapshot(page, info, 'native-buffering-'+width+'-'+theme);
+      }
       await page.locator('#audio').evaluate(audio=>audio.dispatchEvent(new Event('playing')));
       await expect(page.locator('body')).toHaveAttribute('data-radio-live','true');
       expect(await bounds()).toEqual(before);
@@ -1853,6 +1864,9 @@ test('RadioDirect mobile playback controls remain aligned with missing or hidden
       for(const theme of ['light','dark']){
         await page.evaluate(theme=>document.documentElement.dataset.theme=theme,theme);
         await stable(native);
+        if (native && (width === 320 || width === 390)) {
+          await captureRadioDirectSnapshot(page, info, 'native-missing-track-'+width+'-'+theme);
+        }
       }
     }
   }
@@ -1890,7 +1904,7 @@ test('RadioDirect mobile playback controls remain aligned with missing or hidden
   await expect(track).toBeVisible();
   await expect(music).toBeVisible();
   await playing(page);
-  await info.attach('missing-track-player-restored',{body:await page.screenshot({animations:'disabled'}),contentType:'image/png'});
+  await captureRadioDirectSnapshot(page, info, 'missing-track-player-restored');
 });
 
 test('RadioDirect mobile music disclosure keeps original track search links and closes safely', async ({page},info) => {
