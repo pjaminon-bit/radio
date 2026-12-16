@@ -283,6 +283,22 @@ test('CMS publication panel distinguishes public drafts from direct server setti
   expect(f.errors).toEqual([]);
 });
 
+test('CMS stream test feedback is local and clears on station change',async({page})=>{
+  const f=await fixture(page);
+  const stream=page.locator('#editor [name=stream]');
+  const original=await stream.inputValue();
+  await stream.fill('http://example.invalid/radio');
+  await page.locator('#preview').click();
+  await expect(page.locator('#streamFeedback')).toContainText('Stream kon niet');
+  await expect(page.locator('#streamFeedback')).toHaveAttribute('data-error','true');
+  await expect(page.locator('#audio')).toBeHidden();
+  await stream.fill(original);
+  await page.locator('#filter').fill('Studio');
+  await page.locator('#list button').click();
+  await expect(page.locator('#streamFeedback')).toHaveText('');
+  expect(f.actions).not.toContain('publish');
+});
+
 test('CMS keyboard station selection retains focus after the list is rebuilt',async({page})=>{
   const f=await fixture(page);
   await page.locator('#filter').fill('  Studio  ');
