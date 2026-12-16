@@ -18,11 +18,19 @@ function message(text='', error=false) {
   byId('status').dataset.error = String(error);
 }
 function publication() {
-  byId('publication').textContent = dirty ? 'Ongepubliceerde wijzigingen' : 'Gepubliceerde versie ' + revision;
+  byId('publicationPanel').dataset.state = busy ? 'busy' : dirty ? 'draft' : 'published';
+  const label=busy ? 'Publicatie verwerken…' : dirty ? 'Ongepubliceerde wijzigingen' : 'Gepubliceerde versie ' + revision;
+  if(byId('publication').textContent!==label) byId('publication').textContent=label;
+  const localView=['#statistieken','#beveiliging'].includes(location.hash);
+  byId('publicationHint').textContent=localView
+    ? 'Alleen voor zenders en publieke spelerinstellingen; gebruik de afzonderlijke opslaanknoppen voor serverinstellingen.'
+    : dirty ? 'Je concept is nog niet live. Huidige publicatie: versie '+revision+'.'
+    : 'Alle wijzigingen zijn gepubliceerd.';
   byId('draftSummary').textContent = catalog
     ? catalog.stations.length+' zenders · '+catalog.stations.filter(s=>!s.hidden && (!s.christmas || catalog.settings.christmasEnabled!==false)).length+' zichtbaar'
     : '';
   byId('publish').disabled = !dirty || busy;
+  byId('publish').textContent = busy ? 'Bezig…' : 'Publiceren';
 }
 function changed() { dirty = true; invalidateSeoAudit(); publication(); }
 async function request(action, data={}) {
@@ -70,11 +78,16 @@ function stopPreview() {
   const audio=byId('audio');
   audio.onerror=null;
   audio.pause(); audio.removeAttribute('src'); audio.load(); audio.hidden=true;
+  const feedback=byId('streamFeedback');
+  feedback.textContent='';
+  delete feedback.dataset.error;
 }
 function list() {
-  const term=byId('filter').value.toLocaleLowerCase('nl');
+  const term=byId('filter').value.trim().toLocaleLowerCase('nl');
   const group=byId('group').value;
   const items=catalog.stations.filter(s=>(!group||s.country===group) && (s.name+' '+s.id).toLocaleLowerCase('nl').includes(term));
+  const listNode=byId('list');
+  const focusedIndex=Array.from(listNode.querySelectorAll('button')).indexOf(document.activeElement);
   const buttons=items.map(s=>{
     const button=document.createElement('button');
     button.type='button';
@@ -102,12 +115,22 @@ function list() {
     }
     button.append(logo,name);
     button.setAttribute('aria-current',String(s===selected));
-    button.onclick=()=>{ if (flush()) load(s); };
+    button.onclick=()=>{
+      const hadFocus=document.activeElement===button;
+      if (flush()) {
+        load(s);
+        if(hadFocus) {
+          const current=listNode.querySelector('button[aria-current="true"]');
+          current?.focus({preventScroll:true});
+        }
+      }
+    };
     return button;
   });
   byId('listCount').textContent=items.length+' van '+catalog.stations.length+' zenders';
   byId('list').replaceChildren(...buttons);
   if (!items.length) byId('list').textContent='Geen zenders gevonden.';
+  if(focusedIndex>=0 && buttons.length) buttons[Math.min(focusedIndex,buttons.length-1)].focus({preventScroll:true});
 }
 const menuOptions = {
   order:'Eigen zendervolgorde', dark:'Donkere modus', themes:'Themazenders tonen',
@@ -115,7 +138,20 @@ const menuOptions = {
   art:'Albumart tonen', artist:'Artiestenfoto tonen', mini:'Miniplayer tonen',
   sleep:'Slaaptimer tonen', animations:'Animaties tonen', install:'Installeren op apparaat'
 };
-for (const [key,name] of Object.entries(menuOptions)) {
+const optionGroups=[
+  ['Weergave en volgorde',['order','dark','themes']],
+  ['Trackinformatie en afbeeldingen',['track','program','services','art','artist']],
+  ['Speler en apparaat',['mini','sleep','animations','install']]
+];
+for (const [title,keys] of optionGroups) {
+  const group=document.createElement('fieldset');
+  group.className='editor-group';
+  const legend=document.createElement('legend');
+  legend.textContent=title;
+  group.append(legend);
+  byId('menuOptions').append(group);
+  for(const key of keys) {
+  const name=menuOptions[key];
   const label=document.createElement('label');
   label.className='check';
   const input=document.createElement('input');
@@ -124,7 +160,8 @@ for (const [key,name] of Object.entries(menuOptions)) {
     catalog.settings.disabledMenu=Array.from(byId('menuOptions').querySelectorAll('input:not(:checked)'), el=>el.value);
     changed();
   };
-  label.append(input, name); byId('menuOptions').append(label);
+  label.append(input, name); group.append(label);
+  }
 }
 const seoFields = [...byId('seoSettings').querySelectorAll('[data-seo-field]')];
 for (const input of seoFields) {
@@ -457,14 +494,16 @@ byId('preview').onclick=async()=>{
     if(generation!==streamCheckGeneration) return;
     if(streamChecks.size>=1000 && !streamChecks.has(key)) streamChecks.delete(streamChecks.keys().next().value);
     streamChecks.set(key,{label,error,at:Date.now()});
-    message(label,error);
+    const feedback=byId('streamFeedback');
+    feedback.textContent=label;
+    feedback.dataset.error=String(error);
     renderSeoAudit();
   };
   let timer;
   try {
     const url=new URL(raw);
     if(url.protocol!=='https:' || url.username || url.password) throw Error();
-    message('Stream testen…');
+    byId('streamFeedback').textContent='Stream testen…';
     audio.src=url.href; audio.hidden=false;
     audio.onerror=()=>result('Streamfout op dit apparaat. Controleer adres, verbinding en audioformaat.',true);
     await Promise.race([audio.play(),new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('timeout')),12000);})]);
@@ -472,7 +511,11 @@ byId('preview').onclick=async()=>{
   } catch {
     if(generation===streamCheckGeneration) {
       result('Stream kon niet binnen 12 seconden starten op dit apparaat. Controleer adres, verbinding en audioformaat.',true);
+      const feedback=byId('streamFeedback');
+      const text=feedback.textContent;
       stopPreview();
+      feedback.textContent=text;
+      feedback.dataset.error='true';
     }
   } finally {clearTimeout(timer);}
 };
@@ -568,6 +611,7 @@ function showManagementView() {
     else link.removeAttribute('aria-current');
   }
   for (const panel of managementViews) panel.hidden = panel.dataset.view !== view;
+  publication();
   if (view === 'seo') updateSeoOverview();
   if (view === 'historie') void refreshHistory();
   if (view === 'statistieken' && !cacheSettings) void updateCachePanel();

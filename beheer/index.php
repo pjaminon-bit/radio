@@ -28,7 +28,7 @@ header('X-Robots-Tag: noindex, nofollow');
 <a href="#seo">SEO</a>
 <a href="#historie" id="historyToggle">Versiehistorie</a>
 </nav>
-<div class="publish"><div><strong id="publication"></strong><small id="draftSummary"></small></div><div class="publish-actions"><button id="publish" class="primary" type="button">Publiceren</button></div></div>
+<div class="publish" id="publicationPanel" data-state="published"><div class="publication-copy"><strong id="publication" role="status" aria-live="polite"></strong><small id="draftSummary"></small><small id="publicationHint"></small></div><div class="publish-actions"><button id="publish" class="primary" type="button" aria-describedby="publicationHint">Publiceren</button></div></div>
 <section id="historyPanel" data-view="historie" hidden aria-labelledby="historyTitle">
 <h2 id="historyTitle">Versiehistorie</h2>
 <p class="muted">Herstel een eerdere publicatie inclusief zenders, volgorde en spelerinstellingen. Herstellen maakt een nieuwe publicatie. Maximaal 50 versies blijven beschikbaar.</p>
@@ -38,19 +38,26 @@ header('X-Robots-Tag: noindex, nofollow');
 <div class="layout" data-view="zenders"><aside>
 <h2>Zenders</h2><label>Zoek een zender<input id="filter" type="search" placeholder="Naam of ID"></label>
 <label>Zendergroep<select id="group"><option value="">Alle zenders</option><option value="NL">Nederland</option><option value="LOCAL_NL">NL Lokaal</option><option value="BE">België</option></select></label>
-<button id="add" type="button">+ Zender toevoegen</button><p id="listCount" class="muted" aria-live="polite"></p><div id="list"></div></aside>
-<section><h2 id="editorTitle">Zender bewerken</h2>
-<form id="editor"><fieldset id="fields"><div class="pair">
+<button id="add" type="button">+ Zender toevoegen</button><p id="listCount" class="muted" aria-live="polite"></p><div id="list" aria-label="Zenderlijst" role="group"></div></aside>
+<section id="stationEditor" aria-labelledby="editorTitle"><h2 id="editorTitle">Zender bewerken</h2>
+<form id="editor"><fieldset id="fields"><fieldset class="editor-group"><legend>Zendergegevens</legend><div class="pair">
 <label>Naam<input name="name" required maxlength="120"></label>
 <label>Zender-ID<input name="id" required pattern="[a-z0-9][a-z0-9_\-]{0,63}" maxlength="64"></label>
 <label>Groep<select name="country"><option value="NL">Nederland</option><option value="LOCAL_NL">NL Lokaal</option><option value="BE">België</option></select></label>
 <label>Provincie<input name="province" maxlength="80"></label></div>
+</fieldset>
+<fieldset class="editor-group"><legend>Stream</legend>
 <label>Stream-URL<input name="stream" type="url" required placeholder="https://…"></label>
-<div class="actions"><button type="button" id="preview">Test stream</button><audio id="audio" controls preload="none" hidden></audio></div>
+<div class="actions stream-actions"><button type="button" id="preview">Test stream</button><audio id="audio" controls preload="none" hidden></audio></div>
+<p id="streamFeedback" role="status" aria-live="polite"></p>
+</fieldset>
+<fieldset class="editor-group"><legend>Logo en kleuren</legend>
 <label>Logo <small>HTTPS-URL of pad onder /assets/radio/logos/</small><input name="logo"></label>
 <div class="pair"><label>Logotekst<input name="mark" required maxlength="12"></label><label>Accentkleur<input name="accent" type="color"></label><label>RGB-kleur<input name="rgb" placeholder="33,88,73" required></label></div>
+</fieldset><fieldset class="editor-group"><legend>Zichtbaarheid</legend>
 <label class="check"><input type="checkbox" name="hidden">Verberg in de speler</label>
 <label class="check"><input type="checkbox" name="christmas">Kerstzender</label>
+</fieldset>
 <details id="stationGenres" data-defaults="<?=seoEscape(json_encode(SEO_GENRE_DEFAULTS, JSON_THROW_ON_ERROR))?>"><summary>Genres en luistermomenten</summary>
 <small>Selecteer de categorieën die bij deze zender passen. Meerdere keuzes zijn mogelijk. Zonder selectie blijft de gewone zenderpagina beschikbaar. Kerstzenders staan in het kerstoverzicht.</small>
 <?php foreach (seoGenreLabels() as $genre=>$label): ?>
@@ -63,13 +70,13 @@ header('X-Robots-Tag: noindex, nofollow');
 <label>Unieke zenderbeschrijving<small>Optioneel: voeg feitelijke informatie over de programmering, muziek of regio toe. Elke zichtbare zender krijgt automatisch SEO-tekst, metadata en een sitemapvermelding.</small><textarea name="seoText" rows="5" maxlength="4000" data-defaults="<?=seoEscape(json_encode(SEO_STATION_DEFAULTS, JSON_THROW_ON_ERROR))?>"></textarea></label><small>Bij de oorspronkelijke 102 zenders is extra standaardtekst beschikbaar zolang ID en naam overeenkomen. Een leeg veld laat de automatisch gegenereerde zenderinformatie staan. Indexering volgt altijd de globale domeininstelling.</small></details>
 <details><summary>Trackinformatie en programma</summary><label>Bronnen en filters (JSON)<small>Gebruik metadata, program, noise en preRollTrackGuardSeconds zoals bij een bestaande zender.</small><textarea name="advanced" rows="9" spellcheck="false"></textarea></label></details>
 </fieldset></form>
-<div class="actions"><button id="up">↑ Omhoog</button><button id="down">↓ Omlaag</button><button id="duplicate">Dupliceren</button><button class="danger" id="remove">Verwijderen</button></div></section>
+<div class="editor-group editor-actions" role="group" aria-labelledby="editorActionsTitle"><h3 id="editorActionsTitle">Zenderacties</h3><div class="actions"><button id="up" type="button">↑ Omhoog</button><button id="down" type="button">↓ Omlaag</button><button id="duplicate" type="button">Dupliceren</button><button class="danger" id="remove" type="button">Verwijderen</button></div></div></section>
 </div>
 <section data-view="speler" hidden><h2>Spelerinstellingen</h2><label>Standaardzender<select id="defaultStation"></select></label>
 <label class="check"><input type="checkbox" id="themes">Themakanalen standaard tonen</label>
 <label class="check"><input type="checkbox" id="christmasEnabled">Kerstzenders beschikbaar</label><small>Uit: kerstzenders en de gebruikersoptie verdwijnen voor iedereen na publicatie en opnieuw openen. Aan: luisteraars bepalen zelf of ze kerstzenders bovenaan zien.</small><small>Deze instellingen gelden voor luisteraars die nog geen eigen voorkeur hebben opgeslagen.</small></section><section data-view="gebruikersmenu" hidden><h2>Gebruikersmenu</h2>
 <p>Kies welke opties rechtsboven in de speler beschikbaar zijn. Zet je de eigen zendervolgorde uit, dan gebruikt iedereen de normale volgorde.</p>
-<div id="menuOptions"></div></section>
+<div id="menuOptions" class="menu-option-groups"></div></section>
 <section data-view="statistieken" hidden aria-labelledby="cacheTitle"><h2 id="cacheTitle">Cachestatistieken</h2>
 <p class="muted">Servergebruik van albumhoezen en artiestenfoto’s. Afbeeldingen uit de browsercache tellen niet mee.</p>
 <dl id="cacheStats" hidden>
@@ -80,6 +87,7 @@ header('X-Robots-Tag: noindex, nofollow');
 <?php endforeach; ?>
 </dl>
 <h3>Cache-instellingen</h3>
+<p class="muted local-save-note">Afzonderlijk opslaan. Publiceren bovenaan wijzigt deze instellingen niet.</p>
 <form id="cacheForm"><fieldset id="cacheFields" disabled>
 <label>Bewaartermijn (dagen)<input id="cacheDays" type="number" min="1" max="3650" step="1" required></label>
 <label>Opslaglimiet (MB)<input id="cacheLimit" type="number" min="0" max="1000000" step="1" required><small>0 = automatisch (1 GB). De server hanteert daarnaast een harde veiligheidslimiet en houdt minimaal 128 MiB schijfruimte vrij.</small></label>
@@ -110,6 +118,7 @@ header('X-Robots-Tag: noindex, nofollow');
 </dl>
 <small>Gemeten vanuit het CMS-proces. Containerrechten, netwerktoegang en resource-limieten op de host worden afzonderlijk in Coolify beheerd.</small>
 <h3>API-bescherming</h3>
+<p class="muted local-save-note">Afzonderlijk opslaan. Publiceren bovenaan wijzigt deze limieten niet.</p>
 <p class="muted">Maximum nieuwe externe opzoekingen per minuut per container. Cachetreffers tellen niet mee. De vaste gelijktijdigheidslimieten blijven actief.</p>
 <form id="securityForm"><fieldset id="securityFields" disabled>
 <?php foreach (['metadata'=>'Metadata','artwork'=>'Albumhoezen en artiesten','image'=>'Afbeeldingen'] as $key=>$label): ?>
@@ -146,6 +155,7 @@ header('X-Robots-Tag: noindex, nofollow');
 <p id="securityFeedback" role="status" aria-live="polite"></p>
 <h3>Beveiligingslogboek</h3>
 <p class="muted">Gebeurtenissen worden per minuut gegroepeerd. Bij publieke blokkades en CSP-meldingen wordt maximaal één waarneming per type per minuut opgeslagen; de tellers hierboven geven aanvullende indicaties. Het logboek bevat geen IP-adressen, URL's of inloggegevens.</p>
+<p class="muted local-save-note">De bewaartermijn wordt afzonderlijk opgeslagen.</p>
 <form id="auditForm"><fieldset id="auditFields" disabled>
 <label>Bewaartermijn (dagen)<input id="auditDays" type="number" min="7" max="90" step="1" required><small>7–90 dagen; standaard 30. Maximaal 10.000 logregels, oudste eerst verwijderd.</small></label>
 <button type="submit">Bewaartermijn opslaan</button>
