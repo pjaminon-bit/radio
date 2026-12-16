@@ -45,6 +45,8 @@ jobs:
         if: steps.reuse.outputs.reused != 'true'
         run: |
           docker run --rm radiodirect-ci sh -ec 'for f in *.php beheer/*.php /opt/radio/*.php; do php -l "$f"; done'
+          docker run --rm -v "$PWD:/app:ro" -w /app radiodirect-ci php tests/analytics.php
+          node --check assets/radio/analytics.js
           docker run --rm -v "$PWD:/app:ro" -w /app radiodirect-ci php tests/radio-catalog.php
           docker run --rm -v "$PWD:/app:ro" -w /app radiodirect-ci php tests/radio-history.php
           docker run --rm -v "$PWD:/app:ro" -w /app radiodirect-ci php tests/radio-christmas-catalog.php
