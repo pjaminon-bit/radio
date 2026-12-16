@@ -1,0 +1,102 @@
+<?php
+declare(strict_types=1);
+
+// Environment-only configuration: no catalog writes and no secrets in HTML.
+function radioAnalyticsConfig(): ?array {
+    if (getenv('RADIO_ANALYTICS_ENABLED') !== '1') return null;
+    $origin = rtrim((string)getenv('RADIO_UMAMI_PUBLIC_ORIGIN'), '/');
+    $website = strtolower((string)getenv('RADIO_UMAMI_WEBSITE_ID'));
+    $host = strtolower((string)getenv('RADIO_ANALYTICS_HOST'));
+    if (!preg_match('~^https://[a-z0-9][a-z0-9.-]+$~D', $origin)
+        || !preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D', $website)
+        || !preg_match('/^[a-z0-9][a-z0-9.-]+$/D', $host)) return null;
+    return ['origin'=>$origin,'website'=>$website,'host'=>$host];
+}
+function radioAnalyticsMarkup(): string {
+    $c = radioAnalyticsConfig();
+    if (!$c || strtolower($_SERVER['HTTP_HOST'] ?? '') !== $c['host']) return '';
+    $esc = fn($v)=>htmlspecialchars($v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    $version = json_decode((string)@file_get_contents('/var/www/html/radio-version.json'),true);
+    $build = is_array($version) && is_string($version['version'] ?? null) ? $version['version'] : '';
+    return '<script defer src="/assets/radio/analytics.js?v='.hash_file('sha256','/var/www/html/assets/radio/analytics.js').'" data-collector="'.$esc($c['origin']).'/api/send" data-website="'.$esc($c['website']).'" data-host="'.$esc($c['host']).'" data-build="'.$esc($build).'"></script>';
+}
+function radioAnalyticsPrivacy(string $html): string {
+    if (radioAnalyticsMarkup() === '') return $html;
+    return str_replace('De radiopagina gebruikt zelf geen advertentie- of analyticscode.',
+        'De radiopagina gebruikt geen advertentietracking. RadioDirect gebruikt zelf-gehoste Umami-statistieken voor bezoek, bediening, afgespeelde zenders en technische kwaliteit. Umami verwerkt technische verbindingsgegevens, waaronder het IP-adres en de browser, om met een wisselende sleutel bezoeken te schatten. RadioDirect stuurt geen account-ID, zoektekst, tracktitel, volledige verwijzende URL of luisteropname mee. Er worden geen trackingcookies geplaatst. De meting is niet noodzakelijk voor afspelen. <label><input type="checkbox" id="radioAnalyticsOptOut"> Statistieken voor deze browser uitschakelen</label>. Dit onthoudt alleen je keuze. Ook Do Not Track en Global Privacy Control worden gerespecteerd.', $html);
+}
+function radioAnalyticsNumber(mixed $v): ?int {
+    if (is_array($v)) $v=$v['value'] ?? null;
+    return (is_int($v)||is_float($v)) && is_finite((float)$v) && $v>=0 && $v<=PHP_INT_MAX ? (int)$v : null;
+}
+function radioAnalyticsRows(mixed $value): ?array {
+    if (!is_array($value) || !array_is_list($value)) return null;
+    $out=[];
+    foreach (array_slice($value,0,50) as $row) {
+        if (!is_array($row)) return null;
+        $n=radioAnalyticsNumber($row['y']??null);
+        $label=$row['x']??'';
+        if (!is_string($label)||$n===null) return null;
+        $out[]=['label'=>substr($label,0,240),'count'=>$n];
+    }
+    return $out;
+}
+function radioAnalyticsStatus(mixed $period): array {
+    $c=radioAnalyticsConfig();
+    if (!$c) return ['state'=>'disabled'];
+    $origin=rtrim((string)getenv('RADIO_UMAMI_API_ORIGIN'),'/');
+    $key=(string)getenv('RADIO_UMAMI_API_KEY');
+    // Only operator-supplied fixed origins, no arbitrary URL or redirects.
+    if (!preg_match('~^https?://[a-zA-Z0-9][a-zA-Z0-9.-]*(?::[0-9]{1,5})?$~D',$origin)
+        || $key==='' || preg_match('/[\r\n]/',$key)) return ['state'=>'unconfigured'];
+    if (!in_array($period,['today','7','30','90'],true)) throw new InvalidArgumentException('Ongeldige statistiekperiode.');
+    $now=new DateTimeImmutable('now',new DateTimeZone('Europe/Amsterdam'));
+    $start=$now->setTime(0,0);
+    if ($period!=='today') $start=$start->modify('-'.((int)$period-1).' days');
+    $query=['startAt'=>$start->getTimestamp()*1000,'endAt'=>$now->getTimestamp()*1000,'timezone'=>'Europe/Amsterdam'];
+    $root=$origin.'/api/websites/'.$c['website'];
+    // Concurrent bounded reads: no locks across external calls; do not expose upstream errors or tokens.
+    $spec=[
+        'summary'=>['stats',$query],
+        'active'=>['active',[]],
+        'events'=>['metrics',$query+['type'=>'event','limit'=>50]],
+        'stations'=>['metrics',$query+['type'=>'path','event'=>'radio_play','eventType'=>2,'limit'=>50]],
+        'minutes'=>['metrics',$query+['type'=>'path','event'=>'radio_minute','eventType'=>2,'limit'=>50]],
+        'devices'=>['metrics',$query+['type'=>'device','limit'=>10]],
+        'sources'=>['metrics',$query+['type'=>'referrer','limit'=>15]],
+    ];
+    $multi=curl_multi_init(); $handles=[]; $buffers=[]; $results=[];
+    try {
+        foreach ($spec as $name=>[$path,$params]) {
+            $buffers[$name]='';
+            $ch=curl_init($root.'/'.$path.($params?'?'.http_build_query($params):''));
+            curl_setopt_array($ch,[CURLOPT_HTTPHEADER=>['Authorization: Bearer '.$key,'Accept: application/json'],
+                CURLOPT_CONNECTTIMEOUT_MS=>1000,CURLOPT_TIMEOUT_MS=>3500,CURLOPT_FOLLOWLOCATION=>false,
+                CURLOPT_PROTOCOLS=>CURLPROTO_HTTP|CURLPROTO_HTTPS,
+                CURLOPT_WRITEFUNCTION=>function($ch,string $chunk) use (&$buffers,$name): int {
+                    if (strlen($buffers[$name])+strlen($chunk)>262144) return 0;
+                    $buffers[$name].=$chunk; return strlen($chunk);
+                }]);
+            curl_multi_add_handle($multi,$ch); $handles[$name]=$ch;
+        }
+        do {
+            $status=curl_multi_exec($multi,$running);
+            if ($running && $status===CURLM_OK && curl_multi_select($multi,0.2)===-1) usleep(10000);
+        } while ($running && $status===CURLM_OK);
+        foreach ($handles as $name=>$ch) {
+            $results[$name]=curl_getinfo($ch,CURLINFO_RESPONSE_CODE)===200 && curl_errno($ch)===0
+                ? json_decode($buffers[$name],true,32) : null;
+        }
+    } finally {
+        foreach ($handles as $ch) {curl_multi_remove_handle($multi,$ch);curl_close($ch);}
+        curl_multi_close($multi);
+    }
+    $summary=[];
+    foreach (['pageviews','visitors','visits','bounces','totaltime'] as $name)
+        $summary[$name]=radioAnalyticsNumber($results['summary'][$name]??null);
+    if ($summary['visitors']===null || $summary['pageviews']===null) return ['state'=>'unavailable'];
+    $out=['state'=>'ready','summary'=>$summary,
+        'active'=>radioAnalyticsNumber($results['active']['visitors']??$results['active'][0]['x']??null)];
+    foreach (['events','stations','minutes','devices','sources'] as $name) $out[$name]=radioAnalyticsRows($results[$name]??null);
+    return $out;
+}
