@@ -2028,6 +2028,80 @@ test('RadioDirect native mobile controls preserve full track width and grouped u
   expect(await page.locator('#trackInfo').evaluate(el=>getComputedStyle(el).gridTemplateColumns.trim().split(/\s+/).length)).toBe(1);
 });
 
+test('RadioDirect theme switches update inherited body text and background together',async({page},info)=>{
+  expect(BRAND,'isolated RadioDirect fixture').toBeTruthy();
+  await page.setViewportSize({width:390,height:844});
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await seed(page,{'radio-station-id':'538','radio-theme':'light','radio-animations-visible':'true'},BRAND);
+  for(const width of [320,390,1440]){
+    await page.setViewportSize({width,height:900});
+    for(const theme of ['dark','light']){
+      const colors=await page.evaluate(theme=>{
+        document.documentElement.dataset.theme=theme;
+        return [getComputedStyle(document.body).color,getComputedStyle(document.body).backgroundColor,
+          getComputedStyle(document.querySelector('#stationTitle')).color,
+          getComputedStyle(document.querySelector('.station-name-text')).color];
+      },theme);
+      const ink=theme==='dark'?'rgb(243, 246, 251)':'rgb(11, 31, 59)';
+      const bg=theme==='dark'?'rgb(8, 21, 37)':'rgb(245, 247, 250)';
+      expect(colors).toEqual([ink,bg,ink,ink]);
+      await captureRadioDirectSnapshot(page,info,'theme-switch-'+width+'-'+theme);
+    }
+  }
+});
+
+test('RadioDirect stations without a track provider use compact native playback controls',async({page},info)=>{
+  expect(BRAND,'isolated RadioDirect fixture').toBeTruthy();
+  await page.setViewportSize({width:390,height:844});
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await seed(page,{'radio-station-id':'l1radio','radio-theme':'light'},BRAND);
+  await expect(page.locator('html')).toHaveAttribute('data-radio-track-capable','false');
+  await page.locator('#playButton').click();
+  await playing(page);
+  await page.mouse.move(0,0);
+  await page.evaluate(()=>{
+    document.querySelector('.control-row').classList.add('native-volume-mode');
+    document.querySelector('#volumeSlider').hidden=true;
+    document.querySelector('#routeWrap').hidden=true;
+  });
+  const geometry=()=>page.evaluate(()=>{
+    const band=document.querySelector('.playback-band').getBoundingClientRect();
+    const play=document.querySelector('#playButton').getBoundingClientRect();
+    const secondary=document.querySelector('.secondary-controls').getBoundingClientRect();
+    return {height:band.height,y:play.top-band.top,width:play.width,center:Math.abs((play.top+play.bottom-secondary.top-secondary.bottom)/2)};
+  });
+  for(const width of [320,390,520]){
+    await page.setViewportSize({width,height:844});
+    await page.mouse.move(0,0);
+    await expect(page.locator('#playButton')).toHaveCSS('transform','none');
+    for(const theme of ['light','dark']){
+      await page.evaluate(theme=>document.documentElement.dataset.theme=theme,theme);
+      await expect(page.locator('#trackInfo')).toBeHidden();
+      const before=await geometry();
+      expect(before.width).toBeCloseTo(56,1);
+      expect(before.center).toBeLessThanOrEqual(1);
+      expect(before.height).toBeLessThan(90);
+      await page.evaluate(()=>refreshMetadata());
+      const after=await geometry();
+      for(const key of Object.keys(before)) expect(Math.abs(after[key]-before[key]),key).toBeLessThanOrEqual(0.01);
+      await captureRadioDirectSnapshot(page,info,'compact-no-provider-'+width+'-'+theme);
+    }
+  }
+  // The compact slider arrangement is also available on wider phones.
+  await page.setViewportSize({width:390,height:844});
+  await page.evaluate(()=>{
+    document.querySelector('.control-row').classList.remove('native-volume-mode');
+    document.querySelector('#volumeSlider').hidden=false;
+  });
+  const slider=await geometry();
+  expect(slider.center).toBeLessThanOrEqual(1);
+  expect(slider.height).toBeLessThan(90);
+  expect(await page.locator('#volume').evaluate(el=>el.getBoundingClientRect().width)).toBeGreaterThan(20);
+  await page.evaluate(()=>selectStation(stations.findIndex(s=>s.id==='stubru')));
+  await expect(page.locator('html')).toHaveAttribute('data-radio-track-capable','true');
+  await expect(page.locator('#trackTitle')).toHaveText('Testnummer');
+});
+
 test('RadioDirect mobile playback controls remain aligned with missing or hidden track information', async ({page},info) => {
   expect(BRAND,'isolated RadioDirect fixture').toBeTruthy();
   await page.setViewportSize({width:390,height:844});

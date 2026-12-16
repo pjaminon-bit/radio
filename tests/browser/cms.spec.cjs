@@ -303,6 +303,38 @@ test('CMS stream test feedback is local and clears on station change',async({pag
   expect(f.actions).not.toContain('publish');
 });
 
+test('CMS narrow navigation keeps full labels and editor heading follows draft name',async({page},info)=>{
+  const f=await fixture(page);
+  await page.setViewportSize({width:320,height:844});
+  const nav=page.locator('#beheerMenu');
+  expect(await nav.evaluate(el=>getComputedStyle(el).gridTemplateColumns.trim().split(/\s+/).length)).toBe(1);
+  for(const link of await nav.locator('a').all()){
+    expect(await link.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+    expect((await link.boundingBox()).height).toBeGreaterThanOrEqual(43.99);
+  }
+  const name=page.locator('#editor input[name=name]');
+  await name.fill('Mijn nieuwe zendernaam');
+  await expect(page.locator('#editorTitle')).toHaveText('Mijn nieuwe zendernaam');
+  await expect(name).toBeFocused();
+  await expect(page.locator('#publication')).toHaveText('Ongepubliceerde wijzigingen');
+  await name.fill('');
+  await expect(page.locator('#editorTitle')).toHaveText('Nieuwe zender');
+  await name.fill('Mijn nieuwe zendernaam');
+  await page.getByRole('link',{name:'Gebruikersmenu',exact:true}).click();
+  await page.getByRole('link',{name:'Zenders',exact:true}).click();
+  await expect(page.locator('#editorTitle')).toHaveText('Mijn nieuwe zendernaam');
+  await expect(name).toHaveValue('Mijn nieuwe zendernaam');
+  for(const colorScheme of ['light','dark']){
+    await page.emulateMedia({colorScheme});
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1)).toBe(true);
+    await info.attach('cms-narrow-nav-'+colorScheme,{body:await page.screenshot({fullPage:true,animations:'disabled'}),contentType:'image/png'});
+  }
+  await page.setViewportSize({width:390,height:844});
+  expect(await nav.evaluate(el=>getComputedStyle(el).gridTemplateColumns.trim().split(/\s+/).length)).toBe(2);
+  expect(f.actions).not.toContain('publish');
+  expect(f.errors).toEqual([]);
+});
+
 test('CMS keyboard station selection retains focus after the list is rebuilt',async({page})=>{
   const f=await fixture(page);
   await page.locator('#filter').fill('  Studio  ');

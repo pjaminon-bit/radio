@@ -281,6 +281,11 @@
 :root[data-radio-brand="radiodirect"] body:not(:has(#radioTab-CHRISTMAS[aria-selected="true"]:not([hidden]))) {
   background:var(--bg);
 }
+/* Resolve foreground and background together. An inherited body color
+   transition can leave light-theme text on a dark surface in WebKit. */
+:root[data-radio-brand="radiodirect"] body {
+  transition: none;
+}
 :root[data-radio-brand="radiodirect"] .station:is(.active,.station-family-playing) {
   background:var(--studio-active);
   border-color:var(--rd-card-border);

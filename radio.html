@@ -4284,6 +4284,11 @@ function readRadioStringSet(key) {
 :root[data-radio-brand="radiodirect"] body:not(:has(#radioTab-CHRISTMAS[aria-selected="true"]:not([hidden]))) {
   background:var(--bg);
 }
+/* Resolve foreground and background together. An inherited body color
+   transition can leave light-theme text on a dark surface in WebKit. */
+:root[data-radio-brand="radiodirect"] body {
+  transition: none;
+}
 :root[data-radio-brand="radiodirect"] .station:is(.active,.station-family-playing) {
   background:var(--studio-active);
   border-color:var(--rd-card-border);
@@ -4715,24 +4720,25 @@ function readRadioStringSet(key) {
   /* Native-volume phones keep the approved full-width track lane above
      playback actions. Reserve two short text lines even during transient
      missing metadata; longer text may still grow without clipping.
-     Explicitly hiding track info or the initial welcome stays compact. */
-  :root[data-radio-brand="radiodirect"]:not([data-track-info-visible="false"]):not([data-radio-awaiting-station="true"]) .player .playback-band:has(.native-volume-mode):not(:has(.sleep-wrap:not([hidden]), .status:not(:empty):not(.status-live-only):not([data-tone="progress"]))) {
+     Explicitly hiding track info, stations without a configured track
+     provider, and the initial welcome stay compact. */
+  :root[data-radio-brand="radiodirect"]:not([data-track-info-visible="false"]):not([data-radio-awaiting-station="true"]):not([data-radio-track-capable="false"]) .player .playback-band:has(.native-volume-mode):not(:has(.sleep-wrap:not([hidden]), .status:not(:empty):not(.status-live-only):not([data-tone="progress"]))) {
     grid-template-rows: minmax(calc(18px * 1.3 + 16px * 1.35 + 2px), auto) auto;
   }
-  :root[data-radio-brand="radiodirect"]:not([data-track-info-visible="false"]):not([data-radio-awaiting-station="true"]) .player .playback-band:has(.native-volume-mode):not(:has(.sleep-wrap:not([hidden]), .status:not(:empty):not(.status-live-only):not([data-tone="progress"]))) > .track {
+  :root[data-radio-brand="radiodirect"]:not([data-track-info-visible="false"]):not([data-radio-awaiting-station="true"]):not([data-radio-track-capable="false"]) .player .playback-band:has(.native-volume-mode):not(:has(.sleep-wrap:not([hidden]), .status:not(:empty):not(.status-live-only):not([data-tone="progress"]))) > .track {
     grid-column: 1 / -1;
   }
-  :root[data-radio-brand="radiodirect"]:not([data-track-info-visible="false"]):not([data-radio-awaiting-station="true"]) .player .playback-band:has(.native-volume-mode):not(:has(.sleep-wrap:not([hidden]), .status:not(:empty):not(.status-live-only):not([data-tone="progress"]))) :is(.play-button,.secondary-controls) {
+  :root[data-radio-brand="radiodirect"]:not([data-track-info-visible="false"]):not([data-radio-awaiting-station="true"]):not([data-radio-track-capable="false"]) .player .playback-band:has(.native-volume-mode):not(:has(.sleep-wrap:not([hidden]), .status:not(:empty):not(.status-live-only):not([data-tone="progress"]))) :is(.play-button,.secondary-controls) {
     grid-row: 2;
     align-self: center;
   }
-  :root[data-radio-brand="radiodirect"]:not([data-track-info-visible="false"]):not([data-radio-awaiting-station="true"]) .player .playback-band:has(.native-volume-mode):not(:has(.sleep-wrap:not([hidden]), .status:not(:empty):not(.status-live-only):not([data-tone="progress"]))) .secondary-controls {
+  :root[data-radio-brand="radiodirect"]:not([data-track-info-visible="false"]):not([data-radio-awaiting-station="true"]):not([data-radio-track-capable="false"]) .player .playback-band:has(.native-volume-mode):not(:has(.sleep-wrap:not([hidden]), .status:not(:empty):not(.status-live-only):not([data-tone="progress"]))) .secondary-controls {
     grid-column: 2;
   }
 
-  /* Only an explicit preference or the welcome state collapses this lane.
+  /* The configured station capability is stable across metadata refreshes.
      Timers and textual errors keep the established full-width fallback. */
-  :root[data-radio-brand="radiodirect"]:is([data-track-info-visible="false"],[data-radio-awaiting-station="true"]) .player .playback-band:has(.native-volume-mode):not(:has(.sleep-wrap:not([hidden]), .status:not(:empty):not(.status-live-only):not([data-tone="progress"]))) .secondary-controls {
+  :root[data-radio-brand="radiodirect"]:is([data-track-info-visible="false"],[data-radio-awaiting-station="true"],[data-radio-track-capable="false"]) .player .playback-band:has(.native-volume-mode):not(:has(.sleep-wrap:not([hidden]), .status:not(:empty):not(.status-live-only):not([data-tone="progress"]))) .secondary-controls {
     grid-column: 2;
     grid-row: 1;
     align-self: center;
@@ -4759,7 +4765,7 @@ function readRadioStringSet(key) {
 }
 
 @media (min-width: 390px) and (max-width: 760px) {
-  :root[data-radio-brand="radiodirect"]:is([data-track-info-visible="false"],[data-radio-awaiting-station="true"]) .player .playback-band:not(:has(.native-volume-mode, .route-wrap:not([hidden]), .sleep-wrap:not([hidden]), .status:not(:empty):not(.status-live-only):not([data-tone="progress"]))) .secondary-controls {
+  :root[data-radio-brand="radiodirect"]:is([data-track-info-visible="false"],[data-radio-awaiting-station="true"],[data-radio-track-capable="false"]) .player .playback-band:not(:has(.native-volume-mode, .route-wrap:not([hidden]), .sleep-wrap:not([hidden]), .status:not(:empty):not(.status-live-only):not([data-tone="progress"]))) .secondary-controls {
     grid-column: 2;
     grid-row: 1;
     align-self: center;
@@ -9804,6 +9810,10 @@ function getStationLogo(
 function syncRadioWelcomePresentation() {
   const brand = document.querySelector('meta[name="radio-brand"]')?.content || "radio.";
   document.documentElement.dataset.radioAwaitingStation = String(radioAwaitingStation);
+  // A station without a track provider cannot fill the reserved track lane.
+  // Never toggle this flag on transient missing metadata or buffering.
+  document.documentElement.dataset.radioTrackCapable =
+    String(!radioAwaitingStation && Boolean(stations[currentIndex]?.metadata?.length));
   document.getElementById("radioWelcomeHint").hidden = !radioAwaitingStation;
   playButton.disabled = radioAwaitingStation;
   playButton.title = radioAwaitingStation ? "Kies eerst een zender" : "";
