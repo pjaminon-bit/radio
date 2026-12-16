@@ -3,6 +3,7 @@ declare(strict_types=1);
 require_once '/opt/radio/storage.php';
 require_once '/opt/radio/seo.php';
 require_once '/opt/radio/player-security.php';
+require_once '/opt/radio/analytics.php';
 header('Cache-Control: private, no-cache, max-age=0, must-revalidate');
 $path=explode('?',$_SERVER['REQUEST_URI'] ?? '/',2)[0];
 if (in_array($path,['/radio.html','/player.php'],true) ||
@@ -69,7 +70,8 @@ try {
     if (!empty($pages[$path]['info'])) {
         $template=file_get_contents(__DIR__.'/radio.html');
         if ($template===false) throw new RuntimeException('Template');
-        echo radioInfoDocument($brand,$head,$pages[$path]['heading'],radioPublicInfo($pages[$path],$path,$brand,$template));
+        $info=radioInfoDocument($brand,$head,$pages[$path]['heading'],radioPublicInfo($pages[$path],$path,$brand,$template));
+        echo str_replace('</body>',radioAnalyticsMarkup().'</body>',radioAnalyticsPrivacy($info));
         return;
     }
     $content=seoContent($pages,$path);
@@ -135,7 +137,7 @@ try {
         'name="apple-mobile-web-app-title" content="radio."'=>'name="apple-mobile-web-app-title" content="'.seoEscape(brandShortName($brand)).'"',
         '<!-- radio:brand-meta -->'=>'<meta name="radio-brand" content="'.$name.'"><meta name="radio-app-name" content="'.seoEscape(brandAppName($brand)).'">'
     ];
-    echo strtr($html,$replacements);
+    echo str_replace('</body>',radioAnalyticsMarkup().'</body>',radioAnalyticsPrivacy(strtr($html,$replacements)));
 } catch (Throwable $e) {
     error_log('Radio: catalogus kon niet worden geladen.');
     http_response_code(503); header('Content-Type: text/plain; charset=utf-8');

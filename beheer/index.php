@@ -22,6 +22,7 @@ header('X-Robots-Tag: noindex, nofollow');
 <a href="#zenders" aria-current="page">Zenders</a>
 <a href="#speler">Spelerinstellingen</a>
 <a href="#gebruikersmenu">Gebruikersmenu</a>
+<a href="#analytics">Statistieken</a>
 <a href="#statistieken">Cachestatistieken</a>
 <a href="#beveiliging">Beveiliging</a>
 <a href="#merk">Merk en domein</a>
@@ -77,6 +78,20 @@ header('X-Robots-Tag: noindex, nofollow');
 <label class="check"><input type="checkbox" id="christmasEnabled">Kerstzenders beschikbaar</label><small>Uit: kerstzenders en de gebruikersoptie verdwijnen voor iedereen na publicatie en opnieuw openen. Aan: luisteraars bepalen zelf of ze kerstzenders bovenaan zien.</small><small>Deze instellingen gelden voor luisteraars die nog geen eigen voorkeur hebben opgeslagen.</small></section><section data-view="gebruikersmenu" hidden><h2>Gebruikersmenu</h2>
 <p>Kies welke opties rechtsboven in de speler beschikbaar zijn. Zet je de eigen zendervolgorde uit, dan gebruikt iedereen de normale volgorde.</p>
 <div id="menuOptions" class="menu-option-groups"></div></section>
+<section data-view="analytics" hidden aria-labelledby="analyticsTitle">
+<h2 id="analyticsTitle">RadioDirect-statistieken</h2>
+<p class="muted">Bezoek en luistergedrag via zelf-gehoste Umami. Metingen zijn indicatief; geblokkeerde metingen en Cast worden niet volledig meegeteld.</p>
+<div class="actions"><label>Periode<select id="analyticsPeriod"><option value="today">Vandaag</option><option value="7" selected>7 dagen</option><option value="30">30 dagen</option><option value="90">90 dagen</option></select></label><button type="button" id="analyticsRefresh">Vernieuwen</button></div>
+<p id="analyticsFeedback" role="status" aria-live="polite"></p>
+<div id="analyticsResults" hidden>
+<dl class="analytics-metrics" id="analyticsSummary"></dl>
+<h3>Zenders · gestarte streams</h3><dl class="analytics-metrics" id="analyticsStations"></dl>
+<h3>Zenders · gemeten luisterminuten</h3><dl class="analytics-metrics" id="analyticsMinutes"></dl>
+<h3>Gebeurtenissen</h3><dl class="analytics-metrics" id="analyticsEvents"></dl>
+<h3>Apparaten</h3><dl class="analytics-metrics" id="analyticsDevices"></dl>
+<h3>Herkomst</h3><dl class="analytics-metrics" id="analyticsSources"></dl>
+<small>Actieve bezoekers zijn bezoekers met recente activiteit, niet noodzakelijk actieve luisteraars. Luisterminuten zijn volledige gemeten minuten; korte sessies en onderbroken metingen ontbreken.</small>
+</div></section>
 <section data-view="statistieken" hidden aria-labelledby="cacheTitle"><h2 id="cacheTitle">Cachestatistieken</h2>
 <p class="muted">Servergebruik van albumhoezen en artiestenfoto’s. Afbeeldingen uit de browsercache tellen niet mee.</p>
 <dl id="cacheStats" hidden>

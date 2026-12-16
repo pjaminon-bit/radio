@@ -182,3 +182,11 @@ textarea{max-width:100%}
   .editor-actions .actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
   .editor-actions .actions button{min-width:0;padding-inline:8px;overflow-wrap:anywhere}
 }
+
+/* Read-only analytics uses the existing CMS typography, line and surface tokens. */
+[data-view="analytics"]{min-width:0;overflow-wrap:anywhere}
+.analytics-metrics{margin:0 0 16px}
+.analytics-metrics div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;padding:8px 0;border-bottom:1px solid var(--line)}
+.analytics-metrics dt{color:var(--muted);min-width:0}
+.analytics-metrics dd{margin:0;font-variant-numeric:tabular-nums;font-weight:600}
+[data-view="analytics"] h3{margin-top:24px}
