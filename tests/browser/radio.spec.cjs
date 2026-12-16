@@ -1141,7 +1141,7 @@ test('RadioDirect buffering ring pauses when artwork leaves the viewport', async
   expect(BRAND,'isolated RadioDirect fixture').toBeTruthy();
   await page.setViewportSize({width:390,height:844});
   await page.emulateMedia({reducedMotion:'no-preference'});
-  await seed(page, {'radio-station-id':'stubru','radio-theme':'light','radio-albumart-visible':'false'},BRAND);
+  await seed(page, {'radio-station-id':'stubru','radio-theme':'light','radio-albumart-visible':'false','radio-animations-visible':'true'},BRAND);
   await page.locator('#playButton').click();
   await playing(page);
   const artwork=page.locator('#stationArtwork');
@@ -1159,6 +1159,13 @@ test('RadioDirect buffering ring pauses when artwork leaves the viewport', async
   let profileError=null;
   const profile=async label=>{
     if(browserName!=='chromium'||!animated||profileError) return;
+    // Each sample has its own fixture buffer interval; don't let the real
+    // reconnect timer become due during a later diagnostic sample.
+    await page.locator('#audio').evaluate(audio=>{
+      audio.dispatchEvent(new Event('playing'));
+      audio.dispatchEvent(new Event('waiting'));
+    });
+    await expect(page.locator('body')).toHaveAttribute('data-radio-tone','progress');
     try { samples.push(await recordBufferTrace(page,label)); }
     catch(error) {
       // The measurement is diagnostic, not a way to bypass behavior checks.
