@@ -242,6 +242,80 @@ test('CMS field borders meet non-text contrast in both palettes and themes',asyn
   }
 });
 
+test('CMS publication panel distinguishes public drafts from direct server settings',async({page},info)=>{
+  const f=await fixture(page);
+  const panel=page.locator('#publicationPanel');
+  const publish=page.locator('#publish');
+  const name=page.locator('#editor input[name=name]');
+  await expect(panel).toHaveAttribute('data-state','published');
+  await expect(publish).toBeDisabled();
+  await name.fill('Mijn concept');
+  await expect(panel).toHaveAttribute('data-state','draft');
+  await expect(page.locator('#publicationHint')).toContainText('versie 1');
+  for(const tab of ['Cachestatistieken','Beveiliging']){
+    await page.getByRole('link',{name:tab,exact:true}).click();
+    await expect(page.locator('#publicationHint')).toContainText('afzonderlijke opslaanknoppen');
+    await expect(panel).toHaveAttribute('data-state','draft');
+    await expect(publish).toBeEnabled();
+  }
+  await page.getByRole('link',{name:'Gebruikersmenu',exact:true}).click();
+  await expect(page.locator('#menuOptions fieldset')).toHaveCount(3);
+  await expect(page.locator('#menuOptions input')).toHaveCount(12);
+  await expect(page.locator('#publicationHint')).toContainText('nog niet live');
+  await page.getByRole('link',{name:'Zenders',exact:true}).click();
+  await expect(name).toHaveValue('Mijn concept');
+  for(const width of [320,390,1440]){
+    await page.setViewportSize({width,height:900});
+    for(const colorScheme of ['light','dark']){
+      await page.emulateMedia({colorScheme});
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1)).toBe(true);
+      for(const field of await page.locator('#editor input:not([type=checkbox]):visible,#editor select:visible').all()){
+        // Firefox can quantize a 44px CSS box to 43.9998779px.
+        // Verify the exact CSS minimum as well as the rendered hit area.
+        const minHeight=await field.evaluate(el=>parseFloat(getComputedStyle(el).minHeight));
+        expect(minHeight).toBeGreaterThanOrEqual(44);
+        expect((await field.boundingBox()).height).toBeGreaterThanOrEqual(44-0.01);
+      }
+      await info.attach('cms-editor-'+width+'-'+colorScheme,{body:await page.screenshot({fullPage:true,animations:'disabled'}),contentType:'image/png'});
+    }
+  }
+  await publish.click();
+  await expect(panel).toHaveAttribute('data-state','published');
+  await expect(page.locator('#publication')).toHaveText('Gepubliceerde versie 2');
+  await expect(publish).toBeDisabled();
+  expect(f.actions.filter(a=>a==='publish')).toHaveLength(1);
+  expect(f.errors).toEqual([]);
+});
+
+test('CMS stream test feedback is local and clears on station change',async({page})=>{
+  const f=await fixture(page);
+  const stream=page.locator('#editor [name=stream]');
+  const original=await stream.inputValue();
+  await stream.fill('http://example.invalid/radio');
+  await page.locator('#preview').click();
+  await expect(page.locator('#streamFeedback')).toContainText('Stream kon niet');
+  await expect(page.locator('#streamFeedback')).toHaveAttribute('data-error','true');
+  await expect(page.locator('#audio')).toBeHidden();
+  await stream.fill(original);
+  await page.locator('#filter').fill('Studio');
+  await page.locator('#list button').click();
+  await expect(page.locator('#streamFeedback')).toHaveText('');
+  expect(f.actions).not.toContain('publish');
+});
+
+test('CMS keyboard station selection retains focus after the list is rebuilt',async({page})=>{
+  const f=await fixture(page);
+  await page.locator('#filter').fill('  Studio  ');
+  const station=page.locator('#list button');
+  await expect(station).toHaveCount(1);
+  await station.focus();
+  await page.keyboard.press('Enter');
+  await expect(station).toHaveAttribute('aria-current','true');
+  await expect(station).toBeFocused();
+  await expect(page.locator('#editorTitle')).toHaveText('Studio Brussel nieuw');
+  expect(f.actions).not.toContain('publish');
+});
+
 test('CMS history restores only after confirmation and preserves a cancelled draft',async({page},info)=>{
   const f=await fixture(page);
   await expect(page.locator('#listCount')).toHaveText('2 van 2 zenders');

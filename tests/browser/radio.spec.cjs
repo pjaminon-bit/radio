@@ -2203,6 +2203,10 @@ test('RadioDirect mobile music disclosure keeps original track search links and 
   expect(BRAND,'isolated RadioDirect fixture').toBeTruthy();
   await page.setViewportSize({width:320,height:844});
   await page.emulateMedia({reducedMotion:'reduce'});
+  // Own the simulated provider's track throughout this test. The normal
+  // polling loop can run during the screenshot matrix or slower WebKit runs.
+  let nowPlaying={artist:'Testartiest',title:'Testnummer',program:'Testprogramma'};
+  await page.route('**/be-nowplaying.php?*',route=>route.fulfill({json:nowPlaying}));
   await seed(page, {'radio-station-id':'stubru','radio-theme':'light'},BRAND);
   await page.locator('#playButton').click();
   await playing(page);
@@ -2251,7 +2255,15 @@ test('RadioDirect mobile music disclosure keeps original track search links and 
   await page.locator('#stationTitle').click();
   await expect(panel).toBeHidden();
   await button.click();
-  await page.evaluate(()=>setTrack('New artist','New title'));
+  // Change the fixture at its source instead of injecting a competing
+  // track directly into application state. Drain an existing refresh,
+  // then request the new provider result through the real metadata path.
+  nowPlaying={artist:'New artist',title:'New title',program:'Testprogramma'};
+  await page.evaluate(async()=>{
+    await refreshMetadata();
+    await refreshMetadata();
+  });
+  await expect(page.locator('#trackTitle')).toHaveText('New title');
   await expect(panel).toBeHidden();
   await button.click();
   await expect(links.first()).toHaveAttribute('href',/New%20artist%20New%20title/);
@@ -2270,7 +2282,11 @@ test('RadioDirect mobile music disclosure keeps original track search links and 
   await expect(page.locator('#musicServiceLinks')).toBeHidden();
   await page.evaluate(()=>document.documentElement.dataset.musicServicesVisible='true');
   await expect(button).toBeVisible();
-  await page.evaluate(()=>clearTrack());
+  nowPlaying={noTrack:true,program:'Testprogramma'};
+  await page.evaluate(async()=>{
+    await refreshMetadata();
+    await refreshMetadata();
+  });
   await expect(button).toBeHidden();
   await playing(page);
 });
