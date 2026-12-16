@@ -21,7 +21,7 @@ function publication() {
   byId('publicationPanel').dataset.state = busy ? 'busy' : dirty ? 'draft' : 'published';
   const label=busy ? 'Publicatie verwerken…' : dirty ? 'Ongepubliceerde wijzigingen' : 'Gepubliceerde versie ' + revision;
   if(byId('publication').textContent!==label) byId('publication').textContent=label;
-  const localView=['#statistieken','#beveiliging'].includes(location.hash);
+  const localView=['#statistieken','#beveiliging','#analytics'].includes(location.hash);
   byId('publicationHint').textContent=localView
     ? 'Alleen voor zenders en publieke spelerinstellingen; gebruik de afzonderlijke opslaanknoppen voor serverinstellingen.'
     : dirty ? 'Je concept is nog niet live. Huidige publicatie: versie '+revision+'.'
@@ -39,7 +39,7 @@ async function request(action, data={}) {
   const response = await fetch('api.php',{...options, cache:'no-store', credentials:'same-origin'});
   const result = await response.json();
   if (!response.ok) {
-    if ((response.status===401 || response.status===403) && ['publish','history','restore','cacheStatus','saveCache','seoAudit','securityStatus','saveSecurity','auditStatus','saveAudit'].includes(action)) {
+    if ((response.status===401 || response.status===403) && ['publish','history','restore','cacheStatus','saveCache','seoAudit','securityStatus','saveSecurity','auditStatus','saveAudit','analyticsStatus'].includes(action)) {
       const session=await request();
       csrf=session.csrf;
       configureLoginMfa(session);
@@ -621,6 +621,7 @@ function showManagementView() {
   publication();
   if (view === 'seo') updateSeoOverview();
   if (view === 'historie') void refreshHistory();
+  if (view === 'analytics') void updateAnalyticsPanel();
   if (view === 'statistieken' && !cacheSettings) void updateCachePanel();
   if (view === 'beveiliging') {
     if (!securityState) void updateSecurityPanel();
@@ -802,3 +803,49 @@ if (location.protocol === 'https:') {
   secure.protocol = 'https:';
   location.replace(secure.href);
 }
+
+const analyticsLabels = {radio_play:'Gestarte streams',radio_minute:'Gemeten luisterminuten',
+  radio_buffer:'Buffergebeurtenissen',radio_stream_error:'Streamfouten',
+  feature_search:'Zoeken',feature_audio_route:'Audio-uitvoer',feature_spotify:'Spotify',
+  feature_apple_music:'Apple Music',feature_deezer:'Deezer',feature_tidal:'Tidal',
+  feature_sleep_timer:'Slaaptimer',feature_setting:'Instellingen gewijzigd'};
+function analyticsRows(id, rows, station=false) {
+  const panel=byId(id); panel.replaceChildren();
+  if (!Array.isArray(rows) || !rows.length) {
+    const note=document.createElement('div'), label=document.createElement('dt'), value=document.createElement('dd');
+    label.textContent=rows===null?'Niet beschikbaar':'Geen gegevens'; value.textContent='—';
+    note.append(label,value); panel.append(note); return;
+  }
+  for (const row of rows) {
+    const group=document.createElement('div'), label=document.createElement('dt'), value=document.createElement('dd');
+    const stationId=station?row.label.replace(/^\/radio\//,''):'';
+    label.textContent=station?(catalog?.stations.find(s=>s.id===stationId)?.name || row.label):
+      (Object.hasOwn(analyticsLabels,row.label)?analyticsLabels[row.label]:row.label || 'Direct / onbekend');
+    value.textContent=typeof row.count==='number'?cacheNumbers.format(row.count):'—';
+    group.append(label,value); panel.append(group);
+  }
+}
+async function updateAnalyticsPanel() {
+  const refresh=byId('analyticsRefresh'), period=byId('analyticsPeriod'), feedback=byId('analyticsFeedback');
+  if (refresh.disabled) return;
+  refresh.disabled=period.disabled=true; byId('analyticsResults').hidden=true;
+  feedback.textContent='Statistieken ophalen…';
+  try {
+    const data=await request('analyticsStatus',{period:period.value});
+    if (data.state!=='ready') {
+      feedback.textContent=({disabled:'Statistieken zijn nog niet geactiveerd.',unconfigured:'De Umami-koppeling is nog niet volledig ingesteld.',unavailable:'Umami is niet bereikbaar of de koppeling is ongeldig. Controleer de configuratie.'})[data.state] || 'Statistieken zijn niet beschikbaar.';
+      return;
+    }
+    const s=data.summary;
+    analyticsRows('analyticsSummary',[
+      {label:'Unieke bezoekers (schatting)',count:s.visitors},{label:'Paginaweergaven',count:s.pageviews},
+      {label:'Bezoeken',count:s.visits},{label:'Recent actieve bezoekers',count:data.active}
+    ]);
+    analyticsRows('analyticsStations',data.stations,true); analyticsRows('analyticsMinutes',data.minutes,true);
+    analyticsRows('analyticsEvents',data.events); analyticsRows('analyticsDevices',data.devices); analyticsRows('analyticsSources',data.sources);
+    byId('analyticsResults').hidden=false; feedback.textContent='Bijgewerkt om '+new Intl.DateTimeFormat('nl-NL',{timeStyle:'short'}).format(new Date())+'.';
+  } catch {feedback.textContent='Statistieken konden niet worden opgehaald. Probeer opnieuw.';}
+  finally {refresh.disabled=period.disabled=false;}
+}
+byId('analyticsRefresh').addEventListener('click',()=>void updateAnalyticsPanel());
+byId('analyticsPeriod').addEventListener('change',()=>void updateAnalyticsPanel());
