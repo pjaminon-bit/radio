@@ -590,9 +590,16 @@ function createStationCard(
 
       event.stopPropagation();
 
-      toggleFavorite(
-        index
-      );
+      // Reordering favorites replaces the directory nodes. Keep keyboard
+      // focus on the same station, not on its former position in the grid.
+      const hadFocus = document.activeElement === favorite;
+      toggleFavorite(index);
+      if (hadFocus) {
+        const replacement = stationsContainer.querySelector(
+          '.station[data-station-id="' + CSS.escape(station.id) + '"] > .favorite-button'
+        );
+        replacement?.focus({preventScroll: event.detail !== 0});
+      }
 
     }
   );

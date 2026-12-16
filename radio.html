@@ -10631,9 +10631,16 @@ function createStationCard(
 
       event.stopPropagation();
 
-      toggleFavorite(
-        index
-      );
+      // Reordering favorites replaces the directory nodes. Keep keyboard
+      // focus on the same station, not on its former position in the grid.
+      const hadFocus = document.activeElement === favorite;
+      toggleFavorite(index);
+      if (hadFocus) {
+        const replacement = stationsContainer.querySelector(
+          '.station[data-station-id="' + CSS.escape(station.id) + '"] > .favorite-button'
+        );
+        replacement?.focus({preventScroll: event.detail !== 0});
+      }
 
     }
   );
@@ -17485,7 +17492,7 @@ if ("serviceWorker" in navigator && window.isSecureContext) {
   const close = (restoreFocus = false) => {
     headerTools.classList.remove("settings-open");
     button.setAttribute("aria-expanded", "false");
-    if (restoreFocus && mobile.matches) button.focus();
+    if (restoreFocus) button.focus({preventScroll:true});
   };
 
   button.addEventListener("click", () => {
