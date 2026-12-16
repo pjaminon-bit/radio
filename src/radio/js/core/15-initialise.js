@@ -299,7 +299,7 @@ function initialiseRadioNavigation() {
     // Older same-document history entries may outlive a page reload.
     // Only restore a category entry created by this player.
     if (!id && path !== radioInitialPath && path !== "/" &&
-        (!event.state?.radioStationId || !/^\/[a-z0-9][a-z0-9-]{0,79}$/.test(path))) return;
+        ((!event.state?.radioStationId && !event.state?.radioBrowse) || !/^\/[a-z0-9][a-z0-9-]{0,79}$/.test(path))) return;
     // Returning to the original welcome URL must not interrupt a station
     // selected since that entry was created.
     let target = id || event.state?.radioStationId || radioInitialStationId ||
@@ -347,13 +347,23 @@ function initialiseRadioNavigation() {
     if (!link || link.target || link.hasAttribute("download")) return;
     const url = new URL(link.href);
     if (url.origin !== location.origin || url.search || url.hash) return;
-    // Genre lists live below the directory. On phones, open the real category
-    // URL in this document and reveal its station list instead of resetting
-    // the viewport (and the current audio stream) with a full navigation.
-    if (link.hasAttribute("data-seo-genre") && matchMedia("(max-width: 760px)").matches && radioCanonicalOrigin) {
+    // Every server-rendered directory/breadcrumb link uses the existing SEO
+    // fragment renderer on mobile AND desktop. Do not reload the audio node.
+    // Station links below remain explicit station selections.
+    const directoryLink = link.hasAttribute("data-seo-genre") ||
+      link.hasAttribute("data-seo-directory") ||
+      link.closest('nav[aria-label="Radio ontdekken"], nav[data-seo-breadcrumbs]');
+    if (directoryLink && (url.pathname === "/" || /^\/[a-z0-9][a-z0-9-]{0,79}$/.test(url.pathname))) {
+      // If the server's canonical origin is unavailable, preserve the current
+      // document and let the genuine page open separately instead.
+      if (!radioCanonicalOrigin) {
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        return;
+      }
       if (location.pathname !== url.pathname) {
         try {
-          history.pushState({radioStationId:radioAwaitingStation ? null : stations[currentIndex].id,radioDirectory:radioCountryTab},"",url.pathname);
+          history.pushState({radioStationId:radioAwaitingStation ? null : stations[currentIndex].id,radioDirectory:radioCountryTab,radioBrowse:true},"",url.pathname);
         } catch { return; }
       }
       event.preventDefault();
@@ -366,14 +376,14 @@ function initialiseRadioNavigation() {
         if (radioResolvedViewPath !== url.pathname) {
           // A failed fragment request must not stop audio. Offer a retry in
           // the same document, retaining the canonical link for normal navigation.
-          if (!section.querySelector("[data-seo-genre]")) {
+          if (!section.querySelector("[data-seo-directory]")) {
             const retry = document.createElement("a");
             retry.href = url.pathname;
-            retry.dataset.seoGenre = "";
+            retry.dataset.seoDirectory = "";
             retry.textContent = "Selectie opnieuw laden";
             section.append(retry);
           }
-          section.querySelector("[data-seo-genre]").focus({preventScroll:true});
+          section.querySelector("[data-seo-directory]").focus({preventScroll:true});
           section.scrollIntoView({block:"start",behavior:"instant"});
           return;
         }

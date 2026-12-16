@@ -596,6 +596,15 @@
       }
 
 
+      /* A near-zero transition still creates a transition lifecycle.
+         RadioDirect reduced motion uses no transitions at all, including
+         inherited foreground colors during WebKit theme changes. */
+      :root[data-radio-brand="radiodirect"] *,
+      :root[data-radio-brand="radiodirect"] *::before,
+      :root[data-radio-brand="radiodirect"] *::after {
+        transition: none !important;
+      }
+
       body.awaiting-first-play
       .play-button,
       body.awaiting-first-play

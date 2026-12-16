@@ -126,7 +126,7 @@ try {
         '<!-- radio:privacy-contact -->'=>$privacy,
         '<!-- radio:year -->2026'=>gmdate('Y'),
         '<!-- radio:footer-brand -->radio.'=>$name,
-        '<!-- radio:report-contact --><a id="radioReportLink" class="radio-privacy-link" href="/contact">Probleem melden</a>'=>radioPrivacyEmail($brand['privacyContact']) && $brand['privacyContact']!==''?'<a id="radioReportLink" class="radio-privacy-link" href="/contact" data-contact="'.seoEscape($brand['privacyContact']).'">Probleem melden</a>':'<a id="radioReportLink" class="radio-privacy-link" href="/contact">Probleem melden</a>',
+        '<!-- radio:report-contact --><a id="radioReportLink" class="radio-privacy-link" href="/contact" target="_blank" rel="noopener noreferrer">Probleem melden</a>'=>radioPrivacyEmail($brand['privacyContact']) && $brand['privacyContact']!==''?'<a id="radioReportLink" class="radio-privacy-link" href="/contact" target="_blank" rel="noopener noreferrer" data-contact="'.seoEscape($brand['privacyContact']).'">Probleem melden</a>':'<a id="radioReportLink" class="radio-privacy-link" href="/contact" target="_blank" rel="noopener noreferrer">Probleem melden</a>',
         '<!-- radio:brand-mark --><span class="brand-dot"></span>'=>$logo,
         '<!-- radio:brand-name -->radio.'=>$brandNameMarkup,
         '<!-- radio:install-name -->Installeer radio.'=>'Installeer '.seoEscape(brandAppName($brand)),

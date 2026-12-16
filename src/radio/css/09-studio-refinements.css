@@ -284,7 +284,24 @@
 /* Resolve foreground and background together. An inherited body color
    transition can leave light-theme text on a dark surface in WebKit. */
 :root[data-radio-brand="radiodirect"] body {
+  color: var(--text);
   transition: none;
+}
+/* Resolve the actual text nodes against the current theme token rather than
+   relying on a previously inherited body color in WebKit. */
+:root[data-radio-brand="radiodirect"] :is(.radio-station-heading h1,.station-name,.station-name-text,.station-select) {
+  color: var(--text);
+}
+/* Pin the identity to the artwork's top edge; hiding supporting information
+   must not recenter the entire desktop information column. */
+@media (min-width:761px) {
+  :root[data-radio-brand="radiodirect"] .player > .artwork,
+  :root[data-radio-brand="radiodirect"] .player > .player-info {
+    align-self: start;
+  }
+  :root[data-radio-brand="radiodirect"] .player > .player-info {
+    padding-top: var(--ui-space-4);
+  }
 }
 :root[data-radio-brand="radiodirect"] .station:is(.active,.station-family-playing) {
   background:var(--studio-active);
