@@ -270,7 +270,11 @@ test('CMS publication panel distinguishes public drafts from direct server setti
       await page.emulateMedia({colorScheme});
       expect(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1)).toBe(true);
       for(const field of await page.locator('#editor input:not([type=checkbox]):visible,#editor select:visible').all()){
-        expect((await field.boundingBox()).height).toBeGreaterThanOrEqual(44);
+        // Firefox can quantize a 44px CSS box to 43.9998779px.
+        // Verify the exact CSS minimum as well as the rendered hit area.
+        const minHeight=await field.evaluate(el=>parseFloat(getComputedStyle(el).minHeight));
+        expect(minHeight).toBeGreaterThanOrEqual(44);
+        expect((await field.boundingBox()).height).toBeGreaterThanOrEqual(44-0.01);
       }
       await info.attach('cms-editor-'+width+'-'+colorScheme,{body:await page.screenshot({fullPage:true,animations:'disabled'}),contentType:'image/png'});
     }
