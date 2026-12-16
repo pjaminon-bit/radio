@@ -158,8 +158,10 @@
     }
 
 
-    .play-button:hover {
-      transform: scale(1.025);
+    @media (hover: hover) {
+      .play-button:hover {
+        transform: scale(1.025);
+      }
     }
 
 
@@ -265,11 +267,13 @@
     }
 
 
-    .icon-button:hover {
-      color: var(--text);
+    @media (hover: hover) {
+      .icon-button:hover {
+        color: var(--text);
 
-      background:
-        var(--panel-hover);
+        background:
+          var(--panel-hover);
+      }
     }
 
 
@@ -363,9 +367,11 @@
     }
 
 
-    .route-option:hover {
-      background:
-        var(--panel-hover);
+    @media (hover: hover) {
+      .route-option:hover {
+        background:
+          var(--panel-hover);
+      }
     }
 
 
@@ -613,9 +619,11 @@
     }
 
 
-    .sleep-option:hover {
-      background:
-        var(--panel-hover);
+    @media (hover: hover) {
+      .sleep-option:hover {
+        background:
+          var(--panel-hover);
+      }
     }
 
 
@@ -684,9 +692,11 @@
     }
 
 
-    .sleep-custom-submit:hover {
-      background:
-        var(--panel-hover);
+    @media (hover: hover) {
+      .sleep-custom-submit:hover {
+        background:
+          var(--panel-hover);
+      }
     }
 
 
