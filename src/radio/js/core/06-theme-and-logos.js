@@ -14,6 +14,10 @@ function getStationLogo(
 function syncRadioWelcomePresentation() {
   const brand = document.querySelector('meta[name="radio-brand"]')?.content || "radio.";
   document.documentElement.dataset.radioAwaitingStation = String(radioAwaitingStation);
+  // A station without a track provider cannot fill the reserved track lane.
+  // Never toggle this flag on transient missing metadata or buffering.
+  document.documentElement.dataset.radioTrackCapable =
+    String(!radioAwaitingStation && Boolean(stations[currentIndex]?.metadata?.length));
   document.getElementById("radioWelcomeHint").hidden = !radioAwaitingStation;
   playButton.disabled = radioAwaitingStation;
   playButton.title = radioAwaitingStation ? "Kies eerst een zender" : "";

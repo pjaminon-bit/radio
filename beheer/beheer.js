@@ -379,6 +379,9 @@ function showEditorError(input,text) {
   input.focus();
   return false;
 }
+function updateEditorTitle() {
+  byId('editorTitle').textContent=field('name').value.trim() || 'Nieuwe zender';
+}
 function load(station) {
   clearEditorErrors();
   selected=station;
@@ -399,7 +402,7 @@ function load(station) {
   field('christmas').checked=!!station.christmas;
   const advanced=Object.fromEntries(advancedKeys.filter(k=>k in station).map(k=>[k,station[k]]));
   field('advanced').value=JSON.stringify(advanced,null,2);
-  byId('editorTitle').textContent=isNew?'Nieuwe zender':station.name;
+  updateEditorTitle();
   list(); settings(); moveButtons();
 }
 function flush() {
@@ -472,7 +475,11 @@ byId('remove').onclick=()=>{
 field('accent').oninput=()=>{
   field('rgb').value=field('accent').value.slice(1).match(/../g).map(v=>parseInt(v,16)).join(',');
 };
-form.oninput=event=>{clearEditorError(event.target);changed();};
+form.oninput=event=>{
+  clearEditorError(event.target);
+  if(event.target===field('name')) updateEditorTitle();
+  changed();
+};
 form.onsubmit=e=>e.preventDefault();
 for (const key of ['id','name']) field(key).onchange=()=>{
   if (form.checkValidity() && flush()) list();

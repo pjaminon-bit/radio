@@ -83,6 +83,10 @@ input,select,textarea{font-size:16px}
   #beheerMenu { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
   #beheerMenu a { padding-inline:8px; overflow-wrap:anywhere; }
 }
+@media(max-width:359px) {
+  #beheerMenu { grid-template-columns:minmax(0,1fr); }
+}
+#editorTitle { overflow-wrap:anywhere; }
 
 
 /* Compact audit results follow the existing history rows and studio tokens. */
