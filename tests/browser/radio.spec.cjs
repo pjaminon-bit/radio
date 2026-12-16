@@ -633,6 +633,24 @@ test('pointer drag updates the personal station order', async ({ page }) => {
   await expect(rows.nth(1).locator('.order-name')).toHaveText(firstName);
 });
 
+test('dated version is displayed independently of the deployment fingerprint', async ({page}) => {
+  await page.route('**/radio-version.json',route=>route.fulfill({
+    json:{build:'build-0123456789ab',version:'20261216-103015'}
+  }));
+  await seed(page, {'radio-station-id':'stubru'});
+  await menu(page);
+  await expect(page.locator('#radioBuildVersion')).toHaveText('Versie 20261216-103015');
+});
+
+test('older deployment fingerprints remain readable after rollback', async ({page}) => {
+  await page.route('**/radio-version.json',route=>route.fulfill({
+    json:{build:'build-0123456789ab'}
+  }));
+  await seed(page, {'radio-station-id':'stubru'});
+  await menu(page);
+  await expect(page.locator('#radioBuildVersion')).toHaveText('Versie build-0123456789ab');
+});
+
 test('missing build identifier does not prevent use of radio', async ({ page }) => {
   await page.route('**/radio-version.json', route => route.fulfill({status:404,body:''}));
   await seed(page, {'radio-station-id':'stubru'});
@@ -713,7 +731,7 @@ test('temporary artwork error retries on the same track after cooldown', async (
 test('theme choice and build version are visible and persisted', async ({ page }) => {
   await seed(page, {'radio-station-id': 'stubru', 'radio-theme': 'light'});
   await menu(page);
-  await expect(page.locator('#radioBuildVersion')).toHaveText(/Versie build-[a-f0-9]{12}/);
+  await expect(page.locator('#radioBuildVersion')).toHaveText(/^Versie \d{8}-\d{6}$/);
   await page.locator('#darkModeToggle').check();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await page.reload();
