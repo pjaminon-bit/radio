@@ -4409,6 +4409,8 @@ function readRadioStringSet(key) {
    exactly the same links and URLs; no duplicate interactive elements. */
 .music-services-button, .music-service-name { display: none; }
 .music-services-panel { display: contents; }
+/* Preserve the existing desktop/legacy flow; mobile groups the identity. */
+.radio-station-identity { display: contents; }
 
 /* RadioDirect mobile: three compact bands with shared content edges:
    station identity, current track and services, playback. Existing DOM,
@@ -4419,7 +4421,7 @@ function readRadioStringSet(key) {
     --rd-mobile-play-size: 56px;
     display: grid;
     grid-template-columns: var(--rd-mobile-art-size) minmax(0, 1fr);
-    grid-template-rows: max-content auto auto auto;
+    grid-template-rows: auto auto auto auto;
     align-items: start;
     align-content: start;
     column-gap: var(--ui-space-3);
@@ -4499,10 +4501,16 @@ function readRadioStringSet(key) {
     display: contents;
     text-align: left;
   }
-  :root[data-radio-brand="radiodirect"] .radio-station-heading {
+  /* Artwork and identity span the same rows. The program now follows the
+     heading in normal flow instead of being pushed below the cover by grid sizing. */
+  :root[data-radio-brand="radiodirect"] .radio-station-identity {
+    display: block;
     grid-column: 2;
-    grid-row: 1;
+    grid-row: 1 / 3;
     align-self: start;
+    min-width: 0;
+  }
+  :root[data-radio-brand="radiodirect"] .radio-station-heading {
     justify-content: flex-start;
     align-items: center;
   }
@@ -4515,10 +4523,9 @@ function readRadioStringSet(key) {
     text-wrap: initial;
   }
   :root[data-radio-brand="radiodirect"] .program-title {
-    grid-column: 2;
-    grid-row: 2;
-    align-self: start;
     margin: var(--ui-space-1) 0 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
     font-size: 14px;
     line-height: 1.4;
     /* Long show titles stay within the station identity, not the playback band. */
@@ -4903,9 +4910,6 @@ function readRadioStringSet(key) {
     white-space: nowrap;
   }
   :root[data-radio-brand="radiodirect"] .radio-welcome-hint {
-    grid-column: 2;
-    grid-row: 2;
-    align-self: start;
     margin: 0;
     font-size: 14px;
   }
@@ -5129,18 +5133,19 @@ function readRadioStringSet(key) {
 
       <div class="player-info">
 
-        <div class="radio-station-heading">
-          <h1 id="stationTitle"></h1>
+        <div class="radio-station-identity">
+          <div class="radio-station-heading">
+            <h1 id="stationTitle"></h1>
+          </div>
+
+          <p id="radioWelcomeHint" class="radio-welcome-hint" hidden>Kies een zender om te luisteren.</p>
+
+          <div
+            id="programTitle"
+            class="program-title"
+            hidden
+          ></div>
         </div>
-
-
-        <p id="radioWelcomeHint" class="radio-welcome-hint" hidden>Kies een zender om te luisteren.</p>
-
-        <div
-          id="programTitle"
-          class="program-title"
-          hidden
-        ></div>
 
 
         <div class="playback-band">
