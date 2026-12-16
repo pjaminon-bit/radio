@@ -2136,6 +2136,95 @@ test('RadioDirect reduced-motion theme switches keep primary text readable in ca
   }
 });
 
+test('RadioDirect program and service preferences preserve the play button position and size',async({page},info)=>{
+  test.setTimeout(90000);
+  expect(BRAND,'isolated RadioDirect fixture').toBeTruthy();
+  await page.setViewportSize({width:390,height:900});
+  await page.emulateMedia({reducedMotion:'reduce'});
+  const metadata={artist:'Testartiest met meerdere samenwerkende artiesten',title:'Een langere titel met aanvullende informatie',program:'Een langer radioprogramma met gasten en muziek'};
+  await page.route('**/be-nowplaying.php?*',route=>route.fulfill({json:metadata}));
+  await seed(page,{'radio-station-id':'stubru','radio-theme':'light','radio-albumart-visible':'false'},BRAND);
+  const play=page.locator('#playButton');
+  const program=page.locator('#programTitle');
+  const services=page.locator('#musicServiceLinks');
+  await play.click();
+  await playing(page);
+  await expect(page.locator('#trackTitle')).toHaveText(metadata.title);
+  await expect(program).toBeVisible();
+  await expect(services).toBeVisible();
+  await page.evaluate(()=>{
+    const audio=document.getElementById('audio');
+    window.__preferenceAudio={node:audio,src:audio.src,interruptions:0};
+    for(const event of ['pause','emptied','loadstart']) audio.addEventListener(event,()=>window.__preferenceAudio.interruptions++);
+  });
+  const position=()=>page.evaluate(()=>{
+    const p=document.getElementById('playButton').getBoundingClientRect();
+    const art=document.getElementById('stationArtwork').getBoundingClientRect();
+    return {x:p.left+window.scrollX,y:p.top+window.scrollY,w:p.width,h:p.height,
+      relativeX:p.left-art.left,relativeY:p.top-art.top};
+  });
+  const unchanged=async(before,label)=>{
+    const after=await position();
+    for(const key of Object.keys(before)) expect(Math.abs(after[key]-before[key]),label+' '+key).toBeLessThanOrEqual(1);
+  };
+  // Exercise the real checkboxes through the visible settings panel first.
+  await page.mouse.move(0,0);
+  await expect(play).toHaveCSS('transform','none');
+  await menu(page);
+  const details=page.locator('#settingsDisplayOptions');
+  if(await details.getAttribute('open')===null) await details.locator('summary').click();
+  const original=await position();
+  for(const [id,content] of [['programInfoToggle',program],['musicServicesToggle',services]]){
+    const toggle=page.locator('#'+id);
+    await toggle.uncheck();
+    await expect(content).toBeHidden();
+    await unchanged(original,id+' real menu off');
+    await toggle.check();
+    await expect(content).toBeVisible();
+    await unchanged(original,id+' real menu on');
+  }
+  await closeSettingsMenu(page);
+  // Cover both mobile volume presentations and the desktop inline icons,
+  // with and without route controls. Toggle one setting at a time, then both.
+  for(const width of [320,390,520,521,760,761,820,1024,1440]){
+    await page.setViewportSize({width,height:900});
+    await page.mouse.move(0,0);
+    await expect(play).toHaveCSS('transform','none');
+    for(const native of (width<=760?[false,true]:[false])){
+      for(const route of [false,true]){
+        await page.evaluate(({native,route})=>{
+          document.querySelector('.control-row').classList.toggle('native-volume-mode',native);
+          document.querySelector('#volumeSlider').hidden=native;
+          document.querySelector('#routeWrap').hidden=!route;
+        },{native,route});
+        for(const theme of ['light','dark']){
+          await page.evaluate(theme=>document.documentElement.dataset.theme=theme,theme);
+          const base=await position();
+          const label=width+' '+theme+' native='+native+' route='+route;
+          for(const [p,s] of [[false,true],[true,false],[false,false],[true,true]]){
+            await page.evaluate(({p,s})=>{
+              for(const [id,on] of [['programInfoToggle',p],['musicServicesToggle',s]]){
+                const toggle=document.getElementById(id);
+                if(toggle.checked!==on) toggle.click();
+              }
+            },{p,s});
+            if(p) await expect(program).toBeVisible(); else await expect(program).toBeHidden();
+            if(s) await expect(services).toBeVisible(); else await expect(services).toBeHidden();
+            await unchanged(base,label+' program='+p+' services='+s);
+            if(!p&&!s&&!route&&((native&&width===390)||(!native&&width===1440))){
+              await captureRadioDirectSnapshot(page,info,'stable-play-hidden-'+width+'-'+theme);
+            }
+          }
+        }
+      }
+    }
+  }
+  expect(await page.evaluate(()=>window.__preferenceAudio.node===document.getElementById('audio') &&
+    window.__preferenceAudio.src===document.getElementById('audio').src &&
+    window.__preferenceAudio.interruptions===0)).toBe(true);
+  await playing(page);
+});
+
 test('RadioDirect station heading stays anchored when music information preferences change',async({page},info)=>{
   expect(BRAND,'isolated RadioDirect fixture').toBeTruthy();
   await page.setViewportSize({width:390,height:844});

@@ -172,7 +172,7 @@
   :root[data-radio-brand="radiodirect"][data-track-info-visible="false"] #musicServiceLinks {
     display: none !important;
   }
-  :root[data-radio-brand="radiodirect"]:is([data-track-info-visible="false"],[data-music-services-visible="false"]) .utility-group:not(:has(.route-wrap:not([hidden]),.sleep-wrap:not([hidden]))) {
+  :root[data-radio-brand="radiodirect"][data-track-info-visible="false"] .utility-group:not(:has(.route-wrap:not([hidden]),.sleep-wrap:not([hidden]))) {
     display: none;
   }
   :root[data-radio-brand="radiodirect"] .music-services-button {
@@ -259,19 +259,21 @@
   }
 
   /* The control strip is capped at 340px, even on wider phones.
-     Multiple utilities need separate lanes to keep the slider usable. Native iOS stays in
+     Multiple utilities need separate lanes to keep the slider usable. Reserve
+     the available music-service slot even if its presentation preference is off,
+     so toggling it never changes the wrap decision. Native iOS stays in
      one compact control group because its volume slider is absent. */
   :root[data-radio-brand="radiodirect"] .control-row:not(.native-volume-mode):has(.route-wrap:not([hidden])):has(.sleep-wrap:not([hidden])),
-  :root[data-radio-brand="radiodirect"]:not([data-track-info-visible="false"]):not([data-music-services-visible="false"]) .control-row:not(.native-volume-mode):has(.music-service-links:not([hidden])):has(.route-wrap:not([hidden]),.sleep-wrap:not([hidden])) {
+  :root[data-radio-brand="radiodirect"]:not([data-track-info-visible="false"]) .control-row:not(.native-volume-mode):has(.music-service-links:not([hidden])):has(.route-wrap:not([hidden]),.sleep-wrap:not([hidden])) {
     flex-wrap: wrap;
     gap: var(--ui-space-1);
   }
   :root[data-radio-brand="radiodirect"] .control-row:not(.native-volume-mode):has(.route-wrap:not([hidden])):has(.sleep-wrap:not([hidden])) .volume-group,
-  :root[data-radio-brand="radiodirect"]:not([data-track-info-visible="false"]):not([data-music-services-visible="false"]) .control-row:not(.native-volume-mode):has(.music-service-links:not([hidden])):has(.route-wrap:not([hidden]),.sleep-wrap:not([hidden])) .volume-group {
+  :root[data-radio-brand="radiodirect"]:not([data-track-info-visible="false"]) .control-row:not(.native-volume-mode):has(.music-service-links:not([hidden])):has(.route-wrap:not([hidden]),.sleep-wrap:not([hidden])) .volume-group {
     flex-basis: 100%;
   }
   :root[data-radio-brand="radiodirect"] .control-row:not(.native-volume-mode):has(.route-wrap:not([hidden])):has(.sleep-wrap:not([hidden])) .utility-group,
-  :root[data-radio-brand="radiodirect"]:not([data-track-info-visible="false"]):not([data-music-services-visible="false"]) .control-row:not(.native-volume-mode):has(.music-service-links:not([hidden])):has(.route-wrap:not([hidden]),.sleep-wrap:not([hidden])) .utility-group {
+  :root[data-radio-brand="radiodirect"]:not([data-track-info-visible="false"]) .control-row:not(.native-volume-mode):has(.music-service-links:not([hidden])):has(.route-wrap:not([hidden]),.sleep-wrap:not([hidden])) .utility-group {
     flex-basis: 100%;
     justify-content: flex-end;
     margin-left: 0;

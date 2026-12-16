@@ -87,10 +87,21 @@
     :root[data-track-info-visible="false"] #trackInfo {
       display: none !important;
     }
-    /* Alleen de presentatie; programmeer-/trackstatus blijft beschikbaar. */
-    :root[data-program-info-visible="false"] #programTitle,
-    :root[data-music-services-visible="false"] #musicServiceLinks {
+    /* Alleen de presentatie; programma-/trackstatus blijft beschikbaar. */
+    :root:not([data-radio-brand="radiodirect"])[data-program-info-visible="false"] #programTitle,
+    :root:not([data-radio-brand="radiodirect"])[data-music-services-visible="false"] #musicServiceLinks {
       display: none !important;
+    }
+    /* RadioDirect: a preference hides available information without removing
+       its layout contribution. Otherwise desktop metadata wraps and the
+       mobile grid/utility row changes height when the play button is in use.
+       Actual missing data still collapses via the existing [hidden] rule.
+       Hidden content is neither painted nor keyboard-accessible. */
+    :root[data-radio-brand="radiodirect"][data-program-info-visible="false"] #programTitle,
+    :root[data-radio-brand="radiodirect"][data-music-services-visible="false"] #musicServiceLinks,
+    :root[data-radio-brand="radiodirect"][data-music-services-visible="false"] #musicServiceLinks * {
+      visibility: hidden !important;
+      pointer-events: none;
     }
     :root[data-mini-player-visible="false"] #miniPlayer {
       display: none !important;
