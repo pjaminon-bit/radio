@@ -2260,6 +2260,21 @@ test('RadioDirect station heading stays anchored when music information preferen
     for(const theme of ['light','dark']){
       await page.evaluate(theme=>document.documentElement.dataset.theme=theme,theme);
       const anchor=await position();
+      if(width<=760){
+        const geometry=await page.evaluate(()=>{
+          const title=document.getElementById('stationTitle').getBoundingClientRect();
+          const program=document.getElementById('programTitle').getBoundingClientRect();
+          const art=document.getElementById('stationArtwork').getBoundingClientRect();
+          const band=document.querySelector('.playback-band').getBoundingClientRect();
+          return {gap:program.top-title.bottom,left:program.left-title.left,
+            titleTop:title.top-art.top,programBottom:program.bottom,bandTop:band.top};
+        });
+        expect(geometry.gap,'program directly below station heading').toBeGreaterThanOrEqual(0);
+        expect(geometry.gap,'no artwork-sized gap').toBeLessThanOrEqual(8);
+        expect(Math.abs(geometry.left),'shared left edge').toBeLessThanOrEqual(1);
+        expect(Math.abs(geometry.titleTop),'identity aligned to artwork').toBeLessThanOrEqual(1);
+        expect(geometry.programBottom,'program stays above playback').toBeLessThanOrEqual(geometry.bandTop);
+      }
       for(const id of ['trackInfoToggle','programInfoToggle','musicServicesToggle']){
         await page.evaluate(id=>document.getElementById(id).click(),id);
         await expect(page.locator('#'+id)).not.toBeChecked();
