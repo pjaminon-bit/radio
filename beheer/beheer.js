@@ -307,7 +307,43 @@ function moveButtons() {
 const genreOptions=[...byId('stationGenres').querySelectorAll('[data-genre]')];
 const genreDefaults=JSON.parse(byId('stationGenres').dataset.defaults || '{}');
 let initialGenres='';
+const editorErrors = new Map();
+function clearEditorError(input) {
+  const entry=editorErrors.get(input);
+  if (!entry) return;
+  entry.node.remove();
+  input.removeAttribute('aria-invalid');
+  if (entry.description) input.setAttribute('aria-describedby',entry.description);
+  else input.removeAttribute('aria-describedby');
+  editorErrors.delete(input);
+  if (byId('status').dataset.error==='true' && byId('status').textContent===entry.text) message();
+}
+function clearEditorErrors() {
+  for (const input of editorErrors.keys()) clearEditorError(input);
+}
+function showEditorError(input,text) {
+  showStationEditor();
+  for(let parent=input.parentElement;parent && parent!==form;parent=parent.parentElement) {
+    if(parent.tagName==='DETAILS') parent.open=true;
+  }
+  clearEditorError(input);
+  const node=document.createElement('small');
+  node.className='editor-field-error';
+  node.id='editor-error-'+input.name;
+  node.textContent=text;
+  const label=input.closest('label');
+  if(label.classList.contains('check')) label.after(node);
+  else label.append(node);
+  const description=input.getAttribute('aria-describedby');
+  input.setAttribute('aria-describedby',[description,node.id].filter(Boolean).join(' '));
+  input.setAttribute('aria-invalid','true');
+  editorErrors.set(input,{node,description,text});
+  message(text,true);
+  input.focus();
+  return false;
+}
 function load(station) {
+  clearEditorErrors();
   selected=station;
   const isNew=newStations.has(station);
   stopPreview();
@@ -330,10 +366,14 @@ function load(station) {
   list(); settings(); moveButtons();
 }
 function flush() {
-  if (!form.reportValidity()) return false;
+  clearEditorErrors();
+  const invalid=Array.from(form.elements).find(input=>input.willValidate&&!input.validity.valid);
+  if(invalid) return showEditorError(invalid,invalid.validationMessage);
   try {
-    const advanced=JSON.parse(field('advanced').value.trim()||'{}');
-    if (!advanced || Array.isArray(advanced) || typeof advanced!=='object' || Object.keys(advanced).some(k=>!advancedKeys.includes(k))) throw Error('Controleer de geavanceerde zendervelden.');
+    let advanced;
+    try { advanced=JSON.parse(field('advanced').value.trim()||'{}'); }
+    catch { return showEditorError(field('advanced'),'Gebruik geldige JSON voor de geavanceerde zendervelden.'); }
+    if (!advanced || Array.isArray(advanced) || typeof advanced!=='object' || Object.keys(advanced).some(k=>!advancedKeys.includes(k))) return showEditorError(field('advanced'),'Controleer de geavanceerde zendervelden.');
     const next={};
     for (const key of ['id','name','country','province','mark','logo','stream','accent','rgb']) {
       const value=field(key).value.trim();
@@ -347,9 +387,9 @@ function flush() {
     }
     const editorial=field('seoText').value.trim();
     if (Object.hasOwn(selected,'seoText') || field('seoText').value!==field('seoText').dataset.initial) next.seoText=editorial;
-    if (field('christmas').checked && !['NL','BE'].includes(next.country)) throw Error('Kerstzenders horen bij Nederland of België.');
-    if (!next.stream.startsWith('https://')) throw Error('Gebruik een HTTPS-stream.');
-    if (catalog.stations.some(s=>s!==selected && s.id===next.id)) throw Error('Deze zender-ID bestaat al.');
+    if (field('christmas').checked && !['NL','BE'].includes(next.country)) return showEditorError(field('christmas'),'Kerstzenders horen bij Nederland of België.');
+    if (!next.stream.startsWith('https://')) return showEditorError(field('stream'),'Gebruik een HTTPS-stream.');
+    if (catalog.stations.some(s=>s!==selected && s.id===next.id)) return showEditorError(field('id'),'Deze zender-ID bestaat al.');
     if (catalog.settings.defaultStation===selected.id) catalog.settings.defaultStation=next.id;
     for (const key of [...advancedKeys,'province']) delete selected[key];
     Object.assign(selected,next,advanced,{hidden:field('hidden').checked});
@@ -395,7 +435,7 @@ byId('remove').onclick=()=>{
 field('accent').oninput=()=>{
   field('rgb').value=field('accent').value.slice(1).match(/../g).map(v=>parseInt(v,16)).join(',');
 };
-form.oninput=changed;
+form.oninput=event=>{clearEditorError(event.target);changed();};
 form.onsubmit=e=>e.preventDefault();
 for (const key of ['id','name']) field(key).onchange=()=>{
   if (form.checkValidity() && flush()) list();

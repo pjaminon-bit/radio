@@ -345,7 +345,9 @@
 .radio-station-heading h1 { min-width:0; overflow-wrap:anywhere; }
 .display-settings-panel .radio-share-action { border-top: 1px solid var(--border); }
 .display-settings-panel .radio-share-button { border:0; background:transparent; font:inherit; font-size:13px; font-weight:600; color:var(--text); border-radius:var(--ui-radius-control); min-height:var(--ui-touch-target); }
-.display-settings-panel .radio-share-button:hover { background:var(--panel-hover); }
+@media (hover: hover) {
+  .display-settings-panel .radio-share-button:hover { background:var(--panel-hover); }
+}
 .radio-share-button svg { width:20px; height:20px; flex:none; color:var(--muted); }
 #radioShareStatus { display:block; }
 #radioShareStatus:not(:empty) { padding:0 3px 8px; color:var(--muted); }
@@ -554,8 +556,13 @@
     width: 19px;
     height: 19px;
   }
-  :root[data-radio-brand="radiodirect"] .music-services-button:is(:hover,[aria-expanded="true"]) {
-    color: var(--text);
+  @media (hover: hover) {
+    :root[data-radio-brand="radiodirect"] .music-services-button:hover {
+      color: var(--text);
+      background: var(--panel-hover);
+    }
+  }
+  :root[data-radio-brand="radiodirect"] .music-services-button[aria-expanded="true"] {
     background: var(--panel-hover);
   }
   :root[data-radio-brand="radiodirect"] .music-services-button[aria-expanded="true"] {
