@@ -27,7 +27,10 @@
     fetch("/radio-version.json", { cache: "no-store" })
       .then(response => response.ok ? response.json() : null)
       .then(data => {
-        if (typeof data?.build === "string" && /^build-[a-f0-9]{12}$/.test(data.build)) {
+        if (typeof data?.version === "string" && /^\d{8}-\d{6}$/.test(data.version)) {
+          version.textContent = "Versie " + data.version;
+        } else if (typeof data?.build === "string" && /^build-[a-f0-9]{12}$/.test(data.build)) {
+          // Older deployments can still be identified during a rollback.
           version.textContent = "Versie " + data.build;
         }
       }).catch(() => {});
