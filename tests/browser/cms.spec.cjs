@@ -184,6 +184,64 @@ async function fixture(page, {mfa=false}={}) {
   }};
 }
 
+test('CMS editor links validation errors to the field and retains the draft',async({page})=>{
+  const f=await fixture(page);
+  const stream=page.locator('#editor [name=stream]');
+  const original=await stream.inputValue();
+  const advanced=page.locator('#editor [name=advanced]');
+  const originalJson=await advanced.inputValue();
+  await stream.fill('http://example.invalid/radio');
+  await page.locator('#publish').click();
+  await expect(stream).toBeFocused();
+  await expect(stream).toHaveAttribute('aria-invalid','true');
+  await expect(stream).toHaveAttribute('aria-describedby','editor-error-stream');
+  await expect(page.locator('#editor-error-stream')).toHaveText('Gebruik een HTTPS-stream.');
+  expect(f.actions).not.toContain('publish');
+  await stream.fill(original);
+  await expect(stream).not.toHaveAttribute('aria-invalid','true');
+  const summary=advanced.locator('xpath=ancestor::details').locator('summary');
+  await summary.click();
+  await advanced.fill('{');
+  await summary.click();
+  await page.getByRole('link',{name:'Merk en domein',exact:true}).click();
+  await page.locator('#publish').click();
+  await expect(advanced).toBeVisible();
+  await expect(advanced).toBeFocused();
+  await expect(advanced).toHaveAttribute('aria-describedby','editor-error-advanced');
+  await expect(page.locator('#editor-error-advanced')).toContainText('geldige JSON');
+  await expect(advanced).toHaveValue('{');
+  expect(f.actions).not.toContain('publish');
+  await advanced.fill(originalJson);
+  await expect(page.locator('#editor-error-advanced')).toHaveCount(0);
+  await page.locator('#publish').click();
+  await expect(page.locator('#publish')).toBeDisabled();
+  expect(f.actions.filter(a=>a==='publish')).toHaveLength(1);
+});
+
+test('CMS field borders meet non-text contrast in both palettes and themes',async({page})=>{
+  await fixture(page);
+  for(const branded of [false,true]){
+    await page.evaluate(branded=>{
+      if(branded) document.documentElement.dataset.radioBrand='radiodirect';
+      else delete document.documentElement.dataset.radioBrand;
+    },branded);
+    for(const colorScheme of ['light','dark']){
+      await page.emulateMedia({colorScheme});
+      const ratios=await page.locator('#editor [name=stream]').evaluate(input=>{
+        const luminance=color=>{
+          const rgb=color.match(/[\d.]+/g).slice(0,3).map(Number).map(v=>v/255).map(v=>v<=0.04045?v/12.92:((v+0.055)/1.055)**2.4);
+          return rgb[0]*0.2126+rgb[1]*0.7152+rgb[2]*0.0722;
+        };
+        const style=getComputedStyle(input),line=luminance(style.borderTopColor);
+        return [style.backgroundColor,getComputedStyle(input.closest('section')).backgroundColor].map(bg=>{
+          const l=luminance(bg);return (Math.max(l,line)+0.05)/(Math.min(l,line)+0.05);
+        });
+      });
+      for(const ratio of ratios) expect(ratio).toBeGreaterThanOrEqual(3);
+    }
+  }
+});
+
 test('CMS history restores only after confirmation and preserves a cancelled draft',async({page},info)=>{
   const f=await fixture(page);
   await expect(page.locator('#listCount')).toHaveText('2 van 2 zenders');
