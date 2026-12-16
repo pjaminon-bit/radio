@@ -4475,16 +4475,13 @@ function readRadioStringSet(key) {
     -webkit-line-clamp: 2;
     overflow: hidden;
   }
+  /* Track placement, spacing and the divider are owned by the playback band
+     below; this rule owns only the internal metadata grid. */
   :root[data-radio-brand="radiodirect"] .track {
-    grid-column: 1 / -1;
-    grid-row: 3;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     align-items: start;
     gap: 2px var(--ui-space-2);
-    margin-top: var(--ui-space-3);
-    padding-top: var(--ui-space-3);
-    border-top: 1px solid var(--studio-line);
     min-width: 0;
   }
   :root[data-radio-brand="radiodirect"] .track-artist {
@@ -4699,7 +4696,6 @@ function readRadioStringSet(key) {
   }
   :root[data-radio-brand="radiodirect"] .player .playback-band .secondary-controls:has(.native-volume-mode) {
     width: fit-content;
-    max-width: 100%;
   }
   :root[data-radio-brand="radiodirect"] .player .playback-band .control-row.native-volume-mode {
     margin-inline: auto 0;
@@ -4717,14 +4713,12 @@ function readRadioStringSet(key) {
   :root[data-radio-brand="radiodirect"]:not([data-track-info-visible="false"]):not([data-radio-awaiting-station="true"]) .player .playback-band:has(.native-volume-mode):not(:has(.sleep-wrap:not([hidden]), .status:not(:empty):not(.status-live-only):not([data-tone="progress"]))) > .track {
     grid-column: 1 / -1;
   }
-  :root[data-radio-brand="radiodirect"]:not([data-track-info-visible="false"]):not([data-radio-awaiting-station="true"]) .player .playback-band:has(.native-volume-mode):not(:has(.sleep-wrap:not([hidden]), .status:not(:empty):not(.status-live-only):not([data-tone="progress"]))) .play-button {
+  :root[data-radio-brand="radiodirect"]:not([data-track-info-visible="false"]):not([data-radio-awaiting-station="true"]) .player .playback-band:has(.native-volume-mode):not(:has(.sleep-wrap:not([hidden]), .status:not(:empty):not(.status-live-only):not([data-tone="progress"]))) :is(.play-button,.secondary-controls) {
     grid-row: 2;
     align-self: center;
   }
   :root[data-radio-brand="radiodirect"]:not([data-track-info-visible="false"]):not([data-radio-awaiting-station="true"]) .player .playback-band:has(.native-volume-mode):not(:has(.sleep-wrap:not([hidden]), .status:not(:empty):not(.status-live-only):not([data-tone="progress"]))) .secondary-controls {
     grid-column: 2;
-    grid-row: 2;
-    align-self: center;
   }
 
   /* Only an explicit preference or the welcome state collapses this lane.
@@ -17505,7 +17499,10 @@ if ("serviceWorker" in navigator && window.isSecureContext) {
     fetch("/radio-version.json", { cache: "no-store" })
       .then(response => response.ok ? response.json() : null)
       .then(data => {
-        if (typeof data?.build === "string" && /^build-[a-f0-9]{12}$/.test(data.build)) {
+        if (typeof data?.version === "string" && /^\d{8}-\d{6}$/.test(data.version)) {
+          version.textContent = "Versie " + data.version;
+        } else if (typeof data?.build === "string" && /^build-[a-f0-9]{12}$/.test(data.build)) {
+          // Older deployments can still be identified during a rollback.
           version.textContent = "Versie " + data.build;
         }
       }).catch(() => {});
