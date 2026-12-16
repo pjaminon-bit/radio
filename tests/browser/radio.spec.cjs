@@ -140,8 +140,11 @@ test('fresh homepage welcomes listeners without selecting, loading or saving a s
   expect(metadataRequests).toEqual([]);
   await expect(title(page)).toHaveText('RadioDirect');
   await menu(page);
+  await expect(page.locator('#radioShareButton')).toHaveText('Deel RadioDirect');
+  await expect(page.locator('#radioShareButton')).toHaveAttribute('aria-label','Deel RadioDirect');
   await page.locator('#radioShareButton').click();
   await expect(page.locator('#radioShareDialog')).toBeVisible();
+  await expect(page.locator('#radioShareTitle')).toHaveText('Deel RadioDirect');
   const canonical=await page.locator('link[rel="canonical"]').getAttribute('href');
   await expect(page.locator('#radioShareUrl')).toHaveValue(canonical);
   await page.locator('#radioShareClose').click();
@@ -224,8 +227,11 @@ test('share fallback exposes the canonical station link without stopping playbac
   await page.locator('#playButton').click();
   await playing(page);
   await menu(page);
+  await expect(page.locator('#radioShareButton')).toHaveText('Deel zender');
+  await expect(page.locator('#radioShareButton')).toHaveAttribute('aria-label','Deel zender');
   await page.locator('#radioShareButton').click();
   await expect(page.locator('#radioShareDialog')).toBeVisible();
+  await expect(page.locator('#radioShareTitle')).toHaveText('Deel zender');
   await expect(page.locator('#radioShareUrl')).toHaveValue('https://radio.holox.nl/radio/538');
   await page.locator('#radioShareClose').click();
   await expect(page.locator('#radioShareButton')).toBeFocused();
@@ -233,6 +239,26 @@ test('share fallback exposes the canonical station link without stopping playbac
   await expect(page.locator('#radioShareDialog')).toBeHidden();
   await playing(page);
 });
+test('playback and sharing hover styles are scoped to hover-capable pointers', async ({page}) => {
+  await seed(page, {'radio-station-id':'538'});
+  const rules=await page.evaluate(()=>{
+    const selectors=['.play-button:hover','.icon-button:hover','.route-option:hover','.sleep-option:hover','.sleep-custom-submit:hover','.display-settings-panel .radio-share-button:hover',':root[data-radio-brand="radiodirect"] .music-services-button:hover'];
+    const results=Object.fromEntries(selectors.map(selector=>[selector,[]]));
+    function walk(items,conditions=[]){
+      for(const rule of items){
+        if(Object.hasOwn(results,rule.selectorText)) results[rule.selectorText].push(conditions.some(condition=>/hover:\s*hover/.test(condition)));
+        if(rule.cssRules) walk(rule.cssRules,rule.conditionText?[...conditions,rule.conditionText]:conditions);
+      }
+    }
+    for(const sheet of document.styleSheets) walk(sheet.cssRules);
+    return results;
+  });
+  for(const [selector,scoped] of Object.entries(rules)){
+    expect(scoped.length,selector).toBeGreaterThan(0);
+    expect(scoped.every(Boolean),selector).toBe(true);
+  }
+});
+
 test('standalone information pages have no player and fit a narrow screen', async ({page}) => {
   await page.setViewportSize({width:320,height:844});
   for (const route of ['/over','/contact','/help','/privacy','/rechten']) {
