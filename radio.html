@@ -1178,8 +1178,10 @@ function readRadioStringSet(key) {
     }
 
 
-    .play-button:hover {
-      transform: scale(1.025);
+    @media (hover: hover) {
+      .play-button:hover {
+        transform: scale(1.025);
+      }
     }
 
 
@@ -1285,11 +1287,13 @@ function readRadioStringSet(key) {
     }
 
 
-    .icon-button:hover {
-      color: var(--text);
+    @media (hover: hover) {
+      .icon-button:hover {
+        color: var(--text);
 
-      background:
-        var(--panel-hover);
+        background:
+          var(--panel-hover);
+      }
     }
 
 
@@ -1383,9 +1387,11 @@ function readRadioStringSet(key) {
     }
 
 
-    .route-option:hover {
-      background:
-        var(--panel-hover);
+    @media (hover: hover) {
+      .route-option:hover {
+        background:
+          var(--panel-hover);
+      }
     }
 
 
@@ -1633,9 +1639,11 @@ function readRadioStringSet(key) {
     }
 
 
-    .sleep-option:hover {
-      background:
-        var(--panel-hover);
+    @media (hover: hover) {
+      .sleep-option:hover {
+        background:
+          var(--panel-hover);
+      }
     }
 
 
@@ -1704,9 +1712,11 @@ function readRadioStringSet(key) {
     }
 
 
-    .sleep-custom-submit:hover {
-      background:
-        var(--panel-hover);
+    @media (hover: hover) {
+      .sleep-custom-submit:hover {
+        background:
+          var(--panel-hover);
+      }
     }
 
 
@@ -4328,7 +4338,9 @@ function readRadioStringSet(key) {
 .radio-station-heading h1 { min-width:0; overflow-wrap:anywhere; }
 .display-settings-panel .radio-share-action { border-top: 1px solid var(--border); }
 .display-settings-panel .radio-share-button { border:0; background:transparent; font:inherit; font-size:13px; font-weight:600; color:var(--text); border-radius:var(--ui-radius-control); min-height:var(--ui-touch-target); }
-.display-settings-panel .radio-share-button:hover { background:var(--panel-hover); }
+@media (hover: hover) {
+  .display-settings-panel .radio-share-button:hover { background:var(--panel-hover); }
+}
 .radio-share-button svg { width:20px; height:20px; flex:none; color:var(--muted); }
 #radioShareStatus { display:block; }
 #radioShareStatus:not(:empty) { padding:0 3px 8px; color:var(--muted); }
@@ -4537,8 +4549,13 @@ function readRadioStringSet(key) {
     width: 19px;
     height: 19px;
   }
-  :root[data-radio-brand="radiodirect"] .music-services-button:is(:hover,[aria-expanded="true"]) {
-    color: var(--text);
+  @media (hover: hover) {
+    :root[data-radio-brand="radiodirect"] .music-services-button:hover {
+      color: var(--text);
+      background: var(--panel-hover);
+    }
+  }
+  :root[data-radio-brand="radiodirect"] .music-services-button[aria-expanded="true"] {
     background: var(--panel-hover);
   }
   :root[data-radio-brand="radiodirect"] .music-services-button[aria-expanded="true"] {
@@ -9786,6 +9803,8 @@ function syncRadioWelcomePresentation() {
   const label = radioAwaitingStation ? "Deel " + brand : "Deel zender";
   share.setAttribute("aria-label", label);
   share.title = label;
+  share.querySelector("span").textContent = label;
+  document.getElementById("radioShareTitle").textContent = label;
   updateRouteUi();
 }
 
