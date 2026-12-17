@@ -98,8 +98,11 @@ function jsonArtworkRequest($url, $timeout = 3, $musicbrainz = false) {
         CURLOPT_USERAGENT => radioUpstreamUserAgent()
     ));
     $success = curl_exec($ch);
+    $errno = curl_errno($ch);
     $code = (int)curl_getinfo($ch,CURLINFO_RESPONSE_CODE);
     curl_close($ch);
+    if ($success === false) radioLogUpstreamFailure('artwork','curl',$errno);
+    elseif ($code>=400 && $code!==404) radioLogUpstreamFailure('artwork','http',$code);
     if ($success === false || $code === 429 || $code >= 500 || $code === 0) {
         $GLOBALS['artworkTemporaryFailure'] = true;
         return null;
@@ -181,8 +184,11 @@ function availableCoverArtwork($groupId) {
         CURLOPT_USERAGENT=>radioUpstreamUserAgent()
     ));
     $success = curl_exec($ch);
+    $errno = curl_errno($ch);
     $code = (int)curl_getinfo($ch,CURLINFO_RESPONSE_CODE);
     curl_close($ch);
+    if ($success === false) radioLogUpstreamFailure('artwork','curl',$errno);
+    elseif ($code>=400 && $code!==404) radioLogUpstreamFailure('artwork','http',$code);
     if ($success === false || $code === 429 || $code >= 500) {
         $GLOBALS['artworkTemporaryFailure'] = true;
         return null;
@@ -199,7 +205,12 @@ function availableCoverArtwork($groupId) {
         CURLOPT_SSL_VERIFYPEER=>true,CURLOPT_SSL_VERIFYHOST=>2,
         CURLOPT_USERAGENT=>radioUpstreamUserAgent()
     ));
-    $success = curl_exec($ch);$code=(int)curl_getinfo($ch,CURLINFO_RESPONSE_CODE);curl_close($ch);
+    $success = curl_exec($ch);
+    $errno = curl_errno($ch);
+    $code=(int)curl_getinfo($ch,CURLINFO_RESPONSE_CODE);
+    curl_close($ch);
+    if ($success === false) radioLogUpstreamFailure('artwork','curl',$errno);
+    elseif ($code>=400 && $code!==404) radioLogUpstreamFailure('artwork','http',$code);
     if ($success === false || $code >= 500 || $code === 429) $GLOBALS['artworkTemporaryFailure']=true;
     return in_array($code,array(200,301,302,303,307,308),true)
         ? str_replace('/front-500','/front-250',$url) : null;

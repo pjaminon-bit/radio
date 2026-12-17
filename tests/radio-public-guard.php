@@ -56,6 +56,37 @@ try {
     foreach (['127.0.0.1','10.0.0.1','169.254.169.254','100.64.0.1','::1','::ffff:127.0.0.1','fc00::1','fe80::1','64:ff9b::a00:1','2002:7f00:1::'] as $ip)
         guardCheck(!radioPublicIp($ip),'Nonpublic IP allowed');
     guardCheck(radioPublicIp('8.8.8.8') && radioPublicIp('2606:4700:4700::1111'),'Public IP blocked');
+    guardCheck(radioUpstreamHost('https://api.joe.be:443/2.4/tracks/plays','metadata')==='api.joe.be','Default HTTPS port rejected');
+    guardCheck(radioUpstreamHost('https://cdn.streamtheworld.com:443/live','stream')==='cdn.streamtheworld.com','Canonical stream redirect rejected');
+    guardCheck(radioUpstreamHost('https://cdn.streamtheworld.com:444/live','stream')===null,'Nondefault stream port accepted');
+    guardCheck(radioUpstreamHost('https://api.joe.be:80/','metadata')===null,'Nondefault HTTPS port accepted');
+
+    // Deterministic DNS fixtures: no live DNS or production requests.
+    $dnsFixture=static fn($a,$aaaa)=>static fn($host,$type)=>$type===DNS_A?$a:$aaaa;
+    $publicV4=[['ip'=>'8.8.8.8']];
+    $publicV6=[['ipv6'=>'2606:4700:4700::1111']];
+    $noFallback=static function ($host) { throw new RuntimeException('Unexpected DNS fallback'); };
+    $failure=null;
+    guardCheck(radioResolvePublic('api.joe.be',$dnsFixture($publicV4,false),$noFallback,$failure)===['8.8.8.8'] && $failure===null,
+        'Failed AAAA lookup discarded public A answer');
+    guardCheck(radioResolvePublic('api.joe.be',$dnsFixture([],$publicV6),$noFallback,$failure)===['2606:4700:4700::1111'],
+        'IPv6-only answer discarded');
+    guardCheck(radioResolvePublic('api.joe.be',$dnsFixture($publicV4,$publicV6),$noFallback,$failure)===['8.8.8.8','2606:4700:4700::1111'],
+        'Dual-stack answers discarded');
+    guardCheck(radioResolvePublic('api.joe.be',$dnsFixture(false,false),static fn($host)=>['8.8.8.8','8.8.8.8'],$failure)===['8.8.8.8'],
+        'Validated system resolver fallback failed');
+    guardCheck(radioResolvePublic('api.joe.be',$dnsFixture(false,$publicV6),static fn($host)=>false,$failure)===['2606:4700:4700::1111'],
+        'Failed A lookup discarded IPv6 answer');
+    guardCheck(radioResolvePublic('api.joe.be',$dnsFixture(false,false),static fn($host)=>false,$failure)===[] && $failure==='dns_empty',
+        'Empty DNS answers did not fail closed');
+    guardCheck(radioResolvePublic('api.joe.be',$dnsFixture($publicV4,[['ipv6'=>'::1']]),$noFallback,$failure)===[] && $failure==='dns_nonpublic',
+        'Mixed public/private DNS answer accepted');
+    guardCheck(radioResolvePublic('api.joe.be',$dnsFixture([['ip'=>'10.0.0.1']],false),$noFallback,$failure)===[] && $failure==='dns_nonpublic',
+        'Unsafe A answer must not trigger fallback');
+    guardCheck(radioResolvePublic('api.joe.be',$dnsFixture(false,false),static fn($host)=>['8.8.8.8','127.0.0.1'],$failure)===[] && $failure==='dns_nonpublic',
+        'Unsafe system resolver answer accepted');
+    guardCheck(radioResolvePublic('api.joe.be',$dnsFixture(false,false),static fn($host)=>['not-an-ip'],$failure)===[] && $failure==='dns_nonpublic',
+        'Malformed fallback answer accepted');
     for ($i=0;$i<60;$i++) guardCheck(radioAllowProviderRequest('artwork',$dir,120),'Budget rejected early');
     guardCheck(!radioAllowProviderRequest('artwork',$dir,120),'Budget exceeded');
     guardCheck(radioAllowProviderRequest('metadata',$dir,120),'Independent budget blocked');

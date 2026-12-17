@@ -1186,10 +1186,16 @@ function fetchVrtIcyTrack($url, $stationLabel, $timeout = 7)
 
         /* De schrijfcallback stopt de stream bewust na het eerste metadatablok. */
         curl_exec($ch);
+        $errno = curl_errno($ch);
         $status = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
         $next=curl_getinfo($ch,CURLINFO_REDIRECT_URL);
         curl_close($ch);
-        if (!in_array($status,[301,302,303,307,308],true) || !$next) break;
+        if (!in_array($status,[301,302,303,307,308],true) || !$next) {
+            // An intentional write abort after a complete ICY block is success.
+            if (!$complete && $errno) radioLogUpstreamFailure('stream','curl',$errno);
+            elseif ($status>=400) radioLogUpstreamFailure('stream','http',$status);
+            break;
+        }
         $url=$next; // the next hop is independently validated and pinned
 
     }
@@ -1250,11 +1256,13 @@ function httpRequest($url, $method, $headers, $body, $timeout)
         if ($method==='POST') { $options[CURLOPT_POST]=true; $options[CURLOPT_POSTFIELDS]=$body; }
         curl_setopt_array($ch,$options);
         $ok=curl_exec($ch);
+        $errno=curl_errno($ch);
         $status=(int)curl_getinfo($ch,CURLINFO_RESPONSE_CODE);
         $type=(string)curl_getinfo($ch,CURLINFO_CONTENT_TYPE);
         $next=curl_getinfo($ch,CURLINFO_REDIRECT_URL);
         curl_close($ch);
-        if ($ok===false) return $failure;
+        if ($ok===false) { radioLogUpstreamFailure('metadata','curl',$errno); return $failure; }
+        if ($status>=400) radioLogUpstreamFailure('metadata','http',$status);
         if (in_array($status,[301,302,303,307,308],true) && $next) {
             if ($status===303 || (in_array($status,[301,302],true) && $method==='POST')) {
                 $method='GET'; $body=null;
