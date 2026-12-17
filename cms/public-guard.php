@@ -171,7 +171,7 @@ function radioAllowProviderRequest(string $kind, ?string $dir=null, ?int $now=nu
 function radioUpstreamHost(string $url,string $group): ?string {
     $parts=parse_url($url);
     if (!is_array($parts) || ($parts['scheme'] ?? '')!=='https' ||
-        isset($parts['user']) || isset($parts['pass']) || isset($parts['port']) ||
+        isset($parts['user']) || isset($parts['pass']) || (isset($parts['port']) && $parts['port']!==443) ||
         preg_match('/[\x00-\x20\x7f\\\\]/',$url)) return null;
     $host=strtolower($parts['host'] ?? '');
     $groups=[
@@ -195,32 +195,81 @@ function radioPublicIp(string $ip): bool {
         substr($packed,0,4)==="\0\x64\xff\x9b")) return false;
     return true;
 }
-function radioResolvePublic(string $host): array {
-    $records=@dns_get_record($host,DNS_A|DNS_AAAA);
-    if (!is_array($records)) return [];
+// Resolve the address families independently: an AAAA failure must not discard
+// a valid A answer (or vice versa). The system IPv4 resolver is a bounded
+// fallback in number of lookups, not an unpinned cURL retry or public DNS bypass.
+function radioResolvePublic(string $host, ?callable $lookup=null, ?callable $ipv4Fallback=null, ?string &$failure=null): array {
+    $failure=null;
+    $lookup ??= static fn(string $name,int $type)=>@dns_get_record($name,$type);
+    $ipv4Fallback ??= static fn(string $name)=>@gethostbynamel($name);
+    $v4=$lookup($host,DNS_A);
+    $v6=$lookup($host,DNS_AAAA);
     $ips=[];
-    foreach ($records as $record) {
-        $ip=$record['ip'] ?? $record['ipv6'] ?? null;
-        if ($ip===null) continue;
-        if (!radioPublicIp($ip)) return [];
-        $ips[]=$ip;
+    foreach ([$v4,$v6] as $records) {
+        if (!is_array($records)) continue;
+        foreach ($records as $record) {
+            $ip=$record['ip'] ?? $record['ipv6'] ?? null;
+            if ($ip===null) continue;
+            if (!is_string($ip) || !radioPublicIp($ip)) {
+                $failure='dns_nonpublic';
+                return [];
+            }
+            $ips[]=$ip;
+        }
     }
+    // Never use the fallback to override an explicitly unsafe DNS answer.
+    if ($v4===false || !$ips) {
+        $fallback=$ipv4Fallback($host);
+        if (is_array($fallback)) {
+            foreach ($fallback as $ip) {
+                if (!is_string($ip) || !filter_var($ip,FILTER_VALIDATE_IP,FILTER_FLAG_IPV4) || !radioPublicIp($ip)) {
+                    $failure='dns_nonpublic';
+                    return [];
+                }
+                $ips[]=$ip;
+            }
+        }
+    }
+    if (!$ips) $failure='dns_empty';
     return array_values(array_unique($ips));
+}
+
+// Rate-limited operator-only diagnostics. Fixed groups/reasons, no URL,
+// hostname, response body, IP, credentials or user input in the log.
+function radioLogUpstreamFailure(string $group,string $reason,int $code=0): void {
+    if (!in_array($group,['metadata','stream','artwork','image'],true) ||
+        !in_array($reason,['url','dns_empty','dns_nonpublic','curl_init','curl_setup','curl','http'],true)) return;
+    $lock=radioTryLock(radioGuardDirectory(),'upstream-log-'.$group.'-'.$reason);
+    if (!$lock) return;
+    try {
+        $minute=intdiv(time(),60);
+        rewind($lock);
+        if ((int)stream_get_contents($lock,32)===$minute) return;
+        rewind($lock);
+        if (ftruncate($lock,0) && fwrite($lock,(string)$minute)!==false && fflush($lock)) {
+            error_log('Radio upstream '.$group.' '.$reason.' code='.max(0,min(999,$code)));
+        }
+    } finally { fclose($lock); }
 }
 function radioPinnedCurl(string $url,string $group) {
     $host=radioUpstreamHost($url,$group);
-    if ($host===null) { radioSecurityCount('upstream_blocked'); return null; }
-    $ips=radioResolvePublic($host);
-    if (!$ips) { radioSecurityCount('upstream_blocked'); return null; }
+    if ($host===null) { radioSecurityCount('upstream_blocked'); radioLogUpstreamFailure($group,'url'); return null; }
+    $failure=null;
+    $ips=radioResolvePublic($host,null,null,$failure);
+    if (!$ips) {
+        radioSecurityCount('upstream_blocked');
+        radioLogUpstreamFailure($group,$failure ?? 'dns_empty');
+        return null;
+    }
     // Keep the hostname for TLS/SNI, bind the connection to validated IPs.
     $addresses=array_map(static fn($ip)=>str_contains($ip,':')?'['.$ip.']':$ip,$ips);
     $ch=curl_init($url);
-    if (!$ch) return null;
+    if (!$ch) { radioLogUpstreamFailure($group,'curl_init'); return null; }
     if (!curl_setopt_array($ch,[
         CURLOPT_PROTOCOLS=>CURLPROTO_HTTPS, CURLOPT_REDIR_PROTOCOLS=>CURLPROTO_HTTPS,
         CURLOPT_FOLLOWLOCATION=>false, CURLOPT_PROXY=>'', CURLOPT_PRE_PROXY=>'',
         CURLOPT_RESOLVE=>[$host.':443:'.implode(',',$addresses)],
         CURLOPT_SSL_VERIFYPEER=>true, CURLOPT_SSL_VERIFYHOST=>2
-    ])) { curl_close($ch); return null; }
+    ])) { radioLogUpstreamFailure($group,'curl_setup',curl_errno($ch)); curl_close($ch); return null; }
     return $ch;
 }
