@@ -109,7 +109,7 @@ function fetchArtworkBytes($url) {
         $parts = parse_url($url);
         $host = strtolower($parts['host'] ?? '');
         if (($parts['scheme'] ?? '') !== 'https' || isset($parts['user']) || isset($parts['pass']) ||
-            isset($parts['port']) || !preg_match('~^(coverartarchive\.org|(?:upload|thumb)\.wikimedia\.org|(?:[a-z0-9-]+\.)*archive\.org)$~D', $host)) return null;
+            (isset($parts['port']) && $parts['port']!==443) || !preg_match('~^(coverartarchive\.org|(?:upload|thumb)\.wikimedia\.org|(?:[a-z0-9-]+\.)*archive\.org)$~D', $host)) return null;
         if ($host === 'thumb.wikimedia.org' && artworkCommonsFilename($url) === null) return null;
         $ms = (int)(1000 * ($deadline - microtime(true)));
         if ($ms <= 0) return null;
@@ -127,10 +127,12 @@ function fetchArtworkBytes($url) {
             }
         ]);
         $ok = curl_exec($ch);
+        $errno = curl_errno($ch);
         $code = curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
         $next = curl_getinfo($ch, CURLINFO_REDIRECT_URL);
         curl_close($ch);
-        if (!$ok) return null;
+        if (!$ok) { radioLogUpstreamFailure('image','curl',$errno); return null; }
+        if ($code>=400 && $code!==404) radioLogUpstreamFailure('image','http',(int)$code);
         if ($code === 200) return $bytes;
         if (!in_array($code, [301,302,303,307,308], true) || !$next) return null;
         $url = preg_replace('~^http://~i', 'https://', $next);
