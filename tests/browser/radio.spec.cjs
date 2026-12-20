@@ -1408,6 +1408,73 @@ test('theme family on a narrow phone stays usable with clear controls', async ({
 });
 
 
+for (const familyId of ['538','veronica']) {
+  for (const [width,columns] of [[1440,4],[820,3],[390,2],[320,1]]) {
+    test('RadioDirect '+familyId+' theme cards match the directory at '+width+'px', async ({page},info) => {
+      await page.setViewportSize({width,height:900});
+      await page.emulateMedia({reducedMotion:'reduce'});
+      await seed(page, {'radio-station-id':'538','radio-show-theme-stations':'true'}, BRAND);
+      await expect(page.locator('html')).toHaveAttribute('data-radio-brand','radiodirect');
+      const family = page.locator('.station[data-radio-family="'+familyId+'"]');
+      await family.locator('.station-family-toggle').click();
+      const panel = page.locator('#radioThemePanel-'+familyId);
+      await expect(panel).toBeVisible();
+      for (const theme of ['light','dark']) {
+        await page.evaluate(theme => applyTheme(theme,false),theme);
+        const metrics = await panel.evaluate(panel => {
+          const directory = panel.closest('.country-stations');
+          const normal = directory.querySelector(':scope > .station:not(.station-family):not([hidden])');
+          const grid = panel.querySelector('.station-theme-grid');
+          const rect = el => el.getBoundingClientRect();
+          const style = el => getComputedStyle(el);
+          const cardStyle = el => {
+            const select = style(el.querySelector('.station-select'));
+            const name = style(el.querySelector('.station-name'));
+            const logo = style(el.querySelector('.station-logo-wrap'));
+            const favorite = style(el.querySelector('.favorite-button'));
+            return [select.minHeight,select.padding,select.flexDirection,select.gap,
+              name.fontSize,name.fontWeight,logo.width,logo.height,
+              favorite.width,favorite.height,favorite.top,favorite.right,style(el).borderRadius];
+          };
+          const tiles = [...grid.querySelectorAll(':scope > .station:not([hidden])')];
+          const sameStyle = tiles.every(tile=>JSON.stringify(cardStyle(tile))===JSON.stringify(cardStyle(normal)));
+          const inset = rect(directory).width-rect(grid).width;
+          const trackCount = style(grid).gridTemplateColumns.split(/\s+/).length;
+          const widthAligned = tiles.every(tile=>Math.abs(rect(normal).width-rect(tile).width-inset/trackCount)<2);
+          const colliding = tiles.some(tile=>{
+            const name = rect(tile.querySelector('.station-name-line'));
+            const favorite = rect(tile.querySelector('.favorite-button'));
+            return Math.min(name.right,favorite.right)-Math.max(name.left,favorite.left)>1 &&
+              Math.min(name.bottom,favorite.bottom)-Math.max(name.top,favorite.top)>1;
+          });
+          const heading = style(panel.querySelector('.station-theme-heading'));
+          return {count:tiles.length,trackCount,sameStyle,widthAligned,colliding,
+            gapMatches:style(grid).gap===style(directory).gap,
+            headingSize:heading.fontSize,headingWeight:heading.fontWeight,
+            heightAligned:tiles.every(tile=>Math.abs(rect(tile).height-rect(normal).height)<2),
+            overflow:document.documentElement.scrollWidth>document.documentElement.clientWidth+1};
+        });
+        expect(metrics.count).toBeGreaterThan(1);
+        expect(metrics.trackCount).toBe(columns);
+        expect(metrics.sameStyle).toBe(true);
+        expect(metrics.widthAligned).toBe(true);
+        expect(metrics.gapMatches).toBe(true);
+        expect(metrics.colliding).toBe(false);
+        expect(metrics.overflow).toBe(false);
+        expect(metrics.headingSize).toBe('16px');
+        expect(metrics.headingWeight).toBe('600');
+        if(width>=761) expect(metrics.heightAligned).toBe(true);
+        await info.attach('theme-'+familyId+'-'+width+'-'+theme,{
+          body:await panel.screenshot({animations:'disabled'}),contentType:'image/png'
+        });
+      }
+      await panel.locator('.station-theme-close').click();
+      await expect(panel).toBeHidden();
+    });
+  }
+}
+
+
 test('NPO track and program share one request and station change aborts it', async ({page}) => {
   await page.addInitScript(() => {
     const original = window.fetch.bind(window);

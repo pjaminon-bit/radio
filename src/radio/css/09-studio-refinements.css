@@ -163,27 +163,25 @@
       margin-bottom: var(--ui-space-3);
       padding-bottom: var(--ui-space-2);
       border-bottom: 1px solid var(--studio-line);
+      font-size: 16px;
+      font-weight: 600;
+      line-height: 1.4;
+    }
+    .station-theme-heading > span {
+      min-width: 0;
+      overflow-wrap: anywhere;
+      text-wrap: balance;
     }
     .station-theme-close {
       min-height: var(--ui-touch-target);
       padding-inline: var(--ui-space-3);
+      flex: none;
+      font-size: 13px;
+      font-weight: 600;
     }
     .station-theme-close:focus-visible {
       outline: 2px solid var(--text);
       outline-offset: 2px;
-    }
-    .station-theme-grid { gap: var(--ui-space-2); }
-    .station-theme-grid .station-select {
-      min-height: 64px;
-      padding: 8px 54px 8px 10px;
-      gap: var(--ui-space-2);
-    }
-    .station-theme-grid .favorite-button {
-      top: 50%;
-      right: 6px;
-      width: 44px;
-      height: 44px;
-      transform: translateY(-50%);
     }
     .mini-player-logo-surface {
       position: relative;
@@ -234,7 +232,7 @@
       .station-toolbar { gap: 8px; }
     }
     @media (max-width: 520px) {
-      .station-theme-grid { grid-template-columns: minmax(0, 1fr); }
+      :root:not([data-radio-brand="radiodirect"]) .station-theme-grid { grid-template-columns: minmax(0, 1fr); }
       .player-ambient img { inset: 0; width: 100%; height: 100%; filter: blur(36px) saturate(.72); }
     }
     @media (prefers-reduced-motion: reduce) {
@@ -356,7 +354,7 @@
 }
 :root[data-radio-brand="radiodirect"] .station-logo-wrap { border-radius:8px; }
 @media (min-width:1024px) {
-  :root[data-radio-brand="radiodirect"] .country-stations { grid-template-columns:repeat(4,minmax(0,1fr)); }
+  :root[data-radio-brand="radiodirect"] :is(.country-stations, .station-theme-grid) { grid-template-columns:repeat(4,minmax(0,1fr)); }
   :root[data-radio-brand="radiodirect"] .station-family .station-select {
     gap:var(--ui-space-2);
   }
@@ -365,10 +363,10 @@
   }
 }
 @media (min-width:761px) and (max-width:1023px) {
-  :root[data-radio-brand="radiodirect"] .country-stations { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  :root[data-radio-brand="radiodirect"] :is(.country-stations, .station-theme-grid) { grid-template-columns:repeat(3,minmax(0,1fr)); }
 }
 @media (max-width:359px) {
-  :root[data-radio-brand="radiodirect"] .country-stations { grid-template-columns:minmax(0,1fr); }
+  :root[data-radio-brand="radiodirect"] :is(.country-stations, .station-theme-grid) { grid-template-columns:minmax(0,1fr); }
 }
 
 /* Header and station-level utilities remain secondary to the main play control. */

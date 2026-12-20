@@ -192,7 +192,7 @@
       height: 44px;
       flex: 0 0 44px;
     }
-    .country-stations { gap: var(--ui-space-3); }
+    :is(.country-stations, .station-theme-grid) { gap: var(--ui-space-3); }
     .station {
       border-radius: var(--ui-radius-card);
       transition: background var(--ui-motion-fast), border-color var(--ui-motion-fast);
@@ -333,7 +333,7 @@
         text-align: center;
       }
       .music-service-links { justify-content: center; }
-      .country-stations { gap: 8px; }
+      :is(.country-stations, .station-theme-grid) { gap: 8px; }
       .station-select { min-height: 66px; }
       .mini-player-inner { min-height: 64px; }
       .mini-player-logo-surface {
@@ -373,8 +373,8 @@
     @media (max-width: 760px) {
       .station-toolbar .station-search { width: 100%; }
       .station-search-input { font-size: 16px; }
-      .country-stations { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .country-stations > .station > .station-select {
+      :is(.country-stations, .station-theme-grid) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      :is(.country-stations, .station-theme-grid) > .station > .station-select {
         width: 100%;
         height: 100%;
         flex-direction: column;
@@ -383,17 +383,17 @@
         gap: 6px;
         padding: 9px 10px;
       }
-      .country-stations > .station .station-logo-wrap {
+      :is(.country-stations, .station-theme-grid) > .station .station-logo-wrap {
         flex: none;
         width: 36px;
         height: 36px;
       }
-      .country-stations > .station .station-name {
+      :is(.country-stations, .station-theme-grid) > .station .station-name {
         display: block;
         flex: none;
         width: 100%;
       }
-      .country-stations > .station > .favorite-button,
+      :is(.country-stations, .station-theme-grid) > .station > .favorite-button,
       .country-stations > .station > .station-family-toggle {
         position: absolute;
         top: 4px;
