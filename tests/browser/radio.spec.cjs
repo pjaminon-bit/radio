@@ -1408,6 +1408,78 @@ test('theme family on a narrow phone stays usable with clear controls', async ({
 });
 
 
+test('theme family slides both ways without interrupting playback and honors motion settings', async ({page}) => {
+  await page.setViewportSize({width:390,height:844});
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await seed(page, {'radio-station-id':'538','radio-show-theme-stations':'true',
+    'radio-animations-visible':'true'}, BRAND);
+  await page.locator('#playButton').click();
+  await playing(page);
+  await page.evaluate(()=>window.__themeMotionAudio=document.getElementById('audio'));
+  const toggle = page.locator('.station[data-radio-family="538"] .station-family-toggle');
+  const panel = page.locator('#radioThemePanel-538');
+
+  // Capture a deterministic intermediate frame in the actual browser animation,
+  // rather than racing a 160 ms transition against the CI machine's speed.
+  const opening = await toggle.evaluate(button=>{
+    button.click();
+    const panel=document.getElementById(button.getAttribute('aria-controls'));
+    const animation=panel.getAnimations()[0];
+    animation.pause();
+    animation.currentTime=80;
+    const frame={height:panel.getBoundingClientRect().height,
+      duration:animation.effect.getTiming().duration, inert:panel.inert};
+    animation.finish();
+    return frame;
+  });
+  await expect(toggle).toHaveAttribute('aria-expanded','true');
+  await expect(panel).not.toHaveAttribute('data-theme-panel-motion','true');
+  const fullHeight=await panel.evaluate(el=>el.getBoundingClientRect().height);
+  expect(opening.duration).toBe(160);
+  expect(opening.height).toBeGreaterThan(0);
+  expect(opening.height).toBeLessThan(fullHeight);
+  expect(opening.inert).toBe(false);
+
+  const closing=await panel.evaluate(el=>{
+    const close=el.querySelector('.station-theme-close');
+    close.focus();
+    close.click();
+    const animation=el.getAnimations()[0];
+    animation.pause();
+    animation.currentTime=80;
+    const frame={height:el.getBoundingClientRect().height,hidden:el.hidden,inert:el.inert};
+    animation.finish();
+    return frame;
+  });
+  expect(closing.height).toBeGreaterThan(0);
+  expect(closing.height).toBeLessThan(fullHeight);
+  expect(closing.hidden).toBe(false);
+  expect(closing.inert).toBe(true);
+  await expect(toggle).toHaveAttribute('aria-expanded','false');
+  await expect(toggle).toBeFocused();
+  await expect(panel).toBeHidden();
+
+  // Immediate repeated toggles cannot leave a hidden or inert open panel.
+  await toggle.evaluate(button=>{button.click();button.click();button.click();});
+  await expect(toggle).toHaveAttribute('aria-expanded','true');
+  await expect(panel).toBeVisible();
+  await expect(panel).not.toHaveAttribute('data-theme-panel-motion','true');
+  expect(await panel.evaluate(el=>el.inert)).toBe(false);
+
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await toggle.evaluate(button=>button.click());
+  expect(await panel.evaluate(el=>el.hidden && el.getAnimations().length===0)).toBe(true);
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.evaluate(()=>document.getElementById('animationsToggle').click());
+  await expect(page.locator('html')).toHaveAttribute('data-animations-visible','false');
+  await toggle.evaluate(button=>button.click());
+  expect(await panel.evaluate(el=>!el.hidden && el.getAnimations().length===0)).toBe(true);
+  await toggle.evaluate(button=>button.click());
+  await expect(panel).toBeHidden();
+  expect(await page.evaluate(()=>window.__themeMotionAudio===document.getElementById('audio'))).toBe(true);
+  await playing(page);
+});
+
 for (const familyId of ['538','veronica']) {
   for (const [width,columns] of [[1440,4],[820,3],[390,2],[320,1]]) {
     test('RadioDirect '+familyId+' theme cards match the directory at '+width+'px', async ({page},info) => {

@@ -143,7 +143,7 @@
       .toLocaleLowerCase("nl-NL")
       .trim();
 
-  function applyFilter() {
+  function applyFilter(animateFamilies=false) {
     const query=normalise(input.value);
     updateTabs();
     let totalMatches=0;
@@ -192,8 +192,8 @@
         const expanded=query
           ? visibleFamily && !searchCollapsedRadioFamilies.has(familyId)
           : expandedRadioFamily===familyId;
-        if (panel) panel.hidden=!expanded || !visibleFamily;
         const toggle=card.querySelector(".station-family-toggle");
+        if (panel) setRadioThemePanelVisibility(panel, expanded && visibleFamily, toggle, animateFamilies);
         if (toggle) {
           toggle.setAttribute("aria-expanded",String(expanded && visibleFamily));
           toggle.setAttribute("aria-label",

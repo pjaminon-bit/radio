@@ -4156,6 +4156,9 @@ function readRadioStringSet(key) {
       border-radius: var(--ui-radius-surface);
       background: var(--bg);
     }
+    .station-theme-panel[data-theme-panel-motion] {
+      overflow: hidden;
+    }
     .station-theme-heading {
       margin-bottom: var(--ui-space-3);
       padding-bottom: var(--ui-space-2);
@@ -10407,28 +10410,116 @@ function shortRadioThemeName(station,family) {
     ? station.name.slice(family.prefix.length) : station.name;
 }
 
-function refreshRadioFamilyVisibility() {
+const radioThemePanelMotions = new WeakMap();
+const radioThemePanelMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+function readRadioThemePanelFrame(panel) {
+  const style = getComputedStyle(panel);
+  return {
+    height: panel.getBoundingClientRect().height + "px",
+    paddingTop: style.paddingTop, paddingBottom: style.paddingBottom,
+    borderTopWidth: style.borderTopWidth, borderBottomWidth: style.borderBottomWidth,
+    opacity: style.opacity
+  };
+}
+
+function settleRadioThemePanel(panel, visible) {
+  const previous = radioThemePanelMotions.get(panel);
+  radioThemePanelMotions.delete(panel);
+  panel.hidden = !visible;
+  panel.inert = !visible;
+  panel.removeAttribute("data-theme-panel-motion");
+  previous?.animation.cancel();
+}
+
+function setRadioThemePanelVisibility(panel, visible, toggle, animate) {
+  const previous = radioThemePanelMotions.get(panel);
+  const mayAnimate = animate && !radioThemePanelMotionQuery.matches &&
+    document.documentElement.dataset.animationsVisible !== "false" &&
+    typeof panel.animate === "function";
+  if (previous && mayAnimate && previous.visible === visible) return;
+
+  // A closing panel remains in the grid until its short exit ends, but its
+  // links and controls must cease to be interactive immediately.
+  if (!visible && panel.contains(document.activeElement)) {
+    toggle?.focus({preventScroll:true});
+  }
+  if (!mayAnimate || (!previous && panel.hidden === !visible)) {
+    settleRadioThemePanel(panel, visible);
+    return;
+  }
+
+  // On a rapid reversal, continue from the current visual frame. Measure only
+  // at interaction boundaries; never poll layout while the animation runs.
+  const interruptedFrame = previous ? readRadioThemePanelFrame(panel) : null;
+  if (previous) {
+    radioThemePanelMotions.delete(panel);
+    previous.animation.cancel();
+    panel.removeAttribute("data-theme-panel-motion");
+  }
+  panel.hidden = false;
+  panel.inert = !visible;
+  const expandedFrame = readRadioThemePanelFrame(panel);
+  if (!parseFloat(expandedFrame.height)) {
+    settleRadioThemePanel(panel, visible);
+    return;
+  }
+  const collapsedFrame = {
+    height:"0px", paddingTop:"0px", paddingBottom:"0px",
+    borderTopWidth:"0px", borderBottomWidth:"0px", opacity:"0"
+  };
+  panel.setAttribute("data-theme-panel-motion", "true");
+  // A real accordion needs its own height to change, so the following cards
+  // move with it. Only this isolated panel is animated, for one short interval.
+  const animation = panel.animate([
+    interruptedFrame || (visible ? collapsedFrame : expandedFrame),
+    visible ? expandedFrame : collapsedFrame
+  ], {duration:160, easing:"ease", fill:"both"});
+  const motion = {animation, visible};
+  radioThemePanelMotions.set(panel, motion);
+  const finish = () => {
+    if (radioThemePanelMotions.get(panel) !== motion) return;
+    settleRadioThemePanel(panel, visible);
+    if (panel.isConnected) scheduleRadioThemePanelPosition();
+  };
+  animation.onfinish = finish;
+  animation.oncancel = finish;
+}
+
+function stopRadioThemePanelMotionIfDisabled() {
+  if (!radioThemePanelMotionQuery.matches &&
+      document.documentElement.dataset.animationsVisible !== "false") return;
+  for (const panel of document.querySelectorAll("[data-theme-panel-motion]")) {
+    const motion = radioThemePanelMotions.get(panel);
+    if (motion) settleRadioThemePanel(panel, motion.visible);
+  }
+  scheduleRadioThemePanelPosition();
+}
+radioThemePanelMotionQuery.addEventListener?.("change", stopRadioThemePanelMotionIfDisabled);
+animationsToggle.addEventListener("change", stopRadioThemePanelMotionIfDisabled);
+
+function refreshRadioFamilyVisibility(animate=false) {
   if (typeof window.refreshGroupedRadioSearch === "function")
-    window.refreshGroupedRadioSearch();
+    window.refreshGroupedRadioSearch(animate);
 }
 
 function toggleRadioFamily(id,forceClose=false) {
   const query = document.getElementById("stationSearchInput")?.value.trim();
   if (query) {
     const panel = document.getElementById("radioThemePanel-"+id);
-    if (forceClose || (panel && !panel.hidden)) searchCollapsedRadioFamilies.add(id);
+    if (forceClose || (panel && !panel.hidden && !panel.inert)) searchCollapsedRadioFamilies.add(id);
     else searchCollapsedRadioFamilies.delete(id);
   } else {
     expandedRadioFamily = forceClose || expandedRadioFamily===id ? null : id;
   }
-  refreshRadioFamilyVisibility();
+  refreshRadioFamilyVisibility(true);
 }
 
 function positionRadioThemePanels() {
   // Plaats paneel onder de betreffende volledige tegelrij, ook na resize.
   for (const grid of document.querySelectorAll(".country-stations")) {
     const panels = [...grid.children].filter(el =>
-      el.classList.contains("station-theme-panel") && !el.hidden);
+      el.classList.contains("station-theme-panel") && !el.hidden && !el.inert);
     for (const panel of panels) {
       const anchor = [...grid.children].find(el =>
         el.classList.contains("station") &&
@@ -17135,7 +17226,7 @@ initialise();
       .toLocaleLowerCase("nl-NL")
       .trim();
 
-  function applyFilter() {
+  function applyFilter(animateFamilies=false) {
     const query=normalise(input.value);
     updateTabs();
     let totalMatches=0;
@@ -17184,8 +17275,8 @@ initialise();
         const expanded=query
           ? visibleFamily && !searchCollapsedRadioFamilies.has(familyId)
           : expandedRadioFamily===familyId;
-        if (panel) panel.hidden=!expanded || !visibleFamily;
         const toggle=card.querySelector(".station-family-toggle");
+        if (panel) setRadioThemePanelVisibility(panel, expanded && visibleFamily, toggle, animateFamilies);
         if (toggle) {
           toggle.setAttribute("aria-expanded",String(expanded && visibleFamily));
           toggle.setAttribute("aria-label",
