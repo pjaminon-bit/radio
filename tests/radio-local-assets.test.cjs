@@ -79,7 +79,9 @@ test('45 nieuwe station- en themalogo’s zijn lokaal aanwezig en traceerbaar', 
   const themed = logos.filter(({logo}) => logo.includes('/themes/'));
   assert.equal(themed.length, 44);
   assert.ok(html.includes('logo:"/assets/radio/logos/themes/pinguin.png"'));
-  assert.match(html, /\.station-theme-grid \.station-logo-wrap \{\s*display:grid/);
+  // Both regular and theme cards now use the same logo primitive.
+  // Browser tests also check the computed display and dimensions for both.
+  assert.match(html, /^\s*\.station-logo-wrap\s*\{[^}]*\bdisplay:\s*grid\s*;/m);
 });
 
 test('radio PWA gebruikt de root-URL zonder app-identiteit of offlinefunctie te verliezen', () => {

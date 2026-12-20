@@ -1433,11 +1433,12 @@ for (const familyId of ['538','veronica']) {
             const logo = style(el.querySelector('.station-logo-wrap'));
             const favorite = style(el.querySelector('.favorite-button'));
             return [select.minHeight,select.padding,select.flexDirection,select.gap,
-              name.fontSize,name.fontWeight,logo.width,logo.height,
+              name.fontSize,name.fontWeight,logo.display,logo.width,logo.height,
               favorite.width,favorite.height,favorite.top,favorite.right,style(el).borderRadius];
           };
           const tiles = [...grid.querySelectorAll(':scope > .station:not([hidden])')];
           const sameStyle = tiles.every(tile=>JSON.stringify(cardStyle(tile))===JSON.stringify(cardStyle(normal)));
+          const logosGrid = [normal,...tiles].every(tile=>style(tile.querySelector('.station-logo-wrap')).display==='grid');
           const inset = rect(directory).width-rect(grid).width;
           const trackCount = style(grid).gridTemplateColumns.split(/\s+/).length;
           const widthAligned = tiles.every(tile=>Math.abs(rect(normal).width-rect(tile).width-inset/trackCount)<2);
@@ -1448,7 +1449,7 @@ for (const familyId of ['538','veronica']) {
               Math.min(name.bottom,favorite.bottom)-Math.max(name.top,favorite.top)>1;
           });
           const heading = style(panel.querySelector('.station-theme-heading'));
-          return {count:tiles.length,trackCount,sameStyle,widthAligned,colliding,
+          return {count:tiles.length,trackCount,sameStyle,logosGrid,widthAligned,colliding,
             gapMatches:style(grid).gap===style(directory).gap,
             headingSize:heading.fontSize,headingWeight:heading.fontWeight,
             heightAligned:tiles.every(tile=>Math.abs(rect(tile).height-rect(normal).height)<2),
@@ -1457,6 +1458,7 @@ for (const familyId of ['538','veronica']) {
         expect(metrics.count).toBeGreaterThan(1);
         expect(metrics.trackCount).toBe(columns);
         expect(metrics.sameStyle).toBe(true);
+        expect(metrics.logosGrid).toBe(true);
         expect(metrics.widthAligned).toBe(true);
         expect(metrics.gapMatches).toBe(true);
         expect(metrics.colliding).toBe(false);
