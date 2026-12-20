@@ -84,6 +84,83 @@ test('45 nieuwe station- en themalogo’s zijn lokaal aanwezig en traceerbaar', 
   assert.match(html, /^\s*\.station-logo-wrap\s*\{[^}]*\bdisplay:\s*grid\s*;/m);
 });
 
+test('theme panel motion settles, reverses safely and obeys motion preferences', () => {
+  const vm = require('node:vm');
+  const begin = html.indexOf('const radioThemePanelMotions = new WeakMap();');
+  const end = html.indexOf('function refreshRadioFamilyVisibility(', begin);
+  assert.ok(begin >= 0 && end > begin);
+  const attributes = new Set();
+  const animations = [];
+  let focusRestored = false;
+  const toggle = {focus(){focusRestored=true;}};
+  const media = {matches:false, addEventListener(){}};
+  const dataset = {animationsVisible:'true'};
+  const doc = {documentElement:{dataset}, activeElement:null, querySelectorAll:()=>[panel]};
+  const panel = {
+    hidden:true, inert:true, isConnected:true,
+    contains:element=>element===panel,
+    setAttribute:name=>attributes.add(name),
+    removeAttribute:name=>attributes.delete(name),
+    getBoundingClientRect:()=>({height:240}),
+    animate(frames, options) {
+      const animation = {frames, options, cancelled:false, cancel(){this.cancelled=true;}};
+      animations.push(animation);
+      return animation;
+    }
+  };
+  const ctx = {
+    window:{matchMedia:()=>media}, document:doc,
+    animationsToggle:{addEventListener(){}},
+    getComputedStyle:()=>({paddingTop:'12px',paddingBottom:'12px',
+      borderTopWidth:'1px',borderBottomWidth:'1px',opacity:'1'}),
+    scheduleRadioThemePanelPosition(){}
+  };
+  const api = vm.runInNewContext(html.slice(begin,end) +
+    '\n({setRadioThemePanelVisibility,stopRadioThemePanelMotionIfDisabled})', ctx);
+  const set = (visible, animate=true)=>api.setRadioThemePanelVisibility(panel,visible,toggle,animate);
+  set(true);
+  assert.equal(panel.hidden,false);
+  assert.equal(panel.inert,false);
+  assert.equal(animations[0].frames[0].height,'0px');
+  assert.equal(animations[0].frames[1].height,'240px');
+  assert.equal(animations[0].options.duration,160);
+  animations[0].onfinish();
+  assert.equal(attributes.size,0);
+
+  doc.activeElement=panel;
+  set(false);
+  assert.equal(focusRestored,true);
+  assert.equal(panel.hidden,false);
+  assert.equal(panel.inert,true);
+  assert.equal(animations[1].frames[1].height,'0px');
+  set(true);
+  assert.equal(animations[1].cancelled,true);
+  animations[1].onfinish(); // An obsolete completion must not hide the reopened panel.
+  assert.equal(panel.hidden,false);
+  assert.equal(panel.inert,false);
+  animations[2].onfinish();
+  assert.equal(attributes.size,0);
+
+  set(false);
+  media.matches=true;
+  api.stopRadioThemePanelMotionIfDisabled();
+  assert.equal(panel.hidden,true);
+  assert.equal(attributes.size,0);
+  const count=animations.length;
+  set(true);
+  assert.equal(panel.hidden,false);
+  assert.equal(animations.length,count);
+  media.matches=false;
+  dataset.animationsVisible='false';
+  set(false);
+  assert.equal(panel.hidden,true);
+  assert.equal(animations.length,count);
+  dataset.animationsVisible='true';
+  set(true,false); // Search and catalog refreshes never animate.
+  assert.equal(panel.hidden,false);
+  assert.equal(animations.length,count);
+});
+
 test('radio PWA gebruikt de root-URL zonder app-identiteit of offlinefunctie te verliezen', () => {
   const sw = fs.readFileSync(path.join(root, 'radio-sw.js'), 'utf8');
   const htaccess = fs.readFileSync(path.join(root, '.htaccess'), 'utf8');

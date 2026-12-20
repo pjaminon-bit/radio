@@ -52,7 +52,7 @@ RadioDirect uses the brand accent for card selection, the primary play control, 
 - Shared spacing: 4, 8, 12, 16, 24, 32 px (--ui-space-1 through --ui-space-6).
 - Control, card and surface radii: 10, 12 and 16 px. Preserve existing intentional logo and artwork exceptions.
 - Shared interaction target: 44 px (--ui-touch-target); protect keyboard focus and avoid adjacent hit-area conflicts.
-- Existing motion tokens: 160 ms and 220 ms ease. Motion is feedback, not decoration.
+- Existing motion tokens: 160 ms and 220 ms ease. Motion is feedback, not decoration. Explicit theme-family disclosure uses a short 160 ms vertical slide in and out; search, render, disabled animations and reduced motion settle immediately. Preserve the final card geometry, focus and continuous audio.
 - Support explicit light, explicit dark and system preference. Do not assume the dark token set is universal. CMS uses its existing matching neutral palette in beheer/beheer.css; it has no dynamic station accent.
 - Change a shared token in its owner only, with computed-value and screenshot review for all themes; don't add competing global override layers.
 
