@@ -58,7 +58,7 @@ RadioDirect uses the brand accent for card selection, the primary play control, 
 
 ### Layout and hierarchy
 
-Desktop: artwork | station name, current track/program and playback controls; aligned with the station directory below. Mobile: compact stacked player, no horizontal overflow. Region tabs and search belong above the station tiles. Preserve the existing region/search behavior and card-width alignment. At narrow widths (up to 520 px) theme panels use one column. The player and directory are not separate page-length heroes.
+Desktop: artwork | station name, current track/program and playback controls; aligned with the station directory below. Mobile: compact stacked player, no horizontal overflow. Region tabs and search belong above the station tiles. Preserve the existing region/search behavior and card-width alignment. RadioDirect theme panels use the same station-card primitives and responsive column counts as the main directory, with a small inset for the surrounding group border (one column below 360px). Legacy/custom theme panels retain one column up to 520px. Keep the existing group heading readable at 16px with semibold weight. The player and directory are not separate page-length heroes.
 
 Station name is the main text anchor; track/artist and program information are supporting information. Maintain existing truncation, wrap and accessible labels. Never hide meaningful controls solely to fit a layout; adapt the arrangement instead. Keep branding assets at their intended aspect ratios with object-fit: contain; use the existing local station logos and four music-service icons rather than newly drawn substitutes. Use the logo/mark fallback when an image fails.
 

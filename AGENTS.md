@@ -22,6 +22,7 @@ Lees bij zoekmachineoptimalisatie ook [.agents/skills/radio-seo/SKILL.md](.agent
 
 - `src/radio/template.html`, `src/radio/css/` en `src/radio/js/` zijn de bewerkbare bronnen.
 - Genereer `radio.html` na iedere bronwijziging met `npm run build:radio` en commit beide. Controleer met `npm run check:radio`.
+- Controleer vóór elke UI/CSS-commit ook alle bestaande testverwijzingen naar de gewijzigde selectors en componenten (inclusief `tests/radio-local-assets.test.cjs`, niet alleen Playwright). Voer `npm run build:radio`, `npm run check:radio`, `npm run test:unit` en de relevante browsertests lokaal uit waar de projectomgeving beschikbaar is. Bij connector-only wijzigingen zonder lokale checkout: voer ten minste de beschikbare statische regressiecontroles en bronvergelijking vóór de commit uit, meld de ontbrekende lokale testuitvoering en verifieer de volledige CI op de actuele head. Behoud functionele assertions bij selectorrefactors; vervang verouderde structurele checks door equivalente checks plus computed-style browsertests. Geen tests overslaan, geen automatische merge.
 - Bewaar de volgorde van de klassieke JavaScript-scripts en CSS-cascade; migreer gedeelde state niet stilzwijgend naar ES-modules.
 - Gebruik voor visuele wijzigingen de relevante designprincipes en de browsertests uit fase 1; claim geen gecontroleerde visuele referentie zonder review.
 
