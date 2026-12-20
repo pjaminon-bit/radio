@@ -367,6 +367,35 @@
 }
 @media (min-width:761px) and (max-width:1023px) {
   :root[data-radio-brand="radiodirect"] :is(.country-stations, .station-theme-grid) { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  /* Three columns: give family names room without shrinking either
+     independent 44px control. Keep main and theme logo sizes consistent. */
+  :root[data-radio-brand="radiodirect"] :is(.country-stations, .station-theme-grid) > .station .station-logo-wrap {
+    width:36px; height:36px; flex-basis:36px;
+  }
+  :root[data-radio-brand="radiodirect"] .station-family .station-select {
+    padding-inline-start:var(--ui-space-2);
+    gap:var(--ui-space-1);
+  }
+  :root[data-radio-brand="radiodirect"] .station-family-toggle {
+    margin-inline-end:0;
+  }
+  :root[data-radio-brand="radiodirect"] .station-family .favorite-button {
+    margin-inline-end:var(--ui-space-1);
+  }
+  :root[data-radio-brand="radiodirect"] .station-family .station-name-line {
+    gap:var(--ui-space-1);
+  }
+}
+@media (min-width:360px) and (max-width:760px) {
+  /* Reserve the second 1.3-line-height title line in the two-column
+     directory, so longer names cannot create a taller row. */
+  :root[data-radio-brand="radiodirect"] :is(.country-stations, .station-theme-grid) > .station > .station-select {
+    min-height:98px;
+  }
+  /* Regional cards also show a province label; reserve its own line. */
+  :root[data-radio-brand="radiodirect"] .country-stations:has(> .station .station-province) > .station > .station-select {
+    min-height:116px;
+  }
 }
 @media (max-width:359px) {
   :root[data-radio-brand="radiodirect"] :is(.country-stations, .station-theme-grid) { grid-template-columns:minmax(0,1fr); }

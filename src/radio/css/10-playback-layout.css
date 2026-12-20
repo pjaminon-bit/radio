@@ -176,6 +176,11 @@
     height: var(--ui-touch-target);
     margin: 0;
   }
+  /* Keep the reserved music-service slot for stable playback geometry, but
+     do not draw a separator around a group with no visible utilities. */
+  :root[data-radio-brand="radiodirect"][data-music-services-visible="false"] .utility-group:not(:has(> :not([hidden]):not(#musicServiceLinks))) {
+    border-color: transparent;
+  }
   :root[data-radio-brand="radiodirect"][data-track-info-visible="false"] #musicServiceLinks {
     display: none !important;
   }

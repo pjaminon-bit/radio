@@ -523,7 +523,8 @@ function createRadioThemePanel(family,orderedItems) {
   const heading=document.createElement("div");
   heading.className="station-theme-heading";
   const title=document.createElement("span");
-  title.textContent=family.name+" · themakanalen";
+  // Bind the separator to the preceding word; never start a line with it.
+  title.textContent=family.name+"\u00a0· themakanalen";
   const close=document.createElement("button");
   close.className="station-theme-close";
   close.type="button";

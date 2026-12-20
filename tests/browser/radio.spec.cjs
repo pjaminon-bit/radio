@@ -1480,6 +1480,39 @@ test('theme family slides both ways without interrupting playback and honors mot
   await playing(page);
 });
 
+test('RadioDirect tablet family names fit and two-column station heights stay consistent', async ({page})=>{
+  await page.setViewportSize({width:768,height:900});
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await seed(page,{'radio-station-id':'538','radio-show-theme-stations':'true'},BRAND);
+  const joe=page.locator('.station[data-radio-family="joenl"]');
+  for(const width of [761,768,820]){
+    await page.setViewportSize({width,height:900});
+    const result=await joe.evaluate(el=>{
+      const name=el.querySelector('.station-name-text');
+      const toggle=el.querySelector('.station-family-toggle').getBoundingClientRect();
+      const favorite=el.querySelector('.favorite-button').getBoundingClientRect();
+      return {text:name.textContent, fits:name.scrollHeight<=name.clientHeight+2&&name.scrollWidth<=name.clientWidth+2,
+        controls:[toggle.width,toggle.height,favorite.width,favorite.height]};
+    });
+    expect(result.text).toBe('JOE Nederland');
+    expect(result.fits,'name at '+width+'px').toBe(true);
+    expect(result.controls.every(size=>size>=44)).toBe(true);
+  }
+  for(const width of [360,390,760]){
+    await page.setViewportSize({width,height:900});
+    const heights=await joe.evaluate(el=>[...el.parentElement.children]
+      .filter(card=>card.classList.contains('station')&&!card.hidden)
+      .map(card=>card.getBoundingClientRect().height));
+    expect(heights.length).toBeGreaterThan(2);
+    expect(Math.max(...heights)-Math.min(...heights),'card heights at '+width+'px').toBeLessThan(2);
+  }
+  await page.setViewportSize({width:320,height:844});
+  await page.locator('.station[data-radio-family="538"] .station-family-toggle').click();
+  const heading=page.locator('#radioThemePanel-538 .station-theme-heading > span');
+  await expect(heading).toBeVisible();
+  expect(await heading.textContent()).toBe('Radio 538\u00a0· themakanalen');
+});
+
 for (const familyId of ['538','veronica']) {
   for (const [width,columns] of [[1440,4],[820,3],[390,2],[320,1]]) {
     test('RadioDirect '+familyId+' theme cards match the directory at '+width+'px', async ({page},info) => {
@@ -1537,7 +1570,7 @@ for (const familyId of ['538','veronica']) {
         expect(metrics.overflow).toBe(false);
         expect(metrics.headingSize).toBe('16px');
         expect(metrics.headingWeight).toBe('600');
-        if(width>=761) expect(metrics.heightAligned).toBe(true);
+        if(width>=360) expect(metrics.heightAligned).toBe(true);
         await info.attach('theme-'+familyId+'-'+width+'-'+theme,{
           body:await panel.screenshot({animations:'disabled'}),contentType:'image/png'
         });
@@ -2105,7 +2138,7 @@ test('RadioDirect integrated mobile player preserves playback and fits both them
       expect(geometry.artWidth).toBeCloseTo(Math.min(168,Math.max(112,width*.37)),0);
       expect(geometry.tileCount).toBeGreaterThan(0);
       expect(geometry.minTileHeight).toBeGreaterThanOrEqual(78);
-      expect(geometry.tileMinHeightCSS).toBe('78px');
+      expect(geometry.tileMinHeightCSS).toBe(width>=360?'98px':'78px');
       expect(geometry.playSize).toBe(56);
       expect(geometry.playAligned).toBe(true);
       expect(geometry.below).toBe(true);
@@ -2368,6 +2401,15 @@ test('RadioDirect program and service preferences preserve the play button posit
             if(p) await expect(program).toBeVisible(); else await expect(program).toBeHidden();
             if(s) await expect(services).toBeVisible(); else await expect(services).toBeHidden();
             await unchanged(base,label+' program='+p+' services='+s);
+            if(width<=760&&!s&&!route) {
+              const emptyDivider=await page.locator('.utility-group').evaluate(el=>{
+                const visible=[...el.children].filter(child=>!child.hidden&&child.id!=='musicServiceLinks');
+                const style=getComputedStyle(el);
+                return {empty:visible.length===0,
+                  transparent:style.borderLeftColor==='rgba(0, 0, 0, 0)'&&style.borderTopColor==='rgba(0, 0, 0, 0)'};
+              });
+              if(emptyDivider.empty) expect(emptyDivider.transparent,label+' empty utility divider').toBe(true);
+            }
             if(!p&&!s&&!route&&((native&&width===390)||(!native&&width===1440))){
               await captureRadioDirectSnapshot(page,info,'stable-play-hidden-'+width+'-'+theme);
             }
