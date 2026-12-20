@@ -236,8 +236,16 @@
     }
     .mini-control { width: 44px; height: 44px; }
     .mini-play-button { width: 44px; height: 44px; }
+    :root {
+      --ui-mini-clearance: max(110px, calc(88px + env(safe-area-inset-bottom)));
+    }
     body.mini-player-visible .station-groups {
-      padding-bottom: max(110px, calc(88px + env(safe-area-inset-bottom)));
+      padding-bottom: var(--ui-mini-clearance);
+    }
+    /* Browser scrolling and keyboard navigation must respect the same
+       bottom clearance as the end of the directory. */
+    :root:has(> body.mini-player-visible) {
+      scroll-padding-bottom: var(--ui-mini-clearance);
     }
     .mini-player-main { min-height: 44px; }
 
@@ -342,8 +350,8 @@
         flex-basis: 42px;
       }
       .mini-play-button { width: 44px; height: 44px; }
-      body.mini-player-visible .station-groups {
-        padding-bottom: max(110px, calc(94px + env(safe-area-inset-bottom)));
+      :root {
+        --ui-mini-clearance: max(110px, calc(94px + env(safe-area-inset-bottom)));
       }
     }
     @media (max-width: 360px) {

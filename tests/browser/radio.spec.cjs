@@ -1513,6 +1513,69 @@ test('RadioDirect tablet family names fit and two-column station heights stay co
   expect(await heading.textContent()).toBe('Radio 538\u00a0· themakanalen');
 });
 
+test('RadioDirect narrow single-column cards use their width and retain visible focus', async ({page})=>{
+  await page.setViewportSize({width:320,height:844});
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await seed(page,{'radio-station-id':'538','radio-show-theme-stations':'true'},BRAND);
+  const family=page.locator('.station[data-radio-family="538"]');
+  await family.locator('.station-family-toggle').click();
+  const panel=page.locator('#radioThemePanel-538');
+  await expect(panel).toBeVisible();
+  for(const theme of ['light','dark']){
+    await page.evaluate(theme=>applyTheme(theme,false),theme);
+    for(const tile of [family,panel.locator('.station').first()]){
+      const geometry=await tile.evaluate(el=>{
+        const box=s=>el.querySelector(s).getBoundingClientRect();
+        const logo=box('.station-logo-wrap'), name=box('.station-name-line');
+        const star=box('.favorite-button');
+        const toggle=el.querySelector('.station-family-toggle');
+        const action=toggle?toggle.getBoundingClientRect():star;
+        return {horizontal:logo.right<=name.left+1,
+          nameFits:name.right<=action.left+1,
+          aligned:Math.abs((logo.top+logo.bottom-star.top-star.bottom)/2)<=1,
+          touch:star.width>=44&&star.height>=44&&action.width>=44&&action.height>=44,
+          direction:getComputedStyle(el.querySelector('.station-select')).flexDirection};
+      });
+      expect(geometry).toEqual({horizontal:true,nameFits:true,aligned:true,touch:true,direction:'row'});
+      const star=tile.locator('.favorite-button');
+      await page.keyboard.press('Tab');
+      await star.focus();
+      // Keyboard modality ensures :focus-visible applies across browsers.
+      await expect(star).toBeFocused();
+      await expect(star).toHaveCSS('outline-offset','-3px');
+    }
+  }
+  await panel.locator('.station-theme-close').click();
+  await expect(panel).toBeHidden();
+  await page.setViewportSize({width:390,height:844});
+  await expect(family.locator('.station-select')).toHaveCSS('flex-direction','column');
+});
+
+test('visible miniplayer reserves scroll clearance as well as end-of-list padding', async ({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await seed(page,{'radio-station-id':'538','radio-mini-player-visible':'true'},BRAND);
+  await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));
+  await expect(page.locator('#miniPlayer')).toHaveAttribute('aria-hidden','false');
+  const metrics=await page.evaluate(()=>{
+    const root=document.documentElement;
+    const directory=document.querySelector('.station-groups');
+    const cards=[...document.querySelectorAll('.country-stations > .station')].filter(el=>el.getClientRects().length);
+    const target=cards[Math.floor(cards.length/2)];
+    target.scrollIntoView({block:'end',behavior:'instant'});
+    return {clearance:parseFloat(getComputedStyle(root).scrollPaddingBottom),
+      endPadding:parseFloat(getComputedStyle(directory).paddingBottom),
+      targetBottom:target.getBoundingClientRect().bottom,
+      miniTop:document.getElementById('miniPlayer').getBoundingClientRect().top};
+  });
+  expect(metrics.clearance).toBeGreaterThanOrEqual(110);
+  expect(metrics.clearance).toBe(metrics.endPadding);
+  expect(metrics.targetBottom).toBeLessThanOrEqual(metrics.miniTop+1);
+  await page.evaluate(()=>window.scrollTo(0,0));
+  await expect(page.locator('#miniPlayer')).toHaveAttribute('aria-hidden','true');
+  await expect(page.locator('html')).toHaveCSS('scroll-padding-bottom','auto');
+});
+
 for (const familyId of ['538','veronica']) {
   for (const [width,columns] of [[1440,4],[820,3],[390,2],[320,1]]) {
     test('RadioDirect '+familyId+' theme cards match the directory at '+width+'px', async ({page},info) => {
