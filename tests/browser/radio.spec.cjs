@@ -1369,6 +1369,22 @@ test('theme family on a narrow phone stays usable with clear controls', async ({
   await expect(panel).toBeVisible();
   const close = panel.locator('.station-theme-close');
   await expect(close).toBeVisible();
+  for (const theme of ['light','dark']) {
+    await page.evaluate(theme => applyTheme(theme,false),theme);
+    const surfaces = await panel.evaluate(el => {
+      const tile = el.querySelector('.station:not(.active)');
+      const heading = el.querySelector('.station-theme-heading');
+      const style = getComputedStyle(el);
+      const tileStyle = getComputedStyle(tile);
+      return {
+        separateSurface: style.backgroundColor !== tileStyle.backgroundColor,
+        distinctBorder: style.borderTopColor !== tileStyle.borderTopColor,
+        headingDivider: getComputedStyle(heading).borderBottomStyle === 'solid'
+      };
+    });
+    expect(surfaces).toEqual({separateSurface:true,distinctBorder:true,headingDivider:true});
+    await info.attach('theme-family-320-'+theme,{body:await panel.screenshot({animations:'disabled'}),contentType:'image/png'});
+  }
   const geometry = await panel.evaluate(panel => {
     const rect = el => el.getBoundingClientRect();
     const rows = [...panel.querySelectorAll('.station')].filter(el=>el.getClientRects().length);

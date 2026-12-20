@@ -148,12 +148,22 @@
       from { transform: scaleY(.28); }
       to { transform: scaleY(1); }
     }
+    /* An expanded family is a distinct group, not another station tile.
+       Keep the outline neutral so it cannot be confused with playback. */
+    .station-family-toggle[aria-expanded="true"] {
+      background: var(--panel-hover);
+    }
     .station-theme-panel {
       padding: var(--ui-space-3);
-      border-color: var(--studio-line);
-      border-radius: var(--ui-radius-card);
+      border-color: var(--muted);
+      border-radius: var(--ui-radius-surface);
+      background: var(--bg);
     }
-    .station-theme-heading { margin-bottom: var(--ui-space-2); }
+    .station-theme-heading {
+      margin-bottom: var(--ui-space-3);
+      padding-bottom: var(--ui-space-2);
+      border-bottom: 1px solid var(--studio-line);
+    }
     .station-theme-close {
       min-height: var(--ui-touch-target);
       padding-inline: var(--ui-space-3);
