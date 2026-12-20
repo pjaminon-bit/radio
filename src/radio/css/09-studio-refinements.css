@@ -346,7 +346,9 @@
 :root[data-radio-brand="radiodirect"] :is(button,a,input,summary):focus-visible {
   outline-color:var(--rd-brand-focus);
 }
-:root[data-radio-brand="radiodirect"] .station-select:focus-visible {
+/* Station tiles clip their contents at the rounded edge. Keep focus
+   indicators inside every independent hit area, including mobile stars. */
+:root[data-radio-brand="radiodirect"] .station :is(.station-select,.favorite-button,.station-family-toggle):focus-visible {
   outline:2px solid var(--rd-brand-focus);
   outline-offset:-3px;
 }
@@ -399,6 +401,29 @@
 }
 @media (max-width:359px) {
   :root[data-radio-brand="radiodirect"] :is(.country-stations, .station-theme-grid) { grid-template-columns:minmax(0,1fr); }
+  /* A single full-width card has enough room for the original horizontal
+     logo/name layout. Retain the compact 78px floor and 44px actions. */
+  :root[data-radio-brand="radiodirect"] :is(.country-stations, .station-theme-grid) > .station > .station-select {
+    flex-direction:row;
+    align-items:center;
+    justify-content:flex-start;
+    gap:var(--ui-space-2);
+    padding:10px 56px 10px 12px;
+  }
+  :root[data-radio-brand="radiodirect"] :is(.country-stations, .station-theme-grid) > .station .station-name {
+    flex:1 1 0;
+    width:auto;
+  }
+  :root[data-radio-brand="radiodirect"] .country-stations > .station-family > .station-select {
+    padding-inline-end:100px;
+  }
+  :root[data-radio-brand="radiodirect"] :is(.country-stations, .station-theme-grid) > .station > .favorite-button,
+  :root[data-radio-brand="radiodirect"] .country-stations > .station > .station-family-toggle {
+    top:50%;
+    transform:translateY(-50%);
+  }
+  :root[data-radio-brand="radiodirect"] :is(.country-stations, .station-theme-grid) > .station > .favorite-button { right:6px; }
+  :root[data-radio-brand="radiodirect"] .country-stations > .station > .station-family-toggle { right:50px; }
 }
 
 /* Header and station-level utilities remain secondary to the main play control. */
