@@ -133,7 +133,13 @@ try {
     if ($op === 'analyticsStatus') {
         require_once '/opt/radio/analytics.php';
         session_write_close();
-        respond(200,radioAnalyticsStatus($req['period'] ?? '7'));
+        $analytics=radioAnalyticsStatus($req['period'] ?? '7');
+        if ($analytics['state']==='ready') {
+            // Use the published catalog, not the editor's unpublished draft.
+            $published=json_decode(currentCatalogRow(database())['data'],true,64,JSON_THROW_ON_ERROR);
+            $analytics+=radioAnalyticsGroups($analytics['minutes'],$published['stations']);
+        }
+        respond(200,$analytics);
     }
     if ($op === 'history') respond(200,catalogHistory());
     if (!in_array($op,['publish','restore'],true)) deny(400,'Onbekende actie.');

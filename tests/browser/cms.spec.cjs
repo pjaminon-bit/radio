@@ -111,6 +111,17 @@ async function fixture(page, {mfa=false}={}) {
     }
     if(expired){authenticated=false; return reply({error:'Log opnieuw in.'},401);}
     if(!authenticated)return reply({error:'Log opnieuw in.'},401);
+    if(req.action==='analyticsStatus'){
+      if(req.period==='today') return reply({state:'disabled'});
+      if(req.period==='90') return reply({state:'unavailable'});
+      return reply({state:'ready',summary:{visitors:7,pageviews:10,visits:8},
+        comparison:{visitors:5,pageviews:9,visits:6},active:3,recentListeners:2,
+        listening:{plays:5,minutes:12,switches:1,buffers:0,errors:null},
+        stations:[{label:'/radio/npo1',count:2}],stationsAttribution:{attributed:2,total:5},
+        minutes:[{label:'/radio/npo1',count:8}],minutesAttribution:{attributed:8,total:12},
+        regions:[{label:'Nederland landelijk',count:8}],genres:[],events:[],devices:[],sources:[],
+        browsers:null,countries:[],pages:[{label:'/radio/npo1',count:7}]});
+    }
     if(req.action==='qualityStatus') return reply({state:'ready',runs:[
       {id:42,status:'completed',conclusion:'failure',createdAt:'2026-12-20T20:00:00Z'},
       {id:41,status:'completed',conclusion:'success',createdAt:'2026-12-20T14:00:00Z'}
@@ -725,6 +736,34 @@ test('CMS quality view links observations without changing the catalog',async({p
   await expect(page.locator('#qualityRuns')).toContainText('Geen herhaalde technische afwijking gemeld');
   await page.locator('#qualityRefresh').click();
   await expect(page.locator('#qualityRefresh')).toBeEnabled();
+  expect(f.actions).not.toContain('publish');
+  expect(f.errors).toEqual([]);
+});
+
+test('CMS analytics separates listening, partial attribution and unavailable statistics',async({page})=>{
+  const f=await fixture(page);
+  await page.setViewportSize({width:320,height:844});
+  await page.locator('#editor input[name=name]').fill('Mijn zenderconcept');
+  await page.getByRole('link',{name:'Statistieken',exact:true}).click();
+  await expect(page.locator('#analyticsResults')).toBeVisible();
+  await expect(page.locator('#analyticsSummary')).toContainText('Recent gemeten luisteraars (5 min)');
+  await expect(page.locator('#analyticsSummary dd').last()).toHaveText('2');
+  await expect(page.locator('#analyticsListening')).toContainText('Gemeten zenderwissels');
+  await expect(page.locator('#analyticsStationsCoverage')).toContainText('2 van 5');
+  await expect(page.locator('#analyticsMinutesCoverage')).toContainText('8 van 12');
+  await expect(page.locator('#analyticsBrowsers')).toContainText('Niet beschikbaar');
+  await expect(page.locator('#analyticsGenres')).toContainText('Geen gegevens');
+  await expect(page.locator('#analyticsRegions')).toContainText('Nederland landelijk');
+  await page.locator('#analyticsPeriod').selectOption('today');
+  await expect(page.locator('#analyticsFeedback')).toContainText('nog niet geactiveerd');
+  await expect(page.locator('#analyticsResults')).toBeHidden();
+  await page.locator('#analyticsPeriod').selectOption('90');
+  await expect(page.locator('#analyticsFeedback')).toContainText('niet bereikbaar');
+  await page.locator('#analyticsPeriod').selectOption('30');
+  await expect(page.locator('#analyticsResults')).toBeVisible();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1)).toBe(true);
+  await page.getByRole('link',{name:'Zenders',exact:true}).click();
+  await expect(page.locator('#editor input[name=name]')).toHaveValue('Mijn zenderconcept');
   expect(f.actions).not.toContain('publish');
   expect(f.errors).toEqual([]);
 });

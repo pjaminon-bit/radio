@@ -41,6 +41,78 @@ function radioAnalyticsRows(mixed $value): ?array {
     }
     return $out;
 }
+// Umami 3.4.1 path ranking excludes custom events. Use aggregate event properties.
+function radioAnalyticsStationRows(mixed $value, ?int $total): ?array {
+    if (!is_array($value) || !array_is_list($value)) return null;
+    $out=[];
+    foreach ($value as $row) {
+        if (!is_array($row)) return null;
+        $id=$row['value']??null;
+        $count=radioAnalyticsNumber($row['total']??null);
+        if ($count===null) return null;
+        if (!is_string($id) || !preg_match('/^[a-z0-9][a-z0-9_-]{0,63}$/D',$id)) continue;
+        $out[]=['label'=>'/radio/'.$id,'count'=>$count];
+    }
+    usort($out,fn($a,$b)=>$b['count']<=>$a['count'] ?: strcmp($a['label'],$b['label']));
+    // Existing events may predate the station property. Missing attribution is not zero listening.
+    if (!$out && ($total===null || $total>0)) return null;
+    return array_slice($out,0,50);
+}
+function radioAnalyticsEventCount(?array $rows, string $event): ?int {
+    if ($rows===null) return null;
+    foreach ($rows as $row) if ($row['label']===$event) return $row['count'];
+    return count($rows)<50 ? 0 : null;
+}
+function radioAnalyticsAttribution(?array $rows, ?int $total): ?array {
+    if ($rows===null || $total===null) return null;
+    $attributed=array_sum(array_column($rows,'count'));
+    return is_int($attributed) && $attributed<=$total ? ['attributed'=>$attributed,'total'=>$total] : null;
+}
+function radioAnalyticsGroups(?array $rows, array $stations): array {
+    if ($rows===null) return ['regions'=>null,'genres'=>null];
+    $byId=array_column($stations,null,'id');
+    $regions=[]; $genres=[];
+    $regionLabels=['NL'=>'Nederland landelijk','LOCAL_NL'=>'Nederland regionaal','BE'=>'België'];
+    $genreLabels=seoGenreLabels();
+    foreach ($rows as $row) {
+        $id=substr($row['label'],7);
+        $station=$byId[$id]??null;
+        $region=$regionLabels[$station['country']??'']??'Onbekende zendergroep';
+        $regions[$region]=($regions[$region]??0)+$row['count'];
+        $labels=$station ? array_values(array_intersect_key($genreLabels,array_flip(seoStationGenres($station)))) : [];
+        if (!$labels) $labels=['Geen genre-indeling'];
+        foreach ($labels as $label) $genres[$label]=($genres[$label]??0)+$row['count'];
+    }
+    $rank=static function(array $counts): array {
+        arsort($counts,SORT_NUMERIC); $out=[];
+        foreach ($counts as $label=>$count) $out[]=['label'=>$label,'count'=>$count];
+        return $out;
+    };
+    return ['regions'=>$rank($regions),'genres'=>$rank($genres)];
+}
+function radioAnalyticsResult(array $results): array {
+    $summary=[]; $comparison=[];
+    foreach (['pageviews','visitors','visits','bounces','totaltime'] as $name) {
+        $summary[$name]=radioAnalyticsNumber($results['summary'][$name]??null);
+        $comparison[$name]=radioAnalyticsNumber($results['summary']['comparison'][$name]??$results['summary'][$name]['prev']??null);
+    }
+    if ($summary['visitors']===null || $summary['pageviews']===null) return ['state'=>'unavailable'];
+    $out=['state'=>'ready','summary'=>$summary,'comparison'=>$comparison,
+        'active'=>radioAnalyticsNumber($results['active']['visitors']??$results['active'][0]['x']??null),
+        'recentListeners'=>radioAnalyticsNumber($results['recentListeners']['data']['visitors']??null)];
+    foreach (['events','devices','sources','browsers','countries','pages'] as $name)
+        $out[$name]=radioAnalyticsRows($results[$name]??null);
+    if ($out['pages']!==null) $out['pages']=array_values(array_filter($out['pages'],
+        fn($row)=>preg_match('~^/(?:radio/[a-z0-9][a-z0-9_-]{0,63}|[a-z0-9-]{1,80})?/?$~D',$row['label'])));
+    $out['listening']=[];
+    foreach (['plays'=>'radio_play','minutes'=>'radio_minute','switches'=>'radio_switch','buffers'=>'radio_buffer','errors'=>'radio_stream_error'] as $key=>$event)
+        $out['listening'][$key]=radioAnalyticsEventCount($out['events'],$event);
+    foreach (['stations'=>'plays','minutes'=>'minutes'] as $name=>$key) {
+        $out[$name]=radioAnalyticsStationRows($results[$name]??null,$out['listening'][$key]);
+        $out[$name.'Attribution']=radioAnalyticsAttribution($out[$name],$out['listening'][$key]);
+    }
+    return $out;
+}
 function radioAnalyticsStatus(mixed $period): array {
     $c=radioAnalyticsConfig();
     if (!$c) return ['state'=>'disabled'];
@@ -55,13 +127,18 @@ function radioAnalyticsStatus(mixed $period): array {
     if ($period!=='today') $start=$start->modify('-'.((int)$period-1).' days');
     $query=['startAt'=>$start->getTimestamp()*1000,'endAt'=>$now->getTimestamp()*1000,'timezone'=>'Europe/Amsterdam'];
     $root=$origin.'/api/websites/'.$c['website'];
+    $recent=['startAt'=>$query['endAt']-300000,'endAt'=>$query['endAt'],'timezone'=>'Europe/Amsterdam'];
     // Concurrent bounded reads: no locks across external calls; do not expose upstream errors or tokens.
     $spec=[
         'summary'=>['stats',$query],
         'active'=>['active',[]],
         'events'=>['metrics',$query+['type'=>'event','limit'=>50]],
-        'stations'=>['metrics',$query+['type'=>'path','event'=>'radio_play','eventType'=>2,'limit'=>50]],
-        'minutes'=>['metrics',$query+['type'=>'path','event'=>'radio_minute','eventType'=>2,'limit'=>50]],
+        'stations'=>['event-data/values',$query+['eventName'=>'radio_play','propertyName'=>'station']],
+        'minutes'=>['event-data/values',$query+['eventName'=>'radio_minute','propertyName'=>'station']],
+        'recentListeners'=>['events/stats',$recent+['event'=>'radio_minute','eventType'=>2]],
+        'browsers'=>['metrics',$query+['type'=>'browser','limit'=>10]],
+        'countries'=>['metrics',$query+['type'=>'country','limit'=>15]],
+        'pages'=>['metrics',$query+['type'=>'path','limit'=>30]],
         'devices'=>['metrics',$query+['type'=>'device','limit'=>10]],
         'sources'=>['metrics',$query+['type'=>'referrer','limit'=>15]],
     ];
@@ -91,12 +168,5 @@ function radioAnalyticsStatus(mixed $period): array {
         foreach ($handles as $ch) {curl_multi_remove_handle($multi,$ch);curl_close($ch);}
         curl_multi_close($multi);
     }
-    $summary=[];
-    foreach (['pageviews','visitors','visits','bounces','totaltime'] as $name)
-        $summary[$name]=radioAnalyticsNumber($results['summary'][$name]??null);
-    if ($summary['visitors']===null || $summary['pageviews']===null) return ['state'=>'unavailable'];
-    $out=['state'=>'ready','summary'=>$summary,
-        'active'=>radioAnalyticsNumber($results['active']['visitors']??$results['active'][0]['x']??null)];
-    foreach (['events','stations','minutes','devices','sources'] as $name) $out[$name]=radioAnalyticsRows($results[$name]??null);
-    return $out;
+    return radioAnalyticsResult($results);
 }

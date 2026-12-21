@@ -86,12 +86,21 @@ header('X-Robots-Tag: noindex, nofollow');
 <p id="analyticsFeedback" role="status" aria-live="polite"></p>
 <div id="analyticsResults" hidden>
 <dl class="analytics-metrics" id="analyticsSummary"></dl>
-<h3>Zenders · gestarte streams</h3><dl class="analytics-metrics" id="analyticsStations"></dl>
-<h3>Zenders · gemeten luisterminuten</h3><dl class="analytics-metrics" id="analyticsMinutes"></dl>
+<h3>Vorige vergelijkbare periode</h3><dl class="analytics-metrics" id="analyticsComparison"></dl>
+<h3>Luistergedrag · geselecteerde periode</h3><dl class="analytics-metrics" id="analyticsListening"></dl>
+<small>Een streamstart omvat ook hervatten na pauze. Een zenderwissel is een andere daadwerkelijk gestarte zender binnen dezelfde pagina. Volledige waargenomen minuten zijn geen totale luistertijd.</small>
+<h3>Zenders · gestarte streams (top 50)</h3><p class="muted" id="analyticsStationsCoverage"></p><dl class="analytics-metrics" id="analyticsStations"></dl>
+<h3>Zenders · gemeten luisterminuten (top 50)</h3><p class="muted" id="analyticsMinutesCoverage"></p><dl class="analytics-metrics" id="analyticsMinutes"></dl>
+<h3>Luisterminuten per zendergroep</h3><dl class="analytics-metrics" id="analyticsRegions"></dl>
+<h3>Luisterminuten per genre</h3><dl class="analytics-metrics" id="analyticsGenres"></dl>
+<small>Indeling van de getoonde top 50 volgens de huidige gepubliceerde catalogus. Genres kunnen overlappen; tel ze niet op. Historische gebeurtenissen zonder zenderkenmerk ontbreken in deze indeling.</small>
 <h3>Gebeurtenissen</h3><dl class="analytics-metrics" id="analyticsEvents"></dl>
 <h3>Apparaten</h3><dl class="analytics-metrics" id="analyticsDevices"></dl>
-<h3>Herkomst</h3><dl class="analytics-metrics" id="analyticsSources"></dl>
-<small>Actieve bezoekers zijn bezoekers met recente activiteit, niet noodzakelijk actieve luisteraars. Luisterminuten zijn volledige gemeten minuten; korte sessies en onderbroken metingen ontbreken.</small>
+<h3>Browsers</h3><dl class="analytics-metrics" id="analyticsBrowsers"></dl>
+<h3>Landen van bezoekers (schatting)</h3><dl class="analytics-metrics" id="analyticsCountries"></dl>
+<h3>Populaire pagina's · bezoekers</h3><dl class="analytics-metrics" id="analyticsPages"></dl>
+<h3>Externe herkomst</h3><dl class="analytics-metrics" id="analyticsSources"></dl>
+<small>Recent actieve bezoekers en gemeten luisteraars in de laatste vijf minuten staan los van de gekozen periode. Het zijn schattingen, geen gelijktijdige verbindingen. Korte sessies, geblokkeerde metingen en Cast/AirPlay ontbreken geheel of gedeeltelijk.</small>
 </div></section>
 <section data-view="zenderkwaliteit" hidden aria-labelledby="qualityTitle">
 <h2 id="qualityTitle">Zenderkwaliteit</h2>
