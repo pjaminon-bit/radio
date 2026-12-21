@@ -805,7 +805,7 @@ if (location.protocol === 'https:') {
   location.replace(secure.href);
 }
 
-const analyticsLabels = {radio_play:'Gestarte streams',radio_minute:'Gemeten luisterminuten',
+const analyticsLabels = {radio_play:'Gestarte streams',radio_minute:'Gemeten luisterminuten',radio_switch:'Zenderwissels',
   radio_buffer:'Buffergebeurtenissen',radio_stream_error:'Streamfouten',
   feature_search:'Zoeken',feature_audio_route:'Audio-uitvoer',feature_spotify:'Spotify',
   feature_apple_music:'Apple Music',feature_deezer:'Deezer',feature_tidal:'Tidal',
@@ -814,7 +814,7 @@ function analyticsRows(id, rows, station=false) {
   const panel=byId(id); panel.replaceChildren();
   if (!Array.isArray(rows) || !rows.length) {
     const note=document.createElement('div'), label=document.createElement('dt'), value=document.createElement('dd');
-    label.textContent=rows===null?'Niet beschikbaar':'Geen gegevens'; value.textContent='—';
+    label.textContent=!Array.isArray(rows)?'Niet beschikbaar':'Geen gegevens'; value.textContent='—';
     note.append(label,value); panel.append(note); return;
   }
   for (const row of rows) {
@@ -825,6 +825,11 @@ function analyticsRows(id, rows, station=false) {
     value.textContent=typeof row.count==='number'?cacheNumbers.format(row.count):'—';
     group.append(label,value); panel.append(group);
   }
+}
+function analyticsCoverage(id, coverage) {
+  byId(id).textContent=coverage
+    ? cacheNumbers.format(coverage.attributed)+' van '+cacheNumbers.format(coverage.total)+' gebeurtenissen in deze top 50.'
+    : 'Dekking onbekend; oudere gebeurtenissen zonder zenderkenmerk zijn niet toegewezen.';
 }
 async function updateAnalyticsPanel() {
   const refresh=byId('analyticsRefresh'), period=byId('analyticsPeriod'), feedback=byId('analyticsFeedback');
@@ -840,10 +845,25 @@ async function updateAnalyticsPanel() {
     const s=data.summary;
     analyticsRows('analyticsSummary',[
       {label:'Unieke bezoekers (schatting)',count:s.visitors},{label:'Paginaweergaven',count:s.pageviews},
-      {label:'Bezoeken',count:s.visits},{label:'Recent actieve bezoekers',count:data.active}
+      {label:'Bezoeken',count:s.visits},{label:'Recent actieve bezoekers (5 min)',count:data.active},
+      {label:'Recent gemeten luisteraars (5 min)',count:data.recentListeners}
+    ]);
+    analyticsRows('analyticsComparison',[
+      {label:'Unieke bezoekers (schatting)',count:data.comparison?.visitors},
+      {label:'Paginaweergaven',count:data.comparison?.pageviews},{label:'Bezoeken',count:data.comparison?.visits}
+    ]);
+    const listening=data.listening||{};
+    analyticsRows('analyticsListening',[
+      {label:'Gestarte streams',count:listening.plays},{label:'Gemeten luisterminuten',count:listening.minutes},
+      {label:'Gemeten zenderwissels',count:listening.switches},{label:'Buffergebeurtenissen',count:listening.buffers},
+      {label:'Streamfouten',count:listening.errors}
     ]);
     analyticsRows('analyticsStations',data.stations,true); analyticsRows('analyticsMinutes',data.minutes,true);
-    analyticsRows('analyticsEvents',data.events); analyticsRows('analyticsDevices',data.devices); analyticsRows('analyticsSources',data.sources);
+    analyticsCoverage('analyticsStationsCoverage',data.stationsAttribution);
+    analyticsCoverage('analyticsMinutesCoverage',data.minutesAttribution);
+    for (const [id,key] of [['Regions','regions'],['Genres','genres'],['Events','events'],['Devices','devices'],
+      ['Browsers','browsers'],['Countries','countries'],['Pages','pages'],['Sources','sources']])
+      analyticsRows('analytics'+id,data[key]);
     byId('analyticsResults').hidden=false; feedback.textContent='Bijgewerkt om '+new Intl.DateTimeFormat('nl-NL',{timeStyle:'short'}).format(new Date())+'.';
   } catch {feedback.textContent='Statistieken konden niet worden opgehaald. Probeer opnieuw.';}
   finally {refresh.disabled=period.disabled=false;}

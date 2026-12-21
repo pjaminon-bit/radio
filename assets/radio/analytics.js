@@ -8,6 +8,7 @@
   const privacySignal = () => navigator.globalPrivacyControl === true ||
     navigator.doNotTrack === '1' || window.doNotTrack === '1';
   let optedOut = false;
+  let lastMeasuredStation = '';
   try { optedOut = localStorage.getItem(preference) === '1'; } catch { optedOut = true; }
   const enabled = () => !optedOut && !privacySignal() && navigator.onLine !== false;
   if (checkbox) {
@@ -17,11 +18,12 @@
       optedOut = checkbox.checked;
       try { localStorage.setItem(preference, optedOut ? '1' : '0'); }
       catch { optedOut = true; checkbox.checked = true; }
+      lastMeasuredStation = '';
       resetPlayback();
     });
   }
   window.addEventListener('storage', e => {
-    if (e.key === preference) { optedOut = e.newValue === '1'; if (checkbox) checkbox.checked = optedOut || privacySignal(); resetPlayback(); }
+    if (e.key === preference) { optedOut = e.newValue === '1'; if (checkbox) checkbox.checked = optedOut || privacySignal(); lastMeasuredStation = ''; resetPlayback(); }
   });
   const cleanPath = () => /^\/(?:radio\/[a-z0-9_-]{1,64}|[a-z0-9-]{1,80})?\/?$/.test(location.pathname) ? location.pathname : '/';
   let referrer = '';
@@ -59,7 +61,15 @@
       const id=stationId(); if (!id) return;
       if (playingId!==id) resetPlayback();
       playingId=id; observedTime=media.currentTime; playing=true; buffered=false;
-      if (!started) { send('radio_play',stationPath(id)); started=true; }
+      if (!started) {
+        if (enabled()) {
+          // The same station ID already exists in the event path.
+          send('radio_play',stationPath(id),{station:id});
+          if (lastMeasuredStation && lastMeasuredStation!==id) send('radio_switch',stationPath(id));
+          lastMeasuredStation=id;
+        } else lastMeasuredStation='';
+        started=true;
+      }
     });
     for (const event of ['waiting','stalled']) media.addEventListener(event, () => {
       if (playing && playingId && !buffered) { send('radio_buffer',stationPath(playingId)); buffered=true; }
@@ -79,7 +89,7 @@
     if (!media || !enabled() || !playing || media.paused || media.seeking || media.readyState<3 || stationId()!==playingId) return;
     const time=media.currentTime, delta=time-observedTime; observedTime=time;
     if (delta>0 && delta<=10) seconds+=delta;
-    if (seconds>=60) { seconds-=60; send('radio_minute',stationPath(playingId)); }
+    if (seconds>=60) { seconds-=60; send('radio_minute',stationPath(playingId),{station:playingId}); }
   },5000);
   // Fixed allowlist; never read search terms or destinations.
   const buttons = {

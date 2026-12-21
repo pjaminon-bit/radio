@@ -2,15 +2,15 @@
 
 Bijgewerkt: 21 december 2026. Productie: https://radiodirect.nl. Repository: pjaminon-bit/radio.
 
-## Status bij start fase 3
+## Status bij start fase 4
 
 | Fase | Status | Bewijs / vervolg |
 | --- | --- | --- |
 | Layout | Bevroren | PR #119, merge ec2f508d1fad8353731bb36fbd0976fda4c789fb. Geen wijzigingen in openbare CSS, typografie, geometrie, breakpoints, animaties of bediening. |
 | 1 Zenderkwaliteit | Inventarisatie klaar; beoordeling open | Beoordeel eerste live meetrapport (streams, metadata, programma, logo en albumart); geen beschikbaarheid afleiden uit fixtures. |
 | 2 Performance | Afgerond en live bevestigd | PR #121, head 00ccc98d16e235494593e3bd3fa366d684f9a232, merge 1fd64568a1f211490c0f173f4489d2aca7d88709. PR-run 50781225192 groen (22 unit- en 393 browsertests volgens faseoverdracht). Main-run 50783939127 groen, identieke geteste tree hergebruikt; Coolify-trigger en live check geslaagd 10:50:26 UTC. Live GET radio-version.json: build-d0bd2808c826, versie 20261221-105018. |
-| 3 SEO | In review, niet gemerged | Branch seo/phase-3; deze audit en gerichte fixes. CI en productievalidatie op definitieve head nog vereist. Leg PR-nummer en uiteindelijke merge-evidence vast bij vervolg. |
-| 4 Statistieken | Open | Inventariseer bestaande Umami/analytics-integratie en beheer vóór wijzigingen. Luistergedrag, populariteit, inzichtelijke statistieken, privacy en dataminimalisatie. |
+| 3 SEO | Afgerond en live bevestigd | PR #122, head 0eea980f3b5623b39611050a7340836b3f2353fe, merge fd2ba3e9c12166885b0bda8b670474eeff106478. PR-run 50786766490 groen (22 unit, 393 browser); main-run 50795988588 groen, Coolify en live fingerprint bevestigd 12:03:22 UTC. Live build-c705aba980c3, versie 20261221-120310, sitemap 141 URL's en 538/social steekproef OK. GSC/Bing, CWV en edge-headers niet geverifieerd. |
+| 4 Statistieken | In review, niet gemerged | Branch analytics/phase-4. Bestaande Umami-koppeling hergebruikt, aangetoonde fout met zenderaggregatie hersteld; statistieken en regressietests uitgebreid. CI en live validatie vereist. |
 | 5 Betrouwbaarheid | Monitoring ingericht, beoordeling open | PR #120, merge ebdc9682ba9f4c022a31f2f22e4043b1238bd583. Vier meetrondes per dag, Beheer → Zenderkwaliteit. Beoordeel live rapporten en los bewezen problemen op. |
 | 6 Beheer | Open | Volledige CMS UX/design/toegankelijkheid/functionele audit, bestaande componenten behouden. |
 
@@ -33,6 +33,14 @@ Bron: actuele main hierboven, cms/seo.php, cms/seo-audit.php, player.php, .htacc
 - Bewerk bronnen onder src/radio en regenereer radio.html wanneer relevant; geen wijziging van deze bestanden in fase 3. Behoud ononderbroken audio bij navigatie, gebruikersvoorkeuren, CMS-catalogus en IDs, geen data-/volume-aanpassing. Nooit automatisch mergen; CI op actuele head moet groen zijn. Na merge: exacte main-run, Coolify-trigger en overeenkomende live fingerprint, sitemap en gewijzigde SEO-contracten verifiëren.
 - Geen GSC/Bing- of andere accountwijzigingen, externe notificaties, toegangswijzigingen of nieuwe dependencies uitgevoerd.
 
+## Fase 4 – statistieken en Umami (21 december 2026)
+
+- Audit: cms/analytics.php, assets/radio/analytics.js, beheer/index.php, beheer/beheer.js, beheer/api.php, deploy/umami.md en compose, bestaande PHP- en browsertests. De live privacyverklaring vermeldt nog geen analyticscode; de openbare heartbeat van de voorgestelde analytics-host kon niet worden opgehaald. Operatorconfiguratie, werkelijk geïnstalleerde Umami-versie, API-key, aantallen, CORS en retentie zijn niet geverifieerd. Geen productieconfiguratie gewijzigd of collectie geactiveerd.
+- Bewezen compatibiliteitsfout: in Umami v3.4.1 route metrics en getPageviewMetrics.ts worden custom events expliciet uitgesloten door event_type NOT IN (2,5). Bestaande zender-rankings via type=path/eventType=2 zijn daarom niet betrouwbaar. Gebruik event-data/values voor dezelfde zender-ID als aggregate property; oude events zonder property blijven in algemene totalen, niet in zenderverdeling. Geen historische data gereconstrueerd. Bron: https://github.com/umami-software/umami/tree/v3.4.1/src/queries/sql .
+- Uitbreiding: vergelijking vorige periode, complete gemeten luisterminuten, starts inclusief hervatten, gemeten zenderwissels binnen de pagina, buffering/fouten, recent gemeten luisteraars (unieke Umami-bezoekers met minute-event in vijf minuten; geen aantal gelijktijdige streams), browsers, landen, pagina's en zendergroep/genre-indeling van de top 50. Laat dekking, ontbrekende data, overlap genres en tijdvenster zien. Geen individuele bezoekers, replay, fingerprinting, nieuwe opslag, extra externe executable code of persoons-/sessie-API. Gebruik bestaande parallelle, begrensde, server-side API-requests en afgeschermde beheerroute; geen sleutel in browser. Publieke HTML/CSS, audio, catalogus en voorkeuren ongewijzigd.
+- Tests: regressies in bestaande PHP-tests voor upstream shapes, incomplete data en toerekening; Node VM-test van daadwerkelijke standalone collector zonder externe requests; CMS browserfixture voor perioden, deels ontbrekende statistieken, disabled/unavailable, mobiel en conceptbehoud. Volledige CI vereist; connector-only, geen lokale volledige Docker/browseruitvoering. Werkelijke collector en API pas verifieerbaar na operatorconfiguratie en privacycontrole.
+- Skills: radio-design, functional-contract, quality-gate, ECC coding-standards, tdd-workflow, search-first, API-design, security-review, verification-loop; bestaande CMS componenten, relevante interface-design, baseline-ui, accessibility, better-ui en frontend-ui-engineering-richtlijnen. Geen dependencies of CI-versoepeling.
+
 ## Volgende fase
 
-Na groene CI en gebruikersmerge van fase 3: valideer productie, actualiseer dit document en start fase 4 alleen vanuit actuele main. Lees bestaande analytics/Umami code en documentatie; beoordeel huidige gegevens en privacy, bepaal welke metingen ontbreken, voeg alleen aantoonbaar zinvolle beheerstatistieken toe, geen wijzigingen aan de publieke layout. Behoud opt-in/beleid en vermijd persoonlijke luisterprofielen. Leg tests, bewijs en openstaande beperkingen vast. Daarna fase 5 live meetrapporten (inclusief fase 1) en fase 6 CMS-audit.
+Na groene CI en gebruikersmerge van fase 4: controleer exacte main-run, Coolify en live build, bevestig openbare privacy-status en actualiseer dit document bij de volgende wijziging. Als Umami nog niet geactiveerd is: volg deploy/umami.md, laat de operator de bestaande resource en privacygrondslag/retentie controleren en valideer de echte metingen uitsluitend met toestemming. Daarna fase 5: beoordeel daadwerkelijke live zenderkwaliteitsrapporten van fase 1 en 5, herstel alleen reproduceerbare problemen; behoud layout en audio. Fase 6: CMS-audit.

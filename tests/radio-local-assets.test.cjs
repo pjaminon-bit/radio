@@ -567,3 +567,33 @@ test('unchanged miniplayer source values do not produce DOM writes', () => {
   for(let i=0;i<60;i++)sync();
   assert.equal(writes,0,'60 unchanged fallback synchronizations');
 });
+
+// Exercise the actual standalone collector without contacting an analytics host.
+test('analytics attributes measured playback and switches without personal identifiers', () => {
+  const vm=require('node:vm');
+  const source=fs.readFileSync(path.join(root,'assets/radio/analytics.js'),'utf8');
+  function run(privacy={}) {
+    const payloads=[], intervals=[], handlers={};
+    const media={currentTime:0,paused:false,seeking:false,readyState:4,
+      addEventListener:(name,fn)=>{handlers[name]=fn;}};
+    const ctx={document:{currentScript:{dataset:{host:'radiodirect.nl',collector:'https://analytics.example.invalid/api/send',website:'fixture'}},
+      referrer:'https://example.invalid/path?secret=1',
+      getElementById:id=>id==='audio'?media:null,addEventListener:()=>{}},
+      location:{hostname:'radiodirect.nl',pathname:'/radio/kink',search:'?secret=1'},
+      navigator:{language:'nl-NL',...privacy},window:{addEventListener:()=>{}},
+      localStorage:{getItem:()=>null},URL,fetch:(_url,options)=>{payloads.push(JSON.parse(options.body).payload);return Promise.resolve();},
+      setInterval:fn=>{intervals.push(fn);},stations:[{id:'kink'},{id:'stubru'}],currentIndex:0,radioAwaitingStation:false};
+    vm.createContext(ctx);vm.runInContext(source,ctx);
+    handlers.playing();
+    for(let i=0;i<12;i++){media.currentTime+=5;intervals[0]();}
+    handlers.pause();ctx.currentIndex=1;media.currentTime=0;handlers.playing();
+    return payloads;
+  }
+  const payloads=run();
+  assert.deepEqual(payloads.filter(p=>p.name==='radio_play').map(p=>p.data.station),['kink','stubru']);
+  assert.deepEqual(payloads.filter(p=>p.name==='radio_minute').map(p=>p.data.station),['kink']);
+  assert.equal(payloads.filter(p=>p.name==='radio_switch').length,1);
+  assert.ok(payloads.every(p=>p.referrer==='https://example.invalid' && !p.url.includes('?') && !('distinctId' in p)));
+  assert.equal(run({globalPrivacyControl:true}).length,0);
+  assert.equal(run({doNotTrack:'1'}).length,0);
+});
