@@ -2989,3 +2989,21 @@ test('sleep countdown creates and releases exactly one active interval',async({p
   expect(await count()).toBe(0);
   await expect(page.locator('#sleepButton')).toBeHidden();
 });
+
+// Exercise the real monitoring bootstrap against the isolated published player;
+// this is not a production network or stream test.
+test('quality monitor recognizes the published player and catalog',async({page})=>{
+  const {auditPageReady,readPublicCatalog}=require('../../scripts/radio-quality.cjs');
+  expect(BRAND,'isolated RadioDirect fixture').toBeTruthy();
+  const response=await page.goto(new URL('/',BRAND).href);
+  expect(response.ok()).toBe(true);
+  await page.waitForFunction(auditPageReady);
+  const catalog=await page.evaluate(readPublicCatalog);
+  expect(catalog.rows.length).toBeGreaterThan(0);
+  const ids=catalog.rows.map(row=>row.id);
+  expect(new Set(ids).size).toBe(ids.length);
+  expect(ids).toContain('npo1');
+  expect(ids).toContain('stubru');
+  expect(catalog.rows.every(row=>Object.keys(row).sort().join(',')==='country,id,name')).toBe(true);
+  expect(await page.locator('#audio').getAttribute('src')).toBeNull();
+});
