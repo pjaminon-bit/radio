@@ -18,6 +18,11 @@ Lees bij visuele wijzigingen ook `.agents/skills/frontend-design/SKILL.md` en `.
 
 Lees bij zoekmachineoptimalisatie ook [.agents/skills/radio-seo/SKILL.md](.agents/skills/radio-seo/SKILL.md). Deze verwijst naar de opgenomen upstream SEO-skills en de toepasselijke RADIO-regels.
 
+## Layoutfreeze (RadioDirect)
+
+- De publieke RadioDirect-layout is goedgekeurd op merge `ec2f508d1fad8353731bb36fbd0976fda4c789fb` (PR #119). Bevroren: typografie, kleuren, logo- en tegelafmetingen, grid/breakpoints, playergeometrie, bediening, miniplayer, instellingenpresentatie en animaties.
+- Geen visuele optimalisaties of herinrichting meer zonder expliciete opdracht. Alleen aantoonbare regressies mogen gericht worden hersteld, met behoud van de goedgekeurde eindgeometrie en een regressietest. Zenderkwaliteit, SEO, performance en beheer mogen de publieke layout niet wijzigen.
+
 ## Radio bronbestanden
 
 - `src/radio/template.html`, `src/radio/css/` en `src/radio/js/` zijn de bewerkbare bronnen.

@@ -37,7 +37,7 @@ jobs:
       - name: Verify generated radio source and inline JavaScript
         if: steps.reuse.outputs.reused != 'true'
         run: node scripts/build-radio.cjs --check
-      - run: node --test tests/radio-local-assets.test.cjs
+      - run: node --test tests/radio-local-assets.test.cjs tests/radio-quality.test.cjs
         if: steps.reuse.outputs.reused != 'true'
       - run: docker build --pull -t radiodirect-ci .
         if: steps.reuse.outputs.reused != 'true'
@@ -46,6 +46,7 @@ jobs:
         run: |
           docker run --rm radiodirect-ci sh -ec 'for f in *.php beheer/*.php /opt/radio/*.php; do php -l "$f"; done'
           docker run --rm -v "$PWD:/app:ro" -w /app radiodirect-ci php tests/analytics.php
+          docker run --rm -v "$PWD:/app:ro" -w /app radiodirect-ci php tests/radio-quality-status.php
           node --check assets/radio/analytics.js
           docker run --rm -v "$PWD:/app:ro" -w /app radiodirect-ci php tests/radio-catalog.php
           docker run --rm -v "$PWD:/app:ro" -w /app radiodirect-ci php tests/radio-history.php

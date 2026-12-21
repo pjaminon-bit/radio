@@ -111,6 +111,10 @@ async function fixture(page, {mfa=false}={}) {
     }
     if(expired){authenticated=false; return reply({error:'Log opnieuw in.'},401);}
     if(!authenticated)return reply({error:'Log opnieuw in.'},401);
+    if(req.action==='qualityStatus') return reply({state:'ready',runs:[
+      {id:42,status:'completed',conclusion:'failure',createdAt:'2026-12-20T20:00:00Z'},
+      {id:41,status:'completed',conclusion:'success',createdAt:'2026-12-20T14:00:00Z'}
+    ]});
     if(req.action==='auditStatus') return reply(auditLog);
     if(req.action==='saveAudit'){
       if(req.revision!==auditLog.revision) return reply({error:'Versieconflict'},409);
@@ -708,6 +712,19 @@ test('CMS displays runtime controls and saves log retention independently',async
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1)).toBe(true);
   await page.getByRole('link',{name:'Zenders',exact:true}).click();
   await expect(page.locator('#editor input[name=name]')).toHaveValue('Mijn zenderconcept');
+  expect(f.actions).not.toContain('publish');
+  expect(f.errors).toEqual([]);
+});
+
+test('CMS quality view links observations without changing the catalog',async({page})=>{
+  const f=await fixture(page);
+  await page.getByRole('link',{name:'Zenderkwaliteit',exact:true}).click();
+  await expect(page.locator('#qualityRuns')).toBeVisible();
+  await expect(page.locator('#qualityRuns')).toContainText('Afwijkingen of meetfout');
+  await expect(page.locator('#qualityRuns a').first()).toHaveAttribute('href','https://github.com/pjaminon-bit/radio/actions/runs/42');
+  await expect(page.locator('#qualityRuns')).toContainText('Geen herhaalde technische afwijking gemeld');
+  await page.locator('#qualityRefresh').click();
+  await expect(page.locator('#qualityRefresh')).toBeEnabled();
   expect(f.actions).not.toContain('publish');
   expect(f.errors).toEqual([]);
 });

@@ -21,7 +21,7 @@ function publication() {
   byId('publicationPanel').dataset.state = busy ? 'busy' : dirty ? 'draft' : 'published';
   const label=busy ? 'Publicatie verwerken…' : dirty ? 'Ongepubliceerde wijzigingen' : 'Gepubliceerde versie ' + revision;
   if(byId('publication').textContent!==label) byId('publication').textContent=label;
-  const localView=['#statistieken','#beveiliging','#analytics'].includes(location.hash);
+  const localView=['#statistieken','#beveiliging','#analytics','#zenderkwaliteit'].includes(location.hash);
   byId('publicationHint').textContent=localView
     ? 'Alleen voor zenders en publieke spelerinstellingen; gebruik de afzonderlijke opslaanknoppen voor serverinstellingen.'
     : dirty ? 'Je concept is nog niet live. Huidige publicatie: versie '+revision+'.'
@@ -39,7 +39,7 @@ async function request(action, data={}) {
   const response = await fetch('api.php',{...options, cache:'no-store', credentials:'same-origin'});
   const result = await response.json();
   if (!response.ok) {
-    if ((response.status===401 || response.status===403) && ['publish','history','restore','cacheStatus','saveCache','seoAudit','securityStatus','saveSecurity','auditStatus','saveAudit','analyticsStatus'].includes(action)) {
+    if ((response.status===401 || response.status===403) && ['publish','history','restore','cacheStatus','saveCache','seoAudit','securityStatus','saveSecurity','auditStatus','saveAudit','analyticsStatus','qualityStatus'].includes(action)) {
       const session=await request();
       csrf=session.csrf;
       configureLoginMfa(session);
@@ -622,6 +622,7 @@ function showManagementView() {
   if (view === 'seo') updateSeoOverview();
   if (view === 'historie') void refreshHistory();
   if (view === 'analytics') void updateAnalyticsPanel();
+  if (view === 'zenderkwaliteit') void updateQualityPanel();
   if (view === 'statistieken' && !cacheSettings) void updateCachePanel();
   if (view === 'beveiliging') {
     if (!securityState) void updateSecurityPanel();
@@ -849,3 +850,33 @@ async function updateAnalyticsPanel() {
 }
 byId('analyticsRefresh').addEventListener('click',()=>void updateAnalyticsPanel());
 byId('analyticsPeriod').addEventListener('change',()=>void updateAnalyticsPanel());
+
+async function updateQualityPanel() {
+  const refresh=byId('qualityRefresh'), feedback=byId('qualityFeedback'), list=byId('qualityRuns');
+  if(refresh.disabled)return;
+  refresh.disabled=true;
+  list.hidden=true;
+  list.replaceChildren();
+  feedback.textContent='Controlestatus ophalen…';
+  try {
+    const data=await request('qualityStatus');
+    if(data.state!=='ready'){
+      feedback.textContent=data.state==='empty'?'Er is nog geen controle uitgevoerd.':'Controlestatus niet beschikbaar. Open de rapporten rechtstreeks of probeer opnieuw.';
+      return;
+    }
+    const labels={success:'Geen herhaalde technische afwijking gemeld',failure:'Afwijkingen of meetfout: bekijk rapport',cancelled:'Geannuleerd',timed_out:'Time-out van meetronde'};
+    for(const run of data.runs){
+      const group=document.createElement('div'), label=document.createElement('dt'), value=document.createElement('dd');
+      const link=document.createElement('a');
+      label.textContent=cacheDates.format(new Date(run.createdAt));
+      link.href='https://github.com/pjaminon-bit/radio/actions/runs/'+run.id;
+      link.target='_blank'; link.rel='noopener noreferrer';
+      link.textContent=run.status==='completed'?(labels[run.conclusion]||'Bekijk resultaat'):'Controle in uitvoering of ingepland';
+      value.append(link);group.append(label,value);list.append(group);
+    }
+    list.hidden=false;
+    feedback.textContent='Recente meetrondes. Open een rapport voor de resultaten per zender.';
+  } catch {feedback.textContent='Controlestatus kon niet worden opgehaald.';}
+  finally {refresh.disabled=false;}
+}
+byId('qualityRefresh').addEventListener('click',()=>void updateQualityPanel());

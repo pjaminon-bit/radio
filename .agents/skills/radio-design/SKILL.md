@@ -18,6 +18,10 @@ For design changes also read the two existing upstream skills in their installed
 
 Retain their applicable principles: intentional typography, meaningful hierarchy, equal content edges, real assets, consistent controls, readable copy, responsive layouts, restrained motion, actual browser review. Their marketing-specific hero, full-screen sections, decorative stock photos, shaders, card loops and dealt moments are not appropriate for this functional player or CMS. Do not copy upstream templates or change their pinned versions as part of normal RADIO work. This project skill is an original adaptation, not a replacement of upstream licenses.
 
+## Layout freeze
+
+The approved public RadioDirect layout is frozen at PR #119 (`ec2f508d1fad8353731bb36fbd0976fda4c789fb`). Do not restyle, resize, reorder, change breakpoints or motion unless explicitly requested or required to fix a verified regression. Keep the public CSS and visual markup unchanged during station-quality and monitoring work. Management additions use the existing CMS primitives.
+
 ## 2. Visual identity
 
 **Concept:** a compact modern radio studio, with the station and actual music as the identity. The cover or logo is the one prominent visual. Do not add a competing hero, decorative icon system, oversized headings, fake metadata or generic dashboard cards.

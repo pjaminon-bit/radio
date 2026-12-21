@@ -23,6 +23,7 @@ header('X-Robots-Tag: noindex, nofollow');
 <a href="#speler">Spelerinstellingen</a>
 <a href="#gebruikersmenu">Gebruikersmenu</a>
 <a href="#analytics">Statistieken</a>
+<a href="#zenderkwaliteit">Zenderkwaliteit</a>
 <a href="#statistieken">Cachestatistieken</a>
 <a href="#beveiliging">Beveiliging</a>
 <a href="#merk">Merk en domein</a>
@@ -92,6 +93,14 @@ header('X-Robots-Tag: noindex, nofollow');
 <h3>Herkomst</h3><dl class="analytics-metrics" id="analyticsSources"></dl>
 <small>Actieve bezoekers zijn bezoekers met recente activiteit, niet noodzakelijk actieve luisteraars. Luisterminuten zijn volledige gemeten minuten; korte sessies en onderbroken metingen ontbreken.</small>
 </div></section>
+<section data-view="zenderkwaliteit" hidden aria-labelledby="qualityTitle">
+<h2 id="qualityTitle">Zenderkwaliteit</h2>
+<p class="muted">Viermaal per dag controleert een externe browser de openbare zendercatalogus: stream, trackinformatie, programma en logo. Afwijkingen worden opnieuw gemeten. Geen gegevens betekent niet automatisch een storing.</p>
+<div class="actions"><button type="button" id="qualityRefresh">Vernieuwen</button><a href="https://github.com/pjaminon-bit/radio/actions/workflows/radio-quality.yml" target="_blank" rel="noopener noreferrer">Alle controlerapporten</a></div>
+<p id="qualityFeedback" role="status" aria-live="polite"></p>
+<dl class="analytics-metrics" id="qualityRuns" hidden></dl>
+<small>Open een controlerapport voor de uitkomsten per zender. Een fout kan ook samenhangen met geografische beperkingen, de browser of de meetinfrastructuur. De meting wijzigt geen zenders of concepten.</small>
+</section>
 <section data-view="statistieken" hidden aria-labelledby="cacheTitle"><h2 id="cacheTitle">Cachestatistieken</h2>
 <p class="muted">Servergebruik van albumhoezen en artiestenfoto’s. Afbeeldingen uit de browsercache tellen niet mee.</p>
 <dl id="cacheStats" hidden>
