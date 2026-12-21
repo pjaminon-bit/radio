@@ -15324,6 +15324,8 @@ const sleepWrap = sleepButton.closest(".sleep-wrap");
 const sleepVisibilityPreference = readRadioPreference("radio-show-sleep-timer");
 // New visitors start with the feature off; preserve an already-running
 // timer from before this setting existed, unless globally disabled.
+// No periodic wakeups when the countdown is inactive.
+let sleepTimerInterval = null;
 let sleepTimerVisible = !disabledMenu.has("sleep") &&
   (sleepVisibilityPreference === "true" ||
    (sleepVisibilityPreference === null && sleepUntil > Date.now()));
@@ -15595,113 +15597,42 @@ function setSleepTimer(
 }
 
 
-function updateSleepTimer() {
-
-  if (!sleepUntil) {
-
-    sleepButton
-      .classList
-      .remove(
-        "active"
-      );
-
-
-    sleepText.textContent =
-      "";
-
-
-    return;
-
+function stopSleepTimerClock() {
+  if (sleepTimerInterval !== null) {
+    window.clearInterval(sleepTimerInterval);
+    sleepTimerInterval = null;
   }
-
-
-  const remaining =
-    sleepUntil -
-    Date.now();
-
-
-  if (
-    remaining <= 0
-  ) {
-
-    sleepUntil =
-      0;
-
-
-    removeRadioPreference("radio-sleep-until");
-
-
-    sleepButton
-      .classList
-      .remove(
-        "active"
-      );
-
-
-    sleepText.textContent =
-      "";
-
-
-    if (
-      !audio.paused
-    ) {
-
-      pause(
-        "Slaaptimer afgelopen"
-      );
-
-    }
-
-
-    return;
-
-  }
-
-
-  const totalSeconds =
-    Math.ceil(
-      remaining /
-      1000
-    );
-
-
-  const minutes =
-    Math.floor(
-      totalSeconds /
-      60
-    );
-
-
-  const seconds =
-    totalSeconds %
-    60;
-
-
-  sleepButton
-    .classList
-    .add(
-      "active"
-    );
-
-
-  sleepText.textContent =
-    `${minutes}:${
-      String(
-        seconds
-      )
-      .padStart(
-        2,
-        "0"
-      )
-    }`;
-
 }
 
+function updateSleepTimer() {
+  if (!sleepUntil) {
+    stopSleepTimerClock();
+    sleepButton.classList.remove("active");
+    if (sleepText.textContent !== "") sleepText.textContent = "";
+    return;
+  }
 
-window.setInterval(
-  updateSleepTimer,
-  1000
-);
+  const remaining = sleepUntil - Date.now();
+  if (remaining <= 0) {
+    sleepUntil = 0;
+    stopSleepTimerClock();
+    removeRadioPreference("radio-sleep-until");
+    sleepButton.classList.remove("active");
+    if (sleepText.textContent !== "") sleepText.textContent = "";
+    if (!audio.paused) pause("Slaaptimer afgelopen");
+    return;
+  }
+
+  const totalSeconds = Math.ceil(remaining / 1000);
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+  const label = `${minutes}:${String(seconds).padStart(2, "0")}`;
+  if (!sleepButton.classList.contains("active")) sleepButton.classList.add("active");
+  if (sleepText.textContent !== label) sleepText.textContent = label;
+  // Restored timers and foreground resumes use this same clock.
+  // Expiry stays based on the absolute deadline, even after throttling.
+  if (sleepTimerInterval === null) sleepTimerInterval = window.setInterval(updateSleepTimer, 1000);
+}
 
 
 /* =========================================================
@@ -16712,6 +16643,18 @@ initialise();
   }
 
 
+  // A source mutation does not necessarily mean the mirrored value changed.
+  // Avoid replacing text nodes or rewriting identical reflected attributes.
+  function setMiniText(element, value) {
+    if (element.textContent !== value) element.textContent = value;
+  }
+  function setMiniHidden(element, value) {
+    if (element.hidden !== value) element.hidden = value;
+  }
+  function setMiniAttribute(element, name, value) {
+    if (element.getAttribute(name) !== value) element.setAttribute(name, value);
+  }
+
   // Mirror the currently displayed album cover only. Artist photos keep
   // their existing visible attribution in the main player, not the miniplayer.
   const miniArtwork = document.getElementById("miniPlayerArtwork");
@@ -16727,25 +16670,25 @@ initialise();
   function syncMiniArtwork() {
     const src = currentAlbumCover();
     if (!src) {
-      miniArtwork.hidden = true;
-      miniArtwork.removeAttribute("src");
+      setMiniHidden(miniArtwork, true);
+      if (miniArtwork.hasAttribute("src")) miniArtwork.removeAttribute("src");
       return;
     }
     if (miniArtwork.getAttribute("src") !== src) {
-      miniArtwork.hidden = true;
+      setMiniHidden(miniArtwork, true);
       miniArtwork.src = src;
     }
     if (miniArtwork.complete && miniArtwork.naturalWidth > 0) {
-      miniArtwork.hidden = false;
+      setMiniHidden(miniArtwork, false);
     }
   }
 
   miniArtwork.addEventListener("load", () => {
-    miniArtwork.hidden = miniArtwork.getAttribute("src") !== currentAlbumCover() ||
-      miniArtwork.naturalWidth === 0;
+    setMiniHidden(miniArtwork, miniArtwork.getAttribute("src") !== currentAlbumCover() ||
+      miniArtwork.naturalWidth === 0);
   });
   miniArtwork.addEventListener("error", () => {
-    miniArtwork.hidden = true;
+    setMiniHidden(miniArtwork, true);
   });
 
   function syncMiniLogo() {
@@ -16772,12 +16715,8 @@ initialise();
       sourceLogoVisible
     ) {
 
-      miniPlayerLogo.hidden =
-        false;
-
-
-      miniPlayerMark.hidden =
-        true;
+      setMiniHidden(miniPlayerLogo, false);
+      setMiniHidden(miniPlayerMark, true);
 
 
       if (
@@ -16799,29 +16738,16 @@ initialise();
     }
 
 
-    miniPlayerLogo.hidden =
-      true;
-
-
-    miniPlayerMark.hidden =
-      false;
-
-
-    miniPlayerMark.textContent =
-      textOf(
-        sourceStationMark
-      );
+    setMiniHidden(miniPlayerLogo, true);
+    setMiniHidden(miniPlayerMark, false);
+    setMiniText(miniPlayerMark, textOf(sourceStationMark));
 
   }
 
 
   function syncMiniPlayer() {
 
-    miniPlayerStation.textContent =
-      textOf(
-        sourceStationTitle
-      ) ||
-      "radio.";
+    setMiniText(miniPlayerStation, textOf(sourceStationTitle) || "radio.");
 
 
     let meta =
@@ -16885,9 +16811,7 @@ initialise();
     }
 
 
-    miniPlayerMeta.textContent =
-      meta ||
-      "Live radio";
+    setMiniText(miniPlayerMeta, meta || "Live radio");
 
 
     syncMiniLogo();
@@ -16902,12 +16826,7 @@ initialise();
         );
 
 
-    miniPlay.setAttribute(
-      "aria-label",
-      playing
-        ? "Pauzeren"
-        : "Afspelen"
-    );
+    setMiniAttribute(miniPlay, "aria-label", playing ? "Pauzeren" : "Afspelen");
 
   }
 
@@ -16916,18 +16835,9 @@ initialise();
     "error",
     () => {
 
-      miniPlayerLogo.hidden =
-        true;
-
-
-      miniPlayerMark.hidden =
-        false;
-
-
-      miniPlayerMark.textContent =
-        textOf(
-          sourceStationMark
-        );
+      setMiniHidden(miniPlayerLogo, true);
+      setMiniHidden(miniPlayerMark, false);
+      setMiniText(miniPlayerMark, textOf(sourceStationMark));
 
     }
   );
@@ -17007,9 +16917,10 @@ initialise();
     const visible = !radioAwaitingStation && !largePlayerVisible &&
       document.documentElement.dataset.miniPlayerVisible !== "false";
 
-    document.body.classList.toggle("mini-player-visible", visible);
-    miniPlayer.setAttribute("aria-hidden", String(!visible));
-    miniPlayer.inert = !visible;
+    if (document.body.classList.contains("mini-player-visible") !== visible)
+      document.body.classList.toggle("mini-player-visible", visible);
+    setMiniAttribute(miniPlayer, "aria-hidden", String(!visible));
+    if (miniPlayer.inert !== !visible) miniPlayer.inert = !visible;
     if (visible) syncMiniPlayer();
   }
 

@@ -44,6 +44,8 @@ const sleepWrap = sleepButton.closest(".sleep-wrap");
 const sleepVisibilityPreference = readRadioPreference("radio-show-sleep-timer");
 // New visitors start with the feature off; preserve an already-running
 // timer from before this setting existed, unless globally disabled.
+// No periodic wakeups when the countdown is inactive.
+let sleepTimerInterval = null;
 let sleepTimerVisible = !disabledMenu.has("sleep") &&
   (sleepVisibilityPreference === "true" ||
    (sleepVisibilityPreference === null && sleepUntil > Date.now()));
@@ -315,113 +317,42 @@ function setSleepTimer(
 }
 
 
-function updateSleepTimer() {
-
-  if (!sleepUntil) {
-
-    sleepButton
-      .classList
-      .remove(
-        "active"
-      );
-
-
-    sleepText.textContent =
-      "";
-
-
-    return;
-
+function stopSleepTimerClock() {
+  if (sleepTimerInterval !== null) {
+    window.clearInterval(sleepTimerInterval);
+    sleepTimerInterval = null;
   }
-
-
-  const remaining =
-    sleepUntil -
-    Date.now();
-
-
-  if (
-    remaining <= 0
-  ) {
-
-    sleepUntil =
-      0;
-
-
-    removeRadioPreference("radio-sleep-until");
-
-
-    sleepButton
-      .classList
-      .remove(
-        "active"
-      );
-
-
-    sleepText.textContent =
-      "";
-
-
-    if (
-      !audio.paused
-    ) {
-
-      pause(
-        "Slaaptimer afgelopen"
-      );
-
-    }
-
-
-    return;
-
-  }
-
-
-  const totalSeconds =
-    Math.ceil(
-      remaining /
-      1000
-    );
-
-
-  const minutes =
-    Math.floor(
-      totalSeconds /
-      60
-    );
-
-
-  const seconds =
-    totalSeconds %
-    60;
-
-
-  sleepButton
-    .classList
-    .add(
-      "active"
-    );
-
-
-  sleepText.textContent =
-    `${minutes}:${
-      String(
-        seconds
-      )
-      .padStart(
-        2,
-        "0"
-      )
-    }`;
-
 }
 
+function updateSleepTimer() {
+  if (!sleepUntil) {
+    stopSleepTimerClock();
+    sleepButton.classList.remove("active");
+    if (sleepText.textContent !== "") sleepText.textContent = "";
+    return;
+  }
 
-window.setInterval(
-  updateSleepTimer,
-  1000
-);
+  const remaining = sleepUntil - Date.now();
+  if (remaining <= 0) {
+    sleepUntil = 0;
+    stopSleepTimerClock();
+    removeRadioPreference("radio-sleep-until");
+    sleepButton.classList.remove("active");
+    if (sleepText.textContent !== "") sleepText.textContent = "";
+    if (!audio.paused) pause("Slaaptimer afgelopen");
+    return;
+  }
+
+  const totalSeconds = Math.ceil(remaining / 1000);
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+  const label = `${minutes}:${String(seconds).padStart(2, "0")}`;
+  if (!sleepButton.classList.contains("active")) sleepButton.classList.add("active");
+  if (sleepText.textContent !== label) sleepText.textContent = label;
+  // Restored timers and foreground resumes use this same clock.
+  // Expiry stays based on the absolute deadline, even after throttling.
+  if (sleepTimerInterval === null) sleepTimerInterval = window.setInterval(updateSleepTimer, 1000);
+}
 
 
 /* =========================================================

@@ -148,6 +148,18 @@
   }
 
 
+  // A source mutation does not necessarily mean the mirrored value changed.
+  // Avoid replacing text nodes or rewriting identical reflected attributes.
+  function setMiniText(element, value) {
+    if (element.textContent !== value) element.textContent = value;
+  }
+  function setMiniHidden(element, value) {
+    if (element.hidden !== value) element.hidden = value;
+  }
+  function setMiniAttribute(element, name, value) {
+    if (element.getAttribute(name) !== value) element.setAttribute(name, value);
+  }
+
   // Mirror the currently displayed album cover only. Artist photos keep
   // their existing visible attribution in the main player, not the miniplayer.
   const miniArtwork = document.getElementById("miniPlayerArtwork");
@@ -163,25 +175,25 @@
   function syncMiniArtwork() {
     const src = currentAlbumCover();
     if (!src) {
-      miniArtwork.hidden = true;
-      miniArtwork.removeAttribute("src");
+      setMiniHidden(miniArtwork, true);
+      if (miniArtwork.hasAttribute("src")) miniArtwork.removeAttribute("src");
       return;
     }
     if (miniArtwork.getAttribute("src") !== src) {
-      miniArtwork.hidden = true;
+      setMiniHidden(miniArtwork, true);
       miniArtwork.src = src;
     }
     if (miniArtwork.complete && miniArtwork.naturalWidth > 0) {
-      miniArtwork.hidden = false;
+      setMiniHidden(miniArtwork, false);
     }
   }
 
   miniArtwork.addEventListener("load", () => {
-    miniArtwork.hidden = miniArtwork.getAttribute("src") !== currentAlbumCover() ||
-      miniArtwork.naturalWidth === 0;
+    setMiniHidden(miniArtwork, miniArtwork.getAttribute("src") !== currentAlbumCover() ||
+      miniArtwork.naturalWidth === 0);
   });
   miniArtwork.addEventListener("error", () => {
-    miniArtwork.hidden = true;
+    setMiniHidden(miniArtwork, true);
   });
 
   function syncMiniLogo() {
@@ -208,12 +220,8 @@
       sourceLogoVisible
     ) {
 
-      miniPlayerLogo.hidden =
-        false;
-
-
-      miniPlayerMark.hidden =
-        true;
+      setMiniHidden(miniPlayerLogo, false);
+      setMiniHidden(miniPlayerMark, true);
 
 
       if (
@@ -235,29 +243,16 @@
     }
 
 
-    miniPlayerLogo.hidden =
-      true;
-
-
-    miniPlayerMark.hidden =
-      false;
-
-
-    miniPlayerMark.textContent =
-      textOf(
-        sourceStationMark
-      );
+    setMiniHidden(miniPlayerLogo, true);
+    setMiniHidden(miniPlayerMark, false);
+    setMiniText(miniPlayerMark, textOf(sourceStationMark));
 
   }
 
 
   function syncMiniPlayer() {
 
-    miniPlayerStation.textContent =
-      textOf(
-        sourceStationTitle
-      ) ||
-      "radio.";
+    setMiniText(miniPlayerStation, textOf(sourceStationTitle) || "radio.");
 
 
     let meta =
@@ -321,9 +316,7 @@
     }
 
 
-    miniPlayerMeta.textContent =
-      meta ||
-      "Live radio";
+    setMiniText(miniPlayerMeta, meta || "Live radio");
 
 
     syncMiniLogo();
@@ -338,12 +331,7 @@
         );
 
 
-    miniPlay.setAttribute(
-      "aria-label",
-      playing
-        ? "Pauzeren"
-        : "Afspelen"
-    );
+    setMiniAttribute(miniPlay, "aria-label", playing ? "Pauzeren" : "Afspelen");
 
   }
 
@@ -352,18 +340,9 @@
     "error",
     () => {
 
-      miniPlayerLogo.hidden =
-        true;
-
-
-      miniPlayerMark.hidden =
-        false;
-
-
-      miniPlayerMark.textContent =
-        textOf(
-          sourceStationMark
-        );
+      setMiniHidden(miniPlayerLogo, true);
+      setMiniHidden(miniPlayerMark, false);
+      setMiniText(miniPlayerMark, textOf(sourceStationMark));
 
     }
   );
@@ -443,9 +422,10 @@
     const visible = !radioAwaitingStation && !largePlayerVisible &&
       document.documentElement.dataset.miniPlayerVisible !== "false";
 
-    document.body.classList.toggle("mini-player-visible", visible);
-    miniPlayer.setAttribute("aria-hidden", String(!visible));
-    miniPlayer.inert = !visible;
+    if (document.body.classList.contains("mini-player-visible") !== visible)
+      document.body.classList.toggle("mini-player-visible", visible);
+    setMiniAttribute(miniPlayer, "aria-hidden", String(!visible));
+    if (miniPlayer.inert !== !visible) miniPlayer.inert = !visible;
     if (visible) syncMiniPlayer();
   }
 

@@ -461,3 +461,109 @@ test('new artwork is traceable and matches local original assets',()=>{
   else {assert.match(item.source,/^https:\/\//);assert.equal(require('node:crypto').createHash('sha256').update(bytes).digest('hex'),item.sha256,id);}
  }
 });
+
+
+test('sleep countdown only owns a periodic clock while active', () => {
+  const start = html.indexOf('function setSleepTimer(');
+  const end = html.indexOf('/* =========================================================\n   NEXT / PREVIOUS',start);
+  assert.ok(start>=0&&end>start);
+  const intervals = new Map(), classes = new Set(), saved = new Map();
+  let now=1000000, next=0, pauses=0, writes=0, text='';
+  const context = {
+    window:{setInterval(fn,ms){assert.equal(ms,1000);intervals.set(++next,fn);return next;},
+      clearInterval(id){intervals.delete(id);}},
+    Date:{now:()=>now}, sleepUntil:0, sleepTimerInterval:null,
+    sleepTimerVisible:true, MAX_SLEEP_MINUTES:720,
+    sleepButton:{classList:{add:x=>classes.add(x),remove:x=>classes.delete(x),contains:x=>classes.has(x)}},
+    sleepText:{get textContent(){return text;},set textContent(v){writes++;text=v;}},
+    audio:{paused:false}, pause(){pauses++;},
+    saveRadioPreference:(k,v)=>saved.set(k,v),removeRadioPreference:k=>saved.delete(k)
+  };
+  const names=Object.keys(context);
+  const clock=new Function(...names,html.slice(start,end)+'\nreturn {setSleepTimer,updateSleepTimer,restore(value){sleepUntil=value;updateSleepTimer();}}')(...Object.values(context));
+  assert.equal(intervals.size,0,'idle interval count');
+  clock.updateSleepTimer();
+  assert.equal(writes,0,'empty idle countdown is not rewritten');
+  clock.setSleepTimer(15);
+  assert.equal(intervals.size,1);
+  assert.equal(text,'15:00');
+  const before=writes;
+  clock.updateSleepTimer();
+  assert.equal(writes,before,'unchanged countdown is not rewritten');
+  clock.setSleepTimer(30);
+  assert.equal(intervals.size,1,'replacement does not create a second timer');
+  now+=1000;
+  [...intervals.values()][0]();
+  assert.equal(text,'29:59');
+  clock.setSleepTimer(0);
+  assert.equal(intervals.size,0);
+  assert.equal(classes.has('active'),false);
+  assert.equal(saved.size,0);
+  clock.restore(now+1000);
+  assert.equal(intervals.size,1,'restored deadline starts clock');
+  now+=1100;
+  clock.updateSleepTimer(); // foreground resume after elapsed deadline
+  assert.equal(intervals.size,0);
+  assert.equal(pauses,1);
+  assert.equal(text,'');
+  clock.updateSleepTimer();
+  assert.equal(pauses,1);
+});
+
+test('unchanged miniplayer source values do not produce DOM writes', () => {
+  const start=html.indexOf('  function textOf(');
+  const end=html.indexOf('  miniPlayerLogo.addEventListener(',start);
+  assert.ok(start>=0&&end>start);
+  let writes=0;
+  function element(text='',hidden=false,attributes={}) {
+    const attrs=new Map(Object.entries(attributes));
+    return {
+      get textContent(){return text;},set textContent(v){writes++;text=v;},
+      get hidden(){return hidden;},set hidden(v){writes++;hidden=v;},
+      getAttribute:n=>attrs.get(n)??null,hasAttribute:n=>attrs.has(n),
+      setAttribute(n,v){writes++;attrs.set(n,v);},
+      removeAttribute(n){writes++;attrs.delete(n);},
+      set src(v){writes++;attrs.set('src',v);},
+      complete:true,naturalWidth:42,style:{display:''},addEventListener(){}
+    };
+  }
+  const cover=element('',false,{'src':'/cover.png'}), artwork=element();
+  let hasCover=true,playing=true;
+  artwork.classList={contains:()=>hasCover};
+  const miniArtwork=element('',true),sourceCredit=element('',true);
+  const miniPlayerStation=element(),miniPlayerMeta=element(),miniPlayerLogo=element('',true),
+    miniPlayerMark=element(),miniPlay=element();
+  const sourceStationTitle=element('Test station'),sourceTrackInfo=element(),
+    sourceTrackArtist=element('Artist'),sourceTrackTitle=element('Track'),
+    sourceProgramTitle=element('Program'),sourceMainLogo=element('',false,{'src':'/logo.png'}),
+    sourceStationMark=element('TS');
+  const dataset={trackInfoVisible:'true',programInfoVisible:'true'};
+  const byId={miniPlayerArtwork:miniArtwork,stationArtwork:artwork,trackArtworkBackground:cover,artworkCredit:sourceCredit};
+  const document={documentElement:{dataset},body:{classList:{contains:()=>playing}},getElementById:id=>byId[id]};
+  const context={document,miniPlayerStation,miniPlayerMeta,miniPlayerLogo,miniPlayerMark,miniPlay,
+    sourceStationTitle,sourceTrackInfo,sourceTrackArtist,sourceTrackTitle,sourceProgramTitle,sourceMainLogo,sourceStationMark};
+  const sync=new Function(...Object.keys(context),html.slice(start,end)+'\nreturn syncMiniPlayer;')(...Object.values(context));
+  sync();
+  assert.equal(miniPlayerStation.textContent,'Test station');
+  assert.equal(miniPlayerMeta.textContent,'Artist · Track');
+  assert.equal(miniArtwork.getAttribute('src'),'/cover.png');
+  assert.equal(miniArtwork.hidden,false);
+  assert.equal(miniPlay.getAttribute('aria-label'),'Pauzeren');
+  writes=0;
+  for(let i=0;i<60;i++)sync();
+  assert.equal(writes,0,'60 unchanged synchronizations');
+  dataset.trackInfoVisible='false';playing=false;hasCover=false;
+  sync();
+  assert.equal(miniPlayerMeta.textContent,'Program');
+  assert.equal(miniArtwork.hidden,true);
+  assert.equal(miniArtwork.hasAttribute('src'),false);
+  assert.equal(miniPlay.getAttribute('aria-label'),'Afspelen');
+  sourceMainLogo.style.display='none';
+  sync();
+  assert.equal(miniPlayerLogo.hidden,true);
+  assert.equal(miniPlayerMark.textContent,'TS');
+  assert.equal(miniPlayerMark.hidden,false);
+  writes=0;
+  for(let i=0;i<60;i++)sync();
+  assert.equal(writes,0,'60 unchanged fallback synchronizations');
+});
