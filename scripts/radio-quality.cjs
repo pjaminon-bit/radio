@@ -58,9 +58,9 @@ async function observeStation(id){
         if(controller.signal.aborted){providerFailed=true;break;}
         try{
           const value=await resolveMetadataProvider(provider,station,controller.signal);
-          if(value!==null&&value!==undefined)responded=true;else providerFailed=true;
+          responded=true; // A resolved parser with no track is not proof of a transport error.
           if(provider.type==='be'){
-            if(value!==null&&value!==undefined)embeddedResponded=true;else embeddedFailed=true;
+            embeddedResponded=true;
             if(value?.program)program='observed';
           }
           if(value?.title&&!value.noTrack)track='observed';

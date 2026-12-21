@@ -125,6 +125,11 @@ try {
         require_once '/opt/radio/seo-audit.php';
         respond(200,seoAudit(validateCatalog($req['catalog'] ?? null),dirname(__DIR__)));
     }
+    if ($op === 'qualityStatus') {
+        require_once '/opt/radio/quality-status.php';
+        session_write_close();
+        respond(200,radioQualityStatus());
+    }
     if ($op === 'analyticsStatus') {
         require_once '/opt/radio/analytics.php';
         session_write_close();
