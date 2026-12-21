@@ -138,6 +138,15 @@ try {
             // Use the published catalog, not the editor's unpublished draft.
             $published=json_decode(currentCatalogRow(database())['data'],true,64,JSON_THROW_ON_ERROR);
             $analytics+=radioAnalyticsGroups($analytics['minutes'],$published['stations']);
+            $names=array_column($published['stations'],'name','id');
+            foreach (['stations','minutes'] as $ranking) {
+                if ($analytics[$ranking]===null) continue;
+                foreach ($analytics[$ranking] as &$row) {
+                    $id=substr($row['label'],7);
+                    if (isset($names[$id])) $row['name']=$names[$id];
+                }
+                unset($row);
+            }
         }
         respond(200,$analytics);
     }

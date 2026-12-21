@@ -190,3 +190,8 @@ textarea{max-width:100%}
 .analytics-metrics dt{color:var(--muted);min-width:0}
 .analytics-metrics dd{margin:0;font-variant-numeric:tabular-nums;font-weight:600}
 [data-view="analytics"] h3{margin-top:24px}
+
+/* Long published station names, domains and run labels must wrap inside
+   the existing read-only metric rows, including at the narrowest viewport. */
+.analytics-metrics div{min-width:0;overflow-wrap:anywhere}
+.analytics-metrics dd{min-width:0;max-width:100%}

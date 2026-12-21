@@ -117,8 +117,8 @@ async function fixture(page, {mfa=false}={}) {
       return reply({state:'ready',summary:{visitors:7,pageviews:10,visits:8},
         comparison:{visitors:5,pageviews:9,visits:6},active:3,recentListeners:2,
         listening:{plays:5,minutes:12,switches:1,buffers:0,errors:null},
-        stations:[{label:'/radio/npo1',count:2}],stationsAttribution:{attributed:2,total:5},
-        minutes:[{label:'/radio/npo1',count:8}],minutesAttribution:{attributed:8,total:12},
+        stations:[{label:'/radio/npo1',name:'NPO Radio 1',count:2}],stationsAttribution:{attributed:2,total:5},
+        minutes:[{label:'/radio/npo1',name:'NPO Radio 1',count:8}],minutesAttribution:{attributed:8,total:12},
         regions:[{label:'Nederland landelijk',count:8}],genres:[],events:[],devices:[],sources:[],
         browsers:null,countries:[],pages:[{label:'/radio/npo1',count:7}]});
     }
@@ -750,6 +750,9 @@ test('CMS analytics separates listening, partial attribution and unavailable sta
   await expect(page.locator('#analyticsSummary dd').last()).toHaveText('2');
   await expect(page.locator('#analyticsListening')).toContainText('Gemeten zenderwissels');
   await expect(page.locator('#analyticsStationsCoverage')).toContainText('2 van 5');
+  await expect(page.locator('#analyticsStations dt')).toHaveText('NPO Radio 1');
+  await expect(page.locator('#analyticsMinutes dt')).toHaveText('NPO Radio 1');
+  await expect(page.locator('#publicationHint')).toContainText('alleen-lezen');
   await expect(page.locator('#analyticsMinutesCoverage')).toContainText('8 van 12');
   await expect(page.locator('#analyticsBrowsers')).toContainText('Niet beschikbaar');
   await expect(page.locator('#analyticsGenres')).toContainText('Geen gegevens');
@@ -765,5 +768,73 @@ test('CMS analytics separates listening, partial attribution and unavailable sta
   await page.getByRole('link',{name:'Zenders',exact:true}).click();
   await expect(page.locator('#editor input[name=name]')).toHaveValue('Mijn zenderconcept');
   expect(f.actions).not.toContain('publish');
+  expect(f.errors).toEqual([]);
+});
+
+test('CMS protects independently edited server settings from logout and navigation',async({page})=>{
+  const f=await fixture(page);
+  await page.getByRole('link',{name:'Cachestatistieken',exact:true}).click();
+  await expect(page.locator('#cacheDays')).toHaveValue('30');
+  await page.locator('#cacheDays').fill('45');
+  await page.getByRole('link',{name:'Beveiliging',exact:true}).click();
+  await expect(page.locator('[data-security-limit=metadata]')).toHaveValue('180');
+  await page.locator('[data-security-limit=metadata]').fill('120');
+  await expect(page.locator('#auditDays')).toHaveValue('30');
+  await page.locator('#auditDays').fill('14');
+  await expect(page.locator('#publicationPanel')).toHaveAttribute('data-state','published');
+  expect(await page.evaluate(()=>window.dispatchEvent(new Event('beforeunload',{cancelable:true})))).toBe(false);
+  page.once('dialog',async dialog=>{
+    expect(dialog.message()).toContain('niet-opgeslagen');
+    await dialog.dismiss();
+  });
+  await page.locator('#logout').click();
+  await expect(page.locator('#workspace')).toBeVisible();
+  expect(f.actions).not.toContain('logout');
+  await expect(page.locator('[data-security-limit=metadata]')).toHaveValue('120');
+  await expect(page.locator('#auditDays')).toHaveValue('14');
+  await page.getByRole('button',{name:'Beveiligingsinstellingen opslaan'}).click();
+  await expect(page.locator('#securityFeedback')).toContainText('Opgeslagen');
+  await page.getByRole('button',{name:'Bewaartermijn opslaan'}).click();
+  await expect(page.locator('#auditFeedback')).toContainText('opgeslagen');
+  await page.getByRole('link',{name:'Cachestatistieken',exact:true}).click();
+  await expect(page.locator('#cacheDays')).toHaveValue('45');
+  expect(await page.evaluate(()=>window.dispatchEvent(new Event('beforeunload',{cancelable:true})))).toBe(false);
+  await page.getByRole('button',{name:'Cache-instellingen opslaan'}).click();
+  await expect(page.locator('#cacheFeedback')).toContainText('Opgeslagen');
+  expect(await page.evaluate(()=>window.dispatchEvent(new Event('beforeunload',{cancelable:true})))).toBe(true);
+  expect(f.actions).not.toContain('publish');
+  expect(f.errors).toEqual([]);
+});
+
+test('CMS opens the missing default station setting and preserves the draft',async({page})=>{
+  const f=await fixture(page);
+  await page.locator('#editor input[name=hidden]').check();
+  await page.locator('#publish').click();
+  await expect(page.locator('[data-view=speler]')).toBeVisible();
+  await expect(page.locator('#defaultStation')).toBeFocused();
+  await expect(page.locator('#status')).toContainText('zichtbare standaardzender');
+  expect(f.actions).not.toContain('publish');
+  await page.locator('#defaultStation').selectOption('stubru');
+  await page.locator('#publish').click();
+  await expect(page.locator('#publication')).toHaveText('Gepubliceerde versie 2');
+  expect(f.actions.filter(a=>a==='publish')).toHaveLength(1);
+  expect(f.errors).toEqual([]);
+});
+
+test('CMS invalid brand contact opens its own field rather than submitting a draft',async({page})=>{
+  const f=await fixture(page);
+  await page.getByRole('link',{name:'Merk en domein',exact:true}).click();
+  await page.locator('#privacySettings summary').click();
+  const contact=page.locator('[data-brand-field=privacyContact]');
+  await contact.fill('geen-email');
+  await page.getByRole('link',{name:'Zenders',exact:true}).click();
+  await page.locator('#publish').click();
+  await expect(page.locator('#brandSettings')).toBeVisible();
+  await expect(contact).toBeFocused();
+  await expect(contact).toHaveValue('geen-email');
+  expect(f.actions).not.toContain('publish');
+  await contact.fill('beheer@example.invalid');
+  await page.locator('#publish').click();
+  await expect(page.locator('#publication')).toHaveText('Gepubliceerde versie 2');
   expect(f.errors).toEqual([]);
 });
