@@ -6,9 +6,8 @@ require_once '/opt/radio/player-security.php';
 require_once '/opt/radio/analytics.php';
 header('Cache-Control: private, no-cache, max-age=0, must-revalidate');
 $path=explode('?',$_SERVER['REQUEST_URI'] ?? '/',2)[0];
-if (in_array($path,['/radio.html','/player.php'],true) ||
-    ($path!=='/' && str_ends_with($path,'/') && isset(SEO_PAGES[rtrim($path,'/')]))) {
-    $target=in_array($path,['/radio.html','/player.php'],true)?'/':rtrim($path,'/');
+if (in_array($path,['/radio.html','/player.php'],true)) {
+    $target='/';
     $query=$_SERVER['QUERY_STRING'] ?? '';
     header('Location: '.$target.($query===''?'':'?'.$query),true,301);
     exit;
@@ -31,7 +30,8 @@ try {
         exit;
     }
     $indexable=brandIndexable($brand,$_SERVER['HTTP_HOST'] ?? '');
-    if (!$indexable || (isset($pages[$path]) && !($pages[$path]['indexable'] ?? true))) header('X-Robots-Tag: noindex, follow');
+    $isFragment=($_GET['radio-view'] ?? null)==='1';
+    if (!$indexable || (isset($pages[$path]) && ($isFragment || !($pages[$path]['indexable'] ?? true)))) header('X-Robots-Tag: noindex, follow');
     if ($path==='/robots.txt') {
         header('Content-Type: text/plain; charset=utf-8');
         // Crawlers must be allowed to read noindex on the technical host.
@@ -77,7 +77,7 @@ try {
     $content=seoContent($pages,$path);
     // The player requests only the SEO fragment, never a second audio/player shell.
     // The ordinary URL remains the server-rendered, crawlable HTML document.
-    if (($_GET['radio-view'] ?? null)==='1') {
+    if ($isFragment) {
         header('Content-Type: application/json; charset=utf-8');
         header('Cache-Control: private, no-store');
         header('X-Robots-Tag: noindex, follow');
