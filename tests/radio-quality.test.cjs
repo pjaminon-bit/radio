@@ -52,3 +52,12 @@ test('artwork sampling rotates and stays bounded without duplicate IDs',()=>{
   assert.equal(artworkSample(ids.slice(0,2),0).size,2);
   assert.equal(artworkSample([],0).size,0);
 });
+
+test('quality workflow bootstraps on main diagnostics changes and keeps scheduled and manual runs',()=>{
+  const workflow=require('node:fs').readFileSync(require('node:path').join(__dirname,'../.github/workflows/radio-quality.yml'),'utf8');
+  assert.match(workflow,/\n  push:\n    branches: \[main\]\n    paths:\n      - '\.github\/workflows\/radio-quality\.yml'\n      - 'scripts\/radio-quality\.cjs'\n/);
+  assert.match(workflow,/\n  schedule:\n    - cron: '23 2,8,14,20 \* \* \*'/);
+  assert.match(workflow,/\n  workflow_dispatch:\n/);
+  assert.match(workflow,/\npermissions:\n  contents: read\n/);
+  assert.match(workflow,/\n  cancel-in-progress: false\n/);
+});

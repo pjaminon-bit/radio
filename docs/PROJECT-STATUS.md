@@ -2,7 +2,7 @@
 
 Bijgewerkt: 21 december 2026. Productie: https://radiodirect.nl. Repository: pjaminon-bit/radio.
 
-## Status bij start fase 6
+## Status bij start fase 7A
 
 | Fase | Status | Bewijs / vervolg |
 | --- | --- | --- |
@@ -12,7 +12,8 @@ Bijgewerkt: 21 december 2026. Productie: https://radiodirect.nl. Repository: pja
 | 3 SEO | Afgerond en live bevestigd | PR #122, head 0eea980f3b5623b39611050a7340836b3f2353fe, merge fd2ba3e9c12166885b0bda8b670474eeff106478. PR-run 50786766490 groen (22 unit, 393 browser); main-run 50795988588 groen, Coolify en live fingerprint bevestigd 12:03:22 UTC. Live build-c705aba980c3, versie 20261221-120310, sitemap 141 URL's en 538/social steekproef OK. GSC/Bing, CWV en edge-headers niet geverifieerd. |
 | 4 Statistieken | Code afgerond en live bevestigd; activatie open | PR #123, head b8a6951a4bcfe8f7d537e6d045fdcbc77c6dffd6, merge 95c866a545a4ab6961cf24ed685afca66e5d09f2. PR-run 50801272361 groen (23 unit, 396 browser); main-run 50804302782 groen; live fingerprint bevestigd 12:51:46 UTC, build-6fe79a01afa6, versie 20261221-125131. Privacyverklaring nog zonder analytics; werkelijke Umami-configuratie, retentie en collectie niet geverifieerd. |
 | 5 Betrouwbaarheid | Code afgerond en live bevestigd; live beoordeling open | PR #124, head c9de42a0df5627c37df14e7493bc507f119d8373, merge cd11c32a6ad0377202cfe67b4c90edd715bd11bd. PR-run 50817023947 groen (26 unit, 396 browser); main-run 50820431246 groen, live fingerprint bevestigd 14:20:46 UTC, build-665cc824e265, versie 20261221-142031. Eerste daadwerkelijke zenderkwaliteitsrapport nog niet beschikbaar bij aanvang fase 6. |
-| 6 Beheer | Bron-audit uitgevoerd, gerichte verbeteringen in review | Branch cms/phase-6; behoud bestaande componenten. CI, live login en visuele controle nog vereist. |
+| 6 Beheer | Code afgerond en live bevestigd | PR #125, head 546d29f7d9927e95888d4ffca1c135e083865ab1, merge ec53e7c242b26f65ac020587c30a2b12abec9e6a. PR-run 50822469212 groen (26 unit, 405 browser, CMS API en security); main-run 50830006052 groen; live fingerprint bevestigd 15:08:49 UTC, build-87f19dbef52a, versie 20261221-150832. Geauthenticeerde handmatige UI/edgecontrole blijft open. |
+| 7A Operationele zenderkwaliteit | Eerste echte meting nog open | Branch quality/phase-7a. Workflow actief maar 0 runs na eerste geplande tijdstip. Home en sitemap hebben dezelfde 118 zender-URLs; dit bewijst geen streamkwaliteit. |
 
 ## Fase 3 – SEO-audit (21 december 2026)
 
@@ -71,6 +72,14 @@ Design: bestaande compacte werkbank, native controls, tokens, 44px bedieningsopp
 
 Tests: drie nieuwe geïsoleerde CMS-browsercases (lokale wijzigingen bij logout/unload, ontbrekende standaardzender, ongeldige contactinvoer) en bestaande analytics-case uitgebreid met gepubliceerde zendernaam/readonly hint. API-test voor ongeauthenticeerde analytics toegevoegd. Bestaande 396 browsercases en securitygate behouden. Volledige CI vereist; geen lokale volledige Docker/Playwright-uitvoering.
 
+## Fase 7A – eerste daadwerkelijke zenderkwaliteitsmeting
+
+- 21 december 2026: openbare GitHub API en Actions UI tonen actieve workflow radio-quality.yml (id 462307106, aangemaakt 09:49:21 UTC) maar nul runs, ook na het eerste geplande tijdstip 14:23 UTC. De oorzaak van de ontbrekende planning is niet bewezen. De productieversie uit fase 6 is bevestigd. Homepage en sitemap bevatten exact dezelfde 118 unieke zender-URLs zonder verschil. Geen audiodecodering, metadata of afbeeldingen per zender geverifieerd; geen storingen afgeleid uit deze inventarisatie.
+- Op verzoek via één PR: voeg een gerichte push-trigger op main toe voor wijzigingen in radio-quality.yml of scripts/radio-quality.cjs. De merge van deze PR hoort daardoor een eerste onafhankelijke meting te starten zonder handmatige dispatch. Gewone wijzigingen aan de speler en PR-heads starten geen extra productie-audit. Bestaande vier dagelijkse tijdstippen, workflow_dispatch, single-concurrency, 50 minuten jobbudget, 3 browsercontexten, hercontrole, artworksteekproef (12) en read-only rechten blijven intact. Geen wijziging aan release-gate of deployment-workflow.
+- Voeg statusregels per zender toe aan joblog (ID, statuswaarden eerste/laatste, hercontrole, aandacht/alerts/herstel/onvolledig), plus groepen identieke streams. Geen tracknamen, stream-URL's, image-URL's, secrets of gebruikersinformatie. JSON-artifact en Actions-summary blijven de primaire rapporten. Als er geen rapport wordt geproduceerd, geeft summary expliciet aan dat dit geen bewijs van een zenderstoring is; ontbrekend artifact faalt in plaats van stil te waarschuwen.
+- Regressietest voor main push-scope, bestaande planning, dispatch, read-only rechten en concurrency: oude workflow faalt op ontbrekende trigger, nieuwe workflow slaagt in geïsoleerd JS-harnas. Syntax van script en testbestand gecontroleerd. Volledige CI vereist; geen lokale volledige Docker/Playwright-uitvoering. RADIO-design/functional-contract/quality-gate en ECC coding-standards, TDD, security-review, search-first en verification-loop toegepast. Geen nieuwe dependencies, productiegegevens, stream/provider-/cataloguswijzigingen of publieke layoutwijzigingen.
+- Echte kwaliteitsmeting pas beoordelen na de merge en een daadwerkelijk voltooide run; onderscheid herhaalde technische afwijkingen van ontbrekende data en runnerfouten. Geen wijzigingen in zenders zonder bewijs. Een eerste run bemonstert maximaal 12 artworks; niet alle 118 hoezen in één ronde.
+
 ## Volgende fase
 
-Na groene CI en gebruikersmerge van fase 6: controleer exacte main-run, Coolify en live fingerprint; leg PR-nummer en bewijs vast. Beoordeel eerste echte zenderkwaliteitsrapport inclusief herhaalde afwijkingen, geen streamwijzigingen zonder bewijs. Verifieer Umami na gecontroleerde operatoractivatie, GSC/Bing en field CWV indien toegang; voer echte CMS light/dark/mobile, keyboard/screenreader en beschermde login/edgecontrole uit met geautoriseerde toegang. Projectcodefasen 2–6 zijn pas afgerond na groene CI en live bevestiging. Openstaande operationele punten blijven apart zichtbaar. Geen automatische merge.
+Na groene CI en gebruikersmerge van 7A: controleer exacte main-run en live fingerprint; controleer ook onafhankelijke radio-quality-run op de merge-commit, lees joblog/rapport per zender en leg werkelijke meting met tijdstip en beperkingen vast. Herhaal/onderzoek aantoonbare afwijkingen voordat stream- of providerwijzigingen worden voorgesteld. Daarna 7B Umami-activatie en verificatie; overige operationele punten (GSC/Bing, signalering, back-up/herstel, aanbod en praktijktests) blijven open. Geen automatische merge.
