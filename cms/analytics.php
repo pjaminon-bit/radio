@@ -115,7 +115,7 @@ function radioAnalyticsResult(array $results): array {
 }
 function radioAnalyticsStatus(mixed $period): array {
     $c=radioAnalyticsConfig();
-    if (!$c) return ['state'=>'disabled'];
+    if (!$c) return ['state'=>getenv('RADIO_ANALYTICS_ENABLED')==='1'?'unconfigured':'disabled'];
     $origin=rtrim((string)getenv('RADIO_UMAMI_API_ORIGIN'),'/');
     $key=(string)getenv('RADIO_UMAMI_API_KEY');
     // Only operator-supplied fixed origins, no arbitrary URL or redirects.

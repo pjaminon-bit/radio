@@ -18,12 +18,11 @@
       optedOut = checkbox.checked;
       try { localStorage.setItem(preference, optedOut ? '1' : '0'); }
       catch { optedOut = true; checkbox.checked = true; }
-      lastMeasuredStation = '';
-      resetPlayback();
+      resetMeasurement();
     });
   }
   window.addEventListener('storage', e => {
-    if (e.key === preference) { optedOut = e.newValue === '1'; if (checkbox) checkbox.checked = optedOut || privacySignal(); lastMeasuredStation = ''; resetPlayback(); }
+    if (e.key === preference) { optedOut = e.newValue === '1'; if (checkbox) checkbox.checked = optedOut || privacySignal(); resetMeasurement(); }
   });
   const cleanPath = () => /^\/(?:radio\/[a-z0-9_-]{1,64}|[a-z0-9-]{1,80})?\/?$/.test(location.pathname) ? location.pathname : '/';
   let referrer = '';
@@ -46,6 +45,7 @@
   send(null,lastPath);
   const media = document.getElementById('audio');
   let playingId = '', observedTime = 0, seconds = 0, playing = false, started = false, buffered = false;
+  let measurementEnabled = enabled();
   function stationId() {
     try {
       const id = !radioAwaitingStation && stations[currentIndex]?.id;
@@ -55,6 +55,14 @@
   const stationPath = id => '/radio/'+id;
   function resetPlayback() {
     playing=false; started=false; buffered=false; seconds=0; playingId=''; observedTime=0;
+  }
+  // Privacy choices reset only measurement, never playback bookkeeping or
+  // the already observed start. A resumed measurement needs a fresh minute.
+  function resetMeasurement() {
+    lastMeasuredStation='';
+    seconds=0;
+    observedTime=media?.currentTime || 0;
+    measurementEnabled=enabled();
   }
   if (media) {
     media.addEventListener('playing', () => {
@@ -86,7 +94,11 @@
   setInterval(() => {
     const path=cleanPath();
     if (path!==lastPath) { lastPath=path; send(null,path); }
-    if (!media || !enabled() || !playing || media.paused || media.seeking || media.readyState<3 || stationId()!==playingId) return;
+    const measuring=enabled();
+    // Discard partially counted time when privacy/connectivity changes.
+    // Rebase before accepting progress, rather than backfilling the gap.
+    if (!measuring || measuring!==measurementEnabled) { resetMeasurement(); return; }
+    if (!media || !playing || media.paused || media.seeking || media.readyState<3 || stationId()!==playingId) return;
     const time=media.currentTime, delta=time-observedTime; observedTime=time;
     if (delta>0 && delta<=10) seconds+=delta;
     if (seconds>=60) { seconds-=60; send('radio_minute',stationPath(playingId),{station:playingId}); }
