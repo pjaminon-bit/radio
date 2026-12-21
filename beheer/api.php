@@ -123,7 +123,15 @@ try {
     }
     if ($op === 'seoAudit') {
         require_once '/opt/radio/seo-audit.php';
-        respond(200,seoAudit(validateCatalog($req['catalog'] ?? null),dirname(__DIR__)));
+        $scope=$req['scope'] ?? 'draft';
+        if ($scope==='published') {
+            // Read the current revision from server storage, never the submitted draft.
+            $row=currentCatalogRow(database());
+            $published=json_decode($row['data'],true,64,JSON_THROW_ON_ERROR);
+            respond(200,seoAudit($published,dirname(__DIR__))+['scope'=>'published','revision'=>$row['revision']]);
+        }
+        if ($scope!=='draft') throw new InvalidArgumentException('Ongeldige SEO-controlescope.');
+        respond(200,seoAudit(validateCatalog($req['catalog'] ?? null),dirname(__DIR__))+['scope'=>'draft']);
     }
     if ($op === 'qualityStatus') {
         require_once '/opt/radio/quality-status.php';

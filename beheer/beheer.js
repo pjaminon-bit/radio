@@ -232,8 +232,9 @@ function renderSeoAudit() {
   if (!seoAuditData) return;
   const query=byId('seoAuditSearch').value.trim().toLocaleLowerCase('nl');
   const onlyIssues=byId('seoAuditIssues').checked;
+  const published=seoAuditData.scope==='published';
   const rows=seoAuditData.rows.filter(row=>{
-    const station=row.stationId===null?null:catalog.stations.find(s=>s.id===row.stationId);
+    const station=published||row.stationId===null?null:catalog.stations.find(s=>s.id===row.stationId);
     const failed=station && streamChecks.get(streamCheckKey(station.id,station.stream))?.error;
     return (!onlyIssues || row.issues.length || failed) &&
       (row.label+' '+row.path+' '+row.title+' '+row.description).toLocaleLowerCase('nl').includes(query);
@@ -249,12 +250,13 @@ function renderSeoAudit() {
     const description=document.createElement('small'); description.textContent=row.description;
     const issue=document.createElement('small'); issue.textContent=row.issues.join(' · ') || 'Geen metadata-aandachtspunten';
     copy.append(title,path,meta,description,issue);
-    if(row.stationId!==null){
+    if(row.stationId!==null && !published){
       const status=document.createElement('small');
       const station=catalog.stations.find(s=>s.id===row.stationId);
       status.textContent=station?streamCheckLabel(station.id,station.stream):'Stream nog niet getest';
       copy.append(status);
     }
+    if(published){item.append(copy);list.append(item);continue;}
     const button=document.createElement('button'); button.type='button'; button.textContent='Bewerken';
     button.onclick=()=>{
       if (!flush()) {showStationEditor(); return;}
@@ -275,26 +277,29 @@ function renderSeoAudit() {
 }
 byId('seoAuditSearch').oninput=renderSeoAudit;
 byId('seoAuditIssues').onchange=renderSeoAudit;
-byId('seoAuditRun').onclick=async()=>{
-  if (!flush()) {showStationEditor();return;}
+async function runSeoAudit(published=false){
+  if (!published && !flush()) {showStationEditor();return;}
   invalidateSeoAudit();
   const generation=seoAuditGeneration;
-  byId('seoAuditRun').disabled=true;
-  byId('seoAuditStatus').textContent='Concept controleren…';
+  byId('seoAuditRun').disabled=byId('seoAuditPublished').disabled=true;
+  byId('seoAuditStatus').textContent=published?'Publicatie controleren…':'Concept controleren…';
   try {
-    const report=await request('seoAudit',{catalog});
+    const report=await request('seoAudit',published?{scope:'published'}:{catalog});
     if(generation!==seoAuditGeneration) return;
     seoAuditData=report;
     const affected=report.rows.filter(row=>row.issues.length).length;
-    byId('seoAuditStatus').textContent=report.stationCount+' zenderpagina’s, '+report.categoryCount+' '+(report.categoryCount===1?'categorie':'categorieën')+(report.informationCount?', '+report.informationCount+' informatiepagina’s':'')+' · '+affected+' pagina’s met metadata- of logo-aandachtspunten.';
+    const source=published?'Gepubliceerde versie '+report.revision+' · '+(report.indexable?'Indexeringsinstelling aan':'Indexeringsinstelling uit')+' · ':'Concept · ';
+    byId('seoAuditStatus').textContent=source+report.stationCount+' zenderpagina’s, '+report.categoryCount+' '+(report.categoryCount===1?'categorie':'categorieën')+(report.informationCount?', '+report.informationCount+' informatiepagina’s':'')+' · '+affected+' pagina’s met metadata- of logo-aandachtspunten.';
     byId('seoAuditInactive').textContent=report.inactive.length
       ? 'Niet openbare categorieën (geen beschikbare zenders): '+report.inactive.map(row=>row.label).join(', ')+'.'
       : 'Alle categorieën hebben beschikbare zenders.';
     byId('seoAuditResult').hidden=false;
     renderSeoAudit();
   } catch(e) {if(generation===seoAuditGeneration) byId('seoAuditStatus').textContent=e.message;}
-  finally {byId('seoAuditRun').disabled=false;}
-};
+  finally {byId('seoAuditRun').disabled=byId('seoAuditPublished').disabled=false;}
+}
+byId('seoAuditRun').onclick=()=>void runSeoAudit();
+byId('seoAuditPublished').onclick=()=>void runSeoAudit(true);
 function updateSeoOverview() {
   const brand=catalog.settings.branding || {};
   const name=brand.name || 'radio.';

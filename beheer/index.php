@@ -251,15 +251,15 @@ header('X-Robots-Tag: noindex, nofollow');
 <p class="muted">Bewerk de titel in zoekresultaten, de korte omschrijving en de zichtbare tekst per pagina. Gebruik gewone tekst, geen HTML. Met {brand} wordt de ingestelde merknaam automatisch ingevuld. Publiceren werkt zoals bij zenders.</p>
 <details><summary>SEO-overzicht</summary><p id="seoOverview" aria-live="polite"></p><p id="seoWarnings" class="muted"></p>
 <p><a href="/sitemap.xml" target="_blank" rel="noopener noreferrer">Gepubliceerde sitemap bekijken</a></p>
-<small>De uitgebreide controle gebruikt de werkelijke serverrenderer en het huidige concept, inclusief automatisch gegenereerde titels en categorieën. Er worden geen wijzigingen gepubliceerd.</small>
-<div class="actions"><button type="button" id="seoAuditRun">Uitgebreide SEO-controle</button></div>
+<small>Controleer je concept of de huidige gepubliceerde catalogus met dezelfde serverrenderer. De gepubliceerde controle leest de live catalogusversie uit de opslag, niet je concept. Beide controles zijn alleen-lezen en meten geen zoekmachine-indexering.</small>
+<div class="actions"><button type="button" id="seoAuditRun">Uitgebreide SEO-controle</button><button type="button" id="seoAuditPublished">Publicatie controleren</button></div>
 <p id="seoAuditStatus" role="status" aria-live="polite"></p>
 <div id="seoAuditResult" hidden>
 <label>Zoek een pagina<input id="seoAuditSearch" type="search" placeholder="Zender, categorie of URL"></label>
 <label class="check"><input id="seoAuditIssues" type="checkbox" checked>Alleen aandachtspunten</label>
 <p id="seoAuditInactive" class="muted"></p>
 <div id="seoAuditList"></div>
-<small>Lokale logobestanden worden gecontroleerd. Externe logo’s en streams worden niet door de server opgevraagd; open een zender en gebruik Test stream om de audio op dit apparaat te controleren. Het resultaat blijft tijdens deze beheersessie zichtbaar voor hetzelfde streamadres. Het is geen garantie van wereldwijde bereikbaarheid of indexering.</small>
+<small>Lokale logobestanden worden gecontroleerd. Externe logo’s en streams worden niet door de server opgevraagd. In de conceptcontrole kun je een zender openen en Test stream gebruiken; de uitkomst geldt alleen voor dat streamadres op dit apparaat. De publicatiecontrole toont geen concept-streamtests. Geen van beide bewijst bereikbaarheid via de edge of indexering.</small>
 </div></details>
 <details><summary>Zoekmachines en lancering</summary>
 <p>Verifieer het publieke domein in <a href="https://search.google.com/search-console" target="_blank" rel="noopener noreferrer">Google Search Console</a> en <a href="https://www.bing.com/webmasters/" target="_blank" rel="noopener noreferrer">Bing Webmaster Tools</a>. Een DNS-verificatie is ook mogelijk. Plak alleen de verificatiecode, niet de HTML-tag.</p>
