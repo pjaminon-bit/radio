@@ -61,3 +61,20 @@ test('quality workflow bootstraps on main diagnostics changes and keeps schedule
   assert.match(workflow,/\npermissions:\n  contents: read\n/);
   assert.match(workflow,/\n  cancel-in-progress: false\n/);
 });
+
+test('audit navigation distinguishes access denial and transient origin errors without bypassing them',()=>{
+  const {publicPageProblem}=require('../scripts/radio-quality.cjs');
+  assert.equal(publicPageProblem(200,true),null);
+  assert.deepEqual(publicPageProblem(403,true),{code:'http_status',status:403,retry:false});
+  assert.deepEqual(publicPageProblem(503,true),{code:'http_status',status:503,retry:true});
+  assert.deepEqual(publicPageProblem(200,false),{code:'unexpected_origin',status:200,retry:false});
+  assert.deepEqual(publicPageProblem(null,true),{code:'missing_response',status:null,retry:false});
+});
+test('startup diagnostic does not disclose raw error text or URLs',()=>{
+  const {startupDiagnostic}=require('../scripts/radio-quality.cjs');
+  const error=new Error('https://example.invalid/?secret=private');
+  assert.deepEqual(startupDiagnostic('catalog-read',error),{stage:'catalog-read',code:'error'});
+  const timeout=new Error('private data');timeout.name='TimeoutError';
+  assert.deepEqual(startupDiagnostic('player-ready',timeout),{stage:'player-ready',code:'timeout'});
+  assert.deepEqual(startupDiagnostic('navigation',error,{code:'http_status',status:403,retry:false}),{stage:'navigation',code:'http_status',status:403});
+});

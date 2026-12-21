@@ -23,6 +23,27 @@ function artworkSample(ids,now=Date.now()){
   return new Set(Array.from({length:count},(_,i)=>ids[(offset+i)%ids.length]));
 }
 function safeCell(value){return String(value).replace(/\|/g,'/').replace(/[<>\r\n]+/g,' ').replace(/\s+/g,' ').trim().slice(0,160);}
+
+function publicPageProblem(status,sameOrigin){
+  if(!sameOrigin)return {code:'unexpected_origin',status,retry:false};
+  if(status===null)return {code:'missing_response',status:null,retry:false};
+  if(status<200||status>=300)return {code:'http_status',status,retry:[502,503,504].includes(status)};
+  return null;
+}
+function startupDiagnostic(stage,error,problem=null){
+  return problem?{stage,code:problem.code,status:problem.status}:
+    {stage,code:error?.name==='TimeoutError'?'timeout':'error'};
+}
+function auditPageReady(){
+  return typeof stations!=='undefined'&&Array.isArray(stations)&&typeof resolveMetadataProvider==='function'&&typeof resolveProgram==='function'&&typeof safeArtworkResult==='function';
+}
+function readPublicCatalog(){
+  const available=stations.filter(s=>!s.hidden&&(!s.christmas||radioCatalog?.settings?.christmasEnabled!==false));
+  const streams=new Map();
+  for(const s of available){const ids=streams.get(s.stream)||[];ids.push(s.id);streams.set(s.stream,ids);}
+  return {rows:available.map(s=>({id:s.id,name:s.name,country:s.country})),duplicates:[...streams.values()].filter(ids=>ids.length>1)};
+}
+
 // Use the public player's actual provider parsers; never select a station,
 // record audio, or modify the catalog. Browser context has no credentials.
 async function observeStation({id,checkArtwork}){
@@ -123,28 +144,40 @@ async function observeStation({id,checkArtwork}){
 }
 async function main(){
   const {chromium}=require('@playwright/test');
-  const browser=await chromium.launch({args:['--autoplay-policy=no-user-gesture-required']});
+  let browser,stage='browser-launch',problem=null;
   try{
+    browser=await chromium.launch({args:['--autoplay-policy=no-user-gesture-required']});
     async function openPage(){
+      stage='browser-context';
       const context=await browser.newContext({serviceWorkers:'block',reducedMotion:'reduce'});
       await context.addInitScript(()=>{try{localStorage.setItem('radio-analytics-opt-out','1');}catch{}});
       const page=await context.newPage();
-      const response=await page.goto(ROOT,{waitUntil:'domcontentloaded',timeout:30000});
-      if(!response?.ok()||new URL(page.url()).origin!==new URL(ROOT).origin)throw new Error('Public player unavailable');
-      await page.waitForFunction(()=>typeof stations!=='undefined'&&Array.isArray(stations)&&typeof resolveMetadataProvider==='function'&&typeof resolveProgram==='function',{}, {timeout:20000});
+      stage='navigation';
+      for(let attempt=0;attempt<2;attempt++){
+        const response=await page.goto(ROOT,{waitUntil:'domcontentloaded',timeout:30000});
+        problem=publicPageProblem(response?.status()??null,new URL(page.url()).origin===new URL(ROOT).origin);
+        if(!problem)break;
+        if(!problem.retry||attempt===1)throw new Error('Public player unavailable');
+        // A deployment may briefly return 502/503/504. Retry once, never
+        // change host, disguise the browser, or retry access denials.
+        console.log('AUDIT_STARTUP_RETRY '+JSON.stringify(startupDiagnostic(stage,null,problem)));
+        await new Promise(resolve=>setTimeout(resolve,15000));
+        problem=null;
+      }
+      stage='player-ready';
+      await page.waitForFunction(auditPageReady,{}, {timeout:20000});
       return page;
     }
     const pages=[];
     for(let i=0;i<3;i++)pages.push(await openPage());
-    const catalog=await pages[0].evaluate(()=>{
-      const available=stations.filter(s=>!s.hidden&&(!s.christmas||radioCatalog?.settings?.christmasEnabled!==false));
-      const streams=new Map();
-      for(const s of available){const ids=streams.get(s.stream)||[];ids.push(s.id);streams.set(s.stream,ids);}
-      return {rows:available.map(s=>({id:s.id,name:s.name,country:s.country})),duplicates:[...streams.values()].filter(ids=>ids.length>1)};
-    });
+    stage='catalog-read';
+    const catalog=await pages[0].evaluate(readPublicCatalog);
+    stage='catalog-validation';
     if(!catalog.rows.length||catalog.rows.length>1000||catalog.rows.some(s=>!/^[a-z0-9][a-z0-9_-]{0,63}$/.test(s.id)))throw new Error('Invalid public catalog');
     const ids=catalog.rows.map(s=>s.id);
     if(new Set(ids).size!==ids.length)throw new Error('Duplicate station IDs');
+    console.log('AUDIT_STARTUP '+JSON.stringify({stage:'ready',stations:ids.length}));
+    stage='station-observations';
     const sampled=artworkSample(ids);
     async function pass(targets){
       let next=0;const result=new Map();
@@ -184,7 +217,13 @@ async function main(){
     console.log(JSON.stringify(stats));
     if(stats.incomplete)process.exitCode=2; // Incomplete runner observation, not a station outage.
     else if(stats.alerts)process.exitCode=1; // Only the independent diagnostics workflow.
-  }finally{await browser.close();}
+  }catch(error){
+    const diagnostic=startupDiagnostic(stage,error,problem);
+    console.error('AUDIT_FAILURE '+JSON.stringify(diagnostic));
+    if(process.env.GITHUB_STEP_SUMMARY)await fs.appendFile(process.env.GITHUB_STEP_SUMMARY,
+      '## Meetinfrastructuur: niet voltooid\n\n'+JSON.stringify(diagnostic)+'\n\nGeen bewijs van een zenderstoring.\n');
+    process.exitCode=2;
+  }finally{if(browser)await browser.close();}
 }
 if(require.main===module)main().catch(error=>{console.error('Live audit could not complete:',error.name);process.exitCode=2;});
-module.exports={summarize,needsRetry,mergeObservations,safeCell,artworkSample};
+module.exports={summarize,needsRetry,mergeObservations,safeCell,artworkSample,publicPageProblem,startupDiagnostic,auditPageReady,readPublicCatalog};
