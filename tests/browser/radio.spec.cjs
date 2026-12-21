@@ -2953,3 +2953,32 @@ test('Triton track metadata uses the real Decibel artist and rejects invalid ad 
   expect(await resolve('WEB13_MP3',['3676844',now,'Claptone','MixMarathon']))
     .toEqual({title:'Claptone',artist:'MixMarathon'});
 });
+
+
+test('sleep countdown creates and releases exactly one active interval',async({page})=>{
+  await page.addInitScript(()=>{
+    const schedule=window.setInterval.bind(window),clear=window.clearInterval.bind(window);
+    const clocks=new Set();
+    window.setInterval=(callback,delay,...args)=>{
+      const id=schedule(callback,delay,...args);
+      if(callback?.name==='updateSleepTimer')clocks.add(id);
+      return id;
+    };
+    window.clearInterval=id=>{clocks.delete(id);return clear(id);};
+    window.radioTestSleepClocks=()=>clocks.size;
+  });
+  await seed(page,{'radio-station-id':'538','radio-show-sleep-timer':'true'});
+  const count=()=>page.evaluate(()=>window.radioTestSleepClocks());
+  expect(await count()).toBe(0);
+  await page.evaluate(()=>setSleepTimer(15));
+  expect(await count()).toBe(1);
+  await expect(page.locator('#sleepButton')).toHaveClass(/\bactive\b/);
+  await page.evaluate(()=>setSleepTimer(30));
+  expect(await count()).toBe(1);
+  await page.evaluate(()=>setSleepTimer(0));
+  expect(await count()).toBe(0);
+  await expect(page.locator('#sleepButton')).not.toHaveClass(/\bactive\b/);
+  await page.evaluate(()=>{setSleepTimer(15);sleepTimerToggle.click();});
+  expect(await count()).toBe(0);
+  await expect(page.locator('#sleepButton')).toBeHidden();
+});

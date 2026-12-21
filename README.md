@@ -289,3 +289,19 @@ Zie [deploy/security-phase-8.md](deploy/security-phase-8.md) voor de scanbaselin
 ## Zenderkwaliteit en layoutfreeze
 
 De openbare layout is bevroren sinds PR #119. De afzonderlijke workflow [RadioDirect zenderkwaliteit](https://github.com/pjaminon-bit/radio/actions/workflows/radio-quality.yml) meet viermaal per dag (02:23, 08:23, 14:23, 20:23 UTC), of handmatig via Run workflow. Drie geïsoleerde Chromium-contexten lezen uitsluitend de actuele openbare speler op radiodirect.nl. Per zichtbare zender wordt kort gedecodeerde audiovoortgang, de bestaande track-/programmaparsers en een geladen logo gecontroleerd. De browser stuurt geen beheercredentials en neemt geen audio op. Afwijkingen worden na de eerste ronde opnieuw getest; ontbrekende configuratie en geen actuele track/programmagegevens worden apart gerapporteerd. De JSON-rapporten blijven 30 dagen als workflowartifact beschikbaar; een herhaalde technische afwijking maakt alleen deze diagnoseworkflow rood, nooit de releasegate. GitHub-notificaties hangen af van je GitHub-instellingen. Het overzicht in **Beheer → Zenderkwaliteit** toont de recente runs en verwijst naar de detailrapporten. Dit is een externe steekproef, geen garantie van beschikbaarheid op iedere locatie en geen automatische wijziging van de catalogus. Albumart en inhoudelijke juistheid van logo's, streamidentiteit en metadata vereisen aanvullende controles. Een gedeeld streamadres is een onderzoekspunt, geen bewezen verkeerde zender.
+
+## Performance-audit en fase 2 (21 december 2026)
+
+Uitgangspunt: layoutfreeze op #119, met #120 als technische basis. Geen nieuwe dependencies of wijzigingen aan streamadressen, metadata-intervallen, caches, CSS, templates, animaties of serverbeveiliging.
+
+| Gebied | Bevinding / besluit |
+|---|---|
+| Opstart en streamstart | De bestaande verse homepage selecteert geen station en haalt geen metadata of audiostream op. Logo's worden lazy geladen; herstel van een opgeslagen zender en streamstart behouden hun bestaande gedrag. Live timings nog niet gemeten. |
+| Netwerk en metadata | Bestaande gedeelde requests, time-outs en annulering bij zenderwissel, cache voor NPO en gating van verborgen gepauzeerde tabs behouden. Geen langere verversingstijden zonder bewijs. |
+| Artwork en caches | Begrensde artwork- en Wikipedia-caches, negatieve cache en bestaande servercache behouden. PWA offlinegedrag en nonce/no-store beleid niet wijzigen. |
+| Rendering | CI-run 50748552423: Chromium-trace op 390px/lichte modus met buffering had 196 Paint-events in 1653ms zichtbaar; buiten beeld gepauzeerd 0 in 1632ms; buiten beeld doorlopend als referentie 196 in 1625ms. Geen aanpassing aan goedgekeurde animaties. |
+| Achtergrondwerk | Slaaptimer had permanent een 1s-interval, ook zonder actieve timer. Alleen tijdens een actieve deadline plannen; bij annulering/afloop direct stoppen. |
+| Miniplayer | Ongewijzigde bronmutaties veroorzaakten opnieuw tekst- en attribuutwrites. Alleen gewijzigde waarden schrijven; bestaande albumcover/programma/fallbacks en mediabediening blijven gelijk. |
+| Core Web Vitals en server | Compressie van publieke PHP-shell en kleine SEO-viewresponses bestaan al. Geen bewijs voor verdere serverwijzigingen zonder live TTFB/LCP/CLS/INP, CPU/geheugenprofiel en vergelijkbare meting. |
+
+De nieuwe deterministische regressietests meten het aantal actieve timers en DOM-writepogingen voor identieke bronwaarden; geen milliseconden- of batterijwinst claimen zonder echte voor/na-metingen. De timer bespaart bij inactiviteit één geplande callback per seconde (theoretisch 3600 per uur, vóór browserthrottling). De miniplayer behoudt de zichtbare inhoud en voorkomt identieke DOM-writes. Uitvoering van de volledige CI/browser- en live metingen blijft afzonderlijk vereist.
