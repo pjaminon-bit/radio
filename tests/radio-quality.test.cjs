@@ -78,3 +78,44 @@ test('startup diagnostic does not disclose raw error text or URLs',()=>{
   assert.deepEqual(startupDiagnostic('player-ready',timeout),{stage:'player-ready',code:'timeout'});
   assert.deepEqual(startupDiagnostic('navigation',error,{code:'http_status',status:403,retry:false}),{stage:'navigation',code:'http_status',status:403});
 });
+
+test('monitoring separates blocked/incomplete measurements from confirmed technical deviations',()=>{
+  const {buildSignal}=require('../scripts/radio-monitor.cjs');
+  const first={...healthy,artwork:'not_sampled',stream:'timeout'};
+  const latest={...first,track:'no_data'};
+  const report={rows:[{id:'kink',first,latest,retried:true}]};
+  const signal=buildSignal(report);
+  assert.equal(signal.infrastructure,'ready');
+  assert.deepEqual(signal.findings,['kink:stream']);
+  assert.ok(!signal.observed.includes('kink:track'));
+  const blocked=buildSignal(null,{stage:'navigation',code:'http_status',status:403});
+  assert.equal(blocked.infrastructure,'blocked');
+  assert.deepEqual(blocked.findings,[]);
+  assert.equal(buildSignal(null).infrastructure,'incomplete');
+  assert.equal(buildSignal({rows:[{id:'kink',first,latest:{...latest,logo:'unverified'},retried:true}]}).infrastructure,'incomplete');
+  assert.equal(buildSignal({rows:[{id:'bad/path',first,latest,retried:true}]}).infrastructure,'incomplete');
+});
+test('incident lifecycle deduplicates repeats and only resolves previously observed failures on evidence',()=>{
+  const {buildSignal,planIncident}=require('../scripts/radio-monitor.cjs');
+  const first={...healthy,artwork:'not_sampled',stream:'timeout'};
+  const report=(latest)=>buildSignal({rows:[{id:'kink',first,latest,retried:true}]});
+  const failed=report(first),blocked=buildSignal(null,{stage:'navigation',code:'http_status',status:403});
+  assert.deepEqual(planIncident('stations',[],failed),{action:'open',next:['kink:stream']});
+  assert.equal(planIncident('stations',['kink:stream'],failed).action,'none');
+  assert.equal(planIncident('stations',['kink:stream'],blocked).action,'none');
+  assert.equal(planIncident('stations',['kink:stream'],report({...first,stream:'no_data'})).action,'none');
+  assert.equal(planIncident('stations',['kink:stream'],report({...first,stream:'observed',logo:'unverified'})).action,'none');
+  assert.deepEqual(planIncident('stations',['kink:stream'],report({...first,stream:'observed'})),{action:'close',next:[]});
+  assert.equal(planIncident('infrastructure',[],blocked).action,'open');
+  assert.equal(planIncident('infrastructure',['blocked'],blocked).action,'none');
+  assert.equal(planIncident('infrastructure',['blocked'],buildSignal(null)).action,'update');
+  assert.equal(planIncident('infrastructure',['blocked'],failed).action,'close');
+});
+test('monitor issue state rejects unrelated issues and non-allowlisted findings',()=>{
+  const {incidentBody,readIncident}=require('../scripts/radio-monitor.cjs');
+  const body=incidentBody('stations',['kink:stream'],'https://github.com/pjaminon-bit/radio/actions/runs/42');
+  const issue={number:1,user:{login:'github-actions[bot]'},title:'RadioDirect monitoring: zenderafwijkingen',body};
+  assert.deepEqual(readIncident('stations',issue),['kink:stream']);
+  assert.throws(()=>readIncident('stations',{...issue,user:{login:'someone'}}));
+  assert.throws(()=>readIncident('stations',{...issue,body:body.replace('["kink:stream"]','["https://private.invalid:stream"]')}));
+});

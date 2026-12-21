@@ -7,6 +7,7 @@ on:
     paths:
       - '.github/workflows/radio-quality.yml'
       - 'scripts/radio-quality.cjs'
+      - 'scripts/radio-monitor.cjs'
   schedule:
     - cron: '23 2,8,14,20 * * *'
   workflow_dispatch:
@@ -44,3 +45,40 @@ jobs:
           path: radio-quality.json
           if-no-files-found: error
           retention-days: 30
+      - name: Classify operational signal
+        if: always() && !cancelled()
+        env:
+          RADIO_MONITOR_ISSUES: ${{ vars.RADIO_MONITOR_ISSUES }}
+        run: node scripts/radio-monitor.cjs
+      - name: Save operational signal
+        if: always() && !cancelled()
+        uses: actions/upload-artifact@v7
+        with:
+          name: radio-monitor
+          path: radio-monitor.json
+          if-no-files-found: error
+          retention-days: 30
+  signal:
+    # Explicit opt-in; the repository is public. Do not write issues from PRs/forks.
+    if: always() && !cancelled() && github.repository == 'pjaminon-bit/radio' && github.ref == 'refs/heads/main' && vars.RADIO_MONITOR_ISSUES == '1'
+    needs: observe
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v7
+        with:
+          name: radio-monitor
+      - name: Open, update or resolve incidents
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          RADIO_MONITOR_ISSUES: ${{ vars.RADIO_MONITOR_ISSUES }}
+        run: node scripts/radio-monitor.cjs notify
