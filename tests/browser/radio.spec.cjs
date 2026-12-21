@@ -1555,14 +1555,18 @@ test('visible miniplayer reserves scroll clearance as well as end-of-list paddin
   await page.setViewportSize({width:390,height:844});
   await page.emulateMedia({reducedMotion:'reduce'});
   await seed(page,{'radio-station-id':'538','radio-mini-player-visible':'true'},BRAND);
-  await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));
+  await page.evaluate(()=>window.scrollTo({top:document.documentElement.scrollHeight,behavior:'instant'}));
   await expect(page.locator('#miniPlayer')).toHaveAttribute('aria-hidden','false');
-  const metrics=await page.evaluate(()=>{
+  const metrics=await page.evaluate(async()=>{
     const root=document.documentElement;
     const directory=document.querySelector('.station-groups');
     const cards=[...document.querySelectorAll('.country-stations > .station')].filter(el=>el.getClientRects().length);
     const target=cards[Math.floor(cards.length/2)];
     target.scrollIntoView({block:'end',behavior:'instant'});
+    // Wait for the browser to present the first scroll before issuing a
+    // conflicting scroll-to-top. Firefox may process scrollIntoView and
+    // scrollTo in different rendering turns under CI load.
+    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
     return {clearance:parseFloat(getComputedStyle(root).scrollPaddingBottom),
       endPadding:parseFloat(getComputedStyle(directory).paddingBottom),
       targetBottom:target.getBoundingClientRect().bottom,
@@ -1571,7 +1575,10 @@ test('visible miniplayer reserves scroll clearance as well as end-of-list paddin
   expect(metrics.clearance).toBeGreaterThanOrEqual(110);
   expect(metrics.clearance).toBe(metrics.endPadding);
   expect(metrics.targetBottom).toBeLessThanOrEqual(metrics.miniTop+1);
-  await page.evaluate(()=>window.scrollTo(0,0));
+  await expect(page.locator('.player')).not.toBeInViewport();
+  await page.evaluate(()=>window.scrollTo({top:0,left:0,behavior:'instant'}));
+  await expect.poll(()=>page.evaluate(()=>window.scrollY)).toBe(0);
+  await expect(page.locator('.player')).toBeInViewport();
   await expect(page.locator('#miniPlayer')).toHaveAttribute('aria-hidden','true');
   await expect(page.locator('html')).toHaveCSS('scroll-padding-bottom','auto');
 });
