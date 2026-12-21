@@ -2,7 +2,7 @@
 
 Bijgewerkt: 21 december 2026. Productie: https://radiodirect.nl. Repository: pjaminon-bit/radio.
 
-## Status bij start fase 7C
+## Status bij start fase 7D
 
 | Fase | Status | Bewijs / vervolg |
 | --- | --- | --- |
@@ -15,7 +15,8 @@ Bijgewerkt: 21 december 2026. Productie: https://radiodirect.nl. Repository: pja
 | 6 Beheer | Code afgerond en live bevestigd | PR #125, head 546d29f7d9927e95888d4ffca1c135e083865ab1, merge ec53e7c242b26f65ac020587c30a2b12abec9e6a. PR-run 50822469212 groen (26 unit, 405 browser, CMS API en security); main-run 50830006052 groen; live fingerprint bevestigd 15:08:49 UTC, build-87f19dbef52a, versie 20261221-150832. Geauthenticeerde handmatige UI/edgecontrole blijft open. |
 | 7A Operationele zenderkwaliteit | Geblokkeerd door HTTP 403 bij runnernavigatie | PR #127 gemerged; 29 unit / 408 browser groen. Onafhankelijke run 50862695088 exit 2, HTTP 403 vóór eerste zender. Cloudflare Security Events nog niet toegankelijk voor operator; geen bewezen zenderstoring. |
 | 7B Umami-activatie en verificatie | Code gereed en live; activatie open | PR #128, head 13032405988798e6443a2f7c93f008f38cd2180c, merge 02394492b64e478b76f0a9ccce2edf1ee97966fa. PR-run 50866423127 groen (30 unit, 408 browser, PHP analytics, security); main 50869852020 groen, live fingerprint 18:30:55 UTC build-57364782ed1c, versie 20261221-183039. Werkelijke Umami-collectie nog open. |
-| 7C SEO-monitoring | Technische voorbereiding in review | Branch seo/phase-7c. Publicatiecontrole apart van concept; openbare steekproef en monitoringsdraaiboek. GSC/Bing/indexering/field CWV nog niet geverifieerd. |
+| 7C SEO-monitoring | Code gereed en live; operatorcontrole open | PR #129 head dfb20ed153b37f44e6bbd395acd1d40ff018fc21, merge 85291738e53be3b778b701a6daa5e8668e477c33; PR-run 50870873562 groen (30 unit, 411 browser, CMS API, security); main 50874519040 groen, live fingerprint 18:55:56 UTC build-a2024b566239, versie 20261221-185538. GSC/Bing/indexering/field CWV en handmatige CMS-productiecheck open. |
+| 7D Monitoring en signalering | Implementatie in review | Branch monitoring/phase-7d; veilige signaalclassificatie en optionele deduplicerende GitHub-incidenten. Live 7A-toegang en opt-in niet geactiveerd/gevalideerd. |
 
 ## Fase 3 – SEO-audit (21 december 2026)
 
@@ -108,6 +109,14 @@ Tests: drie nieuwe geïsoleerde CMS-browsercases (lokale wijzigingen bij logout/
 - Nieuwe API-regressies voor gepubliceerde revisie 0 en 1, geen conceptlekkage/overschrijving, ongeldig scope en CSRF; bestaande tests behouden. Extra browsertest op 320px voor gescheiden resultaten, conceptbehoud en geen publicatie. JS-syntax gecontroleerd, volledige CI vereist; geen lokale volledige PHP/Docker/Playwright-uitvoering of visuele review.
 - RADIO-design/functional-contract/quality-gate, radio-seo en SEO technical/content/sitemap/schema, ECC coding/TDD/API/security/verification/search-first en CMS accessibility/UI-richtlijnen geraadpleegd. Geen publieke CSS/JS/layoutwijziging, nieuwe afhankelijkheid, SEO-dataset, tracking, datawijziging of externe API-key. Geen nieuwe live crawler vanwege open 403-vraagstuk. docs/SEO-MONITORING.md bevat wekelijks meetprotocol en eerste publieke baseline; GSC/Bing-accounts, exacte edge-headers, zoekwoorden/CTR/clicks, field CWV en indexdekking blijven open. Geen fictieve cijfers of automatische indexverzoeken.
 
+## Fase 7D – operationele monitoring en signalering
+
+- Actuele main en live versie na #129 bevestigd zoals boven. Bij aanvang 7D zijn twee werkelijke quality-runs beschikbaar, beide failure; laatste 50862695088 aantoonbaar HTTP 403 vóór zenderobservaties. Geen nieuw gepland rapport op dat moment. Bestaande uptimebewaking niet gewijzigd. Geen algemene uitval vastgesteld.
+- Bestaande onafhankelijke workflow behoudt planning, tijdsbudget, read-only observe-job, exitcodes en volledige reports. Voeg begrensde classificatie toe uit het bestaande JSON-rapport en een veilige failure-diagnostic; vaste status/ID-allowlist, geen externe URL's, trackdata of geheimen. Onderscheid runner-toegang (401/403/429), onvolledig en volledige meting; herhaalde technische veldafwijkingen opnieuw afgeleid uit eerste/laatste status en retry. Nieuw radio-monitor artifact en summary ook bij ontbrekend zenderrapport. Geen wijziging aan publieke speler of CMS.
+- Keuze zonder expliciete meldbestemming: standaard alleen rapportage; optionele publieke GitHub-issues na bewuste operatoropt-in RADIO_MONITOR_ISSUES=1. Aparte main-only signal-job met contents:read/issues:write, vast eigen repo, geen PR/fork en geen externe webhook. Eén issue per soort, toestand in herkenbare eigen bot-issue, geen actie bij identieke status; geen stationincidentactie tijdens onvolledige/geblokkeerde ronde. Sluit uitsluitend met werkelijk geobserveerd herstel van alle eerder gemelde velden in volledige ronde; ontbrekend/uitgeschakeld/verwijderd/unsampled is geen herstel. Duplicaten/beschadigde state falen veilig. GitHub run-failure-notificaties blijven onafhankelijk. Geen productie-issues aangemaakt of variabelen ingesteld.
+- Tests: regressies voor geblokkeerde/ongeldige rapporten, bevestigde afwijking, deduplicatie, gedeeltelijke/ontbrekende hersteldata, bewezen herstel en issue-statevalidatie. Nieuwe tests falen op ontbrekende module in oude bron; geïsoleerde JS-tests en syntaxcontrole, volledige CI vereist. RADIO/ECC-richtlijnen toegepast. Upstream actions/download-artifact@v7 contract geverifieerd; geen nieuwe package dependency. Geen lokale volledige Docker/Playwright-uitvoering of echte incidentmeldingen. Draaiboek docs/MONITORING.md.
+- Fasen 7A (Cloudflare Events), 7B (Umami-activatie) en 7C (GSC/Bing/edge/CWV) blijven open; geen bypass, geen verzonnen metingen.
+
 ## Volgende fase
 
-Na groene CI en gebruikersmerge van 7C: controleer exacte main release/deploy en live fingerprint; echte CMS-publicatiecontrole en GSC/Bing/edge/CWV later met operator-toegang. Daarna 7D monitoring en signalering; 7A (runner 403) en 7B (Umami-activatie) blijven open. Geen automatische merge.
+Na groene CI en gebruikersmerge 7D: controleer exacte main release/deploy en live fingerprint; onafhankelijke quality-run en radio-monitor artifact, ook bij 403. Optionele meldingen alleen na expliciete keuze voor publieke GitHub-issues; verifieer daarna echte incidentcyclus. Vervolgens 7E back-up en herstel. Geen automatische merge.

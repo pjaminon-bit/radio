@@ -220,6 +220,7 @@ async function main(){
   }catch(error){
     const diagnostic=startupDiagnostic(stage,error,problem);
     console.error('AUDIT_FAILURE '+JSON.stringify(diagnostic));
+    await fs.writeFile('radio-quality-failure.json',JSON.stringify(diagnostic));
     if(process.env.GITHUB_STEP_SUMMARY)await fs.appendFile(process.env.GITHUB_STEP_SUMMARY,
       '## Meetinfrastructuur: niet voltooid\n\n'+JSON.stringify(diagnostic)+'\n\nGeen bewijs van een zenderstoring.\n');
     process.exitCode=2;
