@@ -2,7 +2,7 @@
 
 Bijgewerkt: 21 december 2026. Productie: https://radiodirect.nl. Repository: pjaminon-bit/radio.
 
-## Status bij start fase 4
+## Status bij start fase 5
 
 | Fase | Status | Bewijs / vervolg |
 | --- | --- | --- |
@@ -10,8 +10,8 @@ Bijgewerkt: 21 december 2026. Productie: https://radiodirect.nl. Repository: pja
 | 1 Zenderkwaliteit | Inventarisatie klaar; beoordeling open | Beoordeel eerste live meetrapport (streams, metadata, programma, logo en albumart); geen beschikbaarheid afleiden uit fixtures. |
 | 2 Performance | Afgerond en live bevestigd | PR #121, head 00ccc98d16e235494593e3bd3fa366d684f9a232, merge 1fd64568a1f211490c0f173f4489d2aca7d88709. PR-run 50781225192 groen (22 unit- en 393 browsertests volgens faseoverdracht). Main-run 50783939127 groen, identieke geteste tree hergebruikt; Coolify-trigger en live check geslaagd 10:50:26 UTC. Live GET radio-version.json: build-d0bd2808c826, versie 20261221-105018. |
 | 3 SEO | Afgerond en live bevestigd | PR #122, head 0eea980f3b5623b39611050a7340836b3f2353fe, merge fd2ba3e9c12166885b0bda8b670474eeff106478. PR-run 50786766490 groen (22 unit, 393 browser); main-run 50795988588 groen, Coolify en live fingerprint bevestigd 12:03:22 UTC. Live build-c705aba980c3, versie 20261221-120310, sitemap 141 URL's en 538/social steekproef OK. GSC/Bing, CWV en edge-headers niet geverifieerd. |
-| 4 Statistieken | In review, niet gemerged | Branch analytics/phase-4. Bestaande Umami-koppeling hergebruikt, aangetoonde fout met zenderaggregatie hersteld; statistieken en regressietests uitgebreid. CI en live validatie vereist. |
-| 5 Betrouwbaarheid | Monitoring ingericht, beoordeling open | PR #120, merge ebdc9682ba9f4c022a31f2f22e4043b1238bd583. Vier meetrondes per dag, Beheer → Zenderkwaliteit. Beoordeel live rapporten en los bewezen problemen op. |
+| 4 Statistieken | Code afgerond en live bevestigd; activatie open | PR #123, head b8a6951a4bcfe8f7d537e6d045fdcbc77c6dffd6, merge 95c866a545a4ab6961cf24ed685afca66e5d09f2. PR-run 50801272361 groen (23 unit, 396 browser); main-run 50804302782 groen; live fingerprint bevestigd 12:51:46 UTC, build-6fe79a01afa6, versie 20261221-125131. Privacyverklaring nog zonder analytics; werkelijke Umami-configuratie, retentie en collectie niet geverifieerd. |
+| 5 Betrouwbaarheid | Monitoringverbetering in review; live beoordeling open | PR #120 ingericht; branch reliability/phase-5. Workflow actief maar nog nul runs op 21 december 2026 13:37 UTC; geen daadwerkelijke zenderafwijking vastgesteld. Eerste live rapport vereist. |
 | 6 Beheer | Open | Volledige CMS UX/design/toegankelijkheid/functionele audit, bestaande componenten behouden. |
 
 ## Fase 3 – SEO-audit (21 december 2026)
@@ -41,6 +41,13 @@ Bron: actuele main hierboven, cms/seo.php, cms/seo-audit.php, player.php, .htacc
 - Tests: regressies in bestaande PHP-tests voor upstream shapes, incomplete data en toerekening; Node VM-test van daadwerkelijke standalone collector zonder externe requests; CMS browserfixture voor perioden, deels ontbrekende statistieken, disabled/unavailable, mobiel en conceptbehoud. Volledige CI vereist; connector-only, geen lokale volledige Docker/browseruitvoering. Werkelijke collector en API pas verifieerbaar na operatorconfiguratie en privacycontrole.
 - Skills: radio-design, functional-contract, quality-gate, ECC coding-standards, tdd-workflow, search-first, API-design, security-review, verification-loop; bestaande CMS componenten, relevante interface-design, baseline-ui, accessibility, better-ui en frontend-ui-engineering-richtlijnen. Geen dependencies of CI-versoepeling.
 
+## Fase 5 – betrouwbaarheid en zenderkwaliteit (21 december 2026)
+
+- Werkelijke controle: openbare GitHub API van workflow radio-quality.yml geeft state active, created_at 2026-12-21T09:49:21Z en total_count 0 op 13:37 UTC; workflowoverzicht eveneens 0 runs. Cron 23 2,8,14,20 UTC: eerstvolgende geplande ronde 14:23 UTC (15:23 NL), na installatie. Geen daadwerkelijk meetrapport, geen gemeten defecte zenders en geen reden streams of providers te wijzigen. Workflow-dispatch is in YAML aanwezig; connector biedt geen dispatchactie. Handmatig te starten via Actions → RadioDirect zenderkwaliteit → Run workflow (main), of beoordeel de eerste geplande ronde. Vier geplande rondes blijven ongewijzigd.
+- Broncontrole scripts/radio-quality.cjs: ontbrekende tweede observatie kon door default-argument als herhaalde fout worden geïnterpreteerd; een browser/evaluate-uitzondering brak de complete ronde af en verhinderde rapportage; artwork ontbrak. Nu alleen twee echte technische afwijkingen bevestigen een waarschuwing, runner-uitzonderingen krijgen unverified en worden opnieuw geprobeerd; blijft een meting onvolledig dan rapport plus exit 2, geen providerstoring claimen. Afzonderlijke diagnostiek, geen deployment blokkade.
+- Artwork: maximaal 12 roulerende zenders per ronde via bestaande metadata, same-origin artworkendpoint, veilige spelerresultaatparser en image/fallback. Geen tracknamen, image-URL of ruwe fouten in rapport. Ontbrekende track/hoes is no_data, niet automatisch storing en geen retry uitsluitend daarvoor. Artistfallback wordt niet afzonderlijk geforceerd; dit is een begrensde steekproef, geen volledige artworkgarantie. Extra gewone GET-requests kunnen normale artworkcache vullen. Geen wijziging in openbare speler, streams, catalogus, providerinstellingen, layout of analytics. 
+- Tests: regressies voor ontbrekende hercontrole, niet-geverifieerde runnerobservatie, artworkmissers en begrensde rotatie in bestaande Node-test. CI vereist; geen lokale volledige Docker/browseruitvoering. Echte live browsermeting en apparaat/Cast/AirPlay nog niet geverifieerd. RADIO functional-contract/quality-gate en relevante ECC coding-standards, TDD, security-review, search-first en verification-loop gebruikt. Geen dependencies, geen versoepeling van CI.
+
 ## Volgende fase
 
-Na groene CI en gebruikersmerge van fase 4: controleer exacte main-run, Coolify en live build, bevestig openbare privacy-status en actualiseer dit document bij de volgende wijziging. Als Umami nog niet geactiveerd is: volg deploy/umami.md, laat de operator de bestaande resource en privacygrondslag/retentie controleren en valideer de echte metingen uitsluitend met toestemming. Daarna fase 5: beoordeel daadwerkelijke live zenderkwaliteitsrapporten van fase 1 en 5, herstel alleen reproduceerbare problemen; behoud layout en audio. Fase 6: CMS-audit.
+Na groene CI en gebruikersmerge: exacte main-run, Coolify en live fingerprint verifiëren. Controleer eerste daadwerkelijke radio-quality-run inclusief JSON-artifact en herhaalde afwijkingen; onderzoek per zender reproduceerbaarheid vóór wijziging. Fase 1 en 5 blijven open voor deze live beoordeling. Fase 6: volledige CMS-audit op huidige main, bestaande componenten behouden, geen openbare layoutwijziging. Umami-activatie en verificatie blijven afzonderlijk open.

@@ -23,3 +23,32 @@ test('stream timeout twice is a diagnostic warning; healthy stations need no ret
   assert.equal(needsRetry({...healthy,track:'not_configured'}),false);
   assert.equal(safeCell('a|<b>\nc'),'a/ b c');
 });
+
+test('an interrupted retry cannot confirm a station failure',()=>{
+  const first={...healthy,stream:'timeout'};
+  assert.deepEqual(mergeObservations(first).alerts,[]);
+  assert.deepEqual(mergeObservations(first).attention,['stream']);
+  const interrupted=mergeObservations(first,{...healthy,stream:'unverified'});
+  assert.deepEqual(interrupted.alerts,[]);
+  assert.deepEqual(interrupted.unverified,['stream']);
+  assert.equal(summarize([interrupted]).incomplete,1);
+});
+test('artwork misses are not outages and an unsampled station is not a failure',()=>{
+  const row={...healthy,artwork:'no_data'};
+  assert.equal(needsRetry(row),false);
+  assert.deepEqual(mergeObservations(row).alerts,[]);
+  assert.deepEqual(mergeObservations(row).attention,['artwork']);
+  const failed={...healthy,artwork:'error'};
+  assert.equal(needsRetry(failed),true);
+  assert.deepEqual(mergeObservations(failed,failed).alerts,['artwork']);
+  assert.deepEqual(mergeObservations({...healthy,artwork:'not_sampled'}).attention,[]);
+});
+test('artwork sampling rotates and stays bounded without duplicate IDs',()=>{
+  const {artworkSample}=require('../scripts/radio-quality.cjs');
+  const ids=Array.from({length:25},(_,i)=>'station'+i);
+  assert.equal(artworkSample(ids,0).size,12);
+  assert.equal(artworkSample(ids,21600000).size,12);
+  assert.equal(new Set([...artworkSample(ids,0),...artworkSample(ids,21600000)]).size,24);
+  assert.equal(artworkSample(ids.slice(0,2),0).size,2);
+  assert.equal(artworkSample([],0).size,0);
+});
