@@ -130,6 +130,12 @@ assert all(row["editorial"] and row["logo"] == "local" and row["stream"] == "unt
            for row in audit["rows"] if row["stationId"] is not None)
 assert not any(row["issues"] for row in audit["rows"])
 admin.call("seoAudit", {"catalog": initial}, csrf=False, expected=403)
+admin.call("seoAudit", {"scope": "published"}, csrf=False, expected=403)
+admin.call("seoAudit", {"scope": "unknown"}, expected=422)
+published_audit = admin.call("seoAudit", {"scope": "published", "catalog": {"invalid": True}})
+assert published_audit["scope"] == "published" and published_audit["revision"] == 0
+assert published_audit["rows"] == audit["rows"]
+assert admin.call()["revision"] == 0
 draft = copy.deepcopy(initial)
 draft["stations"][0]["seoText"] = ""
 draft["stations"][0]["logo"] = "/assets/radio/logos/does-not-exist.png"
@@ -274,6 +280,10 @@ assert audit_rows["/radio/538"]["title"] == "Radio 538 live online | Radio & Muz
 assert audit_rows["/radio/test-future-seo"]["canonical"] == "https://radio.example.test/radio/test-future-seo"
 published = admin.call("publish", {"revision": 0, "catalog": changed})
 assert published["revision"] == 1 and published["catalog"] == changed
+published_audit = admin.call("seoAudit", {"scope": "published", "catalog": initial})
+assert published_audit["scope"] == "published" and published_audit["revision"] == 1
+assert published_audit["rows"] == audit["rows"]
+assert admin.call()["revision"] == 1
 history = admin.call("history")
 assert [row["revision"] for row in history["history"]] == [1, 0]
 assert history["history"][0]["station_count"] == len(changed["stations"])

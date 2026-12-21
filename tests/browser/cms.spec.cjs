@@ -146,7 +146,8 @@ async function fixture(page, {mfa=false}={}) {
     }
     if(req.action==='history')return reply({revision,history:history()});
     if(req.action==='seoAudit'){
-      const draft=req.catalog;
+      const published=req.scope==='published';
+      const draft=published?catalog:req.catalog;
       const origin=draft.settings.branding?.publicOrigin||'https://radio.holox.nl';
       const rows=draft.stations.filter(s=>!s.hidden).map(s=>({
         path:'/radio/'+s.id,label:s.name,stationId:s.id,title:s.seoTitle||s.name+' live luisteren | radio.',
@@ -154,7 +155,7 @@ async function fixture(page, {mfa=false}={}) {
         issues:s.id==='stubru'?['Aanvullende zendertekst ontbreekt']:[],editorial:s.id!=='stubru',logo:'local',stream:'untested'
       }));
       rows.push({path:'/',label:'Alle radiozenders',stationId:null,title:'Home',description:'Fixture home',canonical:origin+'/',issues:[]});
-      return reply({rows,inactive:[],stationCount:rows.length-1,categoryCount:1});
+      return reply({rows,inactive:[],stationCount:rows.length-1,categoryCount:1,scope:published?'published':'draft',...(published?{revision,indexable:!!draft.settings.branding?.indexable}:{})});
     }
     if(req.action==='publish'||req.action==='restore'){
       if(req.revision!==revision)return reply({error:'Een andere sessie heeft wijzigingen gepubliceerd. Herlaad voordat je opnieuw bewerkt.'},409);
@@ -836,5 +837,28 @@ test('CMS invalid brand contact opens its own field rather than submitting a dra
   await contact.fill('beheer@example.invalid');
   await page.locator('#publish').click();
   await expect(page.locator('#publication')).toHaveText('Gepubliceerde versie 2');
+  expect(f.errors).toEqual([]);
+});
+
+test('CMS published SEO audit ignores the draft and keeps it editable without publishing',async({page})=>{
+  const f=await fixture(page);
+  await page.setViewportSize({width:320,height:844});
+  await page.locator('[name="name"]').fill('NPO conceptnaam');
+  await page.getByRole('link',{name:'SEO',exact:true}).click();
+  await page.getByText('SEO-overzicht',{exact:true}).click();
+  await page.locator('#seoAuditPublished').click();
+  await expect(page.locator('#seoAuditStatus')).toContainText('Gepubliceerde versie 1');
+  await expect(page.locator('#seoAuditStatus')).toContainText('Indexeringsinstelling uit');
+  await page.locator('#seoAuditIssues').uncheck();
+  await expect(page.locator('#seoAuditList')).toContainText('NPO Radio 1');
+  await expect(page.locator('#seoAuditList')).not.toContainText('NPO conceptnaam');
+  await expect(page.locator('#seoAuditList').getByRole('button',{name:'Bewerken'})).toHaveCount(0);
+  await page.locator('#seoAuditRun').click();
+  await expect(page.locator('#seoAuditStatus')).toContainText('Concept ·');
+  await expect(page.locator('#seoAuditList')).toContainText('NPO conceptnaam');
+  await expect(page.locator('#seoAuditList').getByRole('button',{name:'Bewerken'})).toHaveCount(3);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1)).toBe(true);
+  await expect(page.locator('#publication')).toHaveText('Ongepubliceerde wijzigingen');
+  expect(f.actions).not.toContain('publish');
   expect(f.errors).toEqual([]);
 });

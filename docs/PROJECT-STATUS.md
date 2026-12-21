@@ -2,7 +2,7 @@
 
 Bijgewerkt: 21 december 2026. Productie: https://radiodirect.nl. Repository: pjaminon-bit/radio.
 
-## Status bij start fase 7B
+## Status bij start fase 7C
 
 | Fase | Status | Bewijs / vervolg |
 | --- | --- | --- |
@@ -14,7 +14,8 @@ Bijgewerkt: 21 december 2026. Productie: https://radiodirect.nl. Repository: pja
 | 5 Betrouwbaarheid | Code afgerond en live bevestigd; live beoordeling open | PR #124, head c9de42a0df5627c37df14e7493bc507f119d8373, merge cd11c32a6ad0377202cfe67b4c90edd715bd11bd. PR-run 50817023947 groen (26 unit, 396 browser); main-run 50820431246 groen, live fingerprint bevestigd 14:20:46 UTC, build-665cc824e265, versie 20261221-142031. Eerste daadwerkelijke zenderkwaliteitsrapport nog niet beschikbaar bij aanvang fase 6. |
 | 6 Beheer | Code afgerond en live bevestigd | PR #125, head 546d29f7d9927e95888d4ffca1c135e083865ab1, merge ec53e7c242b26f65ac020587c30a2b12abec9e6a. PR-run 50822469212 groen (26 unit, 405 browser, CMS API en security); main-run 50830006052 groen; live fingerprint bevestigd 15:08:49 UTC, build-87f19dbef52a, versie 20261221-150832. Geauthenticeerde handmatige UI/edgecontrole blijft open. |
 | 7A Operationele zenderkwaliteit | Geblokkeerd door HTTP 403 bij runnernavigatie | PR #127 gemerged; 29 unit / 408 browser groen. Onafhankelijke run 50862695088 exit 2, HTTP 403 vóór eerste zender. Cloudflare Security Events nog niet toegankelijk voor operator; geen bewezen zenderstoring. |
-| 7B Umami-activatie en verificatie | Technische voorbereiding in review; activatie open | Branch analytics/phase-7b; bestaande collector/privacy/aggregaten onderzocht, gerichte correcties en acceptatieprocedure. Geen live gegevens of accountconfiguratie geverifieerd. |
+| 7B Umami-activatie en verificatie | Code gereed en live; activatie open | PR #128, head 13032405988798e6443a2f7c93f008f38cd2180c, merge 02394492b64e478b76f0a9ccce2edf1ee97966fa. PR-run 50866423127 groen (30 unit, 408 browser, PHP analytics, security); main 50869852020 groen, live fingerprint 18:30:55 UTC build-57364782ed1c, versie 20261221-183039. Werkelijke Umami-collectie nog open. |
+| 7C SEO-monitoring | Technische voorbereiding in review | Branch seo/phase-7c. Publicatiecontrole apart van concept; openbare steekproef en monitoringsdraaiboek. GSC/Bing/indexering/field CWV nog niet geverifieerd. |
 
 ## Fase 3 – SEO-audit (21 december 2026)
 
@@ -99,6 +100,14 @@ Tests: drie nieuwe geïsoleerde CMS-browsercases (lokale wijzigingen bij logout/
 - PHP: expliciet ENABLED=1 met ongeldig/onvolledig collectorconfig geeft unconfigured in CMS, geen collector injecteren; ENABLED=0 blijft disabled. Geen geheimen of upstream foutdetails aan client. Bestaande API contract/statusmeldingen en layout behouden.
 - Regressies in bestaande Node VM collector-test voor opt-out/opt-in tijdens playback, cross-tab en offline, geen verzonnen starts; oude bron faalt in geïsoleerd JS-harnas, nieuwe slaagt. PHP-tests voor ongeldige en ontbrekende config toegevoegd; volledige CI vereist. JS-syntax gecontroleerd; volledige Docker/Playwright en echte collectie niet lokaal uitgevoerd. RADIO/ECC-richtlijnen toegepast. Geen nieuwe dependencies, opslag, identifiers, layout of productiegegevens. Uitgebreid activatie/acceptatie/rollbackdraaiboek in deploy/umami.md, inclusief privacybeoordeling vóór inschakelen.
 
+## Fase 7C – SEO-monitoring
+
+- PR #128 volledige CI en exacte productiebuild bevestigd zoals boven. Geen live Umami-activatie vastgesteld. 7A HTTP 403 blijft apart.
+- Live read-only extracties: 141 sitemap-URLs (118 zenders, 18 luisteroverzichten, 5 informatiepagina's); robots verwijst naar publieke sitemap. Tien publieke routes (root, NL, BE, regionaal, kerst, rock, 538, Studio Brussel, L1, KINK) tonen overeenkomende canonicals en OG-URL's, geen meta-noindex in deze extractie. Geen exacte HTTP-header-/statusverificatie of volledige live crawl. www/538 blijft www-eindadres in extractie met non-www canonical; technische host/538 eindigt op non-www. Controleer edge-redirects later, inclusief pad/query; niet via origin omzeilen. Geen bewijs van daadwerkelijke indexering.
+- Bestaande CMS SEO-audit valideert alleen ingestuurd concept en kan dus verschillen van productie. Voeg read-only 'Publicatie controleren' toe op hetzelfde geauthenticeerde CSRF-beveiligde seoAudit-contract (scope published, huidige serverrevision, ingestuurde catalogus genegeerd). Zelfde serverrenderer, geen netwerkverzoeken, geen write. Publicatieresultaat toont versie en indexeringsinstelling; geen concept-streamstatus of bewerkknoppen. Conceptcontrole en filters blijven behouden. Ongeldige scope afgewezen. Lokale wijzigingen invalideren een oud rapport zoals voorheen.
+- Nieuwe API-regressies voor gepubliceerde revisie 0 en 1, geen conceptlekkage/overschrijving, ongeldig scope en CSRF; bestaande tests behouden. Extra browsertest op 320px voor gescheiden resultaten, conceptbehoud en geen publicatie. JS-syntax gecontroleerd, volledige CI vereist; geen lokale volledige PHP/Docker/Playwright-uitvoering of visuele review.
+- RADIO-design/functional-contract/quality-gate, radio-seo en SEO technical/content/sitemap/schema, ECC coding/TDD/API/security/verification/search-first en CMS accessibility/UI-richtlijnen geraadpleegd. Geen publieke CSS/JS/layoutwijziging, nieuwe afhankelijkheid, SEO-dataset, tracking, datawijziging of externe API-key. Geen nieuwe live crawler vanwege open 403-vraagstuk. docs/SEO-MONITORING.md bevat wekelijks meetprotocol en eerste publieke baseline; GSC/Bing-accounts, exacte edge-headers, zoekwoorden/CTR/clicks, field CWV en indexdekking blijven open. Geen fictieve cijfers of automatische indexverzoeken.
+
 ## Volgende fase
 
-Na groene CI en gebruikersmerge van 7B: controleer exacte main release/deploy en live fingerprint. Activatie alleen met geautoriseerde toegang tot bestaande Umami/Coolify en na privacy/security/retentiecontrole; verifieer echte collectie volgens deploy/umami.md. Heropen 7A zodra Cloudflare Events beschikbaar zijn. Daarna 7C SEO-monitoring; overige operationele punten blijven open. Geen automatische merge.
+Na groene CI en gebruikersmerge van 7C: controleer exacte main release/deploy en live fingerprint; echte CMS-publicatiecontrole en GSC/Bing/edge/CWV later met operator-toegang. Daarna 7D monitoring en signalering; 7A (runner 403) en 7B (Umami-activatie) blijven open. Geen automatische merge.
