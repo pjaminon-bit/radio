@@ -338,14 +338,26 @@ function seoStationText(array $station): string {
     $default=SEO_STATION_DEFAULTS[$station['id']] ?? null;
     return $default && $default[0]===$station['name'] ? $default[1] : '';
 }
+function seoStationRegion(array $station): string {
+    $region=['NL'=>'Nederland','BE'=>'België','LOCAL_NL'=>'Nederland, regionaal'][$station['country']];
+    if ($station['country']==='LOCAL_NL' && !empty($station['province'])) $region.=' – '.$station['province'];
+    return $region;
+}
+function seoStationQualifier(array $station): string {
+    return seoStationRegion($station).(!empty($station['christmas'])?' – kerstradio':'');
+}
 function seoStationPages(array $pages,array $brand,?string $onlyPath=null): array {
+    // Use all visible stations even when rendering just one route. The CMS
+    // permits identical names in different regions; preserve explicit SEO overrides.
+    $qualifiersByName=[];
+    foreach ($pages['/']['stations'] as $station) $qualifiersByName[$station['name']][seoStationQualifier($station)]=true;
     $result=[];
     foreach ($pages['/']['stations'] as $station) {
         if ($onlyPath!==null && seoStationPath($station)!==$onlyPath) continue;
         $name=$station['name'];
         $group=!empty($station['christmas'])?'CHRISTMAS':$station['country'];
-        $region=['NL'=>'Nederland','BE'=>'België','LOCAL_NL'=>'Nederland, regionaal'][$station['country']];
-        if ($station['country']==='LOCAL_NL' && !empty($station['province'])) $region.=' – '.$station['province'];
+        $region=seoStationRegion($station);
+        $qualifiedName=$name.(count($qualifiersByName[$name])>1?' ('.seoStationQualifier($station).')':'');
         $editorial=seoStationText($station);
         $category=['NL'=>'Nederlandse radio','BE'=>'Belgische radio','LOCAL_NL'=>'Regionale radio','CHRISTMAS'=>'Kerstradio'][$group];
         $description='Luister live naar '.$name.' via '.rtrim($brand['name'],'.').'. '.$category;
@@ -363,9 +375,9 @@ function seoStationPages(array $pages,array $brand,?string $onlyPath=null): arra
         if (!empty($station['metadata'])) $text.='Als de bron trackinformatie levert, zie je het actuele nummer en de artiest. ';
         if (!empty($station['program'])) $text.='Wanneer beschikbaar toont de speler ook het actuele programma. ';
         $result[seoStationPath($station)]=[
-            'group'=>$group,'label'=>$name,'title'=>!empty($station['seoTitle'])?brandText($station['seoTitle'],$brand):$name.' live luisteren | '.$brand['name'],
+            'group'=>$group,'label'=>$name,'title'=>!empty($station['seoTitle'])?brandText($station['seoTitle'],$brand):$qualifiedName.' live luisteren | '.$brand['name'],
             'description'=>!empty($station['seoDescription'])?brandText($station['seoDescription'],$brand):$description,'heading'=>$name.' online luisteren','text'=>$text,
-            'stations'=>[$station],'station'=>$station,'indexable'=>true
+            'stations'=>[$station],'station'=>$station,'socialName'=>$qualifiedName,'indexable'=>true
         ];
     }
     return $result;
@@ -432,8 +444,9 @@ function seoHead(array $page,string $path,array $brand,array $crumbs=[]): string
     $knownSocial=$brand['socialImage']===RADIODIRECT_PRESET['socialImage'];
     if (radioDirectIdentity($brand)) {
         if ($station) {
-            $socialTitle=seoEscape($station['name'].' live | '.$brand['name']);
-            $socialDescription=seoEscape('Luister live naar '.$station['name'].' op '.$brand['name'].'.');
+            $socialName=$page['socialName'] ?? $station['name'];
+            $socialTitle=seoEscape($socialName.' live | '.$brand['name']);
+            $socialDescription=seoEscape('Luister live naar '.$socialName.' op '.$brand['name'].'.');
         } elseif ($path==='/') {
             $socialTitle=seoEscape($brand['name'].' – Luister live radio');
             $socialDescription=seoEscape('Je favoriete Nederlandse en Belgische radiozenders, op één plek.');

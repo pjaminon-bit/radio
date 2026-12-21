@@ -15,6 +15,7 @@ class Page(HTMLParser):
     def __init__(self):
         super().__init__()
         self.canonicals, self.descriptions, self.links, self.titles = [], [], [], []
+        self.meta = {}
         self.in_title = False
         self.in_schema = False
         self.schema = ""
@@ -26,6 +27,8 @@ class Page(HTMLParser):
         a = dict(attrs)
         if tag == "link" and a.get("rel") == "canonical": self.canonicals.append(a["href"])
         if tag == "meta" and a.get("name") == "description": self.descriptions.append(a["content"])
+        if tag == "meta" and (a.get("property") or a.get("name")):
+            self.meta.setdefault(a.get("property") or a.get("name"), []).append(a.get("content"))
         if tag == "a": self.links.append(a.get("href"))
         if tag == "details" and a.get("data-seo-stations") == "": self.station_list = True
         if tag == "li" and self.station_list:
@@ -84,6 +87,18 @@ assert gzip_normalized == raw_normalized
 assert len(compressed) < len(raw)*0.60, (len(compressed), len(raw))
 print(f"Public HTML transfer: {len(compressed)} bytes gzip vs {len(raw)} bytes identity")
 
+def check_social(page, path):
+    # Check every sitemap entry, not only a fixed sample of station previews.
+    assert page.meta["og:url"] == [ORIGIN+path]
+    for key in ("og:title", "og:description", "og:image", "og:image:secure_url",
+                "og:image:alt", "twitter:card", "twitter:title", "twitter:description",
+                "twitter:image", "twitter:image:alt"):
+        assert len(page.meta[key]) == 1 and page.meta[key][0], (path, key)
+    assert page.meta["og:image"] == page.meta["og:image:secure_url"] == page.meta["twitter:image"]
+    assert page.meta["og:image"][0].startswith("https://")
+    assert page.meta["og:title"] == page.meta["twitter:title"]
+    assert page.meta["og:description"] == page.meta["twitter:description"]
+
 def check_breadcrumbs(page, graph, path):
     if path == "/":
         assert len(graph) == 3
@@ -105,12 +120,18 @@ sitemap_paths = {url[len(ORIGIN):] for url in urls}
 info_paths = {"/over", "/contact", "/help", "/privacy", "/rechten"}
 assert info_paths <= sitemap_paths
 category_paths = {p for p in sitemap_paths if not p.startswith("/radio/")} - info_paths
+info_titles, info_descriptions = set(), set()
 for path in sorted(info_paths):
     html = get(path)
     page = Page()
     page.feed(html)
     assert page.canonicals == [ORIGIN+path]
     assert len(page.titles) == len(page.descriptions) == 1
+    assert page.titles[0] and page.descriptions[0]
+    assert page.titles[0] not in info_titles and page.descriptions[0] not in info_descriptions
+    info_titles.add(page.titles[0])
+    info_descriptions.add(page.descriptions[0])
+    check_social(page, path)
     assert "/" in page.links
     assert all(p in page.links for p in info_paths)
     graph=json.loads(page.schema)["@graph"]
@@ -143,6 +164,8 @@ for path in sorted(category_paths):
     assert page.canonicals == [ORIGIN+path]
     assert len(page.descriptions) == 1 and page.descriptions[0]
     assert len(page.titles) == 1 and page.titles[0]
+    assert page.titles[0] not in info_titles and page.descriptions[0] not in info_descriptions
+    check_social(page, path)
     assert 'id="radioSeoHeading"' in html
     assert all(p in page.links for p in category_paths if p != path)
     graph = json.loads(page.schema)["@graph"]
@@ -176,6 +199,7 @@ for path in sorted(station_paths):
     station_page = Page()
     station_page.feed(html)
     assert station_page.canonicals == [ORIGIN+path]
+    check_social(station_page, path)
     assert 'name="radio-entry-station" content="'+path.split("/")[-1]+'"' in html
     assert "/" in station_page.links
     graph = json.loads(station_page.schema)["@graph"]
@@ -187,10 +211,10 @@ for path in sorted(station_paths):
         assert "/radio/radio1080s" in related
     assert '<h1 id="stationTitle">' in html
     assert graph[2]["name"] in station_page.titles[0]
-    assert station_page.titles[0] not in titles
+    assert station_page.titles[0] not in titles | info_titles
     titles.add(station_page.titles[0])
     assert len(station_page.descriptions) == 1 and station_page.descriptions[0]
-    assert station_page.descriptions[0] not in descriptions
+    assert station_page.descriptions[0] not in descriptions | info_descriptions
     descriptions.add(station_page.descriptions[0])
     # Dynamic navigation must use the exact same server-rendered SEO content,
     # including custom metadata, links and structured data.

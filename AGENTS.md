@@ -1,5 +1,9 @@
 # RADIO project instructions
 
+## Centrale projectoverdracht
+
+Lees bij aanvang van iedere nieuwe ontwikkelfase [docs/PROJECT-STATUS.md](docs/PROJECT-STATUS.md), controleer actuele main, CI en productie tegen de opgenomen status en werk het document bij in dezelfde fase-PR. Leg audits, besluiten, gebruikte skills, PR/commit/CI-bewijs, productievalidatie, beperkingen en concrete vervolgstappen vast. Werk na een merge de geverifieerde status bij bij de eerstvolgende wijziging; markeer niet-uitgevoerde controles nooit als geslaagd. Lever aan het einde van iedere fase een direct kopieerbare overdrachtsprompt. De layoutfreeze en quality gate blijven leidend.
+
 ## Required project skill
 
 For every change or review of this repository, first read [.agents/skills/radio-design/SKILL.md](.agents/skills/radio-design/SKILL.md). Its functional contract and quality gate are in the same skill directory under references/. Follow them for design, playback, metadata, performance, CMS, security and release work. The project-specific rules take precedence over generic marketing layouts; preserve existing functionality and data unless an explicit change is requested.

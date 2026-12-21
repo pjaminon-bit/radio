@@ -142,6 +142,27 @@ assert set(rows["/radio/npo1"]["issues"]) >= {"Aanvullende zendertekst ontbreekt
 assert set(rows["/"]["issues"]) == {"Dubbele titel", "Dubbele meta-omschrijving"}
 assert "/kerstradio" not in rows and any(row["path"] == "/kerstradio" for row in audit["inactive"])
 assert rows["/radio/npo1"]["canonical"] == "https://radio.holox.nl/radio/npo1"
+# Two visible, equally named stations may legitimately serve different regions.
+same_name = copy.deepcopy(initial)
+for country, station_id in (("NL", "test-same-name-nl"), ("BE", "test-same-name-be")):
+    station = copy.deepcopy(initial["stations"][0])
+    station.update(id=station_id, name="Gelijknamige testzender", country=country)
+    for field in ("seoTitle", "seoDescription", "seoText", "province"):
+        station.pop(field, None)
+    same_name["stations"].append(station)
+same_rows = {row["path"]: row for row in admin.call("seoAudit", {"catalog": same_name})["rows"]}
+for station_id, region in (("test-same-name-nl", "Nederland"), ("test-same-name-be", "België")):
+    row = same_rows["/radio/"+station_id]
+    assert row["title"] == "Gelijknamige testzender ("+region+") live luisteren | radio."
+    assert "Dubbele titel" not in row["issues"]
+assert same_rows["/radio/test-same-name-nl"]["description"] != same_rows["/radio/test-same-name-be"]["description"]
+same_name["stations"][-1]["seoTitle"] = "Eigen Belgische titel"
+same_rows = {row["path"]: row for row in admin.call("seoAudit", {"catalog": same_name})["rows"]}
+assert same_rows["/radio/test-same-name-be"]["title"] == "Eigen Belgische titel"
+same_name["stations"][-1]["hidden"] = True
+same_rows = {row["path"]: row for row in admin.call("seoAudit", {"catalog": same_name})["rows"]}
+assert "/radio/test-same-name-be" not in same_rows
+assert same_rows["/radio/test-same-name-nl"]["title"] == "Gelijknamige testzender live luisteren | radio."
 assert admin.call()["catalog"] == initial and admin.call()["revision"] == 0
 cache = admin.call("cacheStatus")
 assert cache["retention_days"] == 30 and cache["max_mb"] == 0
@@ -371,6 +392,25 @@ for genre in ("rock-radio", "dance-radio"):
     assert 'href="/radio/arrow"' not in html
 status, robots, html = public_response("/kinder-radio", "radio.example.test")
 assert status == 404 and robots == "noindex"
+# Disabled categories have no canonical target to redirect to.
+for path in ("/kerstradio/", "/kinder-radio/", "/radio/skychristmas/"):
+    status, robots, _ = public_response(path, "radio.example.test")
+    assert status == 404 and robots == "noindex"
+# Preserve the permanent redirect and query for available routes.
+for path in ("/rock-radio", "/radio/538", "/over"):
+    conn = http.client.HTTPConnection("127.0.0.1",8082,timeout=20)
+    conn.request("GET",path+"/?utm_source=test",headers={"Host":"radio.example.test"})
+    response = conn.getresponse()
+    assert response.status == 301 and response.getheader("Location") == path+"?utm_source=test"
+    response.read()
+    conn.close()
+# The reserved view parameter is never indexable, even on info pages.
+for path in ("/over", "/contact", "/help", "/privacy", "/rechten"):
+    status, robots, html = public_response(path, "radio.example.test")
+    assert status == 200 and robots is None
+    status, robots, html = public_response(path+"?radio-view=1", "radio.example.test")
+    assert status == 200 and robots == "noindex, follow"
+    assert '<link rel="canonical" href="'+origin+path+'">' in html
 status, _, xml=public_response("/sitemap.xml","radio.example.test")
 assert origin+"/rock-radio" in xml and origin+"/kinder-radio" not in xml
 assert all(origin+p in xml for p in ["/radio/stubru","/radio/538","/radio/test-future-seo"])
