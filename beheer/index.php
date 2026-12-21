@@ -81,7 +81,7 @@ header('X-Robots-Tag: noindex, nofollow');
 <div id="menuOptions" class="menu-option-groups"></div></section>
 <section data-view="analytics" hidden aria-labelledby="analyticsTitle">
 <h2 id="analyticsTitle">RadioDirect-statistieken</h2>
-<p class="muted">Bezoek en luistergedrag via zelf-gehoste Umami. Metingen zijn indicatief; geblokkeerde metingen en Cast worden niet volledig meegeteld.</p>
+<p class="muted">Bezoek en luistergedrag via zelf-gehoste Umami. Zendernamen en groepen komen uit de huidige gepubliceerde catalogus, niet uit je concept. Metingen zijn indicatief; geblokkeerde metingen en Cast worden niet volledig meegeteld.</p>
 <div class="actions"><label>Periode<select id="analyticsPeriod"><option value="today">Vandaag</option><option value="7" selected>7 dagen</option><option value="30">30 dagen</option><option value="90">90 dagen</option></select></label><button type="button" id="analyticsRefresh">Vernieuwen</button></div>
 <p id="analyticsFeedback" role="status" aria-live="polite"></p>
 <div id="analyticsResults" hidden>
@@ -120,7 +120,7 @@ header('X-Robots-Tag: noindex, nofollow');
 <?php endforeach; ?>
 </dl>
 <h3>Cache-instellingen</h3>
-<p class="muted local-save-note">Afzonderlijk opslaan. Publiceren bovenaan wijzigt deze instellingen niet.</p>
+<p class="muted local-save-note">Afzonderlijk opslaan. Publiceren bovenaan wijzigt deze instellingen niet. Niet-opgeslagen wijzigingen worden bij verlaten van beheer gemeld.</p>
 <form id="cacheForm"><fieldset id="cacheFields" disabled>
 <label>Bewaartermijn (dagen)<input id="cacheDays" type="number" min="1" max="3650" step="1" required></label>
 <label>Opslaglimiet (MB)<input id="cacheLimit" type="number" min="0" max="1000000" step="1" required><small>0 = automatisch (1 GB). De server hanteert daarnaast een harde veiligheidslimiet en houdt minimaal 128 MiB schijfruimte vrij.</small></label>
@@ -151,7 +151,7 @@ header('X-Robots-Tag: noindex, nofollow');
 </dl>
 <small>Gemeten vanuit het CMS-proces. Containerrechten, netwerktoegang en resource-limieten op de host worden afzonderlijk in Coolify beheerd.</small>
 <h3>API-bescherming</h3>
-<p class="muted local-save-note">Afzonderlijk opslaan. Publiceren bovenaan wijzigt deze limieten niet.</p>
+<p class="muted local-save-note">Afzonderlijk opslaan. Publiceren bovenaan wijzigt deze limieten niet. Niet-opgeslagen wijzigingen worden bij verlaten van beheer gemeld.</p>
 <p class="muted">Maximum nieuwe externe opzoekingen per minuut per container. Cachetreffers tellen niet mee. De vaste gelijktijdigheidslimieten blijven actief.</p>
 <form id="securityForm"><fieldset id="securityFields" disabled>
 <?php foreach (['metadata'=>'Metadata','artwork'=>'Albumhoezen en artiesten','image'=>'Afbeeldingen'] as $key=>$label): ?>

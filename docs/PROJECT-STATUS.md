@@ -2,7 +2,7 @@
 
 Bijgewerkt: 21 december 2026. Productie: https://radiodirect.nl. Repository: pjaminon-bit/radio.
 
-## Status bij start fase 5
+## Status bij start fase 6
 
 | Fase | Status | Bewijs / vervolg |
 | --- | --- | --- |
@@ -11,8 +11,8 @@ Bijgewerkt: 21 december 2026. Productie: https://radiodirect.nl. Repository: pja
 | 2 Performance | Afgerond en live bevestigd | PR #121, head 00ccc98d16e235494593e3bd3fa366d684f9a232, merge 1fd64568a1f211490c0f173f4489d2aca7d88709. PR-run 50781225192 groen (22 unit- en 393 browsertests volgens faseoverdracht). Main-run 50783939127 groen, identieke geteste tree hergebruikt; Coolify-trigger en live check geslaagd 10:50:26 UTC. Live GET radio-version.json: build-d0bd2808c826, versie 20261221-105018. |
 | 3 SEO | Afgerond en live bevestigd | PR #122, head 0eea980f3b5623b39611050a7340836b3f2353fe, merge fd2ba3e9c12166885b0bda8b670474eeff106478. PR-run 50786766490 groen (22 unit, 393 browser); main-run 50795988588 groen, Coolify en live fingerprint bevestigd 12:03:22 UTC. Live build-c705aba980c3, versie 20261221-120310, sitemap 141 URL's en 538/social steekproef OK. GSC/Bing, CWV en edge-headers niet geverifieerd. |
 | 4 Statistieken | Code afgerond en live bevestigd; activatie open | PR #123, head b8a6951a4bcfe8f7d537e6d045fdcbc77c6dffd6, merge 95c866a545a4ab6961cf24ed685afca66e5d09f2. PR-run 50801272361 groen (23 unit, 396 browser); main-run 50804302782 groen; live fingerprint bevestigd 12:51:46 UTC, build-6fe79a01afa6, versie 20261221-125131. Privacyverklaring nog zonder analytics; werkelijke Umami-configuratie, retentie en collectie niet geverifieerd. |
-| 5 Betrouwbaarheid | Monitoringverbetering in review; live beoordeling open | PR #120 ingericht; branch reliability/phase-5. Workflow actief maar nog nul runs op 21 december 2026 13:37 UTC; geen daadwerkelijke zenderafwijking vastgesteld. Eerste live rapport vereist. |
-| 6 Beheer | Open | Volledige CMS UX/design/toegankelijkheid/functionele audit, bestaande componenten behouden. |
+| 5 Betrouwbaarheid | Code afgerond en live bevestigd; live beoordeling open | PR #124, head c9de42a0df5627c37df14e7493bc507f119d8373, merge cd11c32a6ad0377202cfe67b4c90edd715bd11bd. PR-run 50817023947 groen (26 unit, 396 browser); main-run 50820431246 groen, live fingerprint bevestigd 14:20:46 UTC, build-665cc824e265, versie 20261221-142031. Eerste daadwerkelijke zenderkwaliteitsrapport nog niet beschikbaar bij aanvang fase 6. |
+| 6 Beheer | Bron-audit uitgevoerd, gerichte verbeteringen in review | Branch cms/phase-6; behoud bestaande componenten. CI, live login en visuele controle nog vereist. |
 
 ## Fase 3 – SEO-audit (21 december 2026)
 
@@ -50,6 +50,27 @@ Bron: actuele main hierboven, cms/seo.php, cms/seo-audit.php, player.php, .htacc
 
 - CI eerste head: run 50813679989, alle 26 unittests en 395 van 396 browsertests geslaagd. Firefox faalde in bestaande scroll-clearance-test op terugscrollen naar boven (aria-hidden bleef false); de publieke spelerbron is in deze PR niet gewijzigd. De test synchroniseert nu de rendering na scrollIntoView, gebruikt expliciete instant scroll, controleert werkelijke scrollY en viewport en behoudt alle oorspronkelijke clearance- en zichtbaarheidassertions. Timingconflict is een vermoedelijke oorzaak, geen bewezen productiefout. Volledige CI op gecorrigeerde head vereist.
 
+## Fase 6 – CMS-audit (21 december 2026)
+
+Scope: alle tien beheerweergaven (Zenders, Spelerinstellingen, Gebruikersmenu, Statistieken, Zenderkwaliteit, Cachestatistieken, Beveiliging, Merk en domein, SEO, Versiehistorie), login/logout, publicatie, concept, API, validatie/opslag en bestaande testcontracten. Bron: beheer/index.php, beheer/beheer.js, beheer/beheer.css, beheer/api.php, cms/admin-access.php, cms/storage.php, cms/validate.php, cms/seo.php, tests/browser/cms.spec.cjs, tests/radio-admin-api.py. Live versie bevestigd; technische beheerhost geeft login_required bij openbare read-only extractie, geen geauthenticeerde live toegang of echte screenshotreview. Geen productiegegevens, rechten, configuratie of catalogus gewijzigd.
+
+| Onderdeel | Bevinding / besluit |
+| --- | --- |
+| Zenders | Bestaande zoekfilter, logo/markfallback, stabiele ID, afzonderlijke veldfouten, bevestigde verwijdering en focusherstel behouden. Streamtest kan achterhaald resultaat laten zien wanneer URL/ID tijdens test verandert; stop preview en invalideer generatie bij wijziging. |
+| Spelerinstellingen | Ontbrekende zichtbare standaardzender blokkeert publicatie maar wees niet naar het veld. Open spelerinstellingen en focus bestaande selectie; behoud concept. |
+| Gebruikersmenu | Bestaande gegroepeerde native checkboxes, globale instellingen en voorkeurcontract behouden. Geen bewezen brondefect gevonden. |
+| Statistieken | Zendernaam werd uit bewerkbaar concept gelezen terwijl cijfers/groepen gepubliceerd zijn. API labelt rankings met actuele gepubliceerde namen; onbekende IDs houden pad. Read-only publicatiehint en wrap voor lange labels. Werkelijke Umami-data nog niet geverifieerd. |
+| Zenderkwaliteit | Afzonderlijke diagnostiek en links behouden, geen live rapport bij controle. Geen beschikbaarheidsclaims. Read-only publicatiehint. |
+| Cache / beveiliging / logboek | Afzonderlijke formulieren en revisiechecks behouden. Uitloggen en beforeunload beschermden alleen catalogusconcept; nu ook niet-opgeslagen cache-, API-limiet- en logboekvelden. Logout tijdens lopend lokaal verzoek geblokkeerd. Geen wijzigingen in opslaglimieten, beveiligingsbeleid, bewaartermijn of API-autorisatie. |
+| Merk en domein | Native URL/e-mailvaliditeit buiten het stationformulier werd niet vóór publicatie gecontroleerd; open juiste tab/details en focus ongeldige invoer. Servervalidatie blijft autoritatief. Merkpreview, privacy en domeincontract ongewijzigd. |
+| SEO | Uitgebreide serveraudit blijft autoritatief. Snelle lokale waarschuwing voor dubbele titels vereenvoudigt automatische titels (kan bij gelijknamige regiozenders verschillen van server); vervolgkandidaat, niet vervangen door tweede renderer. |
+| Historie | Optimistische revisie, bevestiging bij herstel, atomaire publicatie en maximaal 50 versies behouden. Geen productieherstel uitgevoerd. |
+| Login / beveiliging | Bestaande CSRF, secure cookies, accountbrede loginlimiet, MFA, Cloudflare Access fail-closed, CSP/no-store, servervalidatie en sessieconflictcontract behouden. Non-JSON proxy/Access-fouten krijgen begrijpelijke foutmelding zonder ruwe markup of automatische write-retry. Geen onafhankelijke pentest of edgeconfiguratiecontrole. |
+
+Design: bestaande compacte werkbank, native controls, tokens, 44px bedieningsoppervlakken, responsive 320/390/desktop, focusindicatie en light/dark behouden. Geen parallel design of publieke CSS/JS. Relevante RADIO/ECC-, baseline-ui, better-ui, accessibility, frontend-ui-engineering, interface-design, improve-ui (read-only audit), frontend-design-richtlijnen geraadpleegd; design-taste-frontend submodule niet uitleesbaar via connector. Geen framework/dependency toegevoegd. Visuele hiërarchie, screenreader, contrast buiten bestaande regressietests en echte touchbediening niet handmatig geverifieerd. 
+
+Tests: drie nieuwe geïsoleerde CMS-browsercases (lokale wijzigingen bij logout/unload, ontbrekende standaardzender, ongeldige contactinvoer) en bestaande analytics-case uitgebreid met gepubliceerde zendernaam/readonly hint. API-test voor ongeauthenticeerde analytics toegevoegd. Bestaande 396 browsercases en securitygate behouden. Volledige CI vereist; geen lokale volledige Docker/Playwright-uitvoering.
+
 ## Volgende fase
 
-Na groene CI en gebruikersmerge: exacte main-run, Coolify en live fingerprint verifiëren. Controleer eerste daadwerkelijke radio-quality-run inclusief JSON-artifact en herhaalde afwijkingen; onderzoek per zender reproduceerbaarheid vóór wijziging. Fase 1 en 5 blijven open voor deze live beoordeling. Fase 6: volledige CMS-audit op huidige main, bestaande componenten behouden, geen openbare layoutwijziging. Umami-activatie en verificatie blijven afzonderlijk open.
+Na groene CI en gebruikersmerge van fase 6: controleer exacte main-run, Coolify en live fingerprint; leg PR-nummer en bewijs vast. Beoordeel eerste echte zenderkwaliteitsrapport inclusief herhaalde afwijkingen, geen streamwijzigingen zonder bewijs. Verifieer Umami na gecontroleerde operatoractivatie, GSC/Bing en field CWV indien toegang; voer echte CMS light/dark/mobile, keyboard/screenreader en beschermde login/edgecontrole uit met geautoriseerde toegang. Projectcodefasen 2–6 zijn pas afgerond na groene CI en live bevestiging. Openstaande operationele punten blijven apart zichtbaar. Geen automatische merge.

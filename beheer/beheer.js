@@ -6,6 +6,7 @@ const advancedKeys = ['metadata','program','noise','preRollTrackGuardSeconds'];
 const newStations = new WeakSet();
 let catalog, revision, csrf, selected, dirty = false, busy = false;
 let reauthPending = false, historyGeneration = 0;
+let allowUnload = false;
 const streamChecks=new Map();
 let streamCheckGeneration=0;
 function streamCheckKey(id,url) {return id+'\n'+url;}
@@ -21,11 +22,14 @@ function publication() {
   byId('publicationPanel').dataset.state = busy ? 'busy' : dirty ? 'draft' : 'published';
   const label=busy ? 'Publicatie verwerken…' : dirty ? 'Ongepubliceerde wijzigingen' : 'Gepubliceerde versie ' + revision;
   if(byId('publication').textContent!==label) byId('publication').textContent=label;
-  const localView=['#statistieken','#beveiliging','#analytics','#zenderkwaliteit'].includes(location.hash);
+  const localView=['#statistieken','#beveiliging'].includes(location.hash);
+  const readOnlyView=['#analytics','#zenderkwaliteit'].includes(location.hash);
   byId('publicationHint').textContent=localView
     ? 'Alleen voor zenders en publieke spelerinstellingen; gebruik de afzonderlijke opslaanknoppen voor serverinstellingen.'
-    : dirty ? 'Je concept is nog niet live. Huidige publicatie: versie '+revision+'.'
-    : 'Alle wijzigingen zijn gepubliceerd.';
+    : readOnlyView
+      ? 'Dit overzicht is alleen-lezen. Publiceren betreft uitsluitend je zender- en spelerconcept.'
+      : dirty ? 'Je concept is nog niet live. Huidige publicatie: versie '+revision+'.'
+      : 'Alle wijzigingen zijn gepubliceerd.';
   byId('draftSummary').textContent = catalog
     ? catalog.stations.length+' zenders · '+catalog.stations.filter(s=>!s.hidden && (!s.christmas || catalog.settings.christmasEnabled!==false)).length+' zichtbaar'
     : '';
@@ -37,7 +41,15 @@ async function request(action, data={}) {
   const options = action ? {method:'POST', headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},
     body:JSON.stringify({action,...data})} : {};
   const response = await fetch('api.php',{...options, cache:'no-store', credentials:'same-origin'});
-  const result = await response.json();
+  // Access/proxy error pages may be HTML or plain text rather than JSON.
+  // Never show raw markup or diagnostics, and never retry a write automatically.
+  let result;
+  try { result=await response.json(); }
+  catch {
+    throw new Error(response.status===401 || response.status===403
+      ? 'Toegang tot beheer verlopen of geweigerd. Controleer je toegang; herlaad niet zonder je concept te bewaren.'
+      : 'Beheer gaf geen geldig antwoord. Controleer je verbinding en probeer opnieuw.');
+  }
   if (!response.ok) {
     if ((response.status===401 || response.status===403) && ['publish','history','restore','cacheStatus','saveCache','seoAudit','securityStatus','saveSecurity','auditStatus','saveAudit','analyticsStatus','qualityStatus'].includes(action)) {
       const session=await request();
@@ -478,6 +490,7 @@ field('accent').oninput=()=>{
 form.oninput=event=>{
   clearEditorError(event.target);
   if(event.target===field('name')) updateEditorTitle();
+  if(event.target===field('stream') || event.target===field('id')) stopPreview();
   changed();
 };
 form.onsubmit=e=>e.preventDefault();
@@ -530,7 +543,22 @@ byId('publish').onclick=async()=>{
   if(busy) return;
   if (!form.checkValidity()) showStationEditor();
   if (!flush()) { showStationEditor(); return; }
-  if(!catalog.settings.defaultStation) return message('Kies eerst een zichtbare standaardzender.',true);
+  if(!catalog.settings.defaultStation) {
+    showView('speler');
+    message('Kies eerst een zichtbare standaardzender die geen kerstzender is.',true);
+    byId('defaultStation').focus();
+    return;
+  }
+  const invalidBrand=brandFields.find(input=>input.willValidate&&!input.validity.valid);
+  if(invalidBrand) {
+    showView('merk');
+    const details=invalidBrand.closest('details');
+    if(details) details.open=true;
+    message(invalidBrand.validationMessage,true);
+    invalidBrand.focus();
+    invalidBrand.reportValidity();
+    return;
+  }
   busy=true; publication();
   byId('workspace').inert=true;
   const id=selected.id;
@@ -629,11 +657,12 @@ function showManagementView() {
     if (!auditState) void updateAuditPanel();
   }
 }
-function showStationEditor() {
-  if (location.hash === '#zenders') return;
-  history.pushState(null,'','#zenders');
+function showView(view) {
+  if (location.hash === '#'+view) return;
+  history.pushState(null,'','#'+view);
   showManagementView();
 }
+function showStationEditor() { showView('zenders'); }
 window.addEventListener('hashchange', showManagementView);
 byId('historyRefresh').onclick=()=>void refreshHistory();
 
@@ -791,11 +820,31 @@ byId('login').onsubmit=async e=>{
   }
   finally { submit.disabled=false; }
 };
+// Server forms are deliberately independent of the catalog revision. Their
+// unsaved edits still need the same navigation protection as a public draft.
+function hasLocalChanges() {
+  return Boolean(
+    (cacheSettings && (byId('cacheDays').value!==String(cacheSettings.retention_days) ||
+      byId('cacheLimit').value!==String(cacheSettings.max_mb))) ||
+    (securityState && [...byId('securityFields').querySelectorAll('[data-security-limit]')].some(
+      input=>input.valueAsNumber!==securityState.limits[input.dataset.securityLimit])) ||
+    (auditState && byId('auditDays').valueAsNumber!==auditState.days)
+  );
+}
+function hasPendingLocalRequest() {
+  return ['cacheRefresh','securityRefresh','auditRefresh'].some(id=>byId(id).disabled);
+}
 byId('logout').onclick=async()=>{
-  if(busy || (dirty && !confirm('Uitloggen en ongepubliceerde wijzigingen verwerpen?'))) return;
-  try { await request('logout'); dirty=false; location.reload(); } catch(e) { message(e.message,true); }
+  const logout=byId('logout');
+  if(busy || logout.disabled || hasPendingLocalRequest()) return;
+  if((dirty || hasLocalChanges()) && !confirm('Uitloggen en ongepubliceerde of niet-opgeslagen wijzigingen verwerpen?')) return;
+  logout.disabled=true;
+  try { await request('logout'); allowUnload=true; dirty=false; location.reload(); }
+  catch(e) { message(e.message,true); logout.disabled=false; }
 };
-window.addEventListener('beforeunload',event=>{if(dirty){event.preventDefault();event.returnValue='';}});
+window.addEventListener('beforeunload',event=>{
+  if(!allowUnload && (dirty || hasLocalChanges())){event.preventDefault();event.returnValue='';}
+});
 // The browser knows the public scheme even when TLS terminates before Apache.
 if (location.protocol === 'https:') {
   request().then(showState).catch(e=>message(e.message,true));
@@ -819,8 +868,8 @@ function analyticsRows(id, rows, station=false) {
   }
   for (const row of rows) {
     const group=document.createElement('div'), label=document.createElement('dt'), value=document.createElement('dd');
-    const stationId=station?row.label.replace(/^\/radio\//,''):'';
-    label.textContent=station?(catalog?.stations.find(s=>s.id===stationId)?.name || row.label):
+    // Analytics belongs to the published catalog, not the editable draft.
+    label.textContent=station?(row.name || row.label):
       (Object.hasOwn(analyticsLabels,row.label)?analyticsLabels[row.label]:row.label || 'Direct / onbekend');
     value.textContent=typeof row.count==='number'?cacheNumbers.format(row.count):'—';
     group.append(label,value); panel.append(group);
