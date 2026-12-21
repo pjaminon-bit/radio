@@ -597,3 +597,52 @@ test('analytics attributes measured playback and switches without personal ident
   assert.equal(run({globalPrivacyControl:true}).length,0);
   assert.equal(run({doNotTrack:'1'}).length,0);
 });
+
+test('analytics respects opt-out changes during continuous playback without counting excluded time or inventing starts',()=>{
+  const vm=require('node:vm');
+  const source=fs.readFileSync(path.join(root,'assets/radio/analytics.js'),'utf8');
+  const payloads=[], mediaHandlers={}, windowHandlers={}, checkboxHandlers={};
+  let interval, preference=null;
+  const media={currentTime:0,paused:false,seeking:false,readyState:4,
+    addEventListener:(name,fn)=>{mediaHandlers[name]=fn;}};
+  const checkbox={checked:false,disabled:false,addEventListener:(name,fn)=>{checkboxHandlers[name]=fn;}};
+  const ctx={document:{currentScript:{dataset:{host:'radiodirect.nl',collector:'https://analytics.example.invalid/api/send',website:'fixture'}},
+    referrer:'',getElementById:id=>id==='audio'?media:id==='radioAnalyticsOptOut'?checkbox:null,addEventListener:()=>{}},
+    location:{hostname:'radiodirect.nl',pathname:'/radio/kink'},navigator:{language:'nl-NL',onLine:true},
+    window:{addEventListener:(name,fn)=>{windowHandlers[name]=fn;}},
+    localStorage:{getItem:()=>preference,setItem:(_key,value)=>{preference=value;}},
+    URL,fetch:(_url,options)=>{payloads.push(JSON.parse(options.body).payload);return Promise.resolve();},
+    setInterval:fn=>{interval=fn;},stations:[{id:'kink'}],currentIndex:0,radioAwaitingStation:false};
+  vm.createContext(ctx);vm.runInContext(source,ctx);
+  const tick=n=>{for(let i=0;i<n;i++){media.currentTime+=5;interval();}};
+  const count=name=>payloads.filter(p=>p.name===name).length;
+  mediaHandlers.playing();
+  tick(11);
+  checkbox.checked=true;checkboxHandlers.change();
+  const before=payloads.length;
+  tick(20);
+  assert.equal(payloads.length,before);
+  checkbox.checked=false;checkboxHandlers.change();
+  tick(11);
+  assert.equal(count('radio_minute'),0);
+  tick(1);
+  assert.equal(count('radio_minute'),1);
+  assert.equal(count('radio_play'),1);
+  // A different tab can opt out and back in without an audio restart.
+  windowHandlers.storage({key:'radio-analytics-opt-out',newValue:'1'});
+  tick(20);
+  assert.equal(count('radio_minute'),1);
+  windowHandlers.storage({key:'radio-analytics-opt-out',newValue:'0'});
+  tick(12);
+  assert.equal(count('radio_minute'),2);
+  assert.equal(count('radio_play'),1);
+  // A runtime loss of connectivity resets the partial minute.
+  tick(11);
+  ctx.navigator.onLine=false;tick(1);
+  ctx.navigator.onLine=true;tick(1);
+  tick(11);
+  assert.equal(count('radio_minute'),2);
+  tick(1);
+  assert.equal(count('radio_minute'),3);
+  assert.equal(count('radio_play'),1);
+});
