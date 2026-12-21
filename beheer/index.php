@@ -104,7 +104,7 @@ header('X-Robots-Tag: noindex, nofollow');
 </div></section>
 <section data-view="zenderkwaliteit" hidden aria-labelledby="qualityTitle">
 <h2 id="qualityTitle">Zenderkwaliteit</h2>
-<p class="muted">Viermaal per dag controleert een externe browser de openbare zendercatalogus: stream, trackinformatie, programma en logo. Afwijkingen worden opnieuw gemeten. Geen gegevens betekent niet automatisch een storing.</p>
+<p class="muted">Viermaal per dag controleert een externe browser de openbare zendercatalogus: stream, trackinformatie, programma en logo, met een roulerende steekproef van artwork (maximaal 12 zenders). Technische afwijkingen worden opnieuw gemeten. Geen gegevens of een niet-volledige meting betekent niet automatisch een storing.</p>
 <div class="actions"><button type="button" id="qualityRefresh">Vernieuwen</button><a href="https://github.com/pjaminon-bit/radio/actions/workflows/radio-quality.yml" target="_blank" rel="noopener noreferrer">Alle controlerapporten</a></div>
 <p id="qualityFeedback" role="status" aria-live="polite"></p>
 <dl class="analytics-metrics" id="qualityRuns" hidden></dl>

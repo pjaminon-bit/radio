@@ -1,23 +1,31 @@
 'use strict';
 const fs=require('node:fs/promises');
 const ROOT='https://radiodirect.nl/';
-const FIELDS=['stream','track','program','logo'];
+const FIELDS=['stream','track','program','logo','artwork'];
 const FAILURE=new Set(['error','timeout']);
-function needsRetry(row){return FIELDS.some(f=>FAILURE.has(row[f])||row[f]==='no_data');}
-function mergeObservations(first,second=first){
-  const alerts=[],attention=[],recovered=[];
+function needsRetry(row){return FIELDS.some(f=>FAILURE.has(row[f])||row[f]==='unverified'||(f!=='artwork'&&row[f]==='no_data'));}
+function mergeObservations(first,second=null){
+  const latest=second||first;
+  const alerts=[],attention=[],recovered=[],unverified=[];
   for(const f of FIELDS){
-    if(FAILURE.has(first[f])&&FAILURE.has(second[f]))alerts.push(f);
-    else if((FAILURE.has(first[f])||first[f]==='no_data')&&second[f]==='observed')recovered.push(f);
-    else if(second[f]==='no_data'||FAILURE.has(second[f]))attention.push(f);
+    if(latest[f]==='unverified')unverified.push(f);
+    else if(second&&FAILURE.has(first[f])&&FAILURE.has(latest[f]))alerts.push(f);
+    else if(second&&(FAILURE.has(first[f])||first[f]==='no_data'||first[f]==='unverified')&&latest[f]==='observed')recovered.push(f);
+    else if(latest[f]==='no_data'||FAILURE.has(latest[f]))attention.push(f);
   }
-  return {first,latest:second,alerts,attention,recovered};
+  return {first,latest,retried:second!==null,alerts,attention,recovered,unverified};
 }
-function summarize(rows){return {stations:rows.length,alerts:rows.filter(r=>r.alerts.length).length,attention:rows.filter(r=>r.attention.length).length,recovered:rows.filter(r=>r.recovered.length).length};}
+function summarize(rows){return {stations:rows.length,alerts:rows.filter(r=>r.alerts.length).length,attention:rows.filter(r=>r.attention.length).length,recovered:rows.filter(r=>r.recovered.length).length,incomplete:rows.filter(r=>r.unverified?.length).length,artworkSampled:rows.filter(r=>r.latest.artwork&&r.latest.artwork!=='not_sampled').length};}
+function artworkSample(ids,now=Date.now()){
+  const count=Math.min(ids.length,12);
+  if(!count)return new Set();
+  const offset=(Math.floor(now/21600000)*12)%ids.length;
+  return new Set(Array.from({length:count},(_,i)=>ids[(offset+i)%ids.length]));
+}
 function safeCell(value){return String(value).replace(/\|/g,'/').replace(/[<>\r\n]+/g,' ').replace(/\s+/g,' ').trim().slice(0,160);}
 // Use the public player's actual provider parsers; never select a station,
 // record audio, or modify the catalog. Browser context has no credentials.
-async function observeStation(id){
+async function observeStation({id,checkArtwork}){
   const station=stations.find(s=>s.id===id);
   if(!station)throw new Error('Station disappeared');
   function boundedMedia(kind,url){
@@ -51,6 +59,7 @@ async function observeStation(id){
     let track=providers.length?'no_data':'not_configured';
     let program=station.program||embedded?'no_data':'not_configured';
     let responded=false,providerFailed=false,embeddedResponded=false,embeddedFailed=false;
+    let trackArtist='',trackTitle='';
     const controller=new AbortController();
     const timer=setTimeout(()=>controller.abort(),18000);
     try{
@@ -63,7 +72,7 @@ async function observeStation(id){
             embeddedResponded=true;
             if(value?.program)program='observed';
           }
-          if(value?.title&&!value.noTrack)track='observed';
+          if(value?.title&&!value.noTrack){track='observed';trackArtist=value.artist||'';trackTitle=value.title;}
           // Match the player's first usable or explicit no-track response.
           if(value?.title||value?.noTrack)break;
         }catch{
@@ -79,11 +88,38 @@ async function observeStation(id){
       }else if(embedded&&program!=='observed'&&!embeddedResponded&&embeddedFailed){
         program=controller.signal.aborted?'timeout':'error';
       }
-      return {track,program};
+      return {track,program,trackArtist,trackTitle};
     }finally{clearTimeout(timer);}
   }
   const [stream,logo,meta]=await Promise.all([boundedMedia('stream',station.stream),boundedMedia('logo',station.logo),metadata()]);
-  return {stream,logo,...meta};
+  let artwork='not_sampled';
+  if(checkArtwork){
+    // Use the player's existing same-origin resolver and safe image contract.
+    // No track strings, image URLs or raw errors are retained in the report.
+    artwork='no_data';
+    if(meta.track==='observed'&&meta.trackArtist&&meta.trackTitle){
+      const controller=new AbortController();
+      const timer=setTimeout(()=>controller.abort(),12000);
+      try{
+        const response=await fetch('/radio-artwork.php?'+new URLSearchParams({artist:meta.trackArtist,title:meta.trackTitle}),
+          {signal:controller.signal,headers:{Accept:'application/json'},cache:'no-store'});
+        if(!response.ok)artwork='error';
+        else{
+          const data=await response.json();
+          if(data?.status==='temporary_error')artwork='error';
+          else{
+            const result=safeArtworkResult(data);
+            if(result){
+              artwork=await boundedMedia('image',result.image);
+              if(artwork!=='observed'&&result.imageFallback)artwork=await boundedMedia('image',result.imageFallback);
+            }else if(data?.status==='ok'||data?.image)artwork='error';
+          }
+        }
+      }catch{artwork=controller.signal.aborted?'timeout':'error';}
+      finally{clearTimeout(timer);}
+    }
+  }
+  return {stream,logo,track:meta.track,program:meta.program,artwork};
 }
 async function main(){
   const {chromium}=require('@playwright/test');
@@ -109,10 +145,20 @@ async function main(){
     if(!catalog.rows.length||catalog.rows.length>1000||catalog.rows.some(s=>!/^[a-z0-9][a-z0-9_-]{0,63}$/.test(s.id)))throw new Error('Invalid public catalog');
     const ids=catalog.rows.map(s=>s.id);
     if(new Set(ids).size!==ids.length)throw new Error('Duplicate station IDs');
+    const sampled=artworkSample(ids);
     async function pass(targets){
       let next=0;const result=new Map();
       await Promise.all(pages.map(async page=>{
-        while(next<targets.length){const id=targets[next++];result.set(id,await page.evaluate(observeStation,id));}
+        while(next<targets.length){
+          const id=targets[next++], checkArtwork=sampled.has(id);
+          try{result.set(id,await page.evaluate(observeStation,{id,checkArtwork}));}
+          catch{
+            // A runner/context/script failure is not a provider failure.
+            const row=Object.fromEntries(FIELDS.map(f=>[f,'unverified']));
+            if(!checkArtwork)row.artwork='not_sampled';
+            result.set(id,row);
+          }
+        }
       }));
       return result;
     }
@@ -120,17 +166,18 @@ async function main(){
     const retry=ids.filter(id=>needsRetry(first.get(id)));
     if(retry.length)await new Promise(resolve=>setTimeout(resolve,30000));
     const second=await pass(retry);
-    const rows=catalog.rows.map(s=>({...s,...mergeObservations(first.get(s.id),second.get(s.id)||first.get(s.id))}));
+    const rows=catalog.rows.map(s=>({...s,...mergeObservations(first.get(s.id),second.get(s.id)||null)}));
     const stats=summarize(rows);
     await fs.writeFile('radio-quality.json',JSON.stringify({checkedAt:new Date().toISOString(),origin:ROOT,stats,duplicateStreams:catalog.duplicates,rows},null,2));
-    const labels={observed:'Waargenomen',not_configured:'Niet ingesteld',no_data:'Geen gegevens',error:'Fout',timeout:'Time-out'};
-    let summary='## RadioDirect · zenderkwaliteit\n\nGecontroleerd: '+stats.stations+' · herhaalde technische afwijking: '+stats.alerts+' · aandacht: '+stats.attention+' · hersteld: '+stats.recovered+'\n\nChromium op een GitHub-runner. Audiovoortgang is geen garantie voor ieder apparaat of land. Geen gegevens is niet automatisch een storing. Actuele openbare catalogus, niet het concept.\n\n| Zender | Stream | Track | Programma | Logo | Hercontrole |\n|---|---|---|---|---|---|\n';
-    for(const row of rows)summary+='| '+safeCell(row.name)+' ('+row.id+') | '+FIELDS.map(f=>labels[row.latest[f]]||'Onbekend').join(' | ')+' | '+safeCell([...row.alerts.map(f=>'Herhaald: '+f),...row.attention.map(f=>'Aandacht: '+f),...row.recovered.map(f=>'Hersteld: '+f)].join(', ')||'—')+' |\n';
+    const labels={observed:'Waargenomen',not_configured:'Niet ingesteld',no_data:'Geen gegevens',error:'Fout',timeout:'Time-out',unverified:'Niet geverifieerd',not_sampled:'Niet bemonsterd'};
+    let summary='## RadioDirect · zenderkwaliteit\n\nGecontroleerd: '+stats.stations+' · herhaalde technische afwijking: '+stats.alerts+' · aandacht: '+stats.attention+' · hersteld: '+stats.recovered+' · niet volledig geverifieerd: '+stats.incomplete+' · artworksteekproef: '+stats.artworkSampled+'\n\nChromium op een GitHub-runner. Audiovoortgang is geen garantie voor ieder apparaat of land. Geen gegevens is niet automatisch een storing. Actuele openbare catalogus, niet het concept.\n\n| Zender | Stream | Track | Programma | Logo | Artwork | Hercontrole |\n|---|---|---|---|---|---|---|\n';
+    for(const row of rows)summary+='| '+safeCell(row.name)+' ('+row.id+') | '+FIELDS.map(f=>labels[row.latest[f]]||'Onbekend').join(' | ')+' | '+safeCell([...row.alerts.map(f=>'Herhaald: '+f),...row.attention.map(f=>'Aandacht: '+f),...row.recovered.map(f=>'Hersteld: '+f),...row.unverified.map(f=>'Niet geverifieerd: '+f)].join(', ')||'—')+' |\n';
     summary+='\nGedeelde streamadressen (onderzoek, geen automatische wijziging): '+(catalog.duplicates.map(group=>group.join(', ')).join('; ')||'geen')+'\n';
     if(process.env.GITHUB_STEP_SUMMARY)await fs.appendFile(process.env.GITHUB_STEP_SUMMARY,summary);
     console.log(JSON.stringify(stats));
-    if(stats.alerts)process.exitCode=1; // Only the independent diagnostics workflow.
+    if(stats.incomplete)process.exitCode=2; // Incomplete runner observation, not a station outage.
+    else if(stats.alerts)process.exitCode=1; // Only the independent diagnostics workflow.
   }finally{await browser.close();}
 }
 if(require.main===module)main().catch(error=>{console.error('Live audit could not complete:',error.name);process.exitCode=2;});
-module.exports={summarize,needsRetry,mergeObservations,safeCell};
+module.exports={summarize,needsRetry,mergeObservations,safeCell,artworkSample};
