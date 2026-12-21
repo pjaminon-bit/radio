@@ -174,6 +174,13 @@ async function main(){
     for(const row of rows)summary+='| '+safeCell(row.name)+' ('+row.id+') | '+FIELDS.map(f=>labels[row.latest[f]]||'Onbekend').join(' | ')+' | '+safeCell([...row.alerts.map(f=>'Herhaald: '+f),...row.attention.map(f=>'Aandacht: '+f),...row.recovered.map(f=>'Hersteld: '+f),...row.unverified.map(f=>'Niet geverifieerd: '+f)].join(', ')||'—')+' |\n';
     summary+='\nGedeelde streamadressen (onderzoek, geen automatische wijziging): '+(catalog.duplicates.map(group=>group.join(', ')).join('; ')||'geen')+'\n';
     if(process.env.GITHUB_STEP_SUMMARY)await fs.appendFile(process.env.GITHUB_STEP_SUMMARY,summary);
+    // The run log is a second read-only report channel if the ZIP or step
+    // summary cannot be accessed. Rows contain only IDs and status enums.
+    for(const row of rows)console.log('STATION '+JSON.stringify({
+      id:row.id,first:row.first,latest:row.latest,retried:row.retried,
+      alerts:row.alerts,attention:row.attention,recovered:row.recovered,unverified:row.unverified
+    }));
+    console.log('DUPLICATE_STREAMS '+JSON.stringify(catalog.duplicates));
     console.log(JSON.stringify(stats));
     if(stats.incomplete)process.exitCode=2; // Incomplete runner observation, not a station outage.
     else if(stats.alerts)process.exitCode=1; // Only the independent diagnostics workflow.

@@ -1,5 +1,12 @@
 name: RadioDirect zenderkwaliteit
 on:
+  # Bootstrap automatically when diagnostic code is merged. Ordinary player
+  # releases and pull requests do not start extra live measurements.
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/radio-quality.yml'
+      - 'scripts/radio-quality.cjs'
   schedule:
     - cron: '23 2,8,14,20 * * *'
   workflow_dispatch:
@@ -23,11 +30,17 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - name: Observe live catalog (read-only)
         run: node scripts/radio-quality.cjs
+      - name: Explain missing measurement report
+        if: always()
+        run: |
+          if [ ! -s radio-quality.json ]; then
+            printf '%s\n' '## Meting niet voltooid' 'Geen zenderrapport beschikbaar. Controleer de runner- en setupstappen; dit bewijst geen zenderstoring.' >> "$GITHUB_STEP_SUMMARY"
+          fi
       - name: Save per-station report
         if: always()
         uses: actions/upload-artifact@v7
         with:
           name: radio-quality
           path: radio-quality.json
-          if-no-files-found: warn
+          if-no-files-found: error
           retention-days: 30
