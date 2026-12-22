@@ -916,7 +916,7 @@ async function updateAnalyticsPanel() {
     analyticsCoverage('analyticsStationsCoverage',data.stationsAttribution);
     analyticsCoverage('analyticsMinutesCoverage',data.minutesAttribution);
     for (const [id,key] of [['Regions','regions'],['Genres','genres'],['Events','events'],['Devices','devices'],
-      ['Browsers','browsers'],['Countries','countries'],['Pages','pages'],['Sources','sources']])
+      ['Browsers','browsers'],['OperatingSystems','operatingSystems'],['Languages','languages'],['Countries','countries'],['Pages','pages'],['Sources','sources']])
       analyticsRows('analytics'+id,data[key]);
     byId('analyticsResults').hidden=false; feedback.textContent='Bijgewerkt om '+new Intl.DateTimeFormat('nl-NL',{timeStyle:'short'}).format(new Date())+'.';
   } catch {feedback.textContent='Statistieken konden niet worden opgehaald. Probeer opnieuw.';}
