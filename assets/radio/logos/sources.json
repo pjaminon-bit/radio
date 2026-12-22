@@ -414,6 +414,19 @@
         "ketnethits"
       ],
       "note": "Zelf ontworpen lokaal SVG-woordmerk, geen officieel VRT-logo."
+    },
+    {
+      "file": "assets/radio/logos/gprsportradio.svg",
+      "source": "https://github.com/picons/picons/blob/de3ea3b8071bf310f81d8b9c11066fa47be57236/build-source/logos/gprsportradio.default.svg",
+      "stations": [
+        "gpradio"
+      ],
+      "bytes": 4438,
+      "license": "assets/radio/logos/phase7f-picons-LICENSE.txt",
+      "upstreamBlob": "007875824951aafe573c88769038b431389f8c86",
+      "officialBranding": "https://gprsportradio.nl/updates/gpr-sportradio-maakt-een-vliegende-start",
+      "transformation": "SVG root normalization and accessible title",
+      "streamSource": "https://webradiostreams.nl/streaming1.html"
     }
   ]
 }

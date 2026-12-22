@@ -511,6 +511,7 @@ with open(os.path.join(os.path.dirname(__file__), "../cms/phase7f-expansion.json
 phase7f_previews = [("/radio/"+station["id"], "social-stations/"+os.path.basename(station["logo"]).rsplit(".", 1)[0]+"-"+station["logo"].rsplit(".", 1)[1]+".png") for station in expansion]
 for route, filename in [("/radio/538","social-stations/538-png.png"),
                         ("/radio/bruut","social-stations/bruut-svg.png"),
+                        ("/radio/gpradio","social-stations/gprsportradio-svg.png"),
                         ("/kerstradio","social-christmas-1200x630.png")] + phase7f_previews:
     status, _, markup = public_response(route, "radio.example.test")
     assert status == 200, route
@@ -520,6 +521,10 @@ for route, filename in [("/radio/538","social-stations/538-png.png"),
     assert 'name="twitter:image" content="'+origin+image_path+'"' in head
     assert 'property="og:image:width" content="1200"' in head
     assert 'property="og:image:height" content="630"' in head
+    if route == "/radio/gpradio":
+        assert 'property="og:title" content="GPR Sportradio live | RadioDirect"' in head
+        assert '<title>GPR Sportradio live luisteren | RadioDirect</title>' in head
+        assert "Grand Prix Radio" in head
     if route == "/radio/538":
         assert 'property="og:title" content="Radio 538 live | RadioDirect"' in head
         assert '<title>Radio 538 live online | RadioDirect</title>' in head

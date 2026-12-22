@@ -207,6 +207,15 @@ for path in sorted(station_paths):
     check_breadcrumbs(station_page, graph, path)
     related = {p for p in station_page.links if p and p.startswith("/radio/")}
     assert path not in related and related <= station_paths and len(related) <= 6
+    if path == "/radio/gpradio":
+        assert graph[2]["name"] == "GPR Sportradio"
+        assert "GPR Sportradio" in station_page.titles[0]
+        assert "Grand Prix Radio" in station_page.descriptions[0]
+        # The default-brand fixture can use its own generic social image.
+        # The RadioDirect-brand fixture verifies the exact station PNG.
+        assert "GPR Sportradio" in station_page.meta["og:title"][0]
+    if path == "/radio/oneworldradio":
+        assert graph[2]["name"] == "Tomorrowland One World Radio"
     if path == "/radio/kink80s":
         assert "/radio/radio1080s" in related
     assert '<h1 id="stationTitle">' in html

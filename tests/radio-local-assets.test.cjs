@@ -40,7 +40,7 @@ test('alle gekoppelde lokale PNG- of SVG-bestanden bestaan en zijn geldig', () =
 test('herkomst van alle logo’s is terug te vinden', () => {
   const manifest = JSON.parse(fs.readFileSync(
     path.join(root, 'assets/radio/logos/sources.json'), 'utf8'));
-  assert.equal(manifest.assets.length, 50);
+  assert.equal(manifest.assets.length, 51);
   for (const item of manifest.assets) {
     assert.match(item.source, /^https:\/\//);
     assert.ok(item.stations.length > 0);
@@ -666,4 +666,24 @@ test('phase 7F expands the bundled catalog without duplicates and provides indiv
     assert.ok(manifest.assets.some(a=>a.id===s.id&&'/'+a.file===s.logo&&a.source.includes(manifest.revision)&&a.streamSources.length>0),s.id);
   }
   assert.equal(manifest.assets.length,34);
+});
+
+
+test('GPR branding changes without changing the existing station ID or stream, and Tomorrowland remains unique',()=>{
+  const vm=require('node:vm');
+  const literal=html.match(/const stations = (\[[\s\S]*?\n\]);/);
+  assert.ok(literal,'Bundled catalog');
+  const seed=vm.runInNewContext(literal[1],Object.create(null),{timeout:1000});
+  assert.equal(seed.length,152);
+  const gpr=seed.filter(s=>s.id==='gpradio');
+  assert.equal(gpr.length,1);
+  assert.equal(gpr[0].name,'GPR Sportradio');
+  assert.equal(gpr[0].logo,'/assets/radio/logos/gprsportradio.svg');
+  assert.equal(gpr[0].stream,'https://playerservices.streamtheworld.com/api/livestream-redirect/GRAND_PRIX_RADIO.mp3');
+  assert.equal(gpr[0].metadata[0].mount,'GRAND_PRIX_RADIO');
+  assert.match(gpr[0].seoDescription,/Grand Prix Radio/);
+  assert.match(gpr[0].seoTitle,/GPR Sportradio/);
+  assert.equal(seed.filter(s=>s.name==='Grand Prix Radio').length,0);
+  assert.equal(seed.filter(s=>s.id==='oneworldradio'&&s.name==='Tomorrowland One World Radio'&&s.country==='BE').length,1);
+  assert.equal(seed.filter(s=>s.id==='oneworldradio').length,1);
 });
