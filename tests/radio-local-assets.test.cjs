@@ -594,7 +594,7 @@ test('analytics attributes measured playback and switches without personal ident
   assert.deepEqual(payloads.filter(p=>p.name==='radio_minute').map(p=>p.data.station),['kink']);
   assert.equal(payloads.filter(p=>p.name==='radio_switch').length,1);
   assert.ok(payloads.every(p=>p.referrer==='https://example.invalid' && !p.url.includes('?') && !('distinctId' in p)));
-  assert.deepEqual(run({globalPrivacyControl:true}),payloads,'GPC alone does not disable own analytics without sale or sharing');
+  assert.equal(run({globalPrivacyControl:true}).length,0);
   assert.equal(run({doNotTrack:'1'}).length,0);
 });
 
@@ -691,7 +691,7 @@ test('GPR branding changes without changing the existing station ID or stream, a
 test('analytics allows an explicit local choice with Firefox privacy signals, never an implicit override',()=>{
   const vm=require('node:vm');
   const source=fs.readFileSync(path.join(root,'assets/radio/analytics.js'),'utf8');
-  function boot(saved=null, failWrite=false, failRead=false, dnt='1') {
+  function boot(saved=null, failWrite=false, failRead=false) {
     const payloads=[], mediaHandlers={}, windowHandlers={}, checkboxHandlers={};
     let interval, preference=saved;
     const media={currentTime:0,paused:false,seeking:false,readyState:4,
@@ -700,7 +700,7 @@ test('analytics allows an explicit local choice with Firefox privacy signals, ne
     const ctx={document:{currentScript:{dataset:{host:'radiodirect.nl',collector:'https://analytics.example.invalid/api/send',website:'fixture'}},
       referrer:'',getElementById:id=>id==='audio'?media:id==='radioAnalyticsOptOut'?checkbox:null,addEventListener:()=>{}},
       location:{hostname:'radiodirect.nl',pathname:'/radio/kink'},
-      navigator:{language:'nl-NL',onLine:true,doNotTrack:dnt,globalPrivacyControl:true},
+      navigator:{language:'nl-NL',onLine:true,doNotTrack:'1',globalPrivacyControl:true},
       window:{addEventListener:(name,fn)=>{windowHandlers[name]=fn;}},
       localStorage:{getItem:()=>{if(failRead)throw Error('storage');return preference;},
         setItem:(_key,value)=>{if(failWrite)throw Error('storage');preference=value;}},
@@ -719,17 +719,6 @@ test('analytics allows an explicit local choice with Firefox privacy signals, ne
     browser.mediaHandlers.playing();browser.tick(12);
     assert.equal(browser.payloads.length,0);
   }
-  const gpcOnly=boot(null,false,false,'0');
-  assert.equal(gpcOnly.checkbox.checked,false);
-  assert.equal(gpcOnly.count(undefined),1);
-  gpcOnly.mediaHandlers.playing();gpcOnly.tick(12);
-  assert.equal(gpcOnly.count('radio_play'),1);
-  assert.equal(gpcOnly.count('radio_minute'),1);
-  gpcOnly.choose(true);
-  const gpcBefore=gpcOnly.payloads.length;
-  gpcOnly.tick(24);
-  assert.equal(gpcOnly.payloads.length,gpcBefore);
-  assert.equal(boot('1',false,false,'0').payloads.length,0);
   const browser=boot();
   browser.mediaHandlers.playing();browser.tick(12);
   browser.choose(false);
