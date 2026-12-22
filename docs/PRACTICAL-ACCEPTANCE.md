@@ -11,7 +11,7 @@ Doel: vaststellen wat daadwerkelijk werkt op de gepubliceerde versie, zonder pro
 | Openbare catalogus / sitemap | 152 zenderlinks, 175 sitemap-URLs; vier nieuwe stationroutes steekproef canonical/OG | Bevestigd |
 | Quality-run 51018644371 | HTTP 403 vóór cataloguslezing; 0 stations. Oudere hoofdcommit | Geblokkeerd |
 | Gewone publieke browsersessie | Homepage/UI zichtbaar, Cloudflare Verify you are human bij NPO Radio 2 | Gedeeltelijk / geblokkeerd |
-| Nieuwe native PWA-fixture | Geen productieverbinding; lokale Chromium navigatie door omgeving geweigerd | CI vereist |
+| Nieuwe native PWA-fixture | CI 51069178543: Firefox/WebKit geslaagd; Chromium controller-timeout bij opstart. Correctie onderscheidt activatie en gecontroleerde hernavigatie. | Nieuwe CI vereist |
 | Werkelijke audio en metadata | Geen audio gestart tijdens deze fase | Niet geverifieerd |
 | Fysieke PWA, Cast, AirPlay, Safari/iOS, Android, lang luisteren | Geen apparaatproef uitgevoerd | Niet geverifieerd |
 
