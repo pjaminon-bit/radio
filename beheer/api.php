@@ -142,6 +142,7 @@ try {
         require_once '/opt/radio/analytics.php';
         session_write_close();
         $analytics=radioAnalyticsStatus($req['period'] ?? '7');
+        $analytics['originTraffic']=radioServerTrafficSummary($req['period'] ?? '7');
         if ($analytics['state']==='ready') {
             // Use the published catalog, not the editor's unpublished draft.
             $published=json_decode(currentCatalogRow(database())['data'],true,64,JSON_THROW_ON_ERROR);
