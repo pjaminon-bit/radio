@@ -11,6 +11,11 @@ test('native PWA worker retains the root shell, excludes live data and refreshes
   const worker=fs.readFileSync(path.join(__dirname,'../../radio-sw.js'));
   let generation=1,disconnected=false;
   const startupRequests=[];
+  const missingIcons=[
+    '/apple-touch-icon.png','/android-chrome-192x192.png','/android-chrome-512x512.png',
+    ...['favicon.svg','wordmark-light.svg','wordmark-dark.svg','icon-180.png','icon-192.png',
+      'icon-512.png','maskable-192.png','maskable-512.png'].map(file=>'/assets/radio/radiodirect-v1/'+file)
+  ];
   const livePaths=['/radio/kink?radio-view=1','/be-nowplaying.php','/radio-version.json','/beheer/api.php','/fixture-audio.mp3','/radio-artwork.php'];
   const shell=marker=>'<!doctype html><meta charset="utf-8"><main id="marker">'+marker+'</main>';
   const server=http.createServer((req,res)=>{
@@ -19,7 +24,7 @@ test('native PWA worker retains the root shell, excludes live data and refreshes
     if(generation===1&&startupRequests.length<64)startupRequests.push(url.pathname);
     const json=data=>send(200,'application/json',JSON.stringify(data));
     function send(status,contentType,body){
-      res.writeHead(status,{'Content-Type':contentType,'Cache-Control':'no-store','Content-Length':Buffer.byteLength(body)});
+      res.writeHead(status,{'Content-Type':contentType,'Cache-Control':'no-store','Content-Length':Buffer.byteLength(body),'Connection':'close'});
       res.end(body);
     }
     if(url.pathname==='/radio-sw.js')return send(200,'application/javascript',worker);
@@ -28,9 +33,13 @@ test('native PWA worker retains the root shell, excludes live data and refreshes
     if(url.pathname==='/')return send(200,'text/html',shell('root-'+generation));
     if(url.pathname==='/radio/kink')return send(200,'text/html',shell('station-'+generation));
     if(url.pathname==='/radio.html'){
-      res.writeHead(301,{'Location':'/','Cache-Control':'no-store'});res.end();return;
+      res.writeHead(301,{'Location':'/','Cache-Control':'no-store','Content-Length':0,'Connection':'close'});res.end();return;
     }
-    // Missing optional shell icons must not prevent worker installation.
+    // Missing icon responses are intentionally empty. The Chromium trace
+    // showed unfinished 404 bodies and subsequent queued icon requests.
+    // Close fixture connections explicitly so discarded error bodies cannot
+    // occupy its HTTP/1.1 connections. Keep the station 404 as real HTML.
+    if(missingIcons.includes(url.pathname))return send(404,'text/plain','');
     send(404,'text/html',shell('not-found'));
   });
   await new Promise((resolve,reject)=>{
@@ -72,6 +81,7 @@ test('native PWA worker retains the root shell, excludes live data and refreshes
       scope:origin+'/',active:'activated'
     });
     expect(await cachedRoot()).toContain('root-1');
+    for(const icon of missingIcons)expect(startupRequests,'Optional precache request: '+icon).toContain(icon);
     await navigate('/','root-1');
     await expect.poll(()=>page.evaluate(()=>{
       const controller=navigator.serviceWorker.controller;
