@@ -652,7 +652,9 @@ test('phase 7F expands the bundled catalog without duplicates and provides indiv
   const vm=require('node:vm');
   const rows=JSON.parse(fs.readFileSync(path.join(root,'cms/phase7f-expansion.json'),'utf8'));
   const manifest=JSON.parse(fs.readFileSync(path.join(root,'assets/radio/logos/phase7f-sources.json'),'utf8'));
-  const seed=vm.runInNewContext(html.match(/const stations = (\\[[\\s\\S]*?\\n\\]);/)[1]);
+  const literal=html.match(/const stations = (\[[\s\S]*?\n\]);/);
+  assert.ok(literal,'Bundled station catalog must be present');
+  const seed=vm.runInNewContext(literal[1],Object.create(null),{timeout:1000});
   assert.equal(rows.length,34);assert.equal(seed.length,152);
   assert.deepEqual(JSON.parse(JSON.stringify(seed.slice(-34))),rows);
   const old=seed.slice(0,-34);
