@@ -2,7 +2,7 @@
 
 Bijgewerkt: 21 december 2026. Productie: https://radiodirect.nl. Repository: pjaminon-bit/radio.
 
-## Status bij start fase 7D
+## Status bij start fase 7E
 
 | Fase | Status | Bewijs / vervolg |
 | --- | --- | --- |
@@ -16,7 +16,8 @@ Bijgewerkt: 21 december 2026. Productie: https://radiodirect.nl. Repository: pja
 | 7A Operationele zenderkwaliteit | Geblokkeerd door HTTP 403 bij runnernavigatie | PR #127 gemerged; 29 unit / 408 browser groen. Onafhankelijke run 50862695088 exit 2, HTTP 403 vóór eerste zender. Cloudflare Security Events nog niet toegankelijk voor operator; geen bewezen zenderstoring. |
 | 7B Umami-activatie en verificatie | Code gereed en live; activatie open | PR #128, head 13032405988798e6443a2f7c93f008f38cd2180c, merge 02394492b64e478b76f0a9ccce2edf1ee97966fa. PR-run 50866423127 groen (30 unit, 408 browser, PHP analytics, security); main 50869852020 groen, live fingerprint 18:30:55 UTC build-57364782ed1c, versie 20261221-183039. Werkelijke Umami-collectie nog open. |
 | 7C SEO-monitoring | Code gereed en live; operatorcontrole open | PR #129 head dfb20ed153b37f44e6bbd395acd1d40ff018fc21, merge 85291738e53be3b778b701a6daa5e8668e477c33; PR-run 50870873562 groen (30 unit, 411 browser, CMS API, security); main 50874519040 groen, live fingerprint 18:55:56 UTC build-a2024b566239, versie 20261221-185538. GSC/Bing/indexering/field CWV en handmatige CMS-productiecheck open. |
-| 7D Monitoring en signalering | Implementatie in review | Branch monitoring/phase-7d; veilige signaalclassificatie en optionele deduplicerende GitHub-incidenten. Live 7A-toegang en opt-in niet geactiveerd/gevalideerd. |
+| 7D Monitoring en signalering | Code en operationeel rapport bevestigd; opt-in open | PR #130 head 994b2b8978f917ab55d22b5d7b3e2a698226cf9d, merge f05c3e12e9a13347cc6b3be3cf965412d7f49ee8. PR-run 50876345987 groen (33 unit, 411 browser, PHP/CMS, security); main 50879679173 groen, fingerprint 19:23:10 UTC build-a2024b566239. Quality-run 50879678931: HTTP 403, monitor classificeert blocked, 0 gecontroleerde zenders; artifact 17470673653 volgens uploadlog, download niet geverifieerd; signal-job overgeslagen. |
+| 7E Back-up en herstel | Versterking bestaande opt-in back-up in review | Branch backup/phase-7e; alleen-lezen verificatie, status-json, herstelcontroles en draaiboek. Live mount, planning, off-host kopie en restore niet geverifieerd. |
 
 ## Fase 3 – SEO-audit (21 december 2026)
 
@@ -117,6 +118,14 @@ Tests: drie nieuwe geïsoleerde CMS-browsercases (lokale wijzigingen bij logout/
 - Tests: regressies voor geblokkeerde/ongeldige rapporten, bevestigde afwijking, deduplicatie, gedeeltelijke/ontbrekende hersteldata, bewezen herstel en issue-statevalidatie. Nieuwe tests falen op ontbrekende module in oude bron; geïsoleerde JS-tests en syntaxcontrole, volledige CI vereist. RADIO/ECC-richtlijnen toegepast. Upstream actions/download-artifact@v7 contract geverifieerd; geen nieuwe package dependency. Geen lokale volledige Docker/Playwright-uitvoering of echte incidentmeldingen. Draaiboek docs/MONITORING.md.
 - Fasen 7A (Cloudflare Events), 7B (Umami-activatie) en 7C (GSC/Bing/edge/CWV) blijven open; geen bypass, geen verzonnen metingen.
 
+## Fase 7E – back-up en herstel
+
+- Bestaande cms/backup.php, tests/radio-backup.php, Dockerfile, start-radio.sh, storage/MFA/security policy en README onderzocht. Opt-in uurtaak met standaard 6 uur interval en 14 dagen retentie, afzonderlijk privévolume, VACUUM INTO inclusief committed WAL, bestaande checksums, staging en restore naar leeg offline doel zijn al geïmplementeerd; niet vervangen. Live mount/variabele/back-ups niet vastgesteld.
+- Bronbevinding: verificatie opende de snapshot schrijfbaar en weigerde geen extra SQLite-sidecar; een sidecar kan buiten de manifestchecksum vallen. Verificatie nu expliciet read-only, standalone zonder journal/WAL/SHM, volledige integrity_check-resultaat, privépermissies en basale actuele catalogusstructuur. Snapshotrevisie en historie-aantal berekend uit de geverifieerde DB; nieuwe manifesten houden formaat 1 en vermelden beschikbare applicatiebuild/versie. Oud formaat 1 zonder applicatiemetadata blijft bruikbaar. Geen historische datamigratie/strenge herpublicatievalidatie tijdens backup.
+- Herstel vergelijkt doelbestand en cachebeleid met checksums van het vooraf geverifieerde manifest in plaats van een opnieuw gelezen bronchecksum. Geen automatische productie-restore. Ongeldige nieuwere kandidaat wordt niet stilzwijgend als gezond behandeld: status-json biedt missing/overdue/degraded/ready (unavailable bij infrastructuurfout), nieuwste geldige tijd/leeftijd/revisie/historie/build; due probeert een nieuwe snapshot na afgekeurde nieuwere kandidaat. Geen onnodige back-up zodra een nieuwere geldige bundel bestaat. Retentie verwijdert nog steeds uitsluitend geverifieerde verlopen bundels na nieuwe succesvolle back-up.
+- Uitgebreide bestaande PHP-tests voor sidecars, onveranderde snapshot, achterstalligheid, ongeldig nieuwere kandidaat, MFA- en beveiligingsbeleid in restore. Geen nieuwe webroute, dependency, database of wijziging aan bestaande starttaak/CMS/layout. RADIO/ECC-richtlijnen toegepast. PHP PDO SQLite read-only contract gecontroleerd; volledige PHP SQLite/Docker/Playwright-CI vereist, lokaal PHP aanwezig maar zonder PDO SQLite-driver. Geen live gegevens gelezen of geschreven, geen echte hersteltest of externe kopie uitgevoerd.
+- Draaiboek docs/BACKUP-RECOVERY.md: afzonderlijk volume, 6u/14d (bestaande defaults, geen wijziging), externe versleutelde bestemming en offline herstelacceptatie. Beveiligingslogboek/retentie bewust niet meegenomen volgens bestaande policy, cachebestanden/sessies uitgesloten; Umami PostgreSQL en Coolify/Cloudflare-configuratie apart. Productieactivatie pas na controle van bestaande volumes; geen automatisch volume aanmaken of verwijderen. 7A/B/C en 7D-issue-opt-in blijven open.
+
 ## Volgende fase
 
-Na groene CI en gebruikersmerge 7D: controleer exacte main release/deploy en live fingerprint; onafhankelijke quality-run en radio-monitor artifact, ook bij 403. Optionele meldingen alleen na expliciete keuze voor publieke GitHub-issues; verifieer daarna echte incidentcyclus. Vervolgens 7E back-up en herstel. Geen automatische merge.
+Na groene CI en gebruikersmerge 7E: controleer exacte main release/deploy en live fingerprint; met geautoriseerde Coolify-toegang bestaande mount/opt-in/status controleren, eerste geldige bundel verifiëren, versleutelde off-host kopie en offline herstelproef. Daarna 7F zenderaanbod en 7G praktijktests. Geen automatische merge.
