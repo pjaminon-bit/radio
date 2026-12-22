@@ -1,0 +1,104 @@
+const { test, expect } = require('@playwright/test');
+const fs = require('node:fs');
+const path = require('node:path');
+const http = require('node:http');
+
+// Use a genuine service worker and Cache Storage in each browser engine.
+// The isolated origin models a release and loss of connectivity. No production
+// requests, media overrides, browser-global mocks or CMS writes.
+test.use({serviceWorkers:'allow'});
+test('native PWA worker retains the root shell, excludes live data and refreshes after connectivity returns',async({page})=>{
+  const worker=fs.readFileSync(path.join(__dirname,'../../radio-sw.js'));
+  let generation=1,disconnected=false;
+  const livePaths=['/radio/kink?radio-view=1','/be-nowplaying.php','/radio-version.json','/beheer/api.php','/fixture-audio.mp3','/radio-artwork.php'];
+  const shell=marker=>'<!doctype html><meta charset="utf-8"><main id="marker">'+marker+'</main>';
+  const server=http.createServer((req,res)=>{
+    if(disconnected){req.socket.destroy();return;}
+    const url=new URL(req.url,'http://127.0.0.1');
+    const json=data=>send(200,'application/json',JSON.stringify(data));
+    function send(status,contentType,body){
+      res.writeHead(status,{'Content-Type':contentType,'Cache-Control':'no-store','Content-Length':Buffer.byteLength(body)});
+      res.end(body);
+    }
+    if(url.pathname==='/radio-sw.js')return send(200,'application/javascript',worker);
+    if(url.pathname==='/radio-manifest.json')return json({name:'Fixture '+generation,id:'/radio.html',start_url:'/',scope:'/'});
+    if(livePaths.includes(url.pathname+url.search))return json({fixture:generation});
+    if(url.pathname==='/')return send(200,'text/html',shell('root-'+generation));
+    if(url.pathname==='/radio/kink')return send(200,'text/html',shell('station-'+generation));
+    if(url.pathname==='/radio.html'){
+      res.writeHead(301,{'Location':'/','Cache-Control':'no-store'});res.end();return;
+    }
+    // Missing optional shell icons must not prevent worker installation.
+    send(404,'text/html',shell('not-found'));
+  });
+  await new Promise((resolve,reject)=>{
+    server.once('error',reject);server.listen(0,'127.0.0.1',resolve);
+  });
+  const origin='http://127.0.0.1:'+server.address().port;
+  async function navigate(route,marker,status=200){
+    const response=await page.goto(origin+route,{waitUntil:'domcontentloaded'});
+    expect(response.status(),route).toBe(status);
+    await expect(page.locator('#marker')).toHaveText(marker);
+  }
+  const cachedRoot=()=>page.evaluate(async()=>{
+    const response=await caches.match('/');
+    return response?await response.text():null;
+  });
+  const get=route=>page.evaluate(async route=>{
+    const response=await fetch(route,{cache:'no-store'});
+    if(!response.ok)throw Error('Fixture HTTP '+response.status);
+    return response.json();
+  },route);
+  try{
+    await navigate('/','root-1');
+    await page.evaluate(async()=>{
+      await navigator.serviceWorker.register('/radio-sw.js',{scope:'/'});
+    });
+    await expect.poll(()=>page.evaluate(()=>Boolean(navigator.serviceWorker.controller))).toBe(true);
+    expect(await cachedRoot()).toContain('root-1');
+    generation=2;
+    await navigate('/radio/kink','station-2');
+    expect(await cachedRoot()).toContain('root-1');
+    await navigate('/radio/missing','not-found',404);
+    expect(await cachedRoot()).toContain('root-1');
+    for(const route of livePaths)expect(await get(route),route).toEqual({fixture:2});
+    expect(await get('/radio-manifest.json')).toMatchObject({name:'Fixture 2',id:'/radio.html',start_url:'/',scope:'/'});
+    await navigate('/','root-2');
+    expect(await cachedRoot()).toContain('root-2');
+    const keys=await page.evaluate(async()=>{
+      const keys=[];
+      for(const name of await caches.keys()){
+        const cache=await caches.open(name);
+        for(const request of await cache.keys())keys.push(new URL(request.url).pathname+new URL(request.url).search);
+      }
+      return keys.sort();
+    });
+    expect(keys).toEqual(['/','/radio-manifest.json']);
+    // Real network failure for every request to the isolated origin, including
+    // worker fetches. Keep the server address and browser context unchanged.
+    disconnected=true;
+    server.closeAllConnections();
+    await navigate('/','root-2');
+    await navigate('/radio/kink','root-2');
+    await navigate('/radio.html','root-2');
+    expect(await get('/radio-manifest.json')).toMatchObject({name:'Fixture 2'});
+    for(const route of livePaths){
+      expect(await page.evaluate(async route=>{
+        try{await fetch(route,{cache:'no-store'});return false;}catch{return true;}
+      },route),route+' must not have an offline response').toBe(true);
+    }
+    generation=3;
+    disconnected=false;
+    await navigate('/','root-3');
+    expect(await cachedRoot()).toContain('root-3');
+    expect(await get('/radio-manifest.json')).toMatchObject({name:'Fixture 3',id:'/radio.html',start_url:'/',scope:'/'});
+    await navigate('/radio.html','root-3');
+    await expect(page).toHaveURL(origin+'/');
+    await navigate('/radio/kink','station-3');
+    expect(await cachedRoot()).toContain('root-3');
+  }finally{
+    await page.close();
+    server.closeAllConnections();
+    await new Promise(resolve=>server.close(resolve));
+  }
+});
