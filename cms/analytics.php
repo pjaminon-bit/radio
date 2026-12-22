@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__.'/server-traffic.php';
 
 // Environment-only configuration: no catalog writes and no secrets in HTML.
 function radioAnalyticsConfig(): ?array {
@@ -21,6 +22,10 @@ function radioAnalyticsMarkup(): string {
     return '<script defer src="/assets/radio/analytics.js?v='.hash_file('sha256','/var/www/html/assets/radio/analytics.js').'" data-collector="'.$esc($c['origin']).'/api/send" data-website="'.$esc($c['website']).'" data-host="'.$esc($c['host']).'" data-build="'.$esc($build).'"></script>';
 }
 function radioAnalyticsPrivacy(string $html): string {
+    if (radioServerTrafficEnabled() && strtolower($_SERVER['HTTP_HOST'] ?? '')===strtolower((string)getenv('RADIO_ANALYTICS_HOST'))) {
+        $marker='De radiopagina gebruikt zelf geen advertentie- of analyticscode.';
+        $html=str_replace($marker,'De server houdt daarnaast het totale aantal opgevraagde openbare HTML-pagina’s per kalenderdag bij voor inzicht in serverbelasting. Deze telling bevat geen IP-adressen, browsergegevens, pagina-adressen, cookies of individuele bezoekgegevens. Ook bots en herhaalde verzoeken kunnen meetellen. De totalen staan los van de optionele Umami-meting en worden maximaal 180 dagen bijgehouden. '.$marker,$html);
+    }
     if (radioAnalyticsMarkup() === '') return $html;
     return str_replace('De radiopagina gebruikt zelf geen advertentie- of analyticscode.',
         'De radiopagina gebruikt geen advertentietracking. RadioDirect gebruikt zelf-gehoste Umami-statistieken voor bezoek, bediening, afgespeelde zenders en technische kwaliteit. Umami verwerkt technische verbindingsgegevens, waaronder het IP-adres, de browser en het besturingssysteem, om met een wisselende sleutel bezoeken te schatten. Ook de browsertaal, het apparaattype, het land (een schatting) en de herkomst van het bezoek worden gebruikt voor gegroepeerde statistieken. RadioDirect stuurt geen account-ID, zoektekst, tracktitel, volledige verwijzende URL of luisteropname mee. Er worden geen trackingcookies geplaatst. De meting is niet noodzakelijk voor afspelen. <label><input type="checkbox" id="radioAnalyticsOptOut"> Statistieken voor deze browser uitschakelen</label>. Dit onthoudt alleen je keuze. Bij Do Not Track of Global Privacy Control staan statistieken standaard uit. Wil je ondanks dit browsersignaal vrijwillig deelnemen aan uitsluitend de eigen RadioDirect-statistieken, haal dan zelf het vinkje weg. Je kunt dit op ieder moment terugdraaien door het opnieuw aan te vinken. Gegevens worden niet gebruikt voor advertenties of verkocht.', $html);
