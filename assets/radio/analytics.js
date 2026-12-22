@@ -7,22 +7,45 @@
   const checkbox = document.getElementById('radioAnalyticsOptOut');
   const privacySignal = () => navigator.globalPrivacyControl === true ||
     navigator.doNotTrack === '1' || window.doNotTrack === '1';
-  let optedOut = false;
+  // A legacy '0' is not permission to override a browser privacy signal.
+  // Only an explicit choice on this site while a signal is active can do so.
+  const explicitSignalChoice = 'allow-with-signals';
+  let preferenceValue = null;
+  let storageAvailable = true;
   let lastMeasuredStation = '';
-  try { optedOut = localStorage.getItem(preference) === '1'; } catch { optedOut = true; }
-  const enabled = () => !optedOut && !privacySignal() && navigator.onLine !== false;
+  try { preferenceValue = localStorage.getItem(preference); }
+  catch { storageAvailable = false; }
+  const statisticsAllowed = () => storageAvailable && preferenceValue !== '1' &&
+    (!privacySignal() || preferenceValue === explicitSignalChoice);
+  const enabled = () => statisticsAllowed() && navigator.onLine !== false;
+  function syncCheckbox() {
+    if (checkbox) {
+      checkbox.checked = !statisticsAllowed();
+      checkbox.disabled = !storageAvailable;
+    }
+  }
   if (checkbox) {
-    checkbox.checked = optedOut || privacySignal();
-    checkbox.disabled = privacySignal();
+    syncCheckbox();
     checkbox.addEventListener('change', () => {
-      optedOut = checkbox.checked;
-      try { localStorage.setItem(preference, optedOut ? '1' : '0'); }
-      catch { optedOut = true; checkbox.checked = true; }
+      if (!storageAvailable) { syncCheckbox(); return; }
+      const wasAllowed = statisticsAllowed();
+      const signal = privacySignal();
+      preferenceValue = checkbox.checked ? '1' : signal ? explicitSignalChoice : '0';
+      try { localStorage.setItem(preference, preferenceValue); }
+      catch { storageAvailable = false; preferenceValue = '1'; }
+      syncCheckbox();
       resetMeasurement();
+      // Record the current page only after an affirmative local choice.
+      // No excluded history or already-started playback is backfilled.
+      if (signal && !wasAllowed && enabled()) send(null);
     });
   }
   window.addEventListener('storage', e => {
-    if (e.key === preference) { optedOut = e.newValue === '1'; if (checkbox) checkbox.checked = optedOut || privacySignal(); resetMeasurement(); }
+    if (e.key === preference || e.key === null) {
+      preferenceValue = e.newValue;
+      syncCheckbox();
+      resetMeasurement();
+    }
   });
   const cleanPath = () => /^\/(?:radio\/[a-z0-9_-]{1,64}|[a-z0-9-]{1,80})?\/?$/.test(location.pathname) ? location.pathname : '/';
   let referrer = '';
@@ -97,7 +120,7 @@
     const measuring=enabled();
     // Discard partially counted time when privacy/connectivity changes.
     // Rebase before accepting progress, rather than backfilling the gap.
-    if (!measuring || measuring!==measurementEnabled) { resetMeasurement(); return; }
+    if (!measuring || measuring!==measurementEnabled) { syncCheckbox(); resetMeasurement(); return; }
     if (!media || !playing || media.paused || media.seeking || media.readyState<3 || stationId()!==playingId) return;
     const time=media.currentTime, delta=time-observedTime; observedTime=time;
     if (delta>0 && delta<=10) seconds+=delta;

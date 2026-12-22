@@ -39,6 +39,8 @@ $fixture=[
     'events'=>[['x'=>'radio_play','y'=>5],['x'=>'radio_minute','y'=>12]],
     'stations'=>[['value'=>'kink','total'=>2]],
     'minutes'=>[['value'=>'kink','total'=>8],['value'=>'unknown','total'=>1]],
+    'operatingSystems'=>[['x'=>'macOS','y'=>4]],
+    'languages'=>[['x'=>'nl-NL','y'=>6]],
     'pages'=>[['x'=>'/radio/kink','y'=>3],['x'=>'/privacy?secret=x','y'=>1]]
 ];
 $result=radioAnalyticsResult($fixture);
@@ -46,6 +48,9 @@ check($result['state']==='ready' && $result['active']===3 && $result['recentList
 check($result['comparison']['visitors']===5 && $result['listening']['plays']===5 && $result['listening']['switches']===0);
 check($result['minutesAttribution']===['attributed'=>9,'total'=>12]);
 check($result['browsers']===null && count($result['pages'])===1);
+check($result['operatingSystems']===[['label'=>'macOS','count'=>4]]);
+check($result['languages']===[['label'=>'nl-NL','count'=>6]]);
+check(radioAnalyticsResult(['summary'=>['visitors'=>0,'pageviews'=>0]])['languages']===null);
 check(radioAnalyticsResult([])===['state'=>'unavailable']);
 $groups=radioAnalyticsGroups($result['minutes'],[['id'=>'kink','country'=>'NL','name'=>'KINK','genres'=>['rock-radio']]]);
 check($groups['regions']===[['label'=>'Nederland landelijk','count'=>8],['label'=>'Onbekende zendergroep','count'=>1]]);

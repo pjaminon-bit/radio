@@ -687,3 +687,75 @@ test('GPR branding changes without changing the existing station ID or stream, a
   assert.equal(seed.filter(s=>s.id==='oneworldradio'&&s.name==='Tomorrowland One World Radio'&&s.country==='BE').length,1);
   assert.equal(seed.filter(s=>s.id==='oneworldradio').length,1);
 });
+
+test('analytics allows an explicit local choice with Firefox privacy signals, never an implicit override',()=>{
+  const vm=require('node:vm');
+  const source=fs.readFileSync(path.join(root,'assets/radio/analytics.js'),'utf8');
+  function boot(saved=null, failWrite=false, failRead=false) {
+    const payloads=[], mediaHandlers={}, windowHandlers={}, checkboxHandlers={};
+    let interval, preference=saved;
+    const media={currentTime:0,paused:false,seeking:false,readyState:4,
+      addEventListener:(name,fn)=>{mediaHandlers[name]=fn;}};
+    const checkbox={checked:false,disabled:false,addEventListener:(name,fn)=>{checkboxHandlers[name]=fn;}};
+    const ctx={document:{currentScript:{dataset:{host:'radiodirect.nl',collector:'https://analytics.example.invalid/api/send',website:'fixture'}},
+      referrer:'',getElementById:id=>id==='audio'?media:id==='radioAnalyticsOptOut'?checkbox:null,addEventListener:()=>{}},
+      location:{hostname:'radiodirect.nl',pathname:'/radio/kink'},
+      navigator:{language:'nl-NL',onLine:true,doNotTrack:'1',globalPrivacyControl:true},
+      window:{addEventListener:(name,fn)=>{windowHandlers[name]=fn;}},
+      localStorage:{getItem:()=>{if(failRead)throw Error('storage');return preference;},
+        setItem:(_key,value)=>{if(failWrite)throw Error('storage');preference=value;}},
+      URL,fetch:(_url,options)=>{payloads.push(JSON.parse(options.body).payload);return Promise.resolve();},
+      setInterval:fn=>{interval=fn;},stations:[{id:'kink'}],currentIndex:0,radioAwaitingStation:false};
+    vm.createContext(ctx);vm.runInContext(source,ctx);
+    return {payloads,checkbox,mediaHandlers,windowHandlers,getPreference:()=>preference,
+      choose:checked=>{checkbox.checked=checked;checkboxHandlers.change();},
+      tick:n=>{for(let i=0;i<n;i++){media.currentTime+=5;interval();}},
+      count:name=>payloads.filter(p=>p.name===name).length};
+  }
+  for(const oldValue of [null,'0','1']) {
+    const browser=boot(oldValue);
+    assert.equal(browser.checkbox.checked,true);
+    assert.equal(browser.checkbox.disabled,false);
+    browser.mediaHandlers.playing();browser.tick(12);
+    assert.equal(browser.payloads.length,0);
+  }
+  const browser=boot();
+  browser.mediaHandlers.playing();browser.tick(12);
+  browser.choose(false);
+  assert.equal(browser.getPreference(),'allow-with-signals');
+  assert.equal(browser.checkbox.checked,false);
+  assert.equal(browser.count(undefined),1,'explicit choice measures the current page');
+  browser.tick(11);
+  assert.equal(browser.count('radio_minute'),0);
+  browser.tick(1);
+  assert.equal(browser.count('radio_minute'),1);
+  assert.equal(browser.count('radio_play'),0,'no invented start after opt-in');
+  const reloaded=boot(browser.getPreference());
+  assert.equal(reloaded.checkbox.checked,false);
+  assert.equal(reloaded.count(undefined),1);
+  reloaded.mediaHandlers.playing();reloaded.tick(12);
+  assert.equal(reloaded.count('radio_play'),1);
+  assert.equal(reloaded.count('radio_minute'),1);
+  browser.choose(true);
+  assert.equal(browser.getPreference(),'1');
+  const before=browser.payloads.length;
+  browser.tick(24);
+  assert.equal(browser.payloads.length,before);
+  reloaded.windowHandlers.storage({key:'radio-analytics-opt-out',newValue:'1'});
+  const otherBefore=reloaded.payloads.length;
+  reloaded.tick(24);
+  assert.equal(reloaded.checkbox.checked,true);
+  assert.equal(reloaded.payloads.length,otherBefore);
+  reloaded.windowHandlers.storage({key:'radio-analytics-opt-out',newValue:'0'});
+  reloaded.tick(24);
+  assert.equal(reloaded.payloads.length,otherBefore,'legacy opt-in does not override signals');
+  const blocked=boot(null,true);
+  blocked.choose(false);blocked.mediaHandlers.playing();blocked.tick(12);
+  assert.equal(blocked.checkbox.checked,true);
+  assert.equal(blocked.payloads.length,0);
+  const unreadable=boot(null,false,true);
+  assert.equal(unreadable.checkbox.checked,true);
+  assert.equal(unreadable.checkbox.disabled,true);
+  unreadable.mediaHandlers.playing();unreadable.tick(12);
+  assert.equal(unreadable.payloads.length,0);
+});
