@@ -23,7 +23,7 @@ function radioAnalyticsMarkup(): string {
 function radioAnalyticsPrivacy(string $html): string {
     if (radioAnalyticsMarkup() === '') return $html;
     return str_replace('De radiopagina gebruikt zelf geen advertentie- of analyticscode.',
-        'De radiopagina gebruikt geen advertentietracking. RadioDirect gebruikt zelf-gehoste Umami-statistieken voor bezoek, bediening, afgespeelde zenders en technische kwaliteit. Umami verwerkt technische verbindingsgegevens, waaronder het IP-adres en de browser, om met een wisselende sleutel bezoeken te schatten. RadioDirect stuurt geen account-ID, zoektekst, tracktitel, volledige verwijzende URL of luisteropname mee. Er worden geen trackingcookies geplaatst. De meting is niet noodzakelijk voor afspelen. <label><input type="checkbox" id="radioAnalyticsOptOut"> Statistieken voor deze browser uitschakelen</label>. Dit onthoudt alleen je keuze. Bij Do Not Track of Global Privacy Control staan statistieken standaard uit. Wil je ondanks dit browsersignaal vrijwillig deelnemen aan uitsluitend de eigen RadioDirect-statistieken, haal dan zelf het vinkje weg. Je kunt dit op ieder moment terugdraaien door het opnieuw aan te vinken. Gegevens worden niet gebruikt voor advertenties of verkocht.', $html);
+        'De radiopagina gebruikt geen advertentietracking. RadioDirect gebruikt zelf-gehoste Umami-statistieken voor bezoek, bediening, afgespeelde zenders en technische kwaliteit. Umami verwerkt technische verbindingsgegevens, waaronder het IP-adres, de browser en het besturingssysteem, om met een wisselende sleutel bezoeken te schatten. Ook de browsertaal, het apparaattype, het land (een schatting) en de herkomst van het bezoek worden gebruikt voor gegroepeerde statistieken. RadioDirect stuurt geen account-ID, zoektekst, tracktitel, volledige verwijzende URL of luisteropname mee. Er worden geen trackingcookies geplaatst. De meting is niet noodzakelijk voor afspelen. <label><input type="checkbox" id="radioAnalyticsOptOut"> Statistieken voor deze browser uitschakelen</label>. Dit onthoudt alleen je keuze. Bij Do Not Track of Global Privacy Control staan statistieken standaard uit. Wil je ondanks dit browsersignaal vrijwillig deelnemen aan uitsluitend de eigen RadioDirect-statistieken, haal dan zelf het vinkje weg. Je kunt dit op ieder moment terugdraaien door het opnieuw aan te vinken. Gegevens worden niet gebruikt voor advertenties of verkocht.', $html);
 }
 function radioAnalyticsNumber(mixed $v): ?int {
     if (is_array($v)) $v=$v['value'] ?? null;
@@ -100,7 +100,7 @@ function radioAnalyticsResult(array $results): array {
     $out=['state'=>'ready','summary'=>$summary,'comparison'=>$comparison,
         'active'=>radioAnalyticsNumber($results['active']['visitors']??$results['active'][0]['x']??null),
         'recentListeners'=>radioAnalyticsNumber($results['recentListeners']['data']['visitors']??null)];
-    foreach (['events','devices','sources','browsers','countries','pages'] as $name)
+    foreach (['events','devices','sources','browsers','operatingSystems','languages','countries','pages'] as $name)
         $out[$name]=radioAnalyticsRows($results[$name]??null);
     if ($out['pages']!==null) $out['pages']=array_values(array_filter($out['pages'],
         fn($row)=>preg_match('~^/(?:radio/[a-z0-9][a-z0-9_-]{0,63}|[a-z0-9-]{1,80})?/?$~D',$row['label'])));
@@ -137,6 +137,8 @@ function radioAnalyticsStatus(mixed $period): array {
         'minutes'=>['event-data/values',$query+['eventName'=>'radio_minute','propertyName'=>'station']],
         'recentListeners'=>['events/stats',$recent+['event'=>'radio_minute','eventType'=>2]],
         'browsers'=>['metrics',$query+['type'=>'browser','limit'=>10]],
+        'operatingSystems'=>['metrics',$query+['type'=>'os','limit'=>10]],
+        'languages'=>['metrics',$query+['type'=>'language','limit'=>15]],
         'countries'=>['metrics',$query+['type'=>'country','limit'=>15]],
         'pages'=>['metrics',$query+['type'=>'path','limit'=>30]],
         'devices'=>['metrics',$query+['type'=>'device','limit'=>10]],
