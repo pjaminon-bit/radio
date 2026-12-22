@@ -1,10 +1,13 @@
 <?php
 require_once __DIR__.'/../cms/artwork-cache.php';
-require_once __DIR__.'/../radio-artwork-photo-select.php';
 
 function checkCache($condition, $message) {
     if (!$condition) throw new RuntimeException($message);
 }
+// Match the standalone image endpoint: the cache must own its dependencies.
+checkCache(function_exists('artworkCommonsFilename'), 'Cache must load its Commons URL validator');
+checkCache(artworkCommonsFilename('https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ab/Example_Artist.jpg/500px-Example_Artist.jpg')==='Example_Artist.jpg', 'Thumbnail URL validation available to standalone image endpoint');
+checkCache(fetchArtworkBytes('https://thumb.wikimedia.org/wikipedia/en/thumb/a/ab/Example_Artist.jpg/500px-Example_Artist.jpg')===null, 'Invalid thumbnail is rejected before any network request');
 $root = sys_get_temp_dir().'/radio-images-'.bin2hex(random_bytes(8));
 try {
     $db = artworkStore($root);
