@@ -4,6 +4,7 @@ set -eu
 if [ -f /var/lib/radio/catalog.sqlite ]; then
     su -s /bin/sh www-data -c 'php /opt/radio/nl-expansion.php'
     su -s /bin/sh www-data -c 'php /opt/radio/phase7f-expansion.php'
+    su -s /bin/sh www-data -c 'php /opt/radio/gpr-rebrand.php'
 fi
 (
     while true; do

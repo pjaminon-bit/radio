@@ -1,8 +1,8 @@
 # RadioDirect – centrale projectstatus
 
-Bijgewerkt: 21 december 2026. Productie: https://radiodirect.nl. Repository: pjaminon-bit/radio.
+Bijgewerkt: 22 december 2026. Productie: https://radiodirect.nl. Repository: pjaminon-bit/radio.
 
-## Status bij start fase 7G
+## Afsluiting ontwikkeltraject
 
 | Fase | Status | Bewijs / vervolg |
 | --- | --- | --- |
@@ -19,7 +19,8 @@ Bijgewerkt: 21 december 2026. Productie: https://radiodirect.nl. Repository: pja
 | 7D Monitoring en signalering | Code en operationeel rapport bevestigd; opt-in open | PR #130 head 994b2b8978f917ab55d22b5d7b3e2a698226cf9d, merge f05c3e12e9a13347cc6b3be3cf965412d7f49ee8. PR-run 50876345987 groen (33 unit, 411 browser, PHP/CMS, security); main 50879679173 groen, fingerprint 19:23:10 UTC build-a2024b566239. Quality-run 50879678931: HTTP 403, monitor classificeert blocked, 0 gecontroleerde zenders; artifact 17470673653 volgens uploadlog, download niet geverifieerd; signal-job overgeslagen. |
 | 7E Back-up en herstel | CI en live deployment bevestigd | PR #131, PR-run 50911514659: 33 unit, 411 browser, PHP backup/restore en security groen; main-run 50990584266, live build-b3bb9e244e8f (20261222-062932). Live mount, externe kopie en restore niet gecontroleerd. |
 | 7F Zenderuitbreiding | CI en live publicatie bevestigd | PR #132 head 3d87b6e7af1b222496f87e95475cb7852e73a0b1; merge fe43e2fa1991bf0b2e4d2e37268446d373d77aeb; PR-run 51053081859 (34 unit, 411 browser, PHP/SEO/security groen); main 51060490281, live fingerprint build-42b40dbd13fe, versie 20261222-124404, 152 zenders/175 sitemap-URLs. Audio niet volledig geverifieerd. |
-| 7G Praktijktests | Gedeeltelijk uitgevoerd; externe blokkade | Normale live browser: Cloudflare challenge bij zenderselectie, geen audio-observaties. Laatste quality-run HTTP 403. Native PWA-integratietest in review; fysieke apparaten open. |
+| 7G Praktijktests | Native PWA CI en live build bevestigd; fysieke acceptatie open | PR #133 head 329eb0271dec161b6b7b7f4e85e4e143a9403f84, merge dffb8d375a7b06d8d8adec420e09ee7049cb3b73, PR-run 51087650193 (34 unit, 414 browser; native Chromium, Firefox, WebKit en security groen). Main-run 51098226927, deployjob 157786172269: build-42b40dbd13fe bevestigd 15:38:26 UTC. Live catalogus 152/175, audio en hardware nog niet geverifieerd. |
+| Afsluitende zendercorrectie | Ter review | Grand Prix Radio → GPR Sportradio op bestaande ID gpradio; One World Radio al live. Operationele checklist docs/OPENSTANDING.md. |
 
 ## Fase 3 – SEO-audit (21 december 2026)
 
@@ -149,9 +150,12 @@ Tests: drie nieuwe geïsoleerde CMS-browsercases (lokale wijzigingen bij logout/
 
 - Tweede PR #133 CI-run 51074564174, job 157703525302: opnieuw 34 unit en 413/414 browsergevallen groen; Chromium registratie bestaat maar active=null. Artifact 17553814274 daadwerkelijk gedownload en Chromium trace.zip plus pwa-startup-requests uitgelezen. Root, worker en manifest HTTP 200; drie eerste optionele iconen HTTP 404 met onafgeronde receive-timing; acht overige optionele assetrequests hebben status -1, bereikten volgens serverlijst de fixture niet. Activatie kan pas na afloop van deze precachepogingen. Vermoeden: vastlopende HTTP/1.1-verzoeken bij afgebroken 404-bodies, niet bewezen productiebug. Lokale fixture geeft nu 11 ontbrekende iconen lege HTTP 404 (Content-Length 0), sluit elke verbinding expliciet en behoudt echte HTML-404 voor onbekende zenderroute. Extra assert dat alle 11 optionele verzoeken daadwerkelijk de fixture bereikten. Productie-SW, browsermatrix, 20s lifecycle-budget en alle online/offline-assertions ongewijzigd. Node-syntax en lokale HTTP-fixturecontrole met 11 gelijktijdige 404-verzoeken, root, HTML-404 en legacyredirect geslaagd. Browserresultaat op deze correctie nog niet bewezen; securitygate opnieuw vereist.
 
-## Volgende fase
+## Afsluiting – zendercorrectie en overdracht
 
-Na groene CI en eventuele gebruikersmerge 7G: bevestig exacte main release/deploy en live fingerprint; voer de nog geblokkeerde live en fysieke tests uit volgens docs/PRACTICAL-ACCEPTANCE.md. Eerst Cloudflare Security Events voor runner 403 en browserchallenge beoordelen; geen brede allowlist, geen omzeiling. Houd 7A/B/C/D/E operatorpunten open. Pas bij echte reproduceerbare defecten gerichte reparatie-PR. Geen automatische merge.
+- Laatste #133 poging: browserinstallatie eerst geannuleerd, volledige testjob opnieuw gestart. PR-run 51087650193, job 157770283140: 34/34 unit, 414/414 browser, native PWA in drie engines (Chromium 607ms, Firefox 1.5s, WebKit 984ms), security groen; main-run 51098226927 en live fingerprint gecontroleerd. De eerdere Chromium-fixturecorrectie is daarmee bewezen. Geen fysieke PWA-/audioacceptatie afgeleid uit CI.
+- Publieke GET /radio/gpradio toont nog Grand Prix Radio. De omroep kondigt GPR Sportradio officieel aan (https://gprsportradio.nl/updates/gpr-sportradio-maakt-een-vliegende-start); ingangsdatum 29 augustus 2026 volgens Radiowereld. De bestaande stream/mount GRAND_PRIX_RADIO wordt nog vermeld in de openbare streamdirectory; behouden, geen echte audiometing. Nieuwe naam, lokaal GPR-logo (gepinde picons-bron, oude PNG behouden voor historie), accent, titel/omschrijving/redactionele tekst met oude naam als zoekterm. Geen ID-/routewijziging. Eenmalige migratie behoudt custom naam/velden, settings, stream, metadata, volgorde en historie, geen herimport na restore. Broncatalogus en gebundelde HTML alleen op dit record aangepast; 152 records en One World Radio ongewijzigd. Node-gerichte regressie met actuele catalogus geslaagd; PHP/Docker/volledige CI vereist.
+- Tomorrowland One World Radio is daadwerkelijk gepubliceerd op https://radiodirect.nl/radio/oneworldradio, canonical en OG bevestigd, BE, bestaande stream en metadata behouden. Geen doublure of nieuwe variant toegevoegd. Werkelijke audio nog open.
+- Geen vervolgontwikkelfase zonder aangetoonde afwijking of expliciete wens. Alle resterende operator- en acceptatiepunten staan geprioriteerd in docs/OPENSTANDING.md. Geen toegang tot private Cloudflare/Coolify/Umami/Search Console/Bing-accounts of gekoppelde Desktop Commander-devices vastgesteld. Geen wijzigingen in productieconfiguratie, privacyinstellingen of security, geen fictieve metingen. Eerst groene CI en gebruikersmerge, daarna exacte live release en beide zenderpagina’s controleren.
 
 ## SEO-herstel – server-rendered heading (22 december 2026)
 
@@ -161,3 +165,5 @@ Na groene CI en eventuele gebruikersmerge 7G: bevestig exacte main release/deplo
 - GSC-toegang is geautoriseerd via OpenSEO; individuele inspecties bevestigen canonicals/indexering op de gecontroleerde non-www URLs. Historische www-inspecties melden noindex via HTTP-header. Actuele edge-redirect, Cloudflare Security Events en sitemapverwerkingsstatus moeten nog worden gecontroleerd. De daling in zichtbaarheid is gemeten, maar de oorzaak is niet bewezen. Geen private zoekstatistieken, accountgegevens of toegangstokens in deze openbare repo.
 - Geen tekstuitbreiding uitsluitend vanwege woordenaantal van contact/privacy/rechten. Geen bulkherindexering, geen origin-redirect, geen afzwakking van Cloudflare of CMS-beveiliging. Behoud redirects per pad en query aan de edge; verifieer officiële Googlebot-crawls en een representatieve URL-steekproef. Wekelijkse GSC-monitoring is extern ingesteld.
 - Toegepaste regels: RADIO design/functional-contract/quality-gate, radio-seo, SEO technical/content/sitemap/schema, ECC coding/TDD/security/verification. Geen nieuwe afhankelijkheden. Volgende stap: na groene CI en gebruikersmerge live heading, canonicals, sitemap en exacte build verifiëren; edgecontrole uitvoeren zodra geautoriseerde toegang beschikbaar is.
+
+- PR #135 eerste CI-run 51162406881 volledig groen; #134 is intussen gemerged op main `f9d69fa625609bb4af1d71333f4df82696c0cb7c` (push-run 51162914409 groen). Mergeconflict opgelost door de drie SEO-bestanden te combineren met de actuele main-tree; GPR-hernoeming en bijbehorende regressies behouden. Nieuwe CI op de gecombineerde head vereist; geen automatische merge.
