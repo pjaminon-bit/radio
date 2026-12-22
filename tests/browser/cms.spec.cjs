@@ -765,6 +765,9 @@ test('CMS analytics separates listening, partial attribution and unavailable sta
   await expect(page.locator('#analyticsResults')).toBeHidden();
   await page.locator('#analyticsPeriod').selectOption('90');
   await expect(page.locator('#analyticsFeedback')).toContainText('niet bereikbaar');
+  await expect(page.locator('#analyticsResults')).toBeHidden();
+  await expect(page.locator('#analyticsOriginTraffic')).toBeVisible();
+  await expect(page.locator('#analyticsOriginTrafficTotals dd')).toHaveText('42');
   await page.locator('#analyticsPeriod').selectOption('30');
   await expect(page.locator('#analyticsResults')).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1)).toBe(true);
