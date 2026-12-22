@@ -1,6 +1,11 @@
 <?php
 require_once __DIR__.'/branding.php';
 require_once __DIR__.'/public-guard.php';
+// The standalone image endpoint does not load the artwork lookup script.
+// Resolve the same pure photo validator in the checkout and Docker image.
+$artworkPhotoSelector = dirname(__DIR__).'/radio-artwork-photo-select.php';
+require_once (is_file($artworkPhotoSelector) ? $artworkPhotoSelector : '/var/www/html/radio-artwork-photo-select.php');
+unset($artworkPhotoSelector);
 
 class ArtworkBusy extends RuntimeException {}
 // Image bytes and their rebuildable index live outside Apache's document root.
