@@ -889,9 +889,16 @@ async function updateAnalyticsPanel() {
   const refresh=byId('analyticsRefresh'), period=byId('analyticsPeriod'), feedback=byId('analyticsFeedback');
   if (refresh.disabled) return;
   refresh.disabled=period.disabled=true; byId('analyticsResults').hidden=true;
+  byId('analyticsOriginTraffic').hidden=true;
   feedback.textContent='Statistieken ophalen…';
   try {
     const data=await request('analyticsStatus',{period:period.value});
+    const origin=data.originTraffic;
+    if (origin && origin.state!=='disabled') {
+      byId('analyticsOriginTraffic').hidden=false;
+      analyticsRows('analyticsOriginTrafficTotals',origin.state==='ready'?[{label:'HTML-verzoeken aan de server',count:origin.requests}]:null);
+      byId('analyticsOriginTrafficNote').textContent=origin.state==='ready'?'Eerste beschikbare meetdag: '+origin.since+'.':origin.state==='empty'?'Nog geen serververkeer geregistreerd.':'Serverstatistieken tijdelijk niet beschikbaar.';
+    }
     if (data.state!=='ready') {
       feedback.textContent=({disabled:'Statistieken zijn nog niet geactiveerd.',unconfigured:'De Umami-koppeling is nog niet volledig ingesteld.',unavailable:'Umami is niet bereikbaar of de koppeling is ongeldig. Controleer de configuratie.'})[data.state] || 'Statistieken zijn niet beschikbaar.';
       return;
