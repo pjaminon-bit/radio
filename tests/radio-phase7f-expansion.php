@@ -1,0 +1,33 @@
+<?php
+declare(strict_types=1);
+require '/opt/radio/phase7f-expansion.php';
+function expect(bool $ok,string $message): void {if(!$ok) throw new RuntimeException($message);}
+expect(!is_file(CATALOG_DB),'Disposable database only');
+$seed=readCatalog()['catalog'];
+$new=json_decode(file_get_contents('/opt/radio/phase7f-expansion.json'),true,64,JSON_THROW_ON_ERROR);
+$ids=array_column($new,'id');
+expect(count($new)===34,'Expected reviewed expansion');
+$map=array_column($seed['stations'],null,'id');
+foreach($new as $s) expect($map[$s['id']]===$s,'Seed parity '.$s['id']);
+$legacy=$seed;
+$legacy['stations']=array_values(array_filter($seed['stations'],fn($s)=>!in_array($s['id'],$ids,true)));
+$legacy['settings']['showThemes']=false;
+$legacy['stations'][0]['name']='Eigen NPO naam';
+$custom=$new[0]; $custom['name']='Eigen zender'; $custom['hidden']=true;
+$legacy['stations'][]=$custom;
+$byName=$new[1]; $byName['id']='custom-name'; $byName['stream']='https://example.invalid/name.mp3';
+$legacy['stations'][]=$byName;
+$byStream=$new[2]; $byStream['id']='custom-stream'; $byStream['name']='Eigen stream';
+$legacy['stations'][]=$byStream;
+$db=database();
+$db->prepare('INSERT INTO catalog VALUES(1,7,?)')->execute([json_encode($legacy,ENCODE)]);
+migratePhase7fExpansion($db);
+$state=readCatalog();
+expect($state['revision']===8,'One revision');
+expect($state['catalog']['settings']===$legacy['settings'],'Preserved settings');
+expect(array_slice($state['catalog']['stations'],0,count($legacy['stations']))===$legacy['stations'],'Preserved old order and fields');
+expect(array_slice($state['catalog']['stations'],count($legacy['stations']))===array_slice($new,3),'Append only, collisions skipped');
+migratePhase7fExpansion($db);expect(readCatalog()===$state,'Idempotent');
+$restored=restoreCatalog(7,8);migratePhase7fExpansion($db);
+expect(readCatalog()===$restored,'Restore respected');
+echo "Phase 7F expansion, collision preservation and idempotence passed.\n";

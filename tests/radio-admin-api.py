@@ -116,10 +116,10 @@ admin.call("saveSecurity", security_policy, expected=409)
 assert admin.call()["revision"] == 0
 
 audit = admin.call("seoAudit", {"catalog": initial})
-assert audit["stationCount"] == len(initial["stations"]) == 118
+assert audit["stationCount"] == len(initial["stations"]) == 152
 assert audit["categoryCount"] == 18
 assert audit["informationCount"] == 5
-assert len(audit["rows"]) == 141
+assert len(audit["rows"]) == 175
 # Verify every visible station has exactly one audit row, not just the total.
 expected_station_ids = {s["id"] for s in initial["stations"] if not s.get("hidden") and (not s.get("christmas") or initial["settings"]["christmasEnabled"])}
 station_rows = [row for row in audit["rows"] if row["stationId"] is not None]
@@ -506,9 +506,12 @@ for ua in ("WhatsApp/2.0", "facebookexternalhit/1.1"):
     assert int.from_bytes(data[16:20],"big") == 1200
     assert int.from_bytes(data[20:24],"big") == 630
 # Station and category previews are server-rendered, use local PNGs, and keep SEO intact.
-for route, filename in (("/radio/538","social-stations/538-png.png"),
+with open(os.path.join(os.path.dirname(__file__), "../cms/phase7f-expansion.json"), encoding="utf-8") as expansion_file:
+    expansion = json.load(expansion_file)
+phase7f_previews = [("/radio/"+station["id"], "social-stations/"+os.path.basename(station["logo"]).rsplit(".", 1)[0]+"-"+station["logo"].rsplit(".", 1)[1]+".png") for station in expansion]
+for route, filename in [("/radio/538","social-stations/538-png.png"),
                         ("/radio/bruut","social-stations/bruut-svg.png"),
-                        ("/kerstradio","social-christmas-1200x630.png")):
+                        ("/kerstradio","social-christmas-1200x630.png")] + phase7f_previews:
     status, _, markup = public_response(route, "radio.example.test")
     assert status == 200, route
     head = markup.split("</head>",1)[0]

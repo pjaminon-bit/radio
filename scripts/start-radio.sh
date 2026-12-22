@@ -3,6 +3,7 @@ set -eu
 # Upgrade only an existing published catalog before Apache serves it.
 if [ -f /var/lib/radio/catalog.sqlite ]; then
     su -s /bin/sh www-data -c 'php /opt/radio/nl-expansion.php'
+    su -s /bin/sh www-data -c 'php /opt/radio/phase7f-expansion.php'
 fi
 (
     while true; do

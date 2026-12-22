@@ -28,7 +28,7 @@ COPY apple-touch-icon.png android-chrome-*.png ./
 COPY assets/radio/ assets/radio/
 COPY --from=seed /build/radiodirect-v1/ assets/radio/radiodirect-v1/
 COPY beheer/ beheer/
-COPY cms/*.php cms/nl-expansion.json cms/nl-expansion-previous.json /opt/radio/
+COPY cms/*.php cms/nl-expansion.json cms/nl-expansion-previous.json cms/phase7f-expansion.json /opt/radio/
 COPY --from=seed /build/defaults.json /opt/radio/defaults.json
 COPY deploy/radio-hardening.conf deploy/radio-hardening.ini /opt/radio/hardening/
 RUN cp /opt/radio/hardening/radio-hardening.conf /etc/apache2/conf-available/zz-radio-hardening.conf \

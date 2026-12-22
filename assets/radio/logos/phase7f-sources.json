@@ -1,0 +1,329 @@
+{
+  "upstream": "https://github.com/picons/picons",
+  "revision": "de3ea3b8071bf310f81d8b9c11066fa47be57236",
+  "license": "phase7f-picons-LICENSE.txt",
+  "assets": [
+    {
+      "id": "radiobene",
+      "file": "assets/radio/logos/radiobene.svg",
+      "source": "https://github.com/picons/picons/blob/de3ea3b8071bf310f81d8b9c11066fa47be57236/build-source/logos/vrtradiobene.default.svg",
+      "streamSources": [
+        "https://www.vrt.be/nl/ons-aanbod/streamingslinks-radio"
+      ],
+      "transformation": "SVG root normalization and accessible title where missing"
+    },
+    {
+      "id": "klaracontinuo",
+      "file": "assets/radio/logos/klaracontinuo.svg",
+      "source": "https://github.com/picons/picons/blob/de3ea3b8071bf310f81d8b9c11066fa47be57236/build-source/logos/klaracontinuo.default.svg",
+      "streamSources": [
+        "https://www.vrt.be/nl/ons-aanbod/streamingslinks-radio"
+      ],
+      "transformation": "SVG root normalization and accessible title where missing"
+    },
+    {
+      "id": "radio2antwerpen",
+      "file": "assets/radio/logos/radio2antwerpen.svg",
+      "source": "https://github.com/picons/picons/blob/de3ea3b8071bf310f81d8b9c11066fa47be57236/build-source/logos/vrtradio2antwerpen.default.svg",
+      "streamSources": [
+        "https://www.vrt.be/nl/ons-aanbod/streamingslinks-radio"
+      ],
+      "transformation": "SVG root normalization and accessible title where missing"
+    },
+    {
+      "id": "radio2oostvlaanderen",
+      "file": "assets/radio/logos/radio2oostvlaanderen.svg",
+      "source": "https://github.com/picons/picons/blob/de3ea3b8071bf310f81d8b9c11066fa47be57236/build-source/logos/vrtradio2oostvlaanderen.default.svg",
+      "streamSources": [
+        "https://www.vrt.be/nl/ons-aanbod/streamingslinks-radio"
+      ],
+      "transformation": "SVG root normalization and accessible title where missing"
+    },
+    {
+      "id": "radio2westvlaanderen",
+      "file": "assets/radio/logos/radio2westvlaanderen.svg",
+      "source": "https://github.com/picons/picons/blob/de3ea3b8071bf310f81d8b9c11066fa47be57236/build-source/logos/vrtradio2westvlaanderen.default.svg",
+      "streamSources": [
+        "https://www.vrt.be/nl/ons-aanbod/streamingslinks-radio"
+      ],
+      "transformation": "SVG root normalization and accessible title where missing"
+    },
+    {
+      "id": "radio2vlaamsbrabant",
+      "file": "assets/radio/logos/radio2vlaamsbrabant.svg",
+      "source": "https://github.com/picons/picons/blob/de3ea3b8071bf310f81d8b9c11066fa47be57236/build-source/logos/vrtradio2vlaamsbrabant.default.svg",
+      "streamSources": [
+        "https://www.vrt.be/nl/ons-aanbod/streamingslinks-radio"
+      ],
+      "transformation": "SVG root normalization and accessible title where missing"
+    },
+    {
+      "id": "qfouteradio",
+      "file": "assets/radio/logos/qfouteradio.png",
+      "source": "https://github.com/picons/picons/blob/de3ea3b8071bf310f81d8b9c11066fa47be57236/build-source/logos/qfouteradio.default.png",
+      "streamSources": [
+        "https://qmusic.be/streaming/"
+      ],
+      "transformation": "none"
+    },
+    {
+      "id": "qallstars",
+      "file": "assets/radio/logos/qallstars.svg",
+      "source": "https://github.com/picons/picons/blob/de3ea3b8071bf310f81d8b9c11066fa47be57236/build-source/logos/qallstars.default.svg",
+      "streamSources": [
+        "https://qmusic.be/streaming/"
+      ],
+      "transformation": "SVG root normalization and accessible title where missing"
+    },
+    {
+      "id": "joegold",
+      "file": "assets/radio/logos/joegold.png",
+      "source": "https://github.com/picons/picons/blob/de3ea3b8071bf310f81d8b9c11066fa47be57236/build-source/logos/joegold.default.png",
+      "streamSources": [
+        "https://joe.be/hier-vind-je-alle-stream-urls-van-joe"
+      ],
+      "transformation": "none"
+    },
+    {
+      "id": "joe80s90s",
+      "file": "assets/radio/logos/joe80s90s.png",
+      "source": "https://github.com/picons/picons/blob/de3ea3b8071bf310f81d8b9c11066fa47be57236/build-source/logos/joe80sand90s.default.png",
+      "streamSources": [
+        "https://joe.be/hier-vind-je-alle-stream-urls-van-joe"
+      ],
+      "transformation": "none"
+    },
+    {
+      "id": "joetop2000",
+      "file": "assets/radio/logos/joetop2000.svg",
+      "source": "https://github.com/picons/picons/blob/de3ea3b8071bf310f81d8b9c11066fa47be57236/build-source/logos/joetop2000.default.svg",
+      "streamSources": [
+        "https://joe.be/hier-vind-je-alle-stream-urls-van-joe"
+      ],
+      "transformation": "SVG root normalization and accessible title where missing"
+    },
+    {
+      "id": "joeeasy",
+      "file": "assets/radio/logos/joeeasy.svg",
+      "source": "https://github.com/picons/picons/blob/de3ea3b8071bf310f81d8b9c11066fa47be57236/build-source/logos/joeeasy.default.svg",
+      "streamSources": [
+        "https://joe.be/hier-vind-je-alle-stream-urls-van-joe"
+      ],
+      "transformation": "SVG root normalization and accessible title where missing"
+    },
+    {
+      "id": "joelagelanden",
+      "file": "assets/radio/logos/joelagelanden.svg",
+      "source": "https://github.com/picons/picons/blob/de3ea3b8071bf310f81d8b9c11066fa47be57236/build-source/logos/joelagelanden.default.svg",
+      "streamSources": [
+        "https://joe.be/hier-vind-je-alle-stream-urls-van-joe"
+      ],
+      "transformation": "SVG root normalization and accessible title where missing"
+    },
+    {
+      "id": "willyclassx",
+      "file": "assets/radio/logos/willyclassx.svg",
+      "source": "https://github.com/picons/picons/blob/de3ea3b8071bf310f81d8b9c11066fa47be57236/build-source/logos/willyclassx.default.svg",
+      "streamSources": [
+        "https://www.willy.radio/hier-vind-je-alle-stream-urls-van-willy"
+      ],
+      "transformation": "SVG root normalization and accessible title where missing"
+    },
+    {
+      "id": "playnostalgie",
+      "file": "assets/radio/logos/playnostalgie.svg",
+      "source": "https://github.com/picons/picons/blob/de3ea3b8071bf310f81d8b9c11066fa47be57236/build-source/logos/playnostalgie.default.svg",
+      "streamSources": [
+        "https://nl.nostalgie.be/acties/play-nostalgie-live-luisteren",
+        "https://webradiostreams.nl/streaming1.html"
+      ],
+      "transformation": "SVG root normalization and accessible title where missing"
+    },
+    {
+      "id": "nostalgieplus",
+      "file": "assets/radio/logos/nostalgieplus.png",
+      "source": "https://github.com/picons/picons/blob/de3ea3b8071bf310f81d8b9c11066fa47be57236/build-source/logos/nostalgieplus.default.png",
+      "streamSources": [
+        "https://nl.nostalgie.be/acties/play-nostalgie-live-luisteren",
+        "https://webradiostreams.nl/streaming1.html"
+      ],
+      "transformation": "none"
+    },
+    {
+      "id": "topradio",
+      "file": "assets/radio/logos/topradio.png",
+      "source": "https://github.com/picons/picons/blob/de3ea3b8071bf310f81d8b9c11066fa47be57236/build-source/logos/topradio.default.png",
+      "streamSources": [
+        "https://www.topradio.be/zenders",
+        "https://webradiostreams.nl/streaming1.html"
+      ],
+      "transformation": "none"
+    },
+    {
+      "id": "oneworldradio",
+      "file": "assets/radio/logos/oneworldradio.svg",
+      "source": "https://github.com/picons/picons/blob/de3ea3b8071bf310f81d8b9c11066fa47be57236/build-source/logos/oneworldradio.default.svg",
+      "streamSources": [
+        "https://www.tomorrowland.com/one-world-radio/",
+        "https://webradiostreams.nl/streaming1.html"
+      ],
+      "transformation": "SVG root normalization and accessible title where missing"
+    },
+    {
+      "id": "mentpopradio",
+      "file": "assets/radio/logos/mentpopradio.png",
+      "source": "https://github.com/picons/picons/blob/de3ea3b8071bf310f81d8b9c11066fa47be57236/build-source/logos/mentpopradio.default.png",
+      "streamSources": [
+        "https://www.mentpopradio.be/",
+        "https://webradiostreams.nl/streaming1.html"
+      ],
+      "transformation": "none"
+    },
+    {
+      "id": "top2",
+      "file": "assets/radio/logos/top2.png",
+      "source": "https://github.com/picons/picons/blob/de3ea3b8071bf310f81d8b9c11066fa47be57236/build-source/logos/top2.default.png",
+      "streamSources": [
+        "https://www.topradio.be/player/top2",
+        "https://webradiostreams.nl/streaming1.html"
+      ],
+      "transformation": "none"
+    },
+    {
+      "id": "yoursaferadio",
+      "file": "assets/radio/logos/yoursaferadio.png",
+      "source": "https://github.com/picons/picons/blob/de3ea3b8071bf310f81d8b9c11066fa47be57236/build-source/logos/yoursaferadio.default.png",
+      "streamSources": [
+        "https://yoursaferadio.nl/nl/index.html",
+        "https://www.hendrikjansen.nl/henk/streaming.html"
+      ],
+      "transformation": "none"
+    },
+    {
+      "id": "grootnieuwsradio",
+      "file": "assets/radio/logos/grootnieuwsradio.png",
+      "source": "https://github.com/picons/picons/blob/de3ea3b8071bf310f81d8b9c11066fa47be57236/build-source/logos/grootnieuwsradio.default.png",
+      "streamSources": [
+        "https://www.grootnieuwsradio.nl/info/hoe-kan-ik-luisteren"
+      ],
+      "transformation": "none"
+    },
+    {
+      "id": "radiomaria",
+      "file": "assets/radio/logos/radiomaria.svg",
+      "source": "https://github.com/picons/picons/blob/de3ea3b8071bf310f81d8b9c11066fa47be57236/build-source/logos/radiomarianl.default.svg",
+      "streamSources": [
+        "https://www.radiomaria.nl/ontvangst/"
+      ],
+      "transformation": "SVG root normalization and accessible title where missing"
+    },
+    {
+      "id": "concertzender",
+      "file": "assets/radio/logos/concertzender.svg",
+      "source": "https://github.com/picons/picons/blob/de3ea3b8071bf310f81d8b9c11066fa47be57236/build-source/logos/concertzender.default.svg",
+      "streamSources": [
+        "https://www.concertzender.nl/ontvangst/streamoverzicht/"
+      ],
+      "transformation": "SVG root normalization and accessible title where missing"
+    },
+    {
+      "id": "pinguinindie",
+      "file": "assets/radio/logos/pinguinindie.svg",
+      "source": "https://github.com/picons/picons/blob/de3ea3b8071bf310f81d8b9c11066fa47be57236/build-source/logos/pinguinindie.default.svg",
+      "streamSources": [
+        "https://pinguinradio.com/about",
+        "https://webradiostreams.nl/streamingwc.html"
+      ],
+      "transformation": "SVG root normalization and accessible title where missing"
+    },
+    {
+      "id": "pinguinontherocks",
+      "file": "assets/radio/logos/pinguinontherocks.svg",
+      "source": "https://github.com/picons/picons/blob/de3ea3b8071bf310f81d8b9c11066fa47be57236/build-source/logos/pinguinontherocks.default.svg",
+      "streamSources": [
+        "https://pinguinradio.com/about",
+        "https://webradiostreams.nl/streamingwc.html"
+      ],
+      "transformation": "SVG root normalization and accessible title where missing"
+    },
+    {
+      "id": "pinguinaardschok",
+      "file": "assets/radio/logos/pinguinaardschok.svg",
+      "source": "https://github.com/picons/picons/blob/de3ea3b8071bf310f81d8b9c11066fa47be57236/build-source/logos/pinguinaardschok.default.svg",
+      "streamSources": [
+        "https://pinguinradio.com/about",
+        "https://webradiostreams.nl/streamingwc.html"
+      ],
+      "transformation": "SVG root normalization and accessible title where missing"
+    },
+    {
+      "id": "pinguinpluche",
+      "file": "assets/radio/logos/pinguinpluche.svg",
+      "source": "https://github.com/picons/picons/blob/de3ea3b8071bf310f81d8b9c11066fa47be57236/build-source/logos/pinguinpluche.default.svg",
+      "streamSources": [
+        "https://pinguinradio.com/about",
+        "https://webradiostreams.nl/streamingwc.html"
+      ],
+      "transformation": "SVG root normalization and accessible title where missing"
+    },
+    {
+      "id": "pinguinworld",
+      "file": "assets/radio/logos/pinguinworld.svg",
+      "source": "https://github.com/picons/picons/blob/de3ea3b8071bf310f81d8b9c11066fa47be57236/build-source/logos/pinguinworld.default.svg",
+      "streamSources": [
+        "https://pinguinradio.com/about",
+        "https://webradiostreams.nl/streamingwc.html"
+      ],
+      "transformation": "SVG root normalization and accessible title where missing"
+    },
+    {
+      "id": "pinguinfiesta",
+      "file": "assets/radio/logos/pinguinfiesta.svg",
+      "source": "https://github.com/picons/picons/blob/de3ea3b8071bf310f81d8b9c11066fa47be57236/build-source/logos/pinguinfiesta.default.svg",
+      "streamSources": [
+        "https://pinguinradio.com/about",
+        "https://webradiostreams.nl/streamingwc.html"
+      ],
+      "transformation": "SVG root normalization and accessible title where missing"
+    },
+    {
+      "id": "pinguinshowcase",
+      "file": "assets/radio/logos/pinguinshowcase.svg",
+      "source": "https://github.com/picons/picons/blob/de3ea3b8071bf310f81d8b9c11066fa47be57236/build-source/logos/pinguinshowcase.default.svg",
+      "streamSources": [
+        "https://pinguinradio.com/about",
+        "https://webradiostreams.nl/streamingwc.html"
+      ],
+      "transformation": "SVG root normalization and accessible title where missing"
+    },
+    {
+      "id": "pinguinvintage",
+      "file": "assets/radio/logos/pinguinvintage.svg",
+      "source": "https://github.com/picons/picons/blob/de3ea3b8071bf310f81d8b9c11066fa47be57236/build-source/logos/pinguinvintage.default.svg",
+      "streamSources": [
+        "https://pinguinradio.com/about",
+        "https://webradiostreams.nl/streamingwc.html"
+      ],
+      "transformation": "SVG root normalization and accessible title where missing"
+    },
+    {
+      "id": "veronicarock",
+      "file": "assets/radio/logos/veronicarock.svg",
+      "source": "https://github.com/picons/picons/blob/de3ea3b8071bf310f81d8b9c11066fa47be57236/build-source/logos/veronicarockradio.default.svg",
+      "streamSources": [
+        "https://www.radioveronica.nl/over/radio-veronica-themakanalen",
+        "https://webradiostreams.nl/streaming1.html"
+      ],
+      "transformation": "SVG root normalization and accessible title where missing"
+    },
+    {
+      "id": "qmusicnl",
+      "file": "assets/radio/logos/qmusicnl.svg",
+      "source": "https://github.com/picons/picons/blob/de3ea3b8071bf310f81d8b9c11066fa47be57236/build-source/logos/qnederlandstalig.default.svg",
+      "streamSources": [
+        "https://qmusic.nl/hier-vind-je-alle-stream-urls-van-qmusic"
+      ],
+      "transformation": "SVG root normalization and accessible title where missing"
+    }
+  ]
+}
