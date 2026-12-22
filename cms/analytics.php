@@ -24,7 +24,7 @@ function radioAnalyticsMarkup(): string {
 function radioAnalyticsPrivacy(string $html): string {
     if (radioServerTrafficEnabled() && strtolower($_SERVER['HTTP_HOST'] ?? '')===strtolower((string)getenv('RADIO_ANALYTICS_HOST'))) {
         $marker='De radiopagina gebruikt zelf geen advertentie- of analyticscode.';
-        $html=str_replace($marker,'De server houdt daarnaast het totale aantal opgevraagde openbare HTML-pagina’s per kalenderdag bij voor inzicht in serverbelasting. Deze telling bevat geen IP-adressen, browsergegevens, pagina-adressen, cookies of individuele bezoekgegevens. Ook bots en herhaalde verzoeken kunnen meetellen. De totalen staan los van de optionele Umami-meting en worden maximaal 180 dagen bijgehouden. '.$marker,$html);
+        $html=str_replace($marker,'De server houdt daarnaast het totale aantal opgevraagde openbare HTML-pagina’s per kalenderdag bij voor inzicht in serverbelasting. Deze telling bevat geen IP-adressen, browsergegevens, pagina-adressen, cookies of individuele bezoekgegevens. Ook bots en herhaalde verzoeken kunnen meetellen. De totalen staan los van de optionele Umami-meting en worden bij nieuwe tellingen opgeschoond tot de laatste 180 kalenderdagen. '.$marker,$html);
     }
     if (radioAnalyticsMarkup() === '') return $html;
     return str_replace('De radiopagina gebruikt zelf geen advertentie- of analyticscode.',
