@@ -244,7 +244,8 @@ const RADIO_FAMILIES = [
     themes:["veronicanonstop","veronica80s","veronicarock"] },
   { id:"pinguin", name:"Pinguin Radio", main:null, prefix:"Pinguin ",
     logo:"/assets/radio/logos/themes/pinguin.png",
-    themes:["pinguinpop","pinguinclassics","pinguingroove","pinguinblues"] },
+    themes:["pinguinpop","pinguinclassics","pinguingroove","pinguinblues",
+      "pinguinindie","pinguinontherocks","pinguinaardschok","pinguinpluche","pinguinworld","pinguinfiesta","pinguinshowcase","pinguinvintage"] },
   { id:"kink", name:"KINK", main:"kink", prefix:"KINK ",
     themes:["kink80s","kink90s","kinkdistortion"] },
   { id:"skyradio", name:"Sky Radio", main:"skyradio", prefix:"Sky Radio ",
@@ -271,7 +272,9 @@ let showThemeStations = (readRadioPreference(RADIO_THEME_VISIBILITY_KEY) ?? Stri
 const showThemeStationsToggle = document.getElementById("showThemeStationsToggle");
 const BE_THEME_STATION_IDS = new Set([
   "mnmhits", "dejarennul", "bruut", "untz",
-  "vuurland", "radio2relax", "ketnethits"
+  "vuurland", "radio2relax", "ketnethits",
+  "klaracontinuo", "qfouteradio", "qallstars", "joegold", "joe80s90s", "joetop2000",
+  "joeeasy", "joelagelanden", "willyclassx", "nostalgieplus", "top2"
 ]);
 function isRadioThemeStation(station) {
   const family=station.country==="NL" ? radioFamilyForStation.get(station.id) : null;

@@ -6,7 +6,7 @@ expect(!is_file(CATALOG_DB),'Disposable database only');
 $seed=readCatalog()['catalog'];
 $new=json_decode(file_get_contents('/opt/radio/nl-expansion.json'),true,64,JSON_THROW_ON_ERROR);
 $previous=array_column(json_decode(file_get_contents('/opt/radio/nl-expansion-previous.json'),true,64,JSON_THROW_ON_ERROR),null,'id');
-$ids=array_column($new,'id');
+$ids=array_merge(array_column($new,'id'),array_column(json_decode(file_get_contents('/opt/radio/phase7f-expansion.json'),true,64,JSON_THROW_ON_ERROR),'id'));
 $legacy=$seed;
 $legacy['stations']=array_values(array_filter($seed['stations'],fn($s)=>!in_array($s['id'],$ids,true)));
 $legacy['stations'][0]['name']='Eigen NPO naam';

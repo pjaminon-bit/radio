@@ -2274,6 +2274,633 @@ const stations = [
     seoDescription: "Luister naar Sublime R&B 90's & 00's. R&B uit de jaren negentig en nul.",
     seoText: "R&B uit de jaren negentig en nul.",
     hidden: false
+  },
+
+  {
+    id: "radiobene",
+    name: "Radio Bene",
+    country: "BE",
+    mark: "Radio Bene",
+    logo: "/assets/radio/logos/radiobene.svg",
+    stream: "https://icecast.vrtcdn.be/radiobene-high.mp3",
+    accent: "#e94c27",
+    rgb: "233,76,39",
+    genres: [
+      "nederlandstalige-radio"
+    ],
+    seoTitle: "Radio Bene live luisteren | {brand}",
+    seoDescription: "Radio Bene live luisteren: Vlaamse en Nederlandstalige artiesten en vertrouwde evergreens bij VRT.",
+    seoText: "Radio Bene is een digitaal VRT-kanaal met aandacht voor vertrouwde liedjes en muziek van Vlaamse en Nederlandstalige artiesten. Het station vult het brede Radio 2-aanbod aan."
+  },
+
+  {
+    id: "klaracontinuo",
+    name: "Klara Continuo",
+    country: "BE",
+    mark: "Klara Continuo",
+    logo: "/assets/radio/logos/klaracontinuo.svg",
+    stream: "https://icecast.vrtcdn.be/klaracontinuo-high.mp3",
+    accent: "#51436a",
+    rgb: "81,67,106",
+    genres: [
+      "klassieke-radio",
+      "non-stop-radio"
+    ],
+    seoTitle: "Klara Continuo live luisteren | {brand}",
+    seoDescription: "Klara Continuo live luisteren: Het digitale VRT-kanaal voor doorlopende klassieke muziek.",
+    seoText: "Klara Continuo biedt klassieke muziek als doorlopend luisteraanbod naast de reguliere Klara-programmering. Het kanaal is bedoeld voor wie vooral naar de muziek zelf wil luisteren."
+  },
+
+  {
+    id: "radio2antwerpen",
+    name: "Radio 2 Antwerpen",
+    country: "BE",
+    mark: "Radio 2 Antwerpen",
+    logo: "/assets/radio/logos/radio2antwerpen.svg",
+    stream: "https://icecast.vrtcdn.be/ra2ant-high.mp3",
+    accent: "#d32348",
+    rgb: "211,35,72",
+    genres: [],
+    seoTitle: "Radio 2 Antwerpen live luisteren | {brand}",
+    seoDescription: "Radio 2 Antwerpen live luisteren: De regionale VRT-editie voor Antwerpen.",
+    seoText: "Radio 2 Antwerpen combineert de gedeelde Vlaamse Radio 2-programmering met de regionale editie voor Antwerpen. Regionale momenten onderscheiden deze stream van de andere provinciale versies."
+  },
+
+  {
+    id: "radio2oostvlaanderen",
+    name: "Radio 2 Oost-Vlaanderen",
+    country: "BE",
+    mark: "Radio 2 Oost-Vlaande",
+    logo: "/assets/radio/logos/radio2oostvlaanderen.svg",
+    stream: "https://icecast.vrtcdn.be/ra2ovl-high.mp3",
+    accent: "#d32348",
+    rgb: "211,35,72",
+    genres: [],
+    seoTitle: "Radio 2 Oost-Vlaanderen live luisteren | {brand}",
+    seoDescription: "Radio 2 Oost-Vlaanderen live luisteren: De VRT-editie voor Oost-Vlaanderen.",
+    seoText: "De Oost-Vlaamse versie van Radio 2 is bedoeld voor luisteraars die de regionale uitzendingen uit Oost-Vlaanderen willen volgen. Een groot deel van het overige programma wordt gedeeld met Radio 2 in andere provincies."
+  },
+
+  {
+    id: "radio2westvlaanderen",
+    name: "Radio 2 West-Vlaanderen",
+    country: "BE",
+    mark: "Radio 2 West-Vlaande",
+    logo: "/assets/radio/logos/radio2westvlaanderen.svg",
+    stream: "https://icecast.vrtcdn.be/ra2wvl-high.mp3",
+    accent: "#d32348",
+    rgb: "211,35,72",
+    genres: [],
+    seoTitle: "Radio 2 West-Vlaanderen live luisteren | {brand}",
+    seoDescription: "Radio 2 West-Vlaanderen live luisteren: VRT-radio met de West-Vlaamse regionale editie.",
+    seoText: "Deze Radio 2-stream volgt de regionale editie voor West-Vlaanderen. Naast de gezamenlijke Vlaamse programmering biedt de versie regionale uitzendingen voor West-Vlaanderen."
+  },
+
+  {
+    id: "radio2vlaamsbrabant",
+    name: "Radio 2 Vlaams-Brabant",
+    country: "BE",
+    mark: "Radio 2 Vlaams-Braba",
+    logo: "/assets/radio/logos/radio2vlaamsbrabant.svg",
+    stream: "https://icecast.vrtcdn.be/ra2vlb-high.mp3",
+    accent: "#d32348",
+    rgb: "211,35,72",
+    genres: [],
+    seoTitle: "Radio 2 Vlaams-Brabant live luisteren | {brand}",
+    seoDescription: "Radio 2 Vlaams-Brabant live luisteren: De regionale VRT-stream voor Vlaams-Brabant.",
+    seoText: "Radio 2 Vlaams-Brabant geeft toegang tot de regionale editie voor Vlaams-Brabant. De uitzendingen zijn onderdeel van het Radio 2-netwerk, met provinciale en gezamenlijk uitgezonden programma's."
+  },
+
+  {
+    id: "qfouteradio",
+    name: "Q-Foute Radio",
+    country: "BE",
+    mark: "Q-Foute Radio",
+    logo: "/assets/radio/logos/qfouteradio.png",
+    stream: "https://streams.radio.dpgmedia.cloud/redirect/foute_radio_be/mp3",
+    accent: "#e92469",
+    rgb: "233,36,105",
+    genres: [
+      "feest-radio"
+    ],
+    seoTitle: "Q-Foute Radio live luisteren | {brand}",
+    seoDescription: "Q-Foute Radio live luisteren: Vlaamse feesthits en herkenbare meezingers van Qmusic.",
+    seoText: "Q-Foute Radio is het Vlaamse themakanaal voor uitbundige hits en guilty pleasures. Het aanbod sluit aan bij de foute muziektraditie van Qmusic."
+  },
+
+  {
+    id: "qallstars",
+    name: "Q-Allstars",
+    country: "BE",
+    mark: "Q-Allstars",
+    logo: "/assets/radio/logos/qallstars.svg",
+    stream: "https://streams.radio.dpgmedia.cloud/redirect/qbe_allstars/mp3",
+    accent: "#7148a3",
+    rgb: "113,72,163",
+    genres: [],
+    seoTitle: "Q-Allstars live luisteren | {brand}",
+    seoDescription: "Q-Allstars live luisteren: Bekende Qmusic-hits uit eerdere jaren.",
+    seoText: "Q-Allstars brengt herkenbare muziek uit de geschiedenis van de hitradio bijeen. Het kanaal vormt een alternatief voor de actuele hitprogrammering op Qmusic België."
+  },
+
+  {
+    id: "joegold",
+    name: "JOE Gold",
+    country: "BE",
+    mark: "JOE Gold",
+    logo: "/assets/radio/logos/joegold.png",
+    stream: "https://streams.radio.dpgmedia.cloud/redirect/joe_gold/mp3",
+    accent: "#b98a30",
+    rgb: "185,138,48",
+    genres: [],
+    seoTitle: "JOE Gold live luisteren | {brand}",
+    seoDescription: "JOE Gold live luisteren: Klassieke pophits en muzikale herinneringen uit Vlaanderen.",
+    seoText: "JOE Gold is een themakanaal van JOE met een nadruk op oudere, herkenbare hits. Wie de muziek van eerdere generaties wil herontdekken, vindt hier een ander aanbod dan op de hoofdzender."
+  },
+
+  {
+    id: "joe80s90s",
+    name: "JOE 80s & 90s",
+    country: "BE",
+    mark: "JOE 80s & 90s",
+    logo: "/assets/radio/logos/joe80s90s.png",
+    stream: "https://streams.radio.dpgmedia.cloud/redirect/joe_80s_90s/mp3",
+    accent: "#df6d26",
+    rgb: "223,109,38",
+    genres: [
+      "jaren-80-radio",
+      "jaren-90-radio"
+    ],
+    seoTitle: "JOE 80s & 90s live luisteren | {brand}",
+    seoDescription: "JOE 80s & 90s live luisteren: Pop- en radiohits uit de jaren tachtig en negentig.",
+    seoText: "Op JOE 80s & 90s staan twee herkenbare muziekdecennia centraal. Het Vlaamse kanaal brengt de popmuziek uit de jaren tachtig en negentig samen in één luisteromgeving."
+  },
+
+  {
+    id: "joetop2000",
+    name: "JOE Top 2000",
+    country: "BE",
+    mark: "JOE Top 2000",
+    logo: "/assets/radio/logos/joetop2000.svg",
+    stream: "https://streams.radio.dpgmedia.cloud/redirect/top2000/mp3",
+    accent: "#f19c27",
+    rgb: "241,156,39",
+    genres: [],
+    seoTitle: "JOE Top 2000 live luisteren | {brand}",
+    seoDescription: "JOE Top 2000 live luisteren: Bekende nummers uit de Vlaamse JOE-hitlijstwereld.",
+    seoText: "JOE Top 2000 sluit aan bij de bekende muzieklijst van JOE. Het themakanaal is gericht op herkenbare liedjes die bij meerdere generaties luisteraars in het geheugen zitten."
+  },
+
+  {
+    id: "joeeasy",
+    name: "JOE Easy",
+    country: "BE",
+    mark: "JOE Easy",
+    logo: "/assets/radio/logos/joeeasy.svg",
+    stream: "https://streams.radio.dpgmedia.cloud/redirect/joe_easy/mp3",
+    accent: "#69949c",
+    rgb: "105,148,156",
+    genres: [
+      "relax-radio"
+    ],
+    seoTitle: "JOE Easy live luisteren | {brand}",
+    seoDescription: "JOE Easy live luisteren: Een rustiger muziekselectie binnen het Vlaamse JOE-aanbod.",
+    seoText: "JOE Easy biedt een kalmere selectie voor luistermomenten waarop een uitgesproken energieke radiozender minder passend is. Het is een afzonderlijk digitaal kanaal van JOE."
+  },
+
+  {
+    id: "joelagelanden",
+    name: "JOE Lage Landen",
+    country: "BE",
+    mark: "JOE Lage Landen",
+    logo: "/assets/radio/logos/joelagelanden.svg",
+    stream: "https://streams.radio.dpgmedia.cloud/redirect/joe_lage_landen/mp3",
+    accent: "#d16a28",
+    rgb: "209,106,40",
+    genres: [
+      "nederlandstalige-radio"
+    ],
+    seoTitle: "JOE Lage Landen live luisteren | {brand}",
+    seoDescription: "JOE Lage Landen live luisteren: Muziek uit Nederland en Vlaanderen bij JOE.",
+    seoText: "JOE Lage Landen geeft muziek uit de Lage Landen een eigen plek in het Vlaamse radioaanbod. Het themakanaal is interessant voor luisteraars die artiesten van dichter bij huis zoeken."
+  },
+
+  {
+    id: "willyclassx",
+    name: "Willy Class X",
+    country: "BE",
+    mark: "Willy Class X",
+    logo: "/assets/radio/logos/willyclassx.svg",
+    stream: "https://streams.radio.dpgmedia.cloud/redirect/willy_be_class_x/mp3",
+    accent: "#e03c29",
+    rgb: "224,60,41",
+    genres: [
+      "rock-radio"
+    ],
+    seoTitle: "Willy Class X live luisteren | {brand}",
+    seoDescription: "Willy Class X live luisteren: Rockklassiekers en gitaarmuziek uit het Vlaamse Willy-aanbod.",
+    seoText: "Willy Class X is een digitaal rockkanaal van Willy. Het legt de nadruk op herkenbare muziek uit de rockgeschiedenis en vormt een aanvulling op het bredere Willy-programma."
+  },
+
+  {
+    id: "playnostalgie",
+    name: "Play Nostalgie",
+    country: "BE",
+    mark: "Play Nostalgie",
+    logo: "/assets/radio/logos/playnostalgie.svg",
+    stream: "https://playerservices.streamtheworld.com/api/livestream-redirect/NOSTALGIEWHATAFEELING.mp3",
+    accent: "#db2035",
+    rgb: "219,32,53",
+    genres: [],
+    seoTitle: "Play Nostalgie live luisteren | {brand}",
+    seoDescription: "Play Nostalgie live luisteren: Herkenbare hits en muziekherinneringen uit Vlaanderen.",
+    seoText: "Play Nostalgie brengt vertrouwde popmuziek en hits uit verschillende decennia samen. Het Vlaamse station richt zich op luisteraars die graag bekende nummers terughoren.",
+    metadata: [
+      {
+        type: "triton-track",
+        mount: "NOSTALGIEWHATAFEELING"
+      }
+    ]
+  },
+
+  {
+    id: "nostalgieplus",
+    name: "Nostalgie Plus",
+    country: "BE",
+    mark: "Nostalgie Plus",
+    logo: "/assets/radio/logos/nostalgieplus.png",
+    stream: "https://playerservices.streamtheworld.com/api/livestream-redirect/NOSTALGIEPLUS.mp3",
+    accent: "#bc233b",
+    rgb: "188,35,59",
+    genres: [],
+    seoTitle: "Nostalgie Plus live luisteren | {brand}",
+    seoDescription: "Nostalgie Plus live luisteren: Oudere muziekklassiekers van het Vlaamse Nostalgie-aanbod.",
+    seoText: "Nostalgie Plus is de aanvullende Vlaamse zender voor luisteraars die vooral oudere hits en evergreens waarderen. Het aanbod verschilt van de reguliere Play Nostalgie-uitzending.",
+    metadata: [
+      {
+        type: "triton-track",
+        mount: "NOSTALGIEPLUS"
+      }
+    ]
+  },
+
+  {
+    id: "topradio",
+    name: "TOPradio",
+    country: "BE",
+    mark: "TOPradio",
+    logo: "/assets/radio/logos/topradio.png",
+    stream: "https://playerservices.streamtheworld.com/api/livestream-redirect/TOP_RADIO.mp3",
+    accent: "#e53a27",
+    rgb: "229,58,39",
+    genres: [
+      "dance-radio"
+    ],
+    seoTitle: "TOPradio live luisteren | {brand}",
+    seoDescription: "TOPradio live luisteren: Elektronische muziek en dancehits uit Vlaanderen.",
+    seoText: "TOPradio is een Vlaamse radiozender voor liefhebbers van dance en elektronische muziek. De combinatie van clubmuziek en radioprogramma's maakt het station een alternatief voor algemene hitradio.",
+    metadata: [
+      {
+        type: "triton-track",
+        mount: "TOP_RADIO"
+      }
+    ]
+  },
+
+  {
+    id: "oneworldradio",
+    name: "Tomorrowland One World Radio",
+    country: "BE",
+    mark: "Tomorrowland One Wor",
+    logo: "/assets/radio/logos/oneworldradio.svg",
+    stream: "https://playerservices.streamtheworld.com/api/livestream-redirect/OWR_DAB.mp3",
+    accent: "#222222",
+    rgb: "34,34,34",
+    genres: [
+      "dance-radio"
+    ],
+    seoTitle: "Tomorrowland One World Radio live luisteren | {brand}",
+    seoDescription: "Tomorrowland One World Radio live luisteren: Elektronische muziek uit de wereld van Tomorrowland.",
+    seoText: "One World Radio verbindt de muziekwereld van Tomorrowland met een doorlopende radio-uitzending. Luister naar elektronische muziek, dj-mixen en programma's rond de internationale dancecultuur.",
+    metadata: [
+      {
+        type: "triton-track",
+        mount: "OWR_DAB"
+      }
+    ]
+  },
+
+  {
+    id: "mentpopradio",
+    name: "MENTpopradio",
+    country: "BE",
+    mark: "MENTpopradio",
+    logo: "/assets/radio/logos/mentpopradio.png",
+    stream: "https://stream.rcs.revma.com/uus43hh3axcwv",
+    accent: "#cc2441",
+    rgb: "204,36,65",
+    genres: [],
+    seoTitle: "MENTpopradio live luisteren | {brand}",
+    seoDescription: "MENTpopradio live luisteren: De Vlaamse muziekzender uit het MENT-aanbod.",
+    seoText: "MENTpopradio is een Vlaamse muziekzender die aansluit bij het muziekmerk MENT. Het kanaal biedt een aanvullende luisterkeuze naast de grote landelijke Vlaamse hitzenders."
+  },
+
+  {
+    id: "top2",
+    name: "TOP2",
+    country: "BE",
+    mark: "TOP2",
+    logo: "/assets/radio/logos/top2.png",
+    stream: "https://playerservices.streamtheworld.com/api/livestream-redirect/TOP_ZILLION.mp3",
+    accent: "#f45327",
+    rgb: "244,83,39",
+    genres: [
+      "dance-radio"
+    ],
+    seoTitle: "TOP2 live luisteren | {brand}",
+    seoDescription: "TOP2 live luisteren: Een extra elektronisch muziekkanaal van TOPradio.",
+    seoText: "TOP2 is een afzonderlijk digitaal kanaal binnen het aanbod van TOPradio. Het is gericht op luisteraars die elektronische muziek willen ontdekken buiten de reguliere TOPradio-uitzending.",
+    metadata: [
+      {
+        type: "triton-track",
+        mount: "TOP_ZILLION"
+      }
+    ]
+  },
+
+  {
+    id: "yoursaferadio",
+    name: "Yoursafe Radio",
+    country: "NL",
+    mark: "Yoursafe Radio",
+    logo: "/assets/radio/logos/yoursaferadio.png",
+    stream: "https://streams.radiomast.io/7f5e877e-8c01-4a7b-9435-c8bfd21f25cc",
+    accent: "#ef395c",
+    rgb: "239,57,92",
+    genres: [],
+    seoTitle: "Yoursafe Radio live luisteren | {brand}",
+    seoDescription: "Yoursafe Radio live luisteren: Een Nederlandse muziekzender binnen het landelijke aanbod.",
+    seoText: "Yoursafe Radio is een Nederlandse radiozender met een eigen muziekprofiel. Het station biedt een alternatief voor de bekende grote Nederlandse hitzenders."
+  },
+
+  {
+    id: "grootnieuwsradio",
+    name: "Groot Nieuws Radio",
+    country: "NL",
+    mark: "Groot Nieuws Radio",
+    logo: "/assets/radio/logos/grootnieuwsradio.png",
+    stream: "https://playerservices.streamtheworld.com/api/livestream-redirect/GNR.mp3",
+    accent: "#e28426",
+    rgb: "226,132,38",
+    genres: [],
+    seoTitle: "Groot Nieuws Radio live luisteren | {brand}",
+    seoDescription: "Groot Nieuws Radio live luisteren: Christelijke muziek, gesprekken en radioprogramma's.",
+    seoText: "Groot Nieuws Radio is een Nederlandse christelijke radiozender. Het programma combineert muziek met gesprekken en aandacht voor geloof en het dagelijks leven.",
+    metadata: [
+      {
+        type: "triton-track",
+        mount: "GNR"
+      }
+    ]
+  },
+
+  {
+    id: "radiomaria",
+    name: "Radio Maria",
+    country: "NL",
+    mark: "Radio Maria",
+    logo: "/assets/radio/logos/radiomaria.svg",
+    stream: "https://stream.radiomaria.nl",
+    accent: "#346cb0",
+    rgb: "52,108,176",
+    genres: [],
+    seoTitle: "Radio Maria live luisteren | {brand}",
+    seoDescription: "Radio Maria live luisteren: Katholieke radio met gebed, gesprekken en geloofsprogramma's.",
+    seoText: "Radio Maria Nederland richt zich op het katholieke geloof. De zender biedt onder meer gebed, bezinning en gesproken programma's en verschilt daarmee van reguliere muziekstations."
+  },
+
+  {
+    id: "concertzender",
+    name: "Concertzender",
+    country: "NL",
+    mark: "Concertzender",
+    logo: "/assets/radio/logos/concertzender.svg",
+    stream: "https://streams.concertzender.nl:8006/live",
+    accent: "#344d77",
+    rgb: "52,77,119",
+    genres: [
+      "klassieke-radio",
+      "jazz-soul-radio"
+    ],
+    seoTitle: "Concertzender live luisteren | {brand}",
+    seoDescription: "Concertzender live luisteren: Klassieke muziek, jazz en avontuurlijke muziekprogramma's.",
+    seoText: "De Concertzender biedt samengestelde muziekprogramma's voor nieuwsgierige luisteraars. Naast klassieke muziek is er ruimte voor jazz, hedendaagse composities en andere muziek die minder vaak op algemene radio te horen is."
+  },
+
+  {
+    id: "pinguinindie",
+    name: "Pinguin Indie",
+    country: "NL",
+    mark: "Pinguin Indie",
+    logo: "/assets/radio/logos/pinguinindie.svg",
+    stream: "https://streams.pinguinradio.com/PinguinRadio192.mp3",
+    accent: "#222222",
+    rgb: "34,34,34",
+    genres: [
+      "rock-radio"
+    ],
+    seoTitle: "Pinguin Indie live luisteren | {brand}",
+    seoDescription: "Pinguin Indie live luisteren: Onafhankelijke en alternatieve muziek van Pinguin Radio.",
+    seoText: "Pinguin Indie is het kanaal van Pinguin Radio voor alternatieve muziek en onafhankelijke artiesten. Het biedt luisteraars een gelegenheid om muziek buiten de gebruikelijke hitlijsten te ontdekken."
+  },
+
+  {
+    id: "pinguinontherocks",
+    name: "Pinguin On The Rocks",
+    country: "NL",
+    mark: "Pinguin On The Rocks",
+    logo: "/assets/radio/logos/pinguinontherocks.svg",
+    stream: "https://streams.pinguinradio.com/PinguinOnTheRocks192.mp3",
+    accent: "#a33b2a",
+    rgb: "163,59,42",
+    genres: [
+      "rock-radio"
+    ],
+    seoTitle: "Pinguin On The Rocks live luisteren | {brand}",
+    seoDescription: "Pinguin On The Rocks live luisteren: Stevige gitaarmuziek uit het Pinguin Radio-aanbod.",
+    seoText: "Pinguin On The Rocks legt de nadruk op stevige rock en gitaarmuziek. Het kanaal bevindt zich tussen het brede alternatieve Pinguin-aanbod en het zwaardere Aardschok-profiel."
+  },
+
+  {
+    id: "pinguinaardschok",
+    name: "Pinguin Aardschok",
+    country: "NL",
+    mark: "Pinguin Aardschok",
+    logo: "/assets/radio/logos/pinguinaardschok.svg",
+    stream: "https://streams.pinguinradio.com/Aardschok192.mp3",
+    accent: "#393939",
+    rgb: "57,57,57",
+    genres: [
+      "rock-radio"
+    ],
+    seoTitle: "Pinguin Aardschok live luisteren | {brand}",
+    seoDescription: "Pinguin Aardschok live luisteren: Metal en zware gitaarmuziek.",
+    seoText: "Pinguin Aardschok is gericht op het stevigste deel van de rockwereld, waaronder metal. Het onderscheidt zich van de toegankelijkere gitaarmuziek op Pinguin On The Rocks."
+  },
+
+  {
+    id: "pinguinpluche",
+    name: "Pinguin Pluche",
+    country: "NL",
+    mark: "Pinguin Pluche",
+    logo: "/assets/radio/logos/pinguinpluche.svg",
+    stream: "https://playerservices.streamtheworld.com/api/livestream-redirect/SP_R2591410_SC.mp3",
+    accent: "#97688c",
+    rgb: "151,104,140",
+    genres: [
+      "relax-radio"
+    ],
+    seoTitle: "Pinguin Pluche live luisteren | {brand}",
+    seoDescription: "Pinguin Pluche live luisteren: Rustige, toegankelijke muziek binnen het alternatieve radioaanbod.",
+    seoText: "Pinguin Pluche biedt een zachtere luisterrichting binnen de verschillende Pinguin-kanalen. Het is een keuze voor wie de muzikale eigenheid van Pinguin zoekt zonder een overheersend stevig rockgeluid.",
+    metadata: [
+      {
+        type: "triton-track",
+        mount: "SP_R2591410_SC"
+      }
+    ]
+  },
+
+  {
+    id: "pinguinworld",
+    name: "Pinguin World",
+    country: "NL",
+    mark: "Pinguin World",
+    logo: "/assets/radio/logos/pinguinworld.svg",
+    stream: "https://playerservices.streamtheworld.com/api/livestream-redirect/SP_R2591417_SC.mp3",
+    accent: "#2c8a78",
+    rgb: "44,138,120",
+    genres: [],
+    seoTitle: "Pinguin World live luisteren | {brand}",
+    seoDescription: "Pinguin World live luisteren: De wereldgerichte muziekselectie van Pinguin Radio.",
+    seoText: "Pinguin World is een apart muziekkanaal in het Pinguin-netwerk. Het biedt luisteraars de mogelijkheid om verder te kijken dan de reguliere indie- en rockselecties.",
+    metadata: [
+      {
+        type: "triton-track",
+        mount: "SP_R2591417_SC"
+      }
+    ]
+  },
+
+  {
+    id: "pinguinfiesta",
+    name: "Pinguin Fiesta",
+    country: "NL",
+    mark: "Pinguin Fiesta",
+    logo: "/assets/radio/logos/pinguinfiesta.svg",
+    stream: "https://playerservices.streamtheworld.com/api/livestream-redirect/SP_R2292843_SC.mp3",
+    accent: "#e37535",
+    rgb: "227,117,53",
+    genres: [
+      "feest-radio"
+    ],
+    seoTitle: "Pinguin Fiesta live luisteren | {brand}",
+    seoDescription: "Pinguin Fiesta live luisteren: Een feestelijk alternatief binnen de Pinguin-kanalen.",
+    seoText: "Pinguin Fiesta biedt een eigen luisterrichting voor wie een levendiger muziekselectie zoekt. Het kanaal maakt deel uit van de afzonderlijke digitale muziekstreams van Pinguin Radio.",
+    metadata: [
+      {
+        type: "triton-track",
+        mount: "SP_R2292843_SC"
+      }
+    ]
+  },
+
+  {
+    id: "pinguinshowcase",
+    name: "Pinguin Showcase",
+    country: "NL",
+    mark: "Pinguin Showcase",
+    logo: "/assets/radio/logos/pinguinshowcase.svg",
+    stream: "https://playerservices.streamtheworld.com/api/livestream-redirect/SP_R3045093_SC.mp3",
+    accent: "#4c6b93",
+    rgb: "76,107,147",
+    genres: [],
+    seoTitle: "Pinguin Showcase live luisteren | {brand}",
+    seoDescription: "Pinguin Showcase live luisteren: Een afzonderlijke muziekselectie uit het Pinguin Radio-netwerk.",
+    seoText: "Pinguin Showcase is een digitaal Pinguin-kanaal met een eigen muziekselectie. Het is bedoeld als aanvullende ontdekplek naast de vaste indie-, pop- en rockkanalen.",
+    metadata: [
+      {
+        type: "triton-track",
+        mount: "SP_R3045093_SC"
+      }
+    ]
+  },
+
+  {
+    id: "pinguinvintage",
+    name: "Pinguin Vintage",
+    country: "NL",
+    mark: "Pinguin Vintage",
+    logo: "/assets/radio/logos/pinguinvintage.svg",
+    stream: "https://playerservices.streamtheworld.com/api/livestream-redirect/SP_R4017895_SC.mp3",
+    accent: "#a77d47",
+    rgb: "167,125,71",
+    genres: [],
+    seoTitle: "Pinguin Vintage live luisteren | {brand}",
+    seoDescription: "Pinguin Vintage live luisteren: Muziekherinneringen uit het eigenzinnige Pinguin Radio-aanbod.",
+    seoText: "Pinguin Vintage biedt een aanvullende keuze voor liefhebbers van muziek met een terugblikkend karakter. Het kanaal heeft een eigen stream naast Pinguin Classics en de actuele indie-selectie.",
+    metadata: [
+      {
+        type: "triton-track",
+        mount: "SP_R4017895_SC"
+      }
+    ]
+  },
+
+  {
+    id: "veronicarock",
+    name: "Radio Veronica Rock Radio",
+    country: "NL",
+    mark: "Radio Veronica Rock ",
+    logo: "/assets/radio/logos/veronicarock.svg",
+    stream: "https://playerservices.streamtheworld.com/api/livestream-redirect/SRGSTR11.mp3",
+    accent: "#cf212c",
+    rgb: "207,33,44",
+    genres: [
+      "rock-radio"
+    ],
+    seoTitle: "Radio Veronica Rock Radio live luisteren | {brand}",
+    seoDescription: "Radio Veronica Rock Radio live luisteren: Gitaarmuziek en rockhits van Veronica.",
+    seoText: "Rock Radio is een digitaal themakanaal van Radio Veronica met een focus op rockmuziek. Het biedt een gerichte luisterkeuze naast de reguliere Veronica-uitzending met muziek uit verschillende genres.",
+    metadata: [
+      {
+        type: "be",
+        station: "veronicarock"
+      }
+    ]
+  },
+
+  {
+    id: "qmusicnl",
+    name: "Qmusic Nederlandstalig",
+    country: "NL",
+    mark: "Qmusic Nederlandstal",
+    logo: "/assets/radio/logos/qmusicnl.svg",
+    stream: "https://stream.qmusic.nl/nederlandstalig/mp3",
+    accent: "#df235d",
+    rgb: "223,35,93",
+    genres: [
+      "nederlandstalige-radio"
+    ],
+    seoTitle: "Qmusic Nederlandstalig live luisteren | {brand}",
+    seoDescription: "Qmusic Nederlandstalig live luisteren: Een Qmusic-kanaal voor muziek in de Nederlandse taal.",
+    seoText: "Qmusic Nederlandstalig richt zich op Nederlandstalige liedjes. Het digitale kanaal heeft een eigen muziekselectie naast de gewone Qmusic-uitzending en de andere Nederlandse Qmusic-themakanalen.",
+    metadata: [
+      {
+        type: "be",
+        station: "qmusicnl"
+      }
+    ]
   }
 
 ];

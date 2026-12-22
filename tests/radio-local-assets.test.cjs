@@ -646,3 +646,22 @@ test('analytics respects opt-out changes during continuous playback without coun
   assert.equal(count('radio_minute'),3);
   assert.equal(count('radio_play'),1);
 });
+
+
+test('phase 7F expands the bundled catalog without duplicates and provides individual SEO and sourced logos',()=>{
+  const vm=require('node:vm');
+  const rows=JSON.parse(fs.readFileSync(path.join(root,'cms/phase7f-expansion.json'),'utf8'));
+  const manifest=JSON.parse(fs.readFileSync(path.join(root,'assets/radio/logos/phase7f-sources.json'),'utf8'));
+  const seed=vm.runInNewContext(html.match(/const stations = (\\[[\\s\\S]*?\\n\\]);/)[1]);
+  assert.equal(rows.length,34);assert.equal(seed.length,152);
+  assert.deepEqual(JSON.parse(JSON.stringify(seed.slice(-34))),rows);
+  const old=seed.slice(0,-34);
+  for(const key of ['id','name','stream','seoTitle','seoDescription','seoText','logo']) assert.equal(new Set(rows.map(s=>s[key])).size,34,key);
+  for(const s of rows){
+    assert.ok(!old.some(o=>o.id===s.id||o.name.toLowerCase()===s.name.toLowerCase()||o.stream===s.stream),s.id);
+    assert.ok(s.stream.startsWith('https://')&&s.seoText.length>60&&s.seoTitle.includes(s.name)&&s.seoDescription.includes(s.name),s.id);
+    assert.ok(fs.existsSync(path.join(root,s.logo.slice(1))),s.id);
+    assert.ok(manifest.assets.some(a=>a.id===s.id&&'/'+a.file===s.logo&&a.source.includes(manifest.revision)&&a.streamSources.length>0),s.id);
+  }
+  assert.equal(manifest.assets.length,34);
+});

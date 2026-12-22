@@ -2,7 +2,7 @@
 
 Bijgewerkt: 21 december 2026. Productie: https://radiodirect.nl. Repository: pjaminon-bit/radio.
 
-## Status bij start fase 7E
+## Status bij start fase 7F
 
 | Fase | Status | Bewijs / vervolg |
 | --- | --- | --- |
@@ -17,7 +17,8 @@ Bijgewerkt: 21 december 2026. Productie: https://radiodirect.nl. Repository: pja
 | 7B Umami-activatie en verificatie | Code gereed en live; activatie open | PR #128, head 13032405988798e6443a2f7c93f008f38cd2180c, merge 02394492b64e478b76f0a9ccce2edf1ee97966fa. PR-run 50866423127 groen (30 unit, 408 browser, PHP analytics, security); main 50869852020 groen, live fingerprint 18:30:55 UTC build-57364782ed1c, versie 20261221-183039. Werkelijke Umami-collectie nog open. |
 | 7C SEO-monitoring | Code gereed en live; operatorcontrole open | PR #129 head dfb20ed153b37f44e6bbd395acd1d40ff018fc21, merge 85291738e53be3b778b701a6daa5e8668e477c33; PR-run 50870873562 groen (30 unit, 411 browser, CMS API, security); main 50874519040 groen, live fingerprint 18:55:56 UTC build-a2024b566239, versie 20261221-185538. GSC/Bing/indexering/field CWV en handmatige CMS-productiecheck open. |
 | 7D Monitoring en signalering | Code en operationeel rapport bevestigd; opt-in open | PR #130 head 994b2b8978f917ab55d22b5d7b3e2a698226cf9d, merge f05c3e12e9a13347cc6b3be3cf965412d7f49ee8. PR-run 50876345987 groen (33 unit, 411 browser, PHP/CMS, security); main 50879679173 groen, fingerprint 19:23:10 UTC build-a2024b566239. Quality-run 50879678931: HTTP 403, monitor classificeert blocked, 0 gecontroleerde zenders; artifact 17470673653 volgens uploadlog, download niet geverifieerd; signal-job overgeslagen. |
-| 7E Back-up en herstel | Versterking bestaande opt-in back-up in review | Branch backup/phase-7e; alleen-lezen verificatie, status-json, herstelcontroles en draaiboek. Live mount, planning, off-host kopie en restore niet geverifieerd. |
+| 7E Back-up en herstel | CI en live deployment bevestigd | PR #131, PR-run 50911514659: 33 unit, 411 browser, PHP backup/restore en security groen; main-run 50990584266, live build-b3bb9e244e8f (20261222-062932). Live mount, externe kopie en restore niet gecontroleerd. |
+| 7F Zenderuitbreiding | Implementatie ter review | 34 extra zenders, 152 gebundeld; bronnen, SEO, assets, append-only migratie en regressies. CI en praktijktests vereist. |
 
 ## Fase 3 – SEO-audit (21 december 2026)
 
@@ -126,6 +127,13 @@ Tests: drie nieuwe geïsoleerde CMS-browsercases (lokale wijzigingen bij logout/
 - Uitgebreide bestaande PHP-tests voor sidecars, onveranderde snapshot, achterstalligheid, ongeldig nieuwere kandidaat, MFA- en beveiligingsbeleid in restore. Geen nieuwe webroute, dependency, database of wijziging aan bestaande starttaak/CMS/layout. RADIO/ECC-richtlijnen toegepast. PHP PDO SQLite read-only contract gecontroleerd; volledige PHP SQLite/Docker/Playwright-CI vereist, lokaal PHP aanwezig maar zonder PDO SQLite-driver. Geen live gegevens gelezen of geschreven, geen echte hersteltest of externe kopie uitgevoerd.
 - Draaiboek docs/BACKUP-RECOVERY.md: afzonderlijk volume, 6u/14d (bestaande defaults, geen wijziging), externe versleutelde bestemming en offline herstelacceptatie. Beveiligingslogboek/retentie bewust niet meegenomen volgens bestaande policy, cachebestanden/sessies uitgesloten; Umami PostgreSQL en Coolify/Cloudflare-configuratie apart. Productieactivatie pas na controle van bestaande volumes; geen automatisch volume aanmaken of verwijderen. 7A/B/C en 7D-issue-opt-in blijven open.
 
+## Fase 7F – Zenderuitbreiding
+
+- Main na #131 bb6769183f90467ad053ab380605d6d00ba67a80, PR CI 50911514659 en main deploy 50990584266 groen; onafhankelijk live fingerprint build-b3bb9e244e8f, versie 20261222-062932. Operationele backupverificatie blijft open.
+- 34 nieuwe zenders (20 BE, 14 NL), totaal 152 gebundeld. Bronverwijzingen per zender in assets/radio/logos/phase7f-sources.json. Officiële VRT/DPG/JOE/Willy/Qmusic/Concertzender/Groot Nieuws Radio/Radio Maria streamlijsten waar beschikbaar; Pinguin en overige deels via openbare streamdirectories naast de zendersite. URL-bronnen gecontroleerd, niet daadwerkelijk alle streams of trackinfo beluisterd. 538 One World Radio uitgesteld wegens mogelijke gedeelde programmering; Veronica Top 3000 wegens onvoldoende bevestigde stream. Bestaande seizoensstreamdubbeling ongewijzigd.
+- Per zender unieke SEO-titel, metaomschrijving, redactionele tekst, relevante genres, lokale afzonderlijke logoasset, bestaande dynamische canonicals/schema/sitemap/social-previewgenerator; metadata alleen via bestaande passende Triton/providerconfig waar beschikbaar. Geen onbewezen programmaschema's. Logo's uit gepinde picons-archiefbron (GPLv3-licentietekst en herkomst inbegrepen), geen rechtstreeks door iedere omroep verstrekte/verifieerde bestanden; merkrechten blijven van rechthebbenden. SVG-passieve elementen gecontroleerd en titel toegevoegd waar nodig.
+- Bestaande broncatalogus en gebundelde HTML uitgebreid, familietoewijzing zonder CSS/layoutwijziging. Eenmalige append-only SQLite-publicatierevisie behoudt bestaande ID's, namen, exacte streamadressen, volgorde en settings; conflicten en limiet overgeslagen, restore wordt niet opnieuw geïmporteerd. Tests voor seed-pariteit, bron/SEO, bestaande audits en migratie. Geen productiegegevens gewijzigd door deze voorbereiding. Volledige CI, echte audio-/metadata-/logo-/socialtests en productieverificatie vereist. Maak vóór deployment een consistente backup.
+
 ## Volgende fase
 
-Na groene CI en gebruikersmerge 7E: controleer exacte main release/deploy en live fingerprint; met geautoriseerde Coolify-toegang bestaande mount/opt-in/status controleren, eerste geldige bundel verifiëren, versleutelde off-host kopie en offline herstelproef. Daarna 7F zenderaanbod en 7G praktijktests. Geen automatische merge.
+Na groene CI en gebruikersmerge: verifieer productiefingerprint en gepubliceerde revisie, controleer alle nieuw toegevoegde streams en SEO-routes (werkelijk aantal kan verschillen door bestaande publicatieconflicten). 7G praktijktests; open 7A/B/C/D/E operatorpunten niet vergeten. Geen automatische merge.
