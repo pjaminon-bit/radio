@@ -97,6 +97,8 @@ header('X-Robots-Tag: noindex, nofollow');
 <h3>Gebeurtenissen</h3><dl class="analytics-metrics" id="analyticsEvents"></dl>
 <h3>Apparaten</h3><dl class="analytics-metrics" id="analyticsDevices"></dl>
 <h3>Browsers</h3><dl class="analytics-metrics" id="analyticsBrowsers"></dl>
+<h3>Besturingssystemen</h3><dl class="analytics-metrics" id="analyticsOperatingSystems"></dl>
+<h3>Browsertaal</h3><dl class="analytics-metrics" id="analyticsLanguages"></dl>
 <h3>Landen van bezoekers (schatting)</h3><dl class="analytics-metrics" id="analyticsCountries"></dl>
 <h3>Populaire pagina's · bezoekers</h3><dl class="analytics-metrics" id="analyticsPages"></dl>
 <h3>Externe herkomst</h3><dl class="analytics-metrics" id="analyticsSources"></dl>
