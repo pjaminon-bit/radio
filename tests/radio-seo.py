@@ -17,6 +17,9 @@ class Page(HTMLParser):
         self.canonicals, self.descriptions, self.links, self.titles = [], [], [], []
         self.meta = {}
         self.in_title = False
+        self.h1_texts = []
+        self.in_h1 = False
+        self.h1_text = ""
         self.in_schema = False
         self.schema = ""
         self.station_list = False
@@ -35,6 +38,9 @@ class Page(HTMLParser):
             self.in_station = True
             self.station_text = ""
         if tag == "title": self.in_title = True
+        if tag == "h1":
+            self.in_h1 = True
+            self.h1_text = ""
         if tag == "script" and a.get("type") == "application/ld+json": self.in_schema = True
     def handle_endtag(self, tag):
         if tag == "li" and self.in_station:
@@ -42,10 +48,14 @@ class Page(HTMLParser):
             self.in_station = False
         if tag == "details" and self.station_list: self.station_list = False
         if tag == "title": self.in_title = False
+        if tag == "h1":
+            self.h1_texts.append(self.h1_text.strip())
+            self.in_h1 = False
         if tag == "script": self.in_schema = False
     def handle_data(self, data):
         if self.in_station: self.station_text += data
         if self.in_title: self.titles.append(data)
+        if self.in_h1: self.h1_text += data
         if self.in_schema: self.schema += data
 
 def get(path):
@@ -138,6 +148,7 @@ for path in sorted(info_paths):
     assert graph[1]["url"] == ORIGIN+path and "mainEntity" not in graph[1]
     assert graph[2]["@type"] == "BreadcrumbList"
     assert 'id="stationTitle"' not in html
+    assert len(page.h1_texts) == 1 and page.h1_texts[0], path
     if path == "/privacy":
         assert "Je privacyrechten" in html and "localStorage" in html
 genre_examples = {
@@ -167,6 +178,9 @@ for path in sorted(category_paths):
     assert page.titles[0] not in info_titles and page.descriptions[0] not in info_descriptions
     check_social(page, path)
     assert 'id="radioSeoHeading"' in html
+    # The server emits the same initial brand heading as the no-selection player.
+    assert page.h1_texts == page.meta["radio-brand"], (path, page.h1_texts)
+    assert page.h1_texts[0]
     assert all(p in page.links for p in category_paths if p != path)
     graph = json.loads(page.schema)["@graph"]
     assert graph[1]["url"] == ORIGIN+path
@@ -219,6 +233,7 @@ for path in sorted(station_paths):
     if path == "/radio/kink80s":
         assert "/radio/radio1080s" in related
     assert '<h1 id="stationTitle">' in html
+    assert station_page.h1_texts == [graph[2]["name"]], (path, station_page.h1_texts)
     assert graph[2]["name"] in station_page.titles[0]
     assert station_page.titles[0] not in titles | info_titles
     titles.add(station_page.titles[0])

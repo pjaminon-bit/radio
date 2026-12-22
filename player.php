@@ -107,10 +107,11 @@ try {
     }
     $html=str_replace('<title>radio.</title>',$head,$html,$headCount);
     $html=str_replace('<!-- radio:seo-content -->',$content,$html,$bodyCount);
-    if (isset($pages[$path]['station'])) {
-        $html=str_replace('<h1 id="stationTitle"></h1>','<h1 id="stationTitle">'.seoEscape($pages[$path]['station']['name']).'</h1>',$html);
-    }
-    if ($headCount!==1 || $bodyCount!==1) throw new RuntimeException('SEO template');
+    // Give the raw HTML the same initial identity as the player without a saved station.
+    // The existing route-specific SEO heading and client-side station selection are unchanged.
+    $playerHeading=$pages[$path]['station']['name'] ?? $brand['name'];
+    $html=str_replace('<h1 id="stationTitle"></h1>','<h1 id="stationTitle">'.seoEscape($playerHeading).'</h1>',$html,$headingCount);
+    if ($headCount!==1 || $bodyCount!==1 || $headingCount!==1) throw new RuntimeException('SEO template');
     // Fixed template markers, escaped once. No user-provided HTML.
     $name=seoEscape($brand['name']);
     $favicon=seoEscape($brand['favicon']!==''?$brand['favicon']:'/android-chrome-192x192.png');
