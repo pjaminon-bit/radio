@@ -84,6 +84,11 @@ header('X-Robots-Tag: noindex, nofollow');
 <p class="muted">Bezoek en luistergedrag via zelf-gehoste Umami. Zendernamen en groepen komen uit de huidige gepubliceerde catalogus, niet uit je concept. Metingen zijn indicatief; geblokkeerde metingen en Cast worden niet volledig meegeteld.</p>
 <div class="actions"><label>Periode<select id="analyticsPeriod"><option value="today">Vandaag</option><option value="7" selected>7 dagen</option><option value="30">30 dagen</option><option value="90">90 dagen</option></select></label><button type="button" id="analyticsRefresh">Vernieuwen</button></div>
 <p id="analyticsFeedback" role="status" aria-live="polite"></p>
+<div id="analyticsOriginTraffic" hidden>
+<h3>Serververkeer · geselecteerde periode</h3>
+<p id="analyticsOriginTrafficNote" class="muted"></p><dl class="analytics-metrics" id="analyticsOriginTrafficTotals"></dl>
+<small>Openbare HTML-verzoeken aan de server, inclusief bots en herhaalde aanvragen; geen unieke bezoekers of luisterminuten. Cache/offline en mislukte tellingen kunnen ontbreken. Niet optellen bij Umami.</small>
+</div>
 <div id="analyticsResults" hidden>
 <dl class="analytics-metrics" id="analyticsSummary"></dl>
 <h3>Vorige vergelijkbare periode</h3><dl class="analytics-metrics" id="analyticsComparison"></dl>

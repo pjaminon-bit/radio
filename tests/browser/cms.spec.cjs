@@ -113,8 +113,8 @@ async function fixture(page, {mfa=false}={}) {
     if(!authenticated)return reply({error:'Log opnieuw in.'},401);
     if(req.action==='analyticsStatus'){
       if(req.period==='today') return reply({state:'disabled'});
-      if(req.period==='90') return reply({state:'unavailable'});
-      return reply({state:'ready',summary:{visitors:7,pageviews:10,visits:8},
+      if(req.period==='90') return reply({state:'unavailable',originTraffic:{state:'ready',requests:42,since:'2026-12-21'}});
+      return reply({state:'ready',originTraffic:{state:'ready',requests:14,since:'2026-12-21'},summary:{visitors:7,pageviews:10,visits:8},
         comparison:{visitors:5,pageviews:9,visits:6},active:3,recentListeners:2,
         listening:{plays:5,minutes:12,switches:1,buffers:0,errors:null},
         stations:[{label:'/radio/npo1',name:'NPO Radio 1',count:2}],stationsAttribution:{attributed:2,total:5},
@@ -747,6 +747,8 @@ test('CMS analytics separates listening, partial attribution and unavailable sta
   await page.locator('#editor input[name=name]').fill('Mijn zenderconcept');
   await page.getByRole('link',{name:'Statistieken',exact:true}).click();
   await expect(page.locator('#analyticsResults')).toBeVisible();
+  await expect(page.locator('#analyticsOriginTraffic')).toBeVisible();
+  await expect(page.locator('#analyticsOriginTrafficTotals dd')).toHaveText('14');
   await expect(page.locator('#analyticsSummary')).toContainText('Recent gemeten luisteraars (5 min)');
   await expect(page.locator('#analyticsSummary dd').last()).toHaveText('2');
   await expect(page.locator('#analyticsListening')).toContainText('Gemeten zenderwissels');
@@ -763,6 +765,9 @@ test('CMS analytics separates listening, partial attribution and unavailable sta
   await expect(page.locator('#analyticsResults')).toBeHidden();
   await page.locator('#analyticsPeriod').selectOption('90');
   await expect(page.locator('#analyticsFeedback')).toContainText('niet bereikbaar');
+  await expect(page.locator('#analyticsResults')).toBeHidden();
+  await expect(page.locator('#analyticsOriginTraffic')).toBeVisible();
+  await expect(page.locator('#analyticsOriginTrafficTotals dd')).toHaveText('42');
   await page.locator('#analyticsPeriod').selectOption('30');
   await expect(page.locator('#analyticsResults')).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1)).toBe(true);

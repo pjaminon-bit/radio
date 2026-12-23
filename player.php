@@ -71,6 +71,7 @@ try {
         $template=file_get_contents(__DIR__.'/radio.html');
         if ($template===false) throw new RuntimeException('Template');
         $info=radioInfoDocument($brand,$head,$pages[$path]['heading'],radioPublicInfo($pages[$path],$path,$brand,$template));
+        radioServerTrafficRecord($_SERVER['REQUEST_METHOD'] ?? '',$_SERVER['HTTP_HOST'] ?? '',$isFragment);
         echo str_replace('</body>',radioAnalyticsMarkup().'</body>',radioAnalyticsPrivacy($info));
         return;
     }
@@ -138,6 +139,7 @@ try {
         'name="apple-mobile-web-app-title" content="radio."'=>'name="apple-mobile-web-app-title" content="'.seoEscape(brandShortName($brand)).'"',
         '<!-- radio:brand-meta -->'=>'<meta name="radio-brand" content="'.$name.'"><meta name="radio-app-name" content="'.seoEscape(brandAppName($brand)).'">'
     ];
+    radioServerTrafficRecord($_SERVER['REQUEST_METHOD'] ?? '',$_SERVER['HTTP_HOST'] ?? '',$isFragment);
     echo str_replace('</body>',radioAnalyticsMarkup().'</body>',radioAnalyticsPrivacy(strtr($html,$replacements)));
 } catch (Throwable $e) {
     error_log('Radio: catalogus kon niet worden geladen.');
