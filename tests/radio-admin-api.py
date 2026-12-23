@@ -618,6 +618,22 @@ configure_mfa("")
 assert client.call()["authenticated"] is False
 assert client.call()["mfaRequired"] is False
 client.call("login",{"password":PASSWORD})
+# All sessions are invalidated server-side, including the initiating session.
+other = Client()
+other.call()
+other.call("login", {"password": PASSWORD})
+unauthorized = Client()
+unauthorized.call()
+unauthorized.call("revokeSessions", expected=401)
+client.call("revokeSessions", csrf=False, expected=403)
+assert client.call()["authenticated"] is True
+assert other.call()["authenticated"] is True
+assert client.call("revokeSessions")["ok"] is True
+assert client.call()["authenticated"] is False
+assert other.call()["authenticated"] is False
+other.call("history", expected=401)
+client.call("login", {"password": PASSWORD})
+assert any(row["event"] == "sessions_revoked" for row in client.call("auditStatus")["rows"])
 client.call("logout")
 # Rate limiting is account-wide across sessions. A valid password is also
 # rejected while the bucket is blocked; do this last in the disposable DB.
