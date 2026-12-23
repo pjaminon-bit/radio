@@ -31,7 +31,7 @@ try {
     $_SESSION['csrf'] ??= bin2hex(random_bytes(32));
     $now = time();
     $mfa=adminMfaState(database());
-    $credential=adminMfaCredential($hash,$mfa);
+    $credential=adminSessionCredential(database(),$hash,$mfa);
     $auth = isset($_SESSION['credential']) && hash_equals($credential, $_SESSION['credential'])
         && $now - $_SESSION['seen'] < 1800 && $now - $_SESSION['since'] < 28800;
     if ($auth) $_SESSION['seen'] = $now;
@@ -69,7 +69,7 @@ try {
             radioAuditEvent('mfa_failed');
             deny(401,'Inloggegevens onjuist of code al gebruikt.');
         }
-        if (!hash_equals($mfa['generation'],adminMfaState($db)['generation']))
+        if (!hash_equals($credential,adminSessionCredential($db,$hash,adminMfaState($db))))
             deny(401,'Inloggegevens gewijzigd. Probeer opnieuw.');
         $db->exec("DELETE FROM attempts WHERE bucket='admin'");
         session_regenerate_id(true);
@@ -78,6 +78,13 @@ try {
         respond(200,['authenticated'=>true,'csrf'=>$_SESSION['csrf'],'mfaRequired'=>$mfa['secret']!==null]+readCatalog());
     }
     if (!$auth) deny(401,'Log opnieuw in.');
+    if ($op === 'revokeSessions') {
+        adminSessionRevoke(database());
+        radioAuditEvent('sessions_revoked');
+        $_SESSION=[]; session_destroy();
+        setcookie(session_name(),'', ['expires'=>1,'path'=>'/beheer/','secure'=>true,'httponly'=>true,'samesite'=>'Strict']);
+        respond(200,['ok'=>true]);
+    }
     if ($op === 'logout') {
         radioAuditEvent('logout');
         $_SESSION=[]; session_destroy();
@@ -108,6 +115,7 @@ try {
             'storage'=>['effective_max_mb'=>$cache['effective_max_mb'],'used_bytes'=>$cache['used_bytes'],
                 'free_bytes'=>$free===false?null:(int)$free,'reserve_mib'=>128,'image_max_mib'=>4,'image_max_pixels'=>16000000],
             'policy_mode'=>radioPlayerCspMode(),'mfa_enabled'=>$mfa['secret']!==null,
+            'access_active'=>radioAccessConfig()!==null,
             'runtime'=>radioRuntimeStatus()
         ]);
     }
