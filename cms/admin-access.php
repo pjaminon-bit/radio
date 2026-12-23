@@ -8,7 +8,9 @@ function radioAccessConfig(): ?array {
     $host=getenv('RADIO_ACCESS_HOST');
     $team=getenv('RADIO_ACCESS_TEAM');
     $aud=getenv('RADIO_ACCESS_AUD');
-    if ($host===false && $team===false && $aud===false) return null;
+    $required=getenv('RADIO_ACCESS_REQUIRED');
+    if ($required!==false && !in_array($required,['0','1'],true)) throw new RuntimeException('Invalid Access requirement');
+    if ($host===false && $team===false && $aud===false && $required!=='1') return null;
     if (!is_string($host) || !preg_match('/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/D',$host)
         || strlen($host)>253 || !is_string($team)
         || !preg_match('#^https://[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.cloudflareaccess\.com$#D',$team)
