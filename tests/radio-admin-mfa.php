@@ -24,4 +24,33 @@ checkMfa(!adminMfaConfigure($db,$initial,null,-1),'Stale reset accepted');
 checkMfa(adminMfaConfigure($db,$state,null,-1),'Recovery failed');
 checkMfa(adminMfaState($db)['secret']===null,'Recovery not persisted');
 checkMfa(adminMfaCredential('hash',adminMfaState($db))!==adminMfaCredential('hash',$initial),'Old session resurrected');
-echo "MFA tests passed\n";
+$before=adminMfaState($db);
+$credential=adminSessionCredential($db,'hash',$before);
+checkMfa($credential===adminMfaCredential('hash',$before),'Existing credentials compatible until revocation');
+adminSessionRevoke($db);
+checkMfa(adminMfaState($db)===$before,'Revocation must not change MFA');
+checkMfa(adminSessionCredential($db,'hash',$before)!==$credential,'Session must be revoked');
+$credential=adminSessionCredential($db,'hash',$before);
+adminSessionRevoke($db);
+checkMfa(adminSessionCredential($db,'hash',$before)!==$credential,'Second revocation');
+require '/opt/radio/admin-access.php';
+putenv('RADIO_ACCESS_HOST'); putenv('RADIO_ACCESS_TEAM'); putenv('RADIO_ACCESS_AUD');
+putenv('RADIO_ACCESS_REQUIRED=0');
+checkMfa(radioAccessConfig()===null,'Optional Access compatibility');
+putenv('RADIO_ACCESS_REQUIRED=1');
+$denied=false;
+try { radioAccessConfig(); } catch (RuntimeException $e) { $denied=true; }
+checkMfa($denied,'Required Access must fail closed if config missing');
+putenv('RADIO_ACCESS_REQUIRED');
+require '/opt/radio/security-alerts.php';
+$fixture=str_repeat('a',64);
+foreach (['http://127.0.0.1:8123/api/webhook/','http://169.254.169.254:8123/api/webhook/','http://8.8.8.8:8123/api/webhook/','http://10.0.0.1:80/api/webhook/','http://10.0.0.1:8123/other/'] as $prefix) {
+    putenv('RADIO_HA_SECURITY_WEBHOOK='.$prefix.$fixture);
+    checkMfa(radioSecurityAlertUrl()===null,'Unsafe notification destination accepted');
+}
+putenv('RADIO_HA_SECURITY_WEBHOOK=http://10.0.0.1:8123/api/webhook/'.$fixture);
+checkMfa(radioSecurityAlertUrl()!==null,'Valid LAN destination rejected');
+checkMfa(!radioSecurityAlert('invalid'),'Unlisted event accepted');
+putenv('RADIO_HA_SECURITY_WEBHOOK');
+checkMfa(!radioSecurityAlert('test'),'Disabled notification attempted');
+echo "MFA, revocation, Access requirement and notification configuration tests passed\n";
