@@ -58,7 +58,7 @@ async function fixture(page, {mfa=false,branded=false}={}) {
     hits:7,downloads:3,failures:1,removed:0,files:3,used_bytes:1500000};
   const security={revision:0,limits:{metadata:180,artwork:60,image:120},
     bounds:{metadata:{min:30,max:180},artwork:{min:10,max:60},image:{min:20,max:120}},
-    concurrency:{metadata:4,artwork:3,image:4},policy_mode:'report-only',
+    concurrency:{metadata:4,artwork:3,image:4},policy_mode:'report-only',access_active:true,alerts_configured:true,
     storage:{effective_max_mb:1000,used_bytes:1500000,free_bytes:900000000,reserve_mib:128,image_max_mib:4,image_max_pixels:16000000},
     counters:{metadata_rejected:2,artwork_rejected:1,image_rejected:0,upstream_blocked:1,storage_rejected:0,csp_reports:3,csp_script:2,csp_inline:1}};
   security.runtime={worker_nonroot:true,code_readonly:true,php_version_hidden:true,display_errors_off:true,no_new_privileges:false};
@@ -166,7 +166,7 @@ async function fixture(page, {mfa=false,branded=false}={}) {
       snapshots.set(++revision,structuredClone(catalog));
       return reply({revision,catalog});
     }
-    if(req.action==='logout'){authenticated=false; return reply({ok:true});}
+    if(req.action==='logout'||req.action==='revokeSessions'){authenticated=false; return reply({ok:true});}
     return reply({error:'Onbekende actie.'},400);
   };
   const server=https.createServer(localCertificate(),(request,response)=>{
@@ -687,6 +687,23 @@ test('CMS shows cache use and saves policy independently of a station draft',asy
   await expect(page.locator('#editor input[name=name]')).toBeVisible();
   await expect(page.locator('#editor input[name=name]')).toHaveValue('Mijn zenderconcept');
   expect(f.actions).not.toContain('publish');
+  expect(f.errors).toEqual([]);
+});
+
+test('CMS all-session revocation requires confirmation and returns to login',async({page})=>{
+  const f=await fixture(page);
+  await page.getByRole('link',{name:'Beveiliging',exact:true}).click();
+  await expect(page.locator('#securityAccess')).toContainText('Actief');
+  await expect(page.locator('#securityAlerts')).toContainText('Geconfigureerd');
+  page.once('dialog',dialog=>dialog.dismiss());
+  await page.locator('#revokeSessions').click();
+  expect(f.actions).not.toContain('revokeSessions');
+  await expect(page.locator('#workspace')).toBeVisible();
+  page.once('dialog',dialog=>dialog.accept());
+  await page.locator('#revokeSessions').click();
+  await expect(page.locator('#login')).toBeVisible();
+  await expect(page.locator('#workspace')).toBeHidden();
+  expect(f.actions.filter(a=>a==='revokeSessions')).toHaveLength(1);
   expect(f.errors).toEqual([]);
 });
 
