@@ -164,13 +164,19 @@ $cmsName=$cmsBrand['name']==='radio.'?'RADIO':$cmsBrand['name'];
 <h3>Beveiligingsstatus</h3>
 <dl>
 <div><dt>Publieke CSP</dt><dd id="securityCsp">—</dd></div>
-<div><dt>Tweestapsverificatie</dt><dd id="securityMfa">—</dd></div>
+<div><dt>Lokale tweestapsverificatie</dt><dd id="securityMfa">—</dd></div>
+<div><dt>Cloudflare Access · origincontrole</dt><dd id="securityAccess">—</dd></div>
+<div><dt>Home Assistant-beveiligingsmeldingen</dt><dd id="securityAlerts">—</dd></div>
 <div><dt>CMS-beveiliging</dt><dd>Strikte CSP, HTTPS-cookies, CSRF, sessieverloop en loginlimiet</dd></div>
 <div><dt>Externe verbindingen</dt><dd>HTTPS, toegestane hosts en publieke IP-adressen</dd></div>
 <div><dt>HTTP-headers</dt><dd>HSTS, framebeveiliging en Permissions-Policy geconfigureerd</dd></div>
 </dl>
 <small>MFA wordt uitsluitend via de private containerterminal geactiveerd of hersteld. Cloudflare Access is een aparte, optionele toegangslaag.</small>
-<small>Dit is de applicatieconfiguratie, geen onafhankelijke controle van Cloudflare, TLS of live HTTP-headers.</small>
+<small>Dit is de applicatieconfiguratie, geen onafhankelijke controle van Cloudflare-beleid of MFA, TLS of live HTTP-headers.</small>
+<h3>Beheersessies</h3>
+<p>Maak alle bestaande RadioDirect-beheersessies ongeldig, inclusief deze sessie. Cloudflare Access-sessies blijven afzonderlijk beheerd.</p>
+<button id="revokeSessions" type="button" class="danger">Alle CMS-sessies intrekken</button>
+<p id="revokeSessionsFeedback" role="status" aria-live="polite"></p>
 <h3>Containerbeveiliging</h3>
 <dl>
 <?php foreach (['worker_nonroot'=>'Webproces zonder rootrechten','code_readonly'=>'Applicatiecode niet schrijfbaar voor webproces','php_version_hidden'=>'PHP-versieheader uitgeschakeld','display_errors_off'=>'Interne PHP-fouten niet zichtbaar','no_new_privileges'=>'No-new-privileges'] as $key=>$label): ?>

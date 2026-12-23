@@ -6,6 +6,7 @@ require '/opt/radio/storage.php';
 require '/opt/radio/validate.php';
 require '/opt/radio/admin-mfa.php';
 require_once '/opt/radio/security-audit.php';
+require_once '/opt/radio/security-alerts.php';
 require_once '/opt/radio/player-security.php';
 header('Cache-Control: no-store');
 header('Content-Type: application/json; charset=utf-8');
@@ -31,7 +32,7 @@ try {
     $_SESSION['csrf'] ??= bin2hex(random_bytes(32));
     $now = time();
     $mfa=adminMfaState(database());
-    $credential=adminMfaCredential($hash,$mfa);
+    $credential=adminSessionCredential(database(),$hash,$mfa);
     $auth = isset($_SESSION['credential']) && hash_equals($credential, $_SESSION['credential'])
         && $now - $_SESSION['seen'] < 1800 && $now - $_SESSION['since'] < 28800;
     if ($auth) $_SESSION['seen'] = $now;
@@ -63,13 +64,14 @@ try {
           WHERE hits<10 OR started<=?");
         $cut=$now-600;
         $stmt->execute([$now,$cut,$cut,$cut]);
-        if (!$stmt->rowCount()) { radioAuditEvent('login_limited',true); header('Retry-After: 600'); deny(429,'Te veel pogingen. Probeer het over tien minuten opnieuw.'); }
-        if (!password_verify($password,$hash)) { radioAuditEvent('login_failed'); deny(401,'Inloggegevens onjuist.'); }
+        if (!$stmt->rowCount()) { radioAuditEvent('login_limited',true); radioSecurityAlert('login_limited'); header('Retry-After: 600'); deny(429,'Te veel pogingen. Probeer het over tien minuten opnieuw.'); }
+        if (!password_verify($password,$hash)) { radioAuditEvent('login_failed'); radioSecurityFailedLogin($db); deny(401,'Inloggegevens onjuist.'); }
         if ($mfa['secret']!==null && !adminMfaConsume($db,$mfa,$req['otp'] ?? null,$now)) {
             radioAuditEvent('mfa_failed');
+            radioSecurityFailedLogin($db);
             deny(401,'Inloggegevens onjuist of code al gebruikt.');
         }
-        if (!hash_equals($mfa['generation'],adminMfaState($db)['generation']))
+        if (!hash_equals($credential,adminSessionCredential($db,$hash,adminMfaState($db))))
             deny(401,'Inloggegevens gewijzigd. Probeer opnieuw.');
         $db->exec("DELETE FROM attempts WHERE bucket='admin'");
         session_regenerate_id(true);
@@ -78,6 +80,14 @@ try {
         respond(200,['authenticated'=>true,'csrf'=>$_SESSION['csrf'],'mfaRequired'=>$mfa['secret']!==null]+readCatalog());
     }
     if (!$auth) deny(401,'Log opnieuw in.');
+    if ($op === 'revokeSessions') {
+        adminSessionRevoke(database());
+        radioAuditEvent('sessions_revoked');
+        radioSecurityAlert('sessions_revoked');
+        $_SESSION=[]; session_destroy();
+        setcookie(session_name(),'', ['expires'=>1,'path'=>'/beheer/','secure'=>true,'httponly'=>true,'samesite'=>'Strict']);
+        respond(200,['ok'=>true]);
+    }
     if ($op === 'logout') {
         radioAuditEvent('logout');
         $_SESSION=[]; session_destroy();
@@ -108,6 +118,7 @@ try {
             'storage'=>['effective_max_mb'=>$cache['effective_max_mb'],'used_bytes'=>$cache['used_bytes'],
                 'free_bytes'=>$free===false?null:(int)$free,'reserve_mib'=>128,'image_max_mib'=>4,'image_max_pixels'=>16000000],
             'policy_mode'=>radioPlayerCspMode(),'mfa_enabled'=>$mfa['secret']!==null,
+            'access_active'=>radioAccessConfig()!==null,'alerts_configured'=>radioSecurityAlertUrl()!==null,
             'runtime'=>radioRuntimeStatus()
         ]);
     }

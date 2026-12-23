@@ -750,6 +750,8 @@ async function updateSecurityPanel(save=false) {
       fields.querySelector('[data-security-bound="'+key+'"]').textContent=
         bound.min+'–'+bound.max+' per minuut · '+state.concurrency[key]+' gelijktijdige externe verzoeken';
     }
+    byId('securityAccess').textContent=state.access_active===true?'Actief · geldig ondertekend token vereist':state.access_active===false?'Niet geconfigureerd':'Onbekend';
+    byId('securityAlerts').textContent=state.alerts_configured===true?'Geconfigureerd · levering apart testen':state.alerts_configured===false?'Niet geconfigureerd':'Onbekend';
     byId('securityMfa').textContent=state.mfa_enabled===true?'Actief · authenticator vereist':state.mfa_enabled===false?'Niet geactiveerd':'Onbekend';
     byId('securityCsp').textContent=state.policy_mode==='enforce'?'Uitgebreid beleid actief':state.policy_mode==='report-only'?'Basis-CSP actief · uitgebreid beleid Report-Only':'Onbekend';
     for(const cell of document.querySelectorAll('[data-security-runtime]')) {
@@ -768,6 +770,20 @@ async function updateSecurityPanel(save=false) {
   } catch(error) { feedback.textContent=error.message; }
   finally { refresh.disabled=false; fields.disabled=!securityState; }
 }
+byId('revokeSessions').onclick=async()=>{
+  const button=byId('revokeSessions'), feedback=byId('revokeSessionsFeedback');
+  if(busy || button.disabled || hasPendingLocalRequest()) return;
+  if(!confirm('Alle RadioDirect-beheersessies intrekken, ook deze? Niet-opgeslagen wijzigingen gaan verloren. Cloudflare-sessies blijven actief.')) return;
+  button.disabled=true;
+  feedback.textContent='Sessies intrekken…';
+  try {
+    await request('revokeSessions');
+    allowUnload=true; dirty=false; location.reload();
+  } catch(error) {
+    feedback.textContent=error.message;
+    button.disabled=false;
+  }
+};
 byId('securityRefresh').onclick=()=>void updateSecurityPanel();
 byId('securityForm').onsubmit=event=>{
   event.preventDefault();

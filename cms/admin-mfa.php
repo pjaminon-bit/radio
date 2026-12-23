@@ -15,6 +15,26 @@ function adminMfaState(PDO $db): array {
 function adminMfaCredential(string $hash,array $state): string {
     return hash('sha256',$hash.($state['generation']===''?'':"\0".$state['generation']));
 }
+// A separate persistent generation invalidates all CMS sessions without changing MFA.
+function adminSessionGeneration(PDO $db): string {
+    if (!$db->query("SELECT 1 FROM sqlite_master WHERE type='table' AND name='admin_session_generation'")->fetchColumn()) return '';
+    $value=$db->query('SELECT generation FROM admin_session_generation WHERE id=1')->fetchColumn();
+    if (!is_string($value) || !preg_match('/^[a-f0-9]{64}$/D',$value)) throw new RuntimeException('Invalid session generation');
+    return $value;
+}
+function adminSessionCredential(PDO $db,string $hash,array $mfa): string {
+    $base=adminMfaCredential($hash,$mfa);
+    $generation=adminSessionGeneration($db);
+    return $generation===''?$base:hash('sha256',$base."\0".$generation);
+}
+function adminSessionRevoke(PDO $db): void {
+    $db->exec('BEGIN IMMEDIATE');
+    try {
+        $db->exec('CREATE TABLE IF NOT EXISTS admin_session_generation (id INTEGER PRIMARY KEY CHECK(id=1), generation TEXT NOT NULL)');
+        $db->prepare('INSERT INTO admin_session_generation VALUES(1,?) ON CONFLICT(id) DO UPDATE SET generation=excluded.generation')->execute([bin2hex(random_bytes(32))]);
+        $db->exec('COMMIT');
+    } catch (Throwable $e) { $db->exec('ROLLBACK'); throw $e; }
+}
 function adminMfaCode(string $secret,int $step): string {
     $bytes=hex2bin($secret);
     $digest=hash_hmac('sha1',pack('N2',intdiv($step,4294967296),$step%4294967296),$bytes,true);

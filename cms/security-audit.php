@@ -13,6 +13,7 @@ function radioAuditLabels(): array {
         'mfa_disabled'=>'MFA via terminal uitgeschakeld',
         'password_changed'=>'Beheerwachtwoord gewijzigd',
         'logout'=>'Uitgelogd',
+        'sessions_revoked'=>'Alle CMS-sessies ingetrokken',
         'csrf_rejected'=>'Origin- of CSRF-controle geweigerd',
         'security_saved'=>'API-beveiligingsinstellingen gewijzigd',
         'cache_saved'=>'Cachebeleid gewijzigd',
