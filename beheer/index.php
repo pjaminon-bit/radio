@@ -166,6 +166,7 @@ $cmsName=$cmsBrand['name']==='radio.'?'RADIO':$cmsBrand['name'];
 <div><dt>Publieke CSP</dt><dd id="securityCsp">—</dd></div>
 <div><dt>Lokale tweestapsverificatie</dt><dd id="securityMfa">—</dd></div>
 <div><dt>Cloudflare Access · origincontrole</dt><dd id="securityAccess">—</dd></div>
+<div><dt>Home Assistant-beveiligingsmeldingen</dt><dd id="securityAlerts">—</dd></div>
 <div><dt>CMS-beveiliging</dt><dd>Strikte CSP, HTTPS-cookies, CSRF, sessieverloop en loginlimiet</dd></div>
 <div><dt>Externe verbindingen</dt><dd>HTTPS, toegestane hosts en publieke IP-adressen</dd></div>
 <div><dt>HTTP-headers</dt><dd>HSTS, framebeveiliging en Permissions-Policy geconfigureerd</dd></div>
