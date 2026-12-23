@@ -418,6 +418,7 @@ test('CMS login always uses published RadioDirect identity, even after a draft p
   const f=await fixture(page,{branded:true,mfa:true});
   await expect(page.locator('html')).toHaveAttribute('data-radio-brand','radiodirect');
   await page.getByRole('link',{name:'Merk en domein',exact:true}).click();
+  await page.getByText('Merk en publicatie',{exact:true}).click();
   const name=page.locator('[data-brand-field="name"]');
   await name.fill('Conceptmerk');
   await expect(page.locator('#cmsBrandName')).toHaveText('Conceptmerk');
