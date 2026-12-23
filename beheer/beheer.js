@@ -6,6 +6,7 @@ const advancedKeys = ['metadata','program','noise','preRollTrackGuardSeconds'];
 const newStations = new WeakSet();
 let catalog, revision, csrf, selected, dirty = false, busy = false;
 let reauthPending = false, historyGeneration = 0;
+let publishedBrand;
 let allowUnload = false;
 const streamChecks=new Map();
 let streamCheckGeneration=0;
@@ -57,6 +58,7 @@ async function request(action, data={}) {
       configureLoginMfa(session);
       if (!session.authenticated) {
         reauthPending=true;
+        if (publishedBrand) updateCmsBrand(publishedBrand);
         byId('workspace').hidden=byId('logout').hidden=true;
         byId('login').hidden=false;
         byId('login').elements.password.focus();
@@ -80,6 +82,7 @@ function showState(state) {
   byId('workspace').hidden = byId('logout').hidden = !state.authenticated;
   if (state.authenticated) {
     catalog=state.catalog; revision=state.revision; dirty=false;
+    publishedBrand={...catalog.settings.branding};
     load(catalog.stations[0]); publication();
     showManagementView();
   }
@@ -571,6 +574,7 @@ byId('publish').onclick=async()=>{
     const result=await request('publish',{revision,catalog});
     invalidateSeoAudit();
     revision=result.revision; catalog=result.catalog; dirty=false;
+    publishedBrand={...catalog.settings.branding};
     load(catalog.stations.find(s=>s.id===id) || catalog.stations[0]);
     message('Gepubliceerd. Luisteraars zien de wijzigingen zodra zij de speler opnieuw openen.');
     if (!byId('historyPanel').hidden) void refreshHistory();
@@ -630,6 +634,7 @@ async function restoreVersion(sourceRevision) {
     const id=selected?.id;
     invalidateSeoAudit();
     revision=result.revision; catalog=result.catalog; dirty=false;
+    publishedBrand={...catalog.settings.branding};
     load(catalog.stations.find(s=>s.id===id) || catalog.stations[0]);
     message('Versie '+sourceRevision+' hersteld als nieuwe publicatie '+revision+'.');
     void refreshHistory();
@@ -812,6 +817,8 @@ byId('login').onsubmit=async e=>{
   const otp=e.target.elements.otp;
   try { const state=await request('login',{password:pwd.value,...(otp.disabled?{}:{otp:otp.value})}); pwd.value=''; otp.value='';
     if (reauthPending && dirty && catalog) {
+      publishedBrand={...state.catalog.settings.branding};
+      updateCmsBrand(catalog.settings.branding);
       csrf=state.csrf; byId('login').hidden=true;
       byId('workspace').hidden=byId('logout').hidden=false;
       message('Opnieuw ingelogd. Je concept staat klaar om te publiceren.');

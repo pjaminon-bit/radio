@@ -9,12 +9,33 @@ header('Referrer-Policy: no-referrer');
 header('X-Content-Type-Options: nosniff');
 header('X-Frame-Options: DENY');
 header('X-Robots-Tag: noindex, nofollow');
+// Render only the published public brand before authentication. Do not start
+// a session, migrate the catalog, or expose catalog contents to this page.
+$cmsBrand=radioBrand([]);
+try {
+    require_once '/opt/radio/storage.php';
+    $published=json_decode(file_get_contents('/opt/radio/defaults.json'),true,64,JSON_THROW_ON_ERROR);
+    if (is_file(CATALOG_DB)) {
+        $db=new PDO('sqlite:'.CATALOG_DB,null,null,[
+            PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,
+            PDO::SQLITE_ATTR_OPEN_FLAGS=>PDO::SQLITE_OPEN_READONLY
+        ]);
+        $db->exec('PRAGMA busy_timeout=100');
+        $published=json_decode(currentCatalogRow($db)['data'],true,64,JSON_THROW_ON_ERROR);
+        unset($db);
+    }
+    $cmsBrand=radioBrand($published);
+} catch (Throwable $e) {
+    // A branding read failure must not block authentication.
+}
+$cmsIsRadioDirect=radioDirectIdentity($cmsBrand);
+$cmsName=$cmsBrand['name']==='radio.'?'RADIO':$cmsBrand['name'];
 ?>
 <!doctype html>
-<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>RADIO · Beheer</title><link rel="stylesheet" href="beheer.css?v=<?=hash_file('sha256', __DIR__ . '/beheer.css')?>"><script src="beheer.js?v=<?=hash_file('sha256', __DIR__ . '/beheer.js')?>" defer></script></head>
+<html lang="nl"<?=$cmsIsRadioDirect?' data-radio-brand="radiodirect"':''?>><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title><?=seoEscape($cmsBrand['name'])?> · Beheer</title><link rel="stylesheet" href="beheer.css?v=<?=hash_file('sha256', __DIR__ . '/beheer.css')?>"><script src="beheer.js?v=<?=hash_file('sha256', __DIR__ . '/beheer.js')?>" defer></script></head>
 <body><main>
-<header><div><a href="/">← Naar de speler</a><h1><span id="cmsBrandMark" hidden><?=radioDirectWordmark('light',true).radioDirectWordmark('dark',true)?></span><span id="cmsBrandName">RADIO</span> <span>Beheer</span></h1></div><button id="logout" hidden>Uitloggen</button></header>
+<header><div><a href="/">← Naar de speler</a><h1><span id="cmsBrandMark"<?=$cmsIsRadioDirect?'':' hidden'?>><?=radioDirectWordmark('light',true).radioDirectWordmark('dark',true)?></span><span id="cmsBrandName"<?=$cmsIsRadioDirect?' hidden':''?>><?=seoEscape($cmsName)?></span> <span>Beheer</span></h1></div><button id="logout" hidden>Uitloggen</button></header>
 <p id="status" role="status" aria-live="polite">Beheer laden…</p>
 <form id="login" method="post" hidden><label>Beheerwachtwoord<input name="password" type="password" autocomplete="current-password" maxlength="256" required></label><label id="loginOtp" hidden>Authenticatiecode<input name="otp" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" disabled><small>Gebruik een nieuwe zescijferige code uit je authenticator.</small></label><button class="primary">Inloggen</button></form>
 <div id="workspace" hidden>

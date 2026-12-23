@@ -453,6 +453,19 @@ assert saved["catalog"]["settings"]["branding"]["indexable"] is True
 status, robots, html = public_response("/", "radio.holox.nl")
 assert status == 200 and robots == "noindex, follow"
 assert '<html lang="nl" data-radio-brand="radiodirect">' in html
+
+# Fresh unauthenticated CMS HTML must use the published brand before JS or login.
+status, robots, login_html = public_response("/beheer/", "radio.holox.nl")
+assert status == 200 and robots == "noindex, nofollow"
+assert '<html lang="nl" data-radio-brand="radiodirect">' in login_html
+assert '<title>RadioDirect · Beheer</title>' in login_html
+assert '<span id="cmsBrandMark">' in login_html
+assert '<span id="cmsBrandName" hidden>RadioDirect</span>' in login_html
+assert '/beheer/assets/radio/radiodirect-v1/wordmark-light.svg' in login_html
+assert '/beheer/assets/radio/radiodirect-v1/wordmark-dark.svg' in login_html
+assert '<form id="login" method="post" hidden>' in login_html
+assert "catalog" not in Client().call()
+
 # The entire accessible logo is a fixed SVG image; no font-dependent lettering.
 import xml.etree.ElementTree as ET
 outlines = []
@@ -556,6 +569,14 @@ for icon in manifest["icons"]:
 # Restore the custom branding in this disposable database; previous identity still works.
 restored = admin.call("restore", {"revision": saved["revision"], "sourceRevision": revision})
 assert restored["catalog"] == state["catalog"]
+status, robots, login_html = public_response("/beheer/", "radio.holox.nl")
+assert status == 200 and robots == "noindex, nofollow"
+assert '<html lang="nl">' in login_html
+# The configured display name differs from appName and contains HTML-sensitive text.
+assert '<title>Radio &amp; Muziek &lt;test&gt; · Beheer</title>' in login_html
+assert '<span id="cmsBrandName">Radio &amp; Muziek &lt;test&gt;</span>' in login_html
+assert 'Radio & Muziek <test>' not in login_html
+assert '<span id="cmsBrandMark" hidden>' in login_html
 admin.call("logout")
 admin.call()
 admin.call("history", expected=401)

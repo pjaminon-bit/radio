@@ -46,9 +46,12 @@ const BASE = {
 // HTTPS loopback server with a separate in-memory API fixture per test.
 // Backend security is tested separately against the real PHP/SQLite HTTP
 // endpoint; no production URL or credential is used.
-async function fixture(page, {mfa=false}={}) {
+async function fixture(page, {mfa=false,branded=false}={}) {
+  const root=branded?new URL(process.env.RADIO_BRAND_TEST_URL || 'http://127.0.0.1:8083'):ROOT;
+  if(root.protocol!=='http:' || !['127.0.0.1','localhost','[::1]'].includes(root.hostname)) throw new Error('CMS fixture must use loopback');
   let authenticated=false, revision=1, csrf='fixture-csrf-1', expired=false;
   let catalog=structuredClone(BASE);
+  if(branded) catalog.settings.branding={name:'RadioDirect',logo:'/assets/radio/radiodirect-v1/mark.svg'};
   catalog.stations[1].name='Studio Brussel nieuw';
   const snapshots=new Map([[0,structuredClone(BASE)],[1,structuredClone(catalog)]]);
   const cache={revision:0,retention_days:30,max_mb:0,started:1700000000,last_cleanup:null,
@@ -85,7 +88,7 @@ async function fixture(page, {mfa=false}={}) {
         || /^\/beheer\/assets\/radio\/logos\/(?:themes\/)?[a-zA-Z0-9_-]+\.(?:png|svg)$/.test(url.pathname)
         || ['/beheer/assets/radio/radiodirect-v1/icon-192.png','/beheer/assets/radio/radiodirect-v1/wordmark-light.svg','/beheer/assets/radio/radiodirect-v1/wordmark-dark.svg'].includes(url.pathname);
       if(!allowed || request.method!=='GET') return reply({error:'Not found'},404);
-      const target = new URL(ROOT);
+      const target = new URL(root);
       target.pathname=url.pathname;
       target.search='';
       target.hash='';
@@ -188,6 +191,17 @@ async function fixture(page, {mfa=false}={}) {
   await expect(page.locator('link[href^="beheer.css"]')).toHaveAttribute('href', /^beheer\.css\?v=[a-f0-9]{64}$/);
   await expect(page.locator('#login')).toBeVisible();
   await expect(page.locator('#workspace')).toBeHidden();
+  if(branded) {
+    await expect(page.locator('html')).toHaveAttribute('data-radio-brand','radiodirect');
+    await expect(page.locator('#cmsBrandMark')).toBeVisible();
+    await expect(page.locator('#cmsBrandName')).toBeHidden();
+    for(const [scheme,bg,button] of [['light','rgb(245, 247, 250)','rgb(0, 105, 181)'],['dark','rgb(8, 21, 37)','rgb(0, 180, 255)']]){
+      await page.emulateMedia({colorScheme:scheme});
+      await expect(page.locator('body')).toHaveCSS('background-color',bg);
+      await expect(page.locator('#login button')).toHaveCSS('background-color',button);
+      await expect(page.locator('#cmsBrandMark img:visible')).toHaveAttribute('src','/beheer/assets/radio/radiodirect-v1/wordmark-'+scheme+'.svg');
+    }
+  }
   await page.locator('#login input[name=password]').fill('fixture-only-password');
   if(mfa) {
     await expect(page.locator('#login input[name=otp]')).toBeVisible();
@@ -396,6 +410,32 @@ test('CMS history restores only after confirmation and preserves a cancelled dra
   await page.setViewportSize({width:320,height:844});
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1)).toBe(true);
   await info.attach('cms-history-320',{body:await page.screenshot({fullPage:true,animations:'disabled'}),contentType:'image/png'});
+  expect(f.errors).toEqual([]);
+});
+
+test('CMS login always uses published RadioDirect identity, even after a draft preview',async({page})=>{
+  await page.setViewportSize({width:320,height:844});
+  const f=await fixture(page,{branded:true,mfa:true});
+  await expect(page.locator('html')).toHaveAttribute('data-radio-brand','radiodirect');
+  await page.getByRole('link',{name:'Merk en domein',exact:true}).click();
+  await page.getByText('Merk en publicatie',{exact:true}).click();
+  const name=page.locator('[data-brand-field="name"]');
+  await name.fill('Conceptmerk');
+  await expect(page.locator('#cmsBrandName')).toHaveText('Conceptmerk');
+  f.expire();
+  await page.locator('#publish').click();
+  await expect(page.locator('#login')).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('data-radio-brand','radiodirect');
+  await expect(page.locator('#cmsBrandMark')).toBeVisible();
+  await expect(page.locator('#login input[name=otp]')).toBeVisible();
+  await page.locator('#login input[name=password]').fill('fixture-only-password');
+  await page.locator('#login input[name=otp]').fill('123456');
+  await page.getByRole('button',{name:'Inloggen',exact:true}).click();
+  await expect(page.locator('#workspace')).toBeVisible();
+  await expect(name).toHaveValue('Conceptmerk');
+  await expect(page.locator('#cmsBrandName')).toHaveText('Conceptmerk');
+  await expect(page.locator('#publication')).toHaveText('Ongepubliceerde wijzigingen');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1)).toBe(true);
   expect(f.errors).toEqual([]);
 });
 
