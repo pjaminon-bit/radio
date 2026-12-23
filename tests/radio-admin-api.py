@@ -572,8 +572,10 @@ assert restored["catalog"] == state["catalog"]
 status, robots, login_html = public_response("/beheer/", "radio.holox.nl")
 assert status == 200 and robots == "noindex, nofollow"
 assert '<html lang="nl">' in login_html
-assert '<title>Mijn radio · Beheer</title>' in login_html
-assert '<span id="cmsBrandName">Mijn radio</span>' in login_html
+# The configured display name differs from appName and contains HTML-sensitive text.
+assert '<title>Radio &amp; Muziek &lt;test&gt; · Beheer</title>' in login_html
+assert '<span id="cmsBrandName">Radio &amp; Muziek &lt;test&gt;</span>' in login_html
+assert 'Radio & Muziek <test>' not in login_html
 assert '<span id="cmsBrandMark" hidden>' in login_html
 admin.call("logout")
 admin.call()
