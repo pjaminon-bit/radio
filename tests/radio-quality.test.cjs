@@ -146,3 +146,15 @@ test('workflow scopes the edge secret to the measurement step and preserves fail
   assert.match(workflow,/Save per-station report\n        if: always\(\) && !cancelled\(\) && hashFiles\('radio-quality\.json'\) != ''/);
   assert.match(workflow,/name: radio-quality-failure\n          path: radio-quality-failure\.json/);
 });
+
+test('edge diagnostic reports only fixed server categories, not arbitrary header values',()=>{
+  const {edgeDiagnostic,startupDiagnostic}=require('../scripts/radio-quality.cjs');
+  const edge=edgeDiagnostic({server:'cloudflare','cf-ray':'0123456789abcdef-AMS','cf-mitigated':'challenge','set-cookie':'secret'});
+  assert.deepEqual(edge,{server:'cloudflare',cfRay:'0123456789abcdef-AMS',edgeChallenge:true});
+  assert.deepEqual(edgeDiagnostic({server:'private-origin-secret','cf-ray':'secret'}),{server:'other'});
+  assert.deepEqual(edgeDiagnostic({server:'Traefik'}),{server:'traefik'});
+  assert.deepEqual(edgeDiagnostic({server:'Apache/2.4'}),{server:'apache'});
+  assert.deepEqual(edgeDiagnostic({server:'nginx'}),{server:'nginx'});
+  assert.deepEqual(edgeDiagnostic({}),{});
+  assert.deepEqual(startupDiagnostic('navigation',null,{code:'http_status',status:403},edge),{stage:'navigation',code:'http_status',status:403,...edge});
+});

@@ -24,6 +24,22 @@ try {
         if ($path==='/sitemap.xml') $pages+=seoStationPages($pages,$brand);
         elseif (str_starts_with($path,'/radio/')) $pages+=seoStationPages($pages,$brand,rtrim($path,'/'));
     }
+    // The known public www alias may reach this application through a separate
+    // reverse proxy. Consolidate only published public GET/HEAD routes; do not
+    // redirect the technical host, admin/API endpoints, or private fragments.
+    $publicPath=$path==='/'?'/':rtrim($path,'/');
+    $publicHost=parse_url($brand['publicOrigin'],PHP_URL_HOST);
+    $query=$_SERVER['QUERY_STRING'] ?? '';
+    if ($brand['indexable'] && validPublicOrigin($brand['publicOrigin']) &&
+        !str_starts_with($publicHost,'www.') &&
+        strtolower($_SERVER['HTTP_HOST'] ?? '')==='www.'.$publicHost &&
+        in_array($_SERVER['REQUEST_METHOD'] ?? '', ['GET','HEAD'],true) &&
+        ($_GET['radio-view'] ?? null)!=='1' &&
+        (isset($pages[$publicPath]) || in_array($path,['/robots.txt','/sitemap.xml'],true)) &&
+        !preg_match('/[\\x00-\\x20\\x7f]/',$query)) {
+        header('Location: '.$brand['publicOrigin'].$publicPath.($query===''?'':'?'.$query),true,301);
+        exit;
+    }
     if ($path!=='/' && str_ends_with($path,'/') && isset($pages[rtrim($path,'/')])) {
         $query=$_SERVER['QUERY_STRING'] ?? '';
         header('Location: '.rtrim($path,'/').($query===''?'':'?'.$query),true,301);

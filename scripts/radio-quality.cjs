@@ -34,7 +34,9 @@ function publicPageProblem(status,sameOrigin,edgeChallenge=false){
 // Allowlisted response metadata only; never retain headers, bodies or cookies.
 function edgeDiagnostic(headers={}){
   const ray=headers['cf-ray'];
-  return {...(typeof ray==='string'&&/^[a-f0-9]{16,32}(?:-[A-Z]{3})?$/i.test(ray)?{cfRay:ray}:{}),
+  const server=String(headers.server||'').toLowerCase();
+  const serverCategory=/cloudflare/.test(server)?'cloudflare':/traefik/.test(server)?'traefik':/apache/.test(server)?'apache':/nginx/.test(server)?'nginx':server?'other':'unknown';
+  return {...(server?{server:serverCategory}:{}),...(typeof ray==='string'&&/^[a-f0-9]{16,32}(?:-[A-Z]{3})?$/i.test(ray)?{cfRay:ray}:{}),
     ...(headers['cf-mitigated']==='challenge'?{edgeChallenge:true}:{})};
 }
 function monitorCookie(token){
