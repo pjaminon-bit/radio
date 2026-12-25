@@ -341,6 +341,27 @@ def public_response(path, host, forwarded=None):
     return result
 
 origin="https://radio.example.test"
+# The public www alias must consolidate to the configured HTTPS origin.
+# The canonical target is never derived from Host or X-Forwarded-Host.
+for method, path, target in [
+    ("GET", "/", "/"), ("HEAD", "/", "/"),
+    ("GET", "/nederlandse-radio", "/nederlandse-radio"),
+    ("GET", "/radio/538/?utm_source=test", "/radio/538?utm_source=test"),
+    ("GET", "/robots.txt", "/robots.txt"), ("GET", "/sitemap.xml", "/sitemap.xml"),
+    ("GET", "/over", "/over"),
+]:
+    conn = http.client.HTTPConnection("127.0.0.1",8082,timeout=20)
+    conn.request(method,path,headers={"Host":"www.radio.example.test","X-Forwarded-Host":"attacker.example"})
+    response=conn.getresponse()
+    assert response.status==301 and response.getheader("Location")==origin+target, (method,path,response.status)
+    response.read()
+    conn.close()
+status, robots, _ = public_response("/radio/538?radio-view=1","www.radio.example.test")
+assert status==200 and robots=="noindex, follow"
+status, robots, _ = public_response("/radio/nonexistent-station","www.radio.example.test")
+assert status==404 and robots=="noindex"
+status, robots, _ = public_response("/","attacker.example","www.radio.example.test")
+assert status==200 and robots=="noindex, follow"
 status, robots, html=public_response("/", "radio.example.test")
 assert status==200 and robots is None
 assert '<meta name="google-site-verification" content="test-google-token_123">' in html

@@ -119,3 +119,12 @@ test('monitor issue state rejects unrelated issues and non-allowlisted findings'
   assert.throws(()=>readIncident('stations',{...issue,user:{login:'someone'}}));
   assert.throws(()=>readIncident('stations',{...issue,body:body.replace('["kink:stream"]','["https://private.invalid:stream"]')}));
 });
+
+test('blocked navigation logs only bounded proxy evidence, never arbitrary headers',()=>{
+  const {responseEvidence,startupDiagnostic}=require('../scripts/radio-quality.cjs');
+  const evidence=responseEvidence({'server':'cloudflare','cf-ray':'0123456789abcdef-AMS','cf-mitigated':'challenge','set-cookie':'secret'});
+  assert.deepEqual(evidence,{server:'cloudflare',cloudflareRayPresent:true,cloudflareChallenge:true});
+  assert.deepEqual(responseEvidence({server:'private-origin-secret','cf-ray':'secret'}),{server:'other',cloudflareRayPresent:false,cloudflareChallenge:false});
+  assert.deepEqual(responseEvidence({}),{server:'unknown',cloudflareRayPresent:false,cloudflareChallenge:false});
+  assert.deepEqual(startupDiagnostic('navigation',null,{code:'http_status',status:403,evidence}),{stage:'navigation',code:'http_status',status:403,evidence});
+});

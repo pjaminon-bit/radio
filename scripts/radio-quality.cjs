@@ -30,8 +30,18 @@ function publicPageProblem(status,sameOrigin){
   if(status<200||status>=300)return {code:'http_status',status,retry:[502,503,504].includes(status)};
   return null;
 }
+function responseEvidence(headers={}){
+  // Report only bounded, fixed categories. Never log response bodies, cookies,
+  // URLs, arbitrary header values or user identifiers.
+  const server=String(headers.server||'').toLowerCase();
+  return {
+    server: /cloudflare/.test(server)?'cloudflare':/traefik/.test(server)?'traefik':/apache/.test(server)?'apache':/nginx/.test(server)?'nginx':server?'other':'unknown',
+    cloudflareRayPresent: /^[0-9a-f]{16,32}-[A-Z]{3}$/i.test(String(headers['cf-ray']||'')),
+    cloudflareChallenge: headers['cf-mitigated']==='challenge'
+  };
+}
 function startupDiagnostic(stage,error,problem=null){
-  return problem?{stage,code:problem.code,status:problem.status}:
+  return problem?{stage,code:problem.code,status:problem.status,...(problem.evidence?{evidence:problem.evidence}:{})}:
     {stage,code:error?.name==='TimeoutError'?'timeout':'error'};
 }
 function auditPageReady(){
@@ -157,6 +167,7 @@ async function main(){
         const response=await page.goto(ROOT,{waitUntil:'domcontentloaded',timeout:30000});
         problem=publicPageProblem(response?.status()??null,new URL(page.url()).origin===new URL(ROOT).origin);
         if(!problem)break;
+        if(response)problem.evidence=responseEvidence(response.headers());
         if(!problem.retry||attempt===1)throw new Error('Public player unavailable');
         // A deployment may briefly return 502/503/504. Retry once, never
         // change host, disguise the browser, or retry access denials.
@@ -227,4 +238,4 @@ async function main(){
   }finally{if(browser)await browser.close();}
 }
 if(require.main===module)main().catch(error=>{console.error('Live audit could not complete:',error.name);process.exitCode=2;});
-module.exports={summarize,needsRetry,mergeObservations,safeCell,artworkSample,publicPageProblem,startupDiagnostic,auditPageReady,readPublicCatalog};
+module.exports={summarize,needsRetry,mergeObservations,safeCell,artworkSample,publicPageProblem,startupDiagnostic,auditPageReady,readPublicCatalog,responseEvidence};
