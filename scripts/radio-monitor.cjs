@@ -13,7 +13,7 @@ const REPO='pjaminon-bit/radio';
 const sorted=values=>[...new Set(values)].sort();
 function buildSignal(report,diagnostic=null){
   const result={schema:1,infrastructure:'incomplete',stationCount:0,findings:[],observed:[]};
-  if(diagnostic?.stage==='navigation'&&diagnostic.code==='http_status'&&[401,403,429].includes(diagnostic.status)){
+  if(diagnostic?.stage==='navigation'&&((diagnostic.code==='http_status'&&[401,403,429].includes(diagnostic.status))||diagnostic.code==='edge_challenge')){
     result.infrastructure='blocked';
     result.httpStatus=diagnostic.status;
   }

@@ -24,14 +24,27 @@ function artworkSample(ids,now=Date.now()){
 }
 function safeCell(value){return String(value).replace(/\|/g,'/').replace(/[<>\r\n]+/g,' ').replace(/\s+/g,' ').trim().slice(0,160);}
 
-function publicPageProblem(status,sameOrigin){
+function publicPageProblem(status,sameOrigin,edgeChallenge=false){
   if(!sameOrigin)return {code:'unexpected_origin',status,retry:false};
   if(status===null)return {code:'missing_response',status:null,retry:false};
   if(status<200||status>=300)return {code:'http_status',status,retry:[502,503,504].includes(status)};
+  if(edgeChallenge)return {code:'edge_challenge',status,retry:false};
   return null;
 }
-function startupDiagnostic(stage,error,problem=null){
-  return problem?{stage,code:problem.code,status:problem.status}:
+// Allowlisted response metadata only; never retain headers, bodies or cookies.
+function edgeDiagnostic(headers={}){
+  const ray=headers['cf-ray'];
+  return {...(typeof ray==='string'&&/^[a-f0-9]{16,32}(?:-[A-Z]{3})?$/i.test(ray)?{cfRay:ray}:{}),
+    ...(headers['cf-mitigated']==='challenge'?{edgeChallenge:true}:{})};
+}
+function monitorCookie(token){
+  if(token===undefined||token==='')return null;
+  if(typeof token!=='string'||!/^[a-f0-9]{64}$/.test(token))throw new Error('Invalid monitoring credential');
+  // URL creates a host-only cookie. Never attach credentials to global headers.
+  return {name:'__Host-rd-monitor',value:token,url:ROOT,httpOnly:true,secure:true,sameSite:'Strict'};
+}
+function startupDiagnostic(stage,error,problem=null,edge={}){
+  return problem?{stage,code:problem.code,status:problem.status,...edge}:
     {stage,code:error?.name==='TimeoutError'?'timeout':'error'};
 }
 function auditPageReady(){
@@ -45,7 +58,7 @@ function readPublicCatalog(){
 }
 
 // Use the public player's actual provider parsers; never select a station,
-// record audio, or modify the catalog. Browser context has no credentials.
+// record audio, or modify the catalog. No CMS/provider credentials are used.
 async function observeStation({id,checkArtwork}){
   const station=stations.find(s=>s.id===id);
   if(!station)throw new Error('Station disappeared');
@@ -144,25 +157,31 @@ async function observeStation({id,checkArtwork}){
 }
 async function main(){
   const {chromium}=require('@playwright/test');
-  let browser,stage='browser-launch',problem=null;
+  let browser,stage='monitor-config',problem=null,edge={};
   try{
+    const token=process.env.RADIO_QUALITY_EDGE_TOKEN;
+    delete process.env.RADIO_QUALITY_EDGE_TOKEN;
+    const cookie=monitorCookie(token);
+    stage='browser-launch';
     browser=await chromium.launch({args:['--autoplay-policy=no-user-gesture-required']});
     async function openPage(){
       stage='browser-context';
       const context=await browser.newContext({serviceWorkers:'block',reducedMotion:'reduce'});
+      if(cookie)await context.addCookies([cookie]);
       await context.addInitScript(()=>{try{localStorage.setItem('radio-analytics-opt-out','1');}catch{}});
       const page=await context.newPage();
       stage='navigation';
       for(let attempt=0;attempt<2;attempt++){
         const response=await page.goto(ROOT,{waitUntil:'domcontentloaded',timeout:30000});
-        problem=publicPageProblem(response?.status()??null,new URL(page.url()).origin===new URL(ROOT).origin);
-        if(!problem)break;
+        edge=edgeDiagnostic(response?.headers()||{});
+        problem=publicPageProblem(response?.status()??null,new URL(page.url()).origin===new URL(ROOT).origin,edge.edgeChallenge===true);
+        if(!problem){edge={};break;}
         if(!problem.retry||attempt===1)throw new Error('Public player unavailable');
         // A deployment may briefly return 502/503/504. Retry once, never
         // change host, disguise the browser, or retry access denials.
-        console.log('AUDIT_STARTUP_RETRY '+JSON.stringify(startupDiagnostic(stage,null,problem)));
+        console.log('AUDIT_STARTUP_RETRY '+JSON.stringify(startupDiagnostic(stage,null,problem,edge)));
         await new Promise(resolve=>setTimeout(resolve,15000));
-        problem=null;
+        problem=null;edge={};
       }
       stage='player-ready';
       await page.waitForFunction(auditPageReady,{}, {timeout:20000});
@@ -218,7 +237,7 @@ async function main(){
     if(stats.incomplete)process.exitCode=2; // Incomplete runner observation, not a station outage.
     else if(stats.alerts)process.exitCode=1; // Only the independent diagnostics workflow.
   }catch(error){
-    const diagnostic=startupDiagnostic(stage,error,problem);
+    const diagnostic=startupDiagnostic(stage,error,problem,edge);
     console.error('AUDIT_FAILURE '+JSON.stringify(diagnostic));
     await fs.writeFile('radio-quality-failure.json',JSON.stringify(diagnostic));
     if(process.env.GITHUB_STEP_SUMMARY)await fs.appendFile(process.env.GITHUB_STEP_SUMMARY,
@@ -227,4 +246,4 @@ async function main(){
   }finally{if(browser)await browser.close();}
 }
 if(require.main===module)main().catch(error=>{console.error('Live audit could not complete:',error.name);process.exitCode=2;});
-module.exports={summarize,needsRetry,mergeObservations,safeCell,artworkSample,publicPageProblem,startupDiagnostic,auditPageReady,readPublicCatalog};
+module.exports={summarize,needsRetry,mergeObservations,safeCell,artworkSample,publicPageProblem,startupDiagnostic,edgeDiagnostic,monitorCookie,auditPageReady,readPublicCatalog};

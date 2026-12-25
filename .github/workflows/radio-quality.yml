@@ -30,19 +30,29 @@ jobs:
       - run: npm install --no-package-lock --ignore-scripts --no-audit --no-fund
       - run: npx playwright install --with-deps chromium
       - name: Observe live catalog (read-only)
+        env:
+          RADIO_QUALITY_EDGE_TOKEN: ${{ github.repository == 'pjaminon-bit/radio' && github.ref == 'refs/heads/main' && secrets.RADIO_QUALITY_EDGE_TOKEN || '' }}
         run: node scripts/radio-quality.cjs
       - name: Explain missing measurement report
         if: always()
         run: |
           if [ ! -s radio-quality.json ]; then
-            printf '%s\n' '## Meting niet voltooid' 'Geen zenderrapport beschikbaar. Controleer de runner- en setupstappen; dit bewijst geen zenderstoring.' >> "$GITHUB_STEP_SUMMARY"
+            printf '%s\n' '## Meting niet voltooid' 'Geen zenderrapport beschikbaar. Raadpleeg de meetdiagnose (indien aanwezig) en runnerlogs; dit bewijst geen zenderstoring.' >> "$GITHUB_STEP_SUMMARY"
           fi
       - name: Save per-station report
-        if: always()
+        if: always() && !cancelled() && hashFiles('radio-quality.json') != ''
         uses: actions/upload-artifact@v7
         with:
           name: radio-quality
           path: radio-quality.json
+          if-no-files-found: error
+          retention-days: 30
+      - name: Save measurement failure diagnostic
+        if: always() && !cancelled() && hashFiles('radio-quality-failure.json') != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: radio-quality-failure
+          path: radio-quality-failure.json
           if-no-files-found: error
           retention-days: 30
       - name: Classify operational signal

@@ -16,6 +16,27 @@ Standaard alleen rapporten. De repository is publiek. Schakel publieke GitHub-in
 - Alleen exact herkenbare eigen bot-issues worden aangepast; bij dubbele of beschadigde state stopt de job in plaats van andere issues te overschrijven. Niet handmatig de machine-state in de issueomschrijving wijzigen. Zet de variabele uit voor deactivering; bestaande issues worden niet automatisch verwijderd.
 - Na activatie: verifieer op een echte ronde de issuecreatie, herhaalde status zonder nieuwe reactie en een werkelijk herstelde meting. Testgevallen in CI gebruiken uitsluitend fixtures; geen kunstmatige productie-incidenten. 7A is nog geblokkeerd door runner-HTTP 403; eerst Cloudflare Security Events beoordelen, geen bypass.
 
+## Runner-toegang via Cloudflare (optioneel, standaard uit)
+
+De meetrondes #9–#13 (24–25 december 2026) kregen HTTP 403 bij de eerste navigatie, vóór de eerste zender. De oorzaak aan edge/origin moet worden bevestigd. Een Ray ID toont dat Cloudflare het antwoord verwerkt, niet dat Cloudflare de blokkade veroorzaakte. Nieuwe rondes bewaren een afzonderlijk `radio-quality-failure` artifact met beperkte diagnose (status, fase, eventueel gevalideerde CF-Ray en challenge-indicator). Een ontbrekend zenderrapport geeft geen tweede uploadfout; de werkelijke meetfout blijft rood.
+
+1. Na groene CI: merge de PR. Start een ronde op main. Zoek tijdstip en eventuele CF-Ray uit de Summary/het failure-artifact in Cloudflare Security Events voor radiodirect.nl. Controleer bij geen passend event ook originlogs. Geen uitzondering totdat de blokkerende regel is geïdentificeerd.
+2. Als een specifieke custom rule, Super Bot Fight Mode of managed rule legitieme monitoring tegenhoudt, genereer lokaal met `openssl rand -hex 32` een unieke geheime waarde. Sla die op in GitHub → Settings → Secrets and variables → Actions → New repository secret, naam `RADIO_QUALITY_EDGE_TOKEN`. Geen waarde in Git, variabelen, screenshots, chats of logs. Gebruik uitsluitend dezelfde waarde in de afgebakende Cloudflare-regel. De runner gebruikt een Secure, HttpOnly, SameSite=Strict, host-only cookie op https://radiodirect.nl/. Geen globale headers, CMS- of Cloudflare-API-rechten. Zonder secret blijft de anonieme openbare controle intact.
+3. Definieer onderstaande match in de Cloudflare expression editor (vervang uitsluitend de placeholder). Voeg indien nodig een exact geïdentificeerd publiek leespad toe na controle; nooit een algemene host-exceptie:
+
+```
+(http.host eq "radiodirect.nl"
+ and http.request.method in {"GET" "HEAD"}
+ and (http.request.uri.path in {"/" "/radio.html" "/radio-manifest.json" "/radio-version.json" "/be-nowplaying.php" "/radio-artwork.php" "/radio-artwork-image.php" "/android-chrome-192x192.png" "/android-chrome-512x512.png" "/apple-touch-icon.png"}
+      or starts_with(http.request.uri.path, "/assets/radio/"))
+ and http.cookie contains "__Host-rd-monitor=REPLACE_WITH_64_HEX_SECRET")
+```
+
+Op Pro of hoger kan de laatste voorwaarde exact worden gemaakt met `any(http.request.cookies["__Host-rd-monitor"][*] == "REPLACE_WITH_64_HEX_SECRET")`. Gebruik voor een eigen blokkeerregel uitsluitend een uitzondering op die regel (bestaande expressie AND NOT bovenstaande match). Voor Super Bot Fight Mode of een specifiek managed-rule-ID: gebruik uitsluitend die skip-optie, met logging aan. Geen skip van alle custom/managed rules of rate limits. Alle beheer-/CMS-paden, POST-verzoeken, andere hosts, onbevoegde bezoekers en originbeveiliging blijven uitgesloten.
+
+4. Als de blokkade van het gratis Bot Fight Mode komt, werkt een WAF-Skip niet. Laat de beveiliging intact en beoordeel een afzonderlijke geautoriseerde monitoringarchitectuur of Super Bot Fight Mode; geen IP-range van GitHub breed allowlisten. Als de origin blokkeert: herstel de betreffende originregel, niet de edge. Zie https://developers.cloudflare.com/bots/get-started/bot-fight-mode/ en https://developers.cloudflare.com/waf/custom-rules/skip/options/.
+5. Start na configuratie Actions → RadioDirect zenderkwaliteit → Run workflow op main. Controleer dat de navigatie slaagt, het rapport rijen voor werkelijke zenders bevat en eventuele zenderafwijkingen onafhankelijk beoordeeld worden. Controleer ook een normale anonieme browser en beheer-authenticatie. Een geautoriseerde run is geen onafhankelijke anonieme uptimecheck. Rollback: verwijder eerst de Cloudflare-uitzondering en daarna het GitHub-secret; draai een anonieme ronde. Roteer de waarde bij vermoeden van blootstelling. Geen productie- of edgewijziging door de PR zelf.
+
 ## Incidentprocedure
 1. Vergelijk bij een meetprobleem de onafhankelijke uptimebron met GitHub. Kijk bij HTTP 403 naar de edge-/originlogs, bij ontbrekend rapport naar setup/joblog, bij achterstallige planning naar Actions. Geen zenderstoring afleiden uit deze gevallen.
 2. Bij een herhaalde zenderafwijking: inspecteer report, veld en hercontrole; verifieer met een echte browser en/of provider voordat catalogus of provider gewijzigd wordt. Houd regionale en apparaatbeperkingen apart.

@@ -119,3 +119,30 @@ test('monitor issue state rejects unrelated issues and non-allowlisted findings'
   assert.throws(()=>readIncident('stations',{...issue,user:{login:'someone'}}));
   assert.throws(()=>readIncident('stations',{...issue,body:body.replace('["kink:stream"]','["https://private.invalid:stream"]')}));
 });
+
+test('optional edge credential is host-only, secure and rejects malformed values',()=>{
+  const {monitorCookie}=require('../scripts/radio-quality.cjs');
+  assert.equal(monitorCookie(undefined),null);
+  assert.equal(monitorCookie(''),null);
+  const token='a'.repeat(64);
+  assert.deepEqual(monitorCookie(token),{name:'__Host-rd-monitor',value:token,url:'https://radiodirect.nl/',httpOnly:true,secure:true,sameSite:'Strict'});
+  assert.throws(()=>monitorCookie('invalid'),/Invalid monitoring credential/);
+  assert.throws(()=>monitorCookie(token+';other=1'),/Invalid monitoring credential/);
+});
+test('edge evidence records only validated Ray ID and challenge flag',()=>{
+  const {edgeDiagnostic,publicPageProblem,startupDiagnostic}=require('../scripts/radio-quality.cjs');
+  const edge=edgeDiagnostic({'cf-ray':'1234567890abcdef-AMS','cf-mitigated':'challenge','set-cookie':'private','authorization':'private'});
+  assert.deepEqual(edge,{cfRay:'1234567890abcdef-AMS',edgeChallenge:true});
+  assert.deepEqual(edgeDiagnostic({'cf-ray':'secret text','cf-mitigated':'other','cookie':'private'}),{});
+  const problem=publicPageProblem(403,true,true);
+  assert.deepEqual(startupDiagnostic('navigation',null,problem,edge),{stage:'navigation',code:'http_status',status:403,...edge});
+  assert.deepEqual(publicPageProblem(200,true,true),{code:'edge_challenge',status:200,retry:false});
+  assert.equal(require('../scripts/radio-monitor.cjs').buildSignal(null,{stage:'navigation',code:'edge_challenge',status:200}).infrastructure,'blocked');
+});
+test('workflow scopes the edge secret to the measurement step and preserves failure diagnostics',()=>{
+  const workflow=require('node:fs').readFileSync(require('node:path').join(__dirname,'../.github/workflows/radio-quality.yml'),'utf8');
+  assert.match(workflow,/Observe live catalog \(read-only\)\n        env:\n          RADIO_QUALITY_EDGE_TOKEN: .*github\.ref == 'refs\/heads\/main'.*secrets\.RADIO_QUALITY_EDGE_TOKEN/);
+  assert.equal((workflow.match(/secrets\.RADIO_QUALITY_EDGE_TOKEN/g)||[]).length,1);
+  assert.match(workflow,/Save per-station report\n        if: always\(\) && !cancelled\(\) && hashFiles\('radio-quality\.json'\) != ''/);
+  assert.match(workflow,/name: radio-quality-failure\n          path: radio-quality-failure\.json/);
+});
