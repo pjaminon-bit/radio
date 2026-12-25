@@ -1,6 +1,13 @@
 # RadioDirect – centrale projectstatus
 
-Bijgewerkt: 22 december 2026. Productie: https://radiodirect.nl. Repository: pjaminon-bit/radio.
+Bijgewerkt: 25 december 2026. Productie: https://radiodirect.nl. Repository: pjaminon-bit/radio.
+
+## Herstel runner-toegang (25 december 2026)
+
+- Actuele main 9c9391a9b00c37e4e5138d108895e5412084bb98 (merge PR #141); reguliere main-run 51452457712 geslaagd volgens GitHub. Quality-rondes [#9](https://github.com/pjaminon-bit/radio/actions/runs/51473571593), [#10](https://github.com/pjaminon-bit/radio/actions/runs/51550749929), [#11](https://github.com/pjaminon-bit/radio/actions/runs/51657755099), [#12](https://github.com/pjaminon-bit/radio/actions/runs/51693331533) en [#13](https://github.com/pjaminon-bit/radio/actions/runs/51760967313) loggen identiek HTTP 403 bij navigatie, 0 gemeten zenders; setup slaagt. De oorzaak aan edge/origin is niet bewezen. #13 uploadt wel het operationele signaal.
+- PR-scope: optionele host-only monitorcookie uit een main-only Actions-secret, beperkte edge-diagnostiek, apart failure-artifact, geen secundaire uploadfout bij afwezig rapport; exitcodes, planning, incidentsemantiek en stationobservaties blijven intact. Geen wijziging in publieke layout, speler, CMS, origin, catalogus of productiegegevens.
+- Projectskill radio-design/quality-gate en relevante ECC coding/TDD/security/search-first/verification geraadpleegd; Cloudflare officiële docs voor gerichte uitzonderingen en Bot Fight Mode. Gerichte regressietests toegevoegd; volledige CI op actuele PR-head en live acceptatie nog niet bevestigd bij opstellen. Geen lokale volledige checkout/CI. Geen bestaande tests verwijderd.
+- Status 7A blijft geblokkeerd totdat de Cloudflare-/originregel is geïdentificeerd, de beperkte operatorconfiguratie uit [MONITORING.md](MONITORING.md) is toegepast en een echte volledige meting is beoordeeld. Geen automatisch mergeadvies, geen claim van geactiveerde toegang.
 
 ## Afsluiting ontwikkeltraject
 
