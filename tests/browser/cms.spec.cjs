@@ -478,6 +478,36 @@ test('CMS global Christmas toggle publishes independently of theme preference',a
   expect(f.errors).toEqual([]);
 });
 
+
+test('CMS schedules Christmas, rejects reversed dates and retains manual override',async({page})=>{
+  const f=await fixture(page);
+  await page.getByRole('link',{name:'Spelerinstellingen',exact:true}).click();
+  await expect(page.locator('#christmasScheduleEnabled')).not.toBeChecked();
+  await expect(page.locator('#christmasScheduleDates')).toBeHidden();
+  await page.locator('#christmasScheduleEnabled').check();
+  await expect(page.locator('#christmasScheduleDates')).toBeVisible();
+  await page.locator('#christmasScheduleStart').fill('2027-11-15');
+  await page.locator('#christmasScheduleEnd').fill('2027-11-14');
+  await page.locator('#publish').click();
+  await expect(page.locator('#status')).toContainText('geldige begin- en einddatums');
+  expect(f.actions.filter(a=>a==='publish')).toHaveLength(0);
+  await page.locator('#christmasScheduleEnd').fill('2028-01-06');
+  await page.locator('#christmasEnabled').uncheck();
+  await expect(page.locator('#christmasScheduleStatus')).toContainText('Uitgeschakeld');
+  await page.locator('#publish').click();
+  await expect(page.locator('#publication')).toHaveText('Gepubliceerde versie 2');
+  await expect(page.locator('#christmasScheduleStart')).toHaveValue('2027-11-15');
+  await expect(page.locator('#christmasScheduleEnd')).toHaveValue('2028-01-06');
+  await expect(page.locator('#christmasScheduleEnabled')).toBeChecked();
+  await expect(page.locator('#christmasEnabled')).not.toBeChecked();
+  await page.locator('#christmasScheduleEnabled').uncheck();
+  await expect(page.locator('#christmasScheduleDates')).toBeHidden();
+  await page.locator('#publish').click();
+  await expect(page.locator('#publication')).toHaveText('Gepubliceerde versie 3');
+  await expect(page.locator('#christmasEnabled')).not.toBeChecked();
+  expect(f.errors).toEqual([]);
+});
+
 test('CMS SEO text is published and retained across station changes',async({page})=>{
   const f=await fixture(page);
   await page.getByRole('link',{name:'SEO',exact:true}).click();

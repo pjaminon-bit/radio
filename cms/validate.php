@@ -77,13 +77,17 @@ function validateCatalog(mixed $catalog): array {
         if (empty($s['hidden']) && empty($s['christmas'])) $visible[$id] = true;
     }
     unset($s);
-    check(is_array($settings) && !array_diff(array_keys($settings), ['defaultStation','showThemes','disabledMenu','christmasEnabled','seo','branding']) && is_string($settings['defaultStation'] ?? null) && isset($visible[$settings['defaultStation']]), 'Kies een zichtbare standaardzender die geen kerstzender is.');
+    check(is_array($settings) && !array_diff(array_keys($settings), ['defaultStation','showThemes','disabledMenu','christmasEnabled','christmasSchedule','seo','branding']) && is_string($settings['defaultStation'] ?? null) && isset($visible[$settings['defaultStation']]), 'Kies een zichtbare standaardzender die geen kerstzender is.');
     check(is_bool($settings['showThemes'] ?? null), 'Kies of themakanalen standaard zichtbaar zijn.');
     check(!array_key_exists('christmasEnabled',$settings) || is_bool($settings['christmasEnabled']), 'Ongeldige globale kerstinstelling.');
     // Older restored catalogues remain exact except for this explicit off
     // value. This prevents a restore from silently reimporting new channels.
     $result = ['defaultStation'=>$settings['defaultStation'], 'showThemes'=>$settings['showThemes'],
         'christmasEnabled'=>$settings['christmasEnabled'] ?? false];
+    if (array_key_exists('christmasSchedule',$settings)) {
+        check(radioValidChristmasSchedule($settings['christmasSchedule']), 'Kies geldige begin- en einddatums voor kerst (einddatum niet vóór begindatum).');
+        $result['christmasSchedule']=$settings['christmasSchedule'];
+    }
     if (array_key_exists('disabledMenu', $settings)) {
         $keys = ['order','dark','themes','track','program','services','art','artist','mini','sleep','animations','install'];
         $disabled = $settings['disabledMenu'];

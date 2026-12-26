@@ -8,6 +8,35 @@ function expect(bool $condition, string $message): void {
 }
 expect(!is_file(CATALOG_DB),'Use an empty test database');
 $seed=readCatalog()['catalog'];
+$window=['start'=>'2026-11-15','end'=>'2027-01-06'];
+$planned=$seed;
+$planned['settings']['christmasSchedule']=$window;
+expect(validateCatalog($planned)===$planned,'Schedule round-trip');
+foreach ([
+    ['2026-11-14T22:59:59Z',false],
+    ['2026-11-14T23:00:00Z',true],
+    ['2027-01-06T22:59:59Z',true],
+    ['2027-01-06T23:00:00Z',false],
+    ['2027-11-20T12:00:00Z',false]
+] as [$instant,$expected]) {
+    $clock=new DateTimeImmutable($instant);
+    expect(radioChristmasAvailable($planned['settings'],$clock)===$expected,'Local boundary '.$instant);
+    $categories=seoPages($planned,$clock);
+    $pages=$categories+seoStationPages($categories,radioBrand($planned));
+    expect(isset($pages['/kerstradio'],$pages['/radio/qchristmas'])===$expected,'SEO routes agree '.$instant);
+    expect(str_contains(seoSitemap($pages,radioBrand($planned)),'/radio/qchristmas')===$expected,'Sitemap agrees '.$instant);
+}
+$summer=['christmasEnabled'=>true,'christmasSchedule'=>['start'=>'2027-07-01','end'=>'2027-07-01']];
+expect(radioChristmasAvailable($summer,new DateTimeImmutable('2027-06-30T22:00:00Z')),'DST and one-day period');
+expect(!radioChristmasAvailable($summer,new DateTimeImmutable('2027-07-01T22:00:00Z')),'DST exclusive next midnight');
+expect(!radioChristmasAvailable(['christmasEnabled'=>false,'christmasSchedule'=>$window],new DateTimeImmutable('2026-12-25T12:00:00Z')),'Manual off overrides plan');
+expect(radioChristmasAvailable($seed['settings']),'Legacy manual on unchanged');
+foreach ([null,[],['start'=>'2026-02-29','end'=>'2027-01-06'],['start'=>'2027-01-07','end'=>'2027-01-06'],['start'=>'2026-11-15','end'=>'2027-01-06','extra'=>true],['start'=>1,'end'=>'2027-01-06'],['start'=>'2026-11-15T00:00:00','end'=>'2027-01-06']] as $invalid) {
+    $bad=$seed;$bad['settings']['christmasSchedule']=$invalid;
+    try {validateCatalog($bad);throw new RuntimeException('Invalid Christmas schedule accepted');}
+    catch (InvalidArgumentException $e) {}
+    expect(!radioChristmasAvailable($bad['settings']),'Invalid schedule fails closed');
+}
 $legacy=$seed;
 $legacy['stations']=array_values(array_filter($seed['stations'],fn($s)=>empty($s['christmas'])));
 $legacy['stations'][0]['name']='Eigen NPO naam';
@@ -37,11 +66,23 @@ $off=$back['catalog'];
 $off['settings']['christmasEnabled']=false;
 expect(publish(validateCatalog($off),10),'Disable Christmas globally');
 expect(readCatalog()['catalog']===$off,'Global off retains CMS stations');
+// Publish a future schedule; public view resolves to off while CMS retains
+// the enabled flag, future dates, and all six seasonal entries.
+$future=$back['catalog'];
+$tomorrow=(new DateTimeImmutable('now',new DateTimeZone('Europe/Amsterdam')))->modify('+2 days')->format('Y-m-d');
+$future['settings']['christmasSchedule']=['start'=>$tomorrow,'end'=>$tomorrow];
+$future=validateCatalog($future);
+expect(publish($future,11),'Publish future schedule');
+expect(readCatalog()['catalog']===$future,'Schedule persisted without removing stations');
+$history=catalogHistory();
+expect((int)$history['history'][0]['visible_count']===count(array_filter($future['stations'],fn($s)=>empty($s['hidden'])&&empty($s['christmas']))),'History count uses effective availability');
 ob_start();
 require '/var/www/html/player.php';
 $html=ob_get_clean();
 expect(preg_match('/const radioCatalog = (\{[^\n]+\});/',$html,$matches)===1,'Public catalog injected');
 $public=json_decode($matches[1],true,64,JSON_THROW_ON_ERROR);
-expect($public['settings']['christmasEnabled']===false,'Public global flag off');
+expect($public['settings']['christmasEnabled']===false,'Public effective flag off outside schedule');
+expect(!array_key_exists('christmasSchedule',$public['settings']),'No private schedule in player');
+expect(readCatalog()['catalog']===$future,'Public render did not mutate schedule');
 expect(count(array_filter($public['stations'],fn($s)=>!empty($s['christmas'])))===0,'No seasonal stations leak into public player when disabled');
 echo "Christmas migration, history, global visibility and restoration passed.\n";

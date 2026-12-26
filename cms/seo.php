@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require_once __DIR__.'/branding.php';
 require_once __DIR__.'/seo-editorial.php';
+require_once __DIR__.'/season-schedule.php';
 const SEO_PAGES = [
     '/over'=>['group'=>'','info'=>true,'label'=>'Over ons','title'=>'Over {brand}','description'=>'Lees wat het onafhankelijke online radio-overzicht doet en hoe de uitzendingen beschikbaar zijn.','heading'=>'Over {brand}','text'=>'{brand} brengt Nederlandse en Belgische internetradio samen in één speler. Je luistert rechtstreeks naar de openbare streams van de omroepen of hun streamingproviders. De omroepen bepalen de uitzendingen, reclame en beschikbaarheid. Favorieten en luistervoorkeuren worden lokaal op je apparaat bewaard. Je hebt geen account nodig.'],
     '/contact'=>['group'=>'','info'=>true,'label'=>'Contact','title'=>'Contact en zenderproblemen | {brand}','description'=>'Meld een probleem met een radiostream, vraag een zender aan of neem contact op over het radio-overzicht.','heading'=>'Contact en ondersteuning','text'=>'Werkt een zender niet, ontbreekt er een radiostation of klopt de muziekinformatie niet? Vermeld de zendernaam, de luisterlink, het tijdstip, je browser en een korte beschrijving. Stuur geen wachtwoorden of onnodige persoonsgegevens mee. Gebruik hetzelfde contactpunt voor vragen over rechten of privacy.'],
@@ -199,10 +200,11 @@ const SEO_LIMITS = ['title'=>160,'description'=>400,'heading'=>160,'text'=>4000]
 function seoEscape(string $value): string {
     return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
-function seoPages(array $catalog): array {
+function seoPages(array $catalog,?DateTimeImmutable $now=null): array {
     $brand=radioBrand($catalog);
     $pages = SEO_PAGES;
-    $stations = array_filter($catalog['stations'], fn($s)=>empty($s['hidden']) && (empty($s['christmas']) || !empty($catalog['settings']['christmasEnabled'])));
+    $christmasAvailable=radioChristmasAvailable($catalog['settings'],$now);
+    $stations = array_filter($catalog['stations'], fn($s)=>empty($s['hidden']) && (empty($s['christmas']) || $christmasAvailable));
     foreach ($pages as $path=>&$page) {
         $group=$page['group'];
         $page['stations']=array_values(array_filter($stations,fn($s)=>

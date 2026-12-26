@@ -97,7 +97,17 @@ $cmsName=$cmsBrand['name']==='radio.'?'RADIO':$cmsBrand['name'];
 </div>
 <section data-view="speler" hidden><h2>Spelerinstellingen</h2><label>Standaardzender<select id="defaultStation"></select></label>
 <label class="check"><input type="checkbox" id="themes">Themakanalen standaard tonen</label>
-<label class="check"><input type="checkbox" id="christmasEnabled">Kerstzenders beschikbaar</label><small>Uit: kerstzenders en de gebruikersoptie verdwijnen voor iedereen na publicatie en opnieuw openen. Aan: luisteraars bepalen zelf of ze kerstzenders bovenaan zien.</small><small>Deze instellingen gelden voor luisteraars die nog geen eigen voorkeur hebben opgeslagen.</small></section><section data-view="gebruikersmenu" hidden><h2>Gebruikersmenu</h2>
+<fieldset aria-labelledby="christmasSettingsTitle"><legend id="christmasSettingsTitle">Kerst</legend>
+<label class="check"><input type="checkbox" id="christmasEnabled">Kerstzenders beschikbaar</label>
+<small>Uit heeft altijd voorrang: kerstzenders, het tabblad en de persoonlijke kerstoptie verdwijnen uit het openbare aanbod. Aan: gebruik de planning of laat kerst handmatig beschikbaar.</small>
+<label class="check"><input type="checkbox" id="christmasScheduleEnabled" aria-controls="christmasScheduleDates">Kerst plannen</label>
+<div id="christmasScheduleDates" class="pair" hidden>
+<label>Begindatum<input type="date" id="christmasScheduleStart" min="0001-01-01" max="9999-12-31" required disabled></label>
+<label>Einddatum (inclusief)<input type="date" id="christmasScheduleEnd" min="0001-01-01" max="9999-12-31" required disabled></label>
+</div>
+<small>De gekozen dagen gelden van 00:00 tot en met het einde van de einddatum, Nederlandse tijd. Na publiceren wordt de planning automatisch toegepast bij opnieuw openen. De datums herhalen niet jaarlijks.</small>
+<p id="christmasScheduleStatus" class="muted" role="status" aria-live="polite"></p></fieldset>
+<small>De standaardzender en thema-instelling gelden voor luisteraars die nog geen eigen voorkeur hebben opgeslagen.</small></section><section data-view="gebruikersmenu" hidden><h2>Gebruikersmenu</h2>
 <p>Kies welke opties rechtsboven in de speler beschikbaar zijn. Zet je de eigen zendervolgorde uit, dan gebruikt iedereen de normale volgorde.</p>
 <div id="menuOptions" class="menu-option-groups"></div></section>
 <section data-view="analytics" hidden aria-labelledby="analyticsTitle">

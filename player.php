@@ -17,6 +17,10 @@ try {
         'revision'=>0,'catalog'=>json_decode(file_get_contents('/opt/radio/defaults.json'),true,64,JSON_THROW_ON_ERROR)
     ];
     $catalog=$state['catalog']; $brand=radioBrand($catalog);
+    // Resolve the effective flag once per request: catalogue, SEO, sitemap
+    // and fragment responses agree even at midnight. Keep CMS dates private.
+    $catalog['settings']['christmasEnabled']=radioChristmasAvailable($catalog['settings']);
+    unset($catalog['settings']['christmasSchedule']);
     $pages=[];
     if (!in_array($path,['/robots.txt','/radio-manifest.json'],true)) {
         $pages=seoPages($catalog);

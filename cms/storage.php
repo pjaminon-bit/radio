@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__.'/season-schedule.php';
 const DATA_DIR = '/var/lib/radio';
 const CATALOG_DB = DATA_DIR . '/catalog.sqlite';
 const ENCODE = JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR;
@@ -38,7 +39,9 @@ function ensureHistory(PDO $db): void {
 function snapshot(PDO $db, int $revision, string $json, ?int $publishedAt, string $kind, ?int $restoredFrom = null): void {
     $catalog = json_decode($json, true, 64, JSON_THROW_ON_ERROR);
     $stations = $catalog['stations'];
-    $visible = count(array_filter($stations, fn($s) => empty($s['hidden']) && (empty($s['christmas']) || !empty($catalog['settings']['christmasEnabled']))));
+    $at=$publishedAt===null?null:new DateTimeImmutable('@'.$publishedAt);
+    $christmasAvailable=radioChristmasAvailable($catalog['settings'],$at);
+    $visible = count(array_filter($stations, fn($s) => empty($s['hidden']) && (empty($s['christmas']) || $christmasAvailable)));
     $db->prepare('INSERT OR IGNORE INTO catalog_history
         (revision,data,published_at,kind,restored_from,station_count,visible_count)
         VALUES(?,?,?,?,?,?,?)')->execute([$revision,$json,$publishedAt,$kind,$restoredFrom,count($stations),$visible]);
@@ -101,9 +104,10 @@ function catalogHistory(): array {
         if (!$rows || (int)$rows[0]['revision'] !== $current['revision']) {
             $catalog = json_decode($current['data'],true,64,JSON_THROW_ON_ERROR);
             $stations = $catalog['stations'];
+            $christmasAvailable=radioChristmasAvailable($catalog['settings']);
             array_unshift($rows, [
                 'revision'=>$current['revision'],'published_at'=>null,'kind'=>'baseline','restored_from'=>null,
-                'station_count'=>count($stations),'visible_count'=>count(array_filter($stations,fn($s)=>empty($s['hidden']) && (empty($s['christmas']) || !empty($catalog['settings']['christmasEnabled']))))
+                'station_count'=>count($stations),'visible_count'=>count(array_filter($stations,fn($s)=>empty($s['hidden']) && (empty($s['christmas']) || $christmasAvailable)))
             ]);
         }
         $rows = array_slice($rows,0,HISTORY_LIMIT);
