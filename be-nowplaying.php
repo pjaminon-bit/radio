@@ -60,11 +60,6 @@ $stations = array(
         'stream' => 'https://stream.radioveronica.nl/dab01',
         'label' => 'Radio Veronica De Beste 80\'s'
     ),
-    'veronicarock' => array(
-        'kind' => 'nl-icy',
-        'stream' => 'https://playerservices.streamtheworld.com/api/livestream-redirect/SRGSTR11.mp3',
-        'label' => 'Radio Veronica Rock Radio'
-    ),
     'radio106070' => array(
         'kind' => 'nl-icy',
         'stream' => 'https://playerservices.streamtheworld.com/api/livestream-redirect/TLPSTR18.mp3',

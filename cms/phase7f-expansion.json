@@ -527,28 +527,6 @@
     ]
   },
   {
-    "id": "veronicarock",
-    "name": "Radio Veronica Rock Radio",
-    "country": "NL",
-    "mark": "Radio Veronica Rock ",
-    "logo": "/assets/radio/logos/veronicarock.svg",
-    "stream": "https://playerservices.streamtheworld.com/api/livestream-redirect/SRGSTR11.mp3",
-    "accent": "#cf212c",
-    "rgb": "207,33,44",
-    "genres": [
-      "rock-radio"
-    ],
-    "seoTitle": "Radio Veronica Rock Radio live luisteren | {brand}",
-    "seoDescription": "Radio Veronica Rock Radio live luisteren: Gitaarmuziek en rockhits van Veronica.",
-    "seoText": "Rock Radio is een digitaal themakanaal van Radio Veronica met een focus op rockmuziek. Het biedt een gerichte luisterkeuze naast de reguliere Veronica-uitzending met muziek uit verschillende genres.",
-    "metadata": [
-      {
-        "type": "be",
-        "station": "veronicarock"
-      }
-    ]
-  },
-  {
     "id": "qmusicnl",
     "name": "Qmusic Nederlandstalig",
     "country": "NL",

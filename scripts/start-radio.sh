@@ -9,6 +9,7 @@ if [ -f /var/lib/radio/catalog.sqlite ]; then
     su -s /bin/sh www-data -c 'php /opt/radio/verified-streams-v2.php'
     su -s /bin/sh www-data -c 'php /opt/radio/verified-streams-v3.php'
     su -s /bin/sh www-data -c 'php /opt/radio/retire-pinguin-fiesta.php'
+    su -s /bin/sh www-data -c 'php /opt/radio/retire-veronica-rock.php'
 fi
 (
     while true; do
