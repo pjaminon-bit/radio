@@ -86,3 +86,35 @@ expect(!array_key_exists('christmasSchedule',$public['settings']),'No private sc
 expect(readCatalog()['catalog']===$future,'Public render did not mutate schedule');
 expect(count(array_filter($public['stations'],fn($s)=>!empty($s['christmas'])))===0,'No seasonal stations leak into public player when disabled');
 echo "Christmas migration, history, global visibility and restoration passed.\n";
+
+// Independent Carnaval date boundaries, override, legacy and station policy.
+$carnival=['carnivalEnabled'=>true,'carnivalMode'=>'auto','carnivalSchedule'=>RADIO_CARNIVAL_FIRST_WINDOW];
+$both=$planned['settings']+$carnival;
+foreach ([
+    ['2027-01-06T22:59:59Z',false],
+    ['2027-01-06T23:00:00Z',true],
+    ['2027-02-10T22:59:59Z',true],
+    ['2027-02-10T23:00:00Z',false],
+    ['2028-02-07T12:00:00Z',false]
+] as [$instant,$expected]) {
+    expect(radioCarnivalAvailable($carnival,new DateTimeImmutable($instant))===$expected,'Carnaval boundary '.$instant);
+}
+$overlap=new DateTimeImmutable('2026-12-25T12:00:00Z');
+$forceOn=array_replace($both,['carnivalMode'=>'on']);
+expect(radioChristmasAvailable($forceOn,$overlap) && radioCarnivalAvailable($forceOn,$overlap),'Independent simultaneous seasons');
+expect(!radioCarnivalAvailable(array_replace($forceOn,['carnivalEnabled'=>false]),$overlap),'Carnaval master off wins');
+$forceOff=array_replace($both,['carnivalMode'=>'off']);
+expect(radioChristmasAvailable($forceOff,$overlap) && !radioCarnivalAvailable($forceOff,$overlap),'Carnaval off does not change Christmas');
+expect(!radioCarnivalAvailable($seed['settings'],$overlap),'Legacy Carnaval fails closed');
+$seasonal=['carnival'=>true,'carnivalSeasonal'=>true];
+$yearRound=['carnival'=>true,'carnivalSeasonal'=>false];
+expect(!radioCarnivalStationAvailable($seasonal,$carnival,$overlap),'Seasonal station unavailable outside period');
+expect(radioCarnivalStationAvailable($yearRound,$carnival,$overlap),'Year-round station outside period');
+expect(!radioCarnivalStationAvailable($yearRound,['carnivalEnabled'=>false],$overlap),'Master off disables year-round stream');
+expect(!radioCarnivalStationAvailable($yearRound+['hidden'=>true],$carnival,$overlap),'Hidden year-round stream unavailable');
+expect(radioCarnivalStationAvailable(['id'=>'normal'],[],$overlap),'Ordinary station unaffected');
+expect(!radioCarnivalAvailable(array_replace($forceOn,['carnivalSchedule'=>['start'=>'2027-02-30','end'=>'2027-03-01']]),$overlap),'Invalid schedule fails closed even when forced on');
+$summerCarnival=array_replace($carnival,['carnivalSchedule'=>['start'=>'2027-07-01','end'=>'2027-07-01']]);
+expect(radioCarnivalAvailable($summerCarnival,new DateTimeImmutable('2027-06-30T22:00:00Z')),'Carnaval DST inclusive start');
+expect(!radioCarnivalAvailable($summerCarnival,new DateTimeImmutable('2027-07-01T22:00:00Z')),'Carnaval DST next midnight');
+echo "Independent Carnaval scheduling helpers passed.\n";

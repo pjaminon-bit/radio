@@ -21,3 +21,34 @@ function radioChristmasAvailable(array $settings,?DateTimeImmutable $now=null): 
     $today=($now??new DateTimeImmutable('now',$zone))->setTimezone($zone)->format('Y-m-d');
     return $today>=$schedule['start'] && $today<=$schedule['end'];
 }
+
+// Independent Carnaval planning. The master switch always wins, even over
+// force-on. Legacy catalogues without Carnaval settings fail closed.
+// A year-round channel can remain available outside the seasonal tab period.
+const RADIO_CARNIVAL_FIRST_WINDOW = ['start'=>'2027-01-07','end'=>'2027-02-10'];
+
+function radioValidCarnivalSchedule(mixed $value): bool {
+    return radioValidChristmasSchedule($value);
+}
+
+function radioCarnivalAvailable(array $settings,?DateTimeImmutable $now=null): bool {
+    if (($settings['carnivalEnabled']??false)!==true) return false;
+    $mode=$settings['carnivalMode']??'auto';
+    $schedule=$settings['carnivalSchedule']??RADIO_CARNIVAL_FIRST_WINDOW;
+    if (!radioValidCarnivalSchedule($schedule)) return false;
+    if ($mode==='on') return true;
+    if ($mode!=='auto') return false;
+    $zone=new DateTimeZone('Europe/Amsterdam');
+    $today=($now??new DateTimeImmutable('now',$zone))->setTimezone($zone)->format('Y-m-d');
+    return $today>=$schedule['start'] && $today<=$schedule['end'];
+}
+
+function radioCarnivalStationAvailable(array $station,array $settings,?DateTimeImmutable $now=null): bool {
+    if (!empty($station['hidden'])) return false;
+    if (empty($station['carnival'])) return true;
+    if (($settings['carnivalEnabled']??false)!==true) return false;
+    $mode=$settings['carnivalMode']??'auto';
+    if (!in_array($mode,['auto','on','off'],true) ||
+        !radioValidCarnivalSchedule($settings['carnivalSchedule']??RADIO_CARNIVAL_FIRST_WINDOW)) return false;
+    return empty($station['carnivalSeasonal']) || radioCarnivalAvailable($settings,$now);
+}
