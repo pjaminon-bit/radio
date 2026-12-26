@@ -216,7 +216,8 @@
       "file": "assets/radio/logos/radiomaria.svg",
       "source": "https://github.com/picons/picons/blob/de3ea3b8071bf310f81d8b9c11066fa47be57236/build-source/logos/radiomarianl.default.svg",
       "streamSources": [
-        "https://www.radiomaria.nl/ontvangst/"
+        "https://www.radiomaria.nl/ontvangst/",
+        "https://hendrikjansen.nl/henk/streaming1.html"
       ],
       "transformation": "SVG root normalization and accessible title where missing"
     },

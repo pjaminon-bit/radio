@@ -371,7 +371,7 @@
     "country": "NL",
     "mark": "Radio Maria",
     "logo": "/assets/radio/logos/radiomaria.svg",
-    "stream": "https://stream.radiomaria.nl",
+    "stream": "https://stream.radiomaria.nl/mp3",
     "accent": "#346cb0",
     "rgb": "52,108,176",
     "genres": [],
