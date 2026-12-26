@@ -505,8 +505,16 @@ async function getArrowMetadata(
 
   const source=provider.url==="https://player.arrow.nl/index.php?c=Arrow%20Classic%20Rock"
     ? "/radio-provider.php?station=arrow" : provider.url;
-  const data=await fetchJsonSmart(source,signal);
-  if (data?.error) throw new Error("Track source unavailable");
+  let data;
+  try {
+    data=await fetchJsonSmart(source,signal);
+    if (data?.error) throw new Error("Track source unavailable");
+  } catch (error) {
+    if (signal?.aborted || source===provider.url) throw error;
+    data=await fetchJsonSmart("/be-nowplaying.php?station=arrow",signal);
+    if (data?.error) throw new Error("Track source unavailable");
+    if (data?.noTrack) return {noTrack:true};
+  }
 
 
   const artist =

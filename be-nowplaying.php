@@ -35,6 +35,11 @@ $station = is_string($rawStation) && strlen($rawStation) <= 64
 $debug = getenv('RADIO_METADATA_DEBUG') === '1' && isset($_GET['debug']) && $_GET['debug'] === '1';
 
 $stations = array(
+    'arrow' => array(
+        'kind' => 'nl-icy',
+        'stream' => 'https://stream.player.arrow.nl/arrowcr',
+        'label' => 'Arrow Classic Rock'
+    ),
     'veronicanonstop' => array(
         'kind' => 'nl-icy',
         'stream' => 'https://stream.radioveronica.nl/dab02',
@@ -433,6 +438,11 @@ if ($config['kind'] === 'vrt-html' || $config['kind'] === 'vrt-radiomenu') {
     if (isset($result['_attempt'])) {
         $attempts[] = $result['_attempt'];
     }
+}
+
+if ($station==='arrow' && $track===null && array_intersect($errors,['icy_unavailable','icy_curl_unavailable'])) {
+    http_response_code(502);
+    respond(['error'=>'upstream_unavailable']);
 }
 
 $response = array(

@@ -21,4 +21,7 @@ providerCheck(radioExtractProviderPayload('arrow','{"artist":"David Bowie","titl
 providerCheck(radioExtractProviderPayload('arrow','{"artist":"","title":null}')===['artist'=>'','title'=>''],'Explicit empty track');
 providerCheck(radioExtractProviderPayload('arrow','{"error":"unavailable"}')===null,'Upstream failure is not no data');
 providerCheck(radioExtractProviderPayload('arrow','<html>Challenge</html>')===null,'Challenge is not empty track');
+providerCheck(radioExtractProviderPayload('bnr-mini','<body><a href="https://www.bnr.nl/podcast/test">De Grote Tech Show23:00 - 23:30 uur</a><a href="https://www.bnr.nl/">Kijk live</a></body>')===['program'=>'De Grote Tech Show'],'Official mini-player title and timeslot');
+providerCheck(radioExtractProviderPayload('bnr-mini','<body><a href="https://evil.invalid/">Verkeerd programma 10:00 - 11:00 uur</a></body>')===null,'Unrelated source rejected');
+providerCheck(radioExtractProviderPayload('bnr-mini','<body><a href="https://www.bnr.nl/">Een willekeurig artikel</a></body>')===null,'Requires current timeslot');
 echo "Fixed provider parsing and exact host allowlist passed.\n";

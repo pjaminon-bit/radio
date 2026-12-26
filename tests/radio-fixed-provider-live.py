@@ -22,6 +22,16 @@ def check(station):
         state = "observed" if value else "no_data" if valid else "invalid_response"
     except urllib.error.HTTPError as error:
         status, state = error.code, "upstream_or_admission_error"
+        if station == "arrow":
+            try:
+                with urllib.request.urlopen("http://127.0.0.1:8080/be-nowplaying.php?station=arrow", timeout=12) as response:
+                    status = response.status
+                    data = json.loads(response.read(4096))
+                state = "observed" if data.get("artist") and data.get("title") else "no_data" if data.get("noTrack") else "invalid_response"
+            except urllib.error.HTTPError as fallback:
+                status, state = fallback.code, "upstream_or_admission_error"
+            except (OSError, ValueError):
+                status, state = None, "unverified"
     except (OSError, ValueError):
         status, state = None, "unverified"
     return {"id": station, "http": status, "state": state}

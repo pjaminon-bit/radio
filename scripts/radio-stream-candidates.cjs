@@ -8,7 +8,7 @@ const ROOT='https://radiodirect.nl/';
 const candidates={
   radiodecibel:[],
   qmusic:[],
-  eftelingkids:[{key:'triton-candidate',url:'https://playerservices.streamtheworld.com/api/livestream-redirect/TLPSTR07.mp3'}],
+  eftelingkids:[{key:'hostin-candidate',url:'https://media-edge3.hostin.live/efteling.mp3'}],
   qmusiclimburg:[{key:'previous-triple-it',url:'https://icecast-qmusicnl-cdp.triple-it.nl/Qmusic_qlmb.mp3'}],
   qfouteradio:[{key:'official-aac',url:'https://streams.radio.dpgmedia.cloud/redirect/foute_radio_be/aac'}],
   qallstars:[{key:'official-aac',url:'https://streams.radio.dpgmedia.cloud/redirect/qbe_allstars/aac'}],
@@ -16,9 +16,10 @@ const candidates={
   oneworldradio:[{key:'international-candidate',url:'https://playerservices.streamtheworld.com/api/livestream-redirect/OWR_INTERNATIONAL.mp3'}],
   yoursaferadio:[{key:'station-domain-candidate',url:'https://radiostream.yoursafe.nl/stream'}],
   mentpopradio:[],
-  radiomaria:[],
-  pinguinfiesta:[],
-  veronicarock:[]
+  radiomaria:[{key:'direct-mp3',url:'https://stream.radiomaria.nl/mp3'}],
+  pinguinfiesta:[{key:'same-mount-direct',url:'https://19293.live.streamtheworld.com/SP_R2292843_SC'}],
+  qchristmas:[],
+  veronicarock:[{key:'same-mount-aac',url:'https://playerservices.streamtheworld.com/api/livestream-redirect/SRGSTR11AAC.aac'}]
 };
 // Playback advances after the browser actually decodes audio. Do not retain
 // audio, arbitrary errors, track text, redirects, provider bodies or headers.
