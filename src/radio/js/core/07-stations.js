@@ -245,7 +245,7 @@ const RADIO_FAMILIES = [
   { id:"pinguin", name:"Pinguin Radio", main:null, prefix:"Pinguin ",
     logo:"/assets/radio/logos/themes/pinguin.png",
     themes:["pinguinpop","pinguinclassics","pinguingroove","pinguinblues",
-      "pinguinindie","pinguinontherocks","pinguinaardschok","pinguinpluche","pinguinworld","pinguinfiesta","pinguinshowcase","pinguinvintage"] },
+      "pinguinindie","pinguinontherocks","pinguinaardschok","pinguinpluche","pinguinworld","pinguinshowcase","pinguinvintage"] },
   { id:"kink", name:"KINK", main:"kink", prefix:"KINK ",
     themes:["kink80s","kink90s","kinkdistortion"] },
   { id:"skyradio", name:"Sky Radio", main:"skyradio", prefix:"Sky Radio ",

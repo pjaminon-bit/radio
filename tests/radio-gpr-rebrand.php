@@ -5,7 +5,7 @@ function expect(bool $ok,string $message): void {if(!$ok) throw new RuntimeExcep
 expect(!is_file(CATALOG_DB),'Disposable database only');
 $seed=readCatalog()['catalog'];
 $defaults=array_column($seed['stations'],null,'id')['gpradio'];
-expect(count($seed['stations'])===152 && $defaults['name']==='GPR Sportradio','Rebranded seed, unchanged count');
+expect(count($seed['stations'])===151 && $defaults['name']==='GPR Sportradio','Rebranded seed, unchanged count');
 expect($defaults['logo']==='/assets/radio/logos/gprsportradio.svg','Local logo');
 $legacy=$defaults;
 $legacy['name']='Grand Prix Radio';$legacy['mark']='GP';$legacy['logo']='/assets/radio/logos/gpradio.png';

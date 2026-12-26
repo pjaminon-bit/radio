@@ -323,10 +323,6 @@ const radioStreamAlternatives = {
   "veronicarock": [
     "https://playerservices.streamtheworld.com/api/livestream-redirect/SRGSTR11.mp3",
     "https://playerservices.streamtheworld.com/api/livestream-redirect/SRGSTR11"
-  ],
-  "pinguinfiesta": [
-    "https://playerservices.streamtheworld.com/api/livestream-redirect/SP_R2292843_SC.mp3",
-    "https://playerservices.streamtheworld.com/api/livestream-redirect/SP_R2292843_SC"
   ]
 };
 function radioStationStreamUrls(station) {

@@ -21,10 +21,9 @@ const candidates={
   yoursaferadio:[{key:'station-domain-candidate',url:'https://radiostream.yoursafe.nl/stream'}],
   mentpopradio:[],
   radiomaria:[{key:'direct-mp3',url:'https://stream.radiomaria.nl/mp3'}],
-  pinguinfiesta:[{key:'same-mount-direct',url:'https://19293.live.streamtheworld.com/SP_R2292843_SC'},{key:'same-mount-auto',url:'https://playerservices.streamtheworld.com/api/livestream-redirect/SP_R2292843_SC'}],
   qchristmas:[{key:'official-thema-aac',url:'https://stream.qmusic.nl/thema/aac'}],
   arrow:[{key:'same-station-alternate',url:'https://stream.player.arrow.nl/arrow'}],
-  veronicarock:[{key:'same-mount-aac',url:'https://playerservices.streamtheworld.com/api/livestream-redirect/SRGSTR11AAC.aac'},{key:'same-mount-auto',url:'https://playerservices.streamtheworld.com/api/livestream-redirect/SRGSTR11'}]
+  veronicarock:[{key:'same-mount-aac',url:'https://playerservices.streamtheworld.com/api/livestream-redirect/SRGSTR11AAC.aac'},{key:'same-mount-auto',url:'https://playerservices.streamtheworld.com/api/livestream-redirect/SRGSTR11'},{key:'directory-sc-mount',url:'https://playerservices.streamtheworld.com/api/livestream-redirect/SRGSTR11_SC'}]
 };
 // Playback advances after the browser actually decodes audio. Do not retain
 // audio, arbitrary errors, track text, redirects, provider bodies or headers.
@@ -60,7 +59,7 @@ function publicSourceCandidate(value,id) {
     if(url.protocol!=='https:'||url.username||url.password||url.port||url.search||url.hash||url.pathname.length>220) return null;
     const host=url.hostname;
     const triton=host==='playerservices.streamtheworld.com'||/^[0-9]+\.live\.streamtheworld\.com$/.test(host);
-    const own=id==='pinguinfiesta'?host==='streams.pinguinradio.com':host==='stream.radioveronica.nl';
+    const own=id==='veronicarock'&&host==='stream.radioveronica.nl';
     if(!(triton||own)||!/^\/[A-Za-z0-9_./=-]+$/.test(url.pathname))return null;
     return url.href;
   }catch{return null;}
@@ -68,10 +67,9 @@ function publicSourceCandidate(value,id) {
 async function discoverOfficialSources(browser){
   const results=[];
   for(const [id,url,label] of [
-    ['pinguinfiesta','https://pinguinradio.com/about',/^Pinguin Fi[eë]sta$/i],
-    ['veronicarock','https://www.radioveronica.nl/',/^(Radio Veronica )?Rock Radio$/i]
+    ['veronicarock','https://beta.radioveronica.nl/over/radio-veronica-themakanalen',/^(Radio Veroni(?:ca|a) )?Rock Radio$/i]
   ]){
-    const context=await browser.newContext({serviceWorkers:'block',permissions:['clipboard-read','clipboard-write']});
+    const context=await browser.newContext({serviceWorkers:'block'});
     try{
       const page=await context.newPage();
       const response=await page.goto(url,{waitUntil:'domcontentloaded',timeout:20000});
@@ -91,11 +89,6 @@ async function discoverOfficialSources(browser){
         await page.waitForTimeout(2500);
         const after=await page.locator('audio,video').evaluateAll(elements=>elements.map(e=>e.currentSrc||e.src).filter(Boolean));
         for(const value of after){const candidate=publicSourceCandidate(value,id);if(candidate&&!before.includes(candidate)&&seen.size<5)seen.add(candidate);}
-        if(id==='pinguinfiesta'){
-          const copied=await page.evaluate(()=>navigator.clipboard?.readText().catch(()=>null));
-          const candidate=publicSourceCandidate(copied,id);
-          if(candidate&&seen.size<5)seen.add(candidate);
-        }
       }finally{page.off('request',capture);}
       results.push({id,state:seen.size?'candidate':'not_observed',urls:[...seen]});
     }catch{results.push({id,state:'not_observed',urls:[]});}
@@ -136,8 +129,25 @@ async function main(){
         if(!url.startsWith('https://')){results.push({id,key,attempts:[{status:'not_https',code:null}]});continue;}
         const attempts=[];
         for(let i=0;i<2;i++){
-          try{attempts.push(await page.evaluate(tryStream,url));}
-          catch{attempts.push({status:'unverified',code:null});}
+          // Distinguish provider HTTP refusal from a browser timeout/decoder
+          // problem, without recording request URLs, headers or raw errors.
+          const httpStatuses=new Set(),networkErrors=new Set();
+          const response=r=>{
+            if(r.request().resourceType()==='media'&&httpStatuses.size<12)httpStatuses.add(r.status());
+          };
+          const failed=r=>{
+            if(r.resourceType()!=='media')return;
+            const code=r.failure()?.errorText;
+            if(code==='net::ERR_ABORTED')return; // our intentional cleanup
+            const allowed=['net::ERR_TIMED_OUT','net::ERR_CONNECTION_RESET','net::ERR_CONNECTION_REFUSED','net::ERR_NAME_NOT_RESOLVED','net::ERR_CERT_AUTHORITY_INVALID','net::ERR_BLOCKED_BY_RESPONSE','net::ERR_FAILED','net::ERR_EMPTY_RESPONSE'];
+            networkErrors.add(allowed.includes(code)?code:'other');
+          };
+          page.on('response',response);page.on('requestfailed',failed);
+          let observation;
+          try{observation=await page.evaluate(tryStream,url);}
+          catch{observation={status:'unverified',code:null};}
+          finally{page.off('response',response);page.off('requestfailed',failed);}
+          attempts.push({...observation,httpStatuses:[...httpStatuses].sort((a,b)=>a-b),networkErrors:[...networkErrors].sort()});
         }
         const result={id,key,attempts};
         results.push(result);
