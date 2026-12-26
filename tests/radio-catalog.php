@@ -50,7 +50,7 @@ expect(readCatalog()===$seed,'SEO review does not modify catalog');
 
 $config = validateCatalog($seed['catalog']);
 expect($config === $seed['catalog'], 'Seed fields must round-trip without changes.');
-expect($seed['revision'] === 0 && count($config['stations']) === 150, 'Bundled catalog');
+expect($seed['revision'] === 0 && count($config['stations']) === 152, 'Bundled catalog');
 $seasonal = array_values(array_filter($config['stations'],fn($s)=>!empty($s['christmas'])));
 expect(count($seasonal)===6,'Six Christmas channels');
 expect(array_column($seasonal,'country')===['NL','NL','BE','BE','BE','BE'],'Country classification');

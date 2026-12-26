@@ -211,14 +211,14 @@ function seoPages(array $catalog,?DateTimeImmutable $now=null): array {
     $brand=radioBrand($catalog);
     $pages = SEO_PAGES;
     $christmasAvailable=radioChristmasAvailable($catalog['settings'],$now);
-    $stations = array_filter($catalog['stations'], fn($s)=>empty($s['hidden']) && (empty($s['christmas']) || $christmasAvailable));
+    $stations = array_filter($catalog['stations'], fn($s)=>radioCarnivalStationAvailable($s,$catalog['settings'],$now) && (empty($s['christmas']) || $christmasAvailable));
     foreach ($pages as $path=>&$page) {
         $group=$page['group'];
         $page['stations']=array_values(array_filter($stations,fn($s)=>
             $group==='' || ($group==='CARNIVAL' ? !empty($s['carnival']) && radioCarnivalStationAvailable($s,$catalog['settings'],$now) :
-                ($group==='CHRISTMAS' ? !empty($s['christmas']) : empty($s['christmas']) && $s['country']===$group))));
+                ($group==='CHRISTMAS' ? !empty($s['christmas']) : empty($s['christmas']) && empty($s['carnival']) && $s['country']===$group))));
         if (!empty($page['info'])) $page['stations']=[];
-        if (isset($page['genre'])) $page['stations']=array_values(array_filter($page['stations'],fn($s)=>empty($s['christmas']) && in_array($page['genre'],seoStationGenres($s),true)));
+        if (isset($page['genre'])) $page['stations']=array_values(array_filter($page['stations'],fn($s)=>empty($s['christmas']) && empty($s['carnival']) && in_array($page['genre'],seoStationGenres($s),true)));
         if (empty($page['evergreen']) && ($group!=='' || isset($page['genre'])) && !$page['stations']) { unset($pages[$path]); continue; }
         foreach (SEO_LIMITS as $field=>$limit) {
             $value=$catalog['settings']['seo'][$path][$field] ?? $page[$field];
@@ -356,7 +356,7 @@ function seoStationRegion(array $station): string {
     return $region;
 }
 function seoStationQualifier(array $station): string {
-    return seoStationRegion($station).(!empty($station['christmas'])?' – kerstradio':'');
+    return seoStationRegion($station).(!empty($station['christmas'])?' – kerstradio':(!empty($station['carnival'])?' – carnavalsradio':''));
 }
 function seoStationPages(array $pages,array $brand,?string $onlyPath=null): array {
     // Use all visible stations even when rendering just one route. The CMS
@@ -367,24 +367,25 @@ function seoStationPages(array $pages,array $brand,?string $onlyPath=null): arra
     foreach ($pages['/']['stations'] as $station) {
         if ($onlyPath!==null && seoStationPath($station)!==$onlyPath) continue;
         $name=$station['name'];
-        $group=!empty($station['christmas'])?'CHRISTMAS':$station['country'];
+        $group=!empty($station['christmas'])?'CHRISTMAS':(!empty($station['carnival'])?'CARNIVAL':$station['country']);
         $region=seoStationRegion($station);
         $qualifiedName=$name.(count($qualifiersByName[$name])>1?' ('.seoStationQualifier($station).')':'');
         $editorial=seoStationText($station);
         $reviewedTitle=seoReviewedStationField($station,'seoTitle',count($qualifiersByName[$name])===1);
         $reviewedDescription=seoReviewedStationField($station,'seoDescription',count($qualifiersByName[$name])===1);
-        $category=['NL'=>'Nederlandse radio','BE'=>'Belgische radio','LOCAL_NL'=>'Regionale radio','CHRISTMAS'=>'Kerstradio'][$group];
+        $category=['NL'=>'Nederlandse radio','BE'=>'Belgische radio','LOCAL_NL'=>'Regionale radio','CHRISTMAS'=>'Kerstradio','CARNIVAL'=>'Carnavalsradio'][$group];
         $description='Luister live naar '.$name.' via '.rtrim($brand['name'],'.').'. '.$category;
         if ($station['country']==='LOCAL_NL' && !empty($station['province'])) $description.=' uit '.$station['province'];
-        elseif ($group==='CHRISTMAS') $description.=' uit '.$region;
+        elseif (in_array($group,['CHRISTMAS','CARNIVAL'],true)) $description.=' uit '.$region;
         $description.='. ';
         $description.=!empty($station['metadata'])?'Bekijk ook beschikbare trackinformatie.':'Start de uitzending in de online speler.';
         if (!empty($station['program'])) $description.=' Met beschikbare programma-informatie.';
         $text=$editorial!==''?$editorial."\n\n":'';
         $text.='Luister naar '.$name.' in de online radiospeler van '.rtrim($brand['name'],'.').'. De zender staat in het overzicht '.$category.' ('.$region.'). Druk op afspelen om de uitzending te starten. ';
         if ($group==='CHRISTMAS') $text.='Deze seizoenszender is beschikbaar zolang de kerstzenders in het openbare aanbod zijn ingeschakeld. ';
+        if ($group==='CARNIVAL') $text.=!empty($station['carnivalSeasonal'])?'Deze zender is beschikbaar binnen de gepubliceerde carnavalsperiode. ':'Deze carnavalszender is ook buiten de carnavalsperiode beschikbaar wanneer de beheerder hem heeft ingeschakeld. ';
         $labels=seoGenreLabels();
-        $genres=empty($station['christmas'])?seoStationGenres($station):[];
+        $genres=empty($station['christmas']) && empty($station['carnival'])?seoStationGenres($station):[];
         if ($genres) $text.='In het zenderoverzicht vind je dit station ook onder '.implode(', ',array_map(fn($genre)=>$labels[$genre],$genres)).'. ';
         if (!empty($station['metadata'])) $text.='Als de bron trackinformatie levert, zie je het actuele nummer en de artiest. ';
         if (!empty($station['program'])) $text.='Wanneer beschikbaar toont de speler ook het actuele programma. ';
@@ -401,7 +402,7 @@ function seoBreadcrumbs(array $pages,string $path): array {
     $page=$pages[$path];
     $crumbs=[['path'=>'/','label'=>'Alle radiozenders']];
     if (isset($page['station'])) {
-        $parent=['NL'=>'/nederlandse-radio','BE'=>'/belgische-radio','LOCAL_NL'=>'/regionale-radio','CHRISTMAS'=>'/kerstradio'][$page['group']];
+        $parent=['NL'=>'/nederlandse-radio','BE'=>'/belgische-radio','LOCAL_NL'=>'/regionale-radio','CHRISTMAS'=>'/kerstradio','CARNIVAL'=>'/carnavalsradio'][$page['group']];
         if (isset($pages[$parent])) $crumbs[]=['path'=>$parent,'label'=>$pages[$parent]['label']];
     }
     $crumbs[]=['path'=>$path,'label'=>$page['label']];
@@ -411,12 +412,12 @@ function seoBreadcrumbs(array $pages,string $path): array {
 function seoRelatedStations(array $stations,array $station): array {
     $genres=seoStationGenres($station); $ranked=[];
     foreach ($stations as $candidate) {
-        if ($candidate['id']===$station['id'] || (bool)($candidate['christmas'] ?? false)!==(bool)($station['christmas'] ?? false)) continue;
+        if ($candidate['id']===$station['id'] || (bool)($candidate['christmas'] ?? false)!==(bool)($station['christmas'] ?? false) || (bool)($candidate['carnival']??false)!==(bool)($station['carnival']??false)) continue;
         $sameCountry=$candidate['country']===$station['country'];
         $shared=count(array_intersect($genres,seoStationGenres($candidate)));
         $sameProvince=$sameCountry && !empty($station['province']) && $station['province']===($candidate['province'] ?? null);
         $priority=seoReviewedRelatedPriority($station,$candidate);
-        $score=$priority>0?1000+$priority:10*$shared+3*(int)$sameProvince+(int)$sameCountry;
+        $score=$priority>0?1000+$priority:10*$shared+3*(int)$sameProvince+(int)$sameCountry+5*(int)!empty($station['carnival']);
         if ($score>0) $ranked[]=['score'=>$score,'station'=>$candidate];
     }
     usort($ranked,fn($a,$b)=>$b['score']<=>$a['score']);
@@ -469,8 +470,13 @@ function seoHead(array $page,string $path,array $brand,array $crumbs=[]): string
             $socialTitle=seoEscape('Kerstradio | '.$brand['name']);
             $socialDescription=seoEscape('Luister live naar kerstzenders uit Nederland en België.');
         }
+        if ($path==='/carnavalsradio') {
+            $socialTitle=seoEscape('Carnavalsradio | '.$brand['name']);
+            $socialDescription=seoEscape('Carnaval, vastelaovend en feestmuziek uit Nederland en België.');
+        }
         if ($knownSocial) {
             $image=RADIODIRECT_ASSETS.'social-wordmark-1200x630.png';
+            if ($page['group']==='CARNIVAL') $image=RADIODIRECT_ASSETS.'social-carnival-1200x630.png';
             if ($path==='/kerstradio') $image=RADIODIRECT_ASSETS.'social-christmas-1200x630.png';
             // Local catalogue logos only: never fetch arbitrary CMS URLs server-side.
             if ($station && preg_match('~^/assets/radio/logos/((?:themes/)?[a-zA-Z0-9_-]+)\\.(png|svg)$~D',$station['logo'] ?? '',$parts)) {

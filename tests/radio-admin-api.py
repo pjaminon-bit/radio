@@ -116,29 +116,36 @@ admin.call("saveSecurity", security_policy, expected=409)
 assert admin.call()["revision"] == 0
 
 audit = admin.call("seoAudit", {"catalog": initial})
-assert audit["stationCount"] == len(initial["stations"]) == 150
+assert len(initial["stations"]) == 152
+from datetime import datetime
+from zoneinfo import ZoneInfo
+today = datetime.now(ZoneInfo("Europe/Amsterdam")).date().isoformat()
+carnival_active = "2027-01-07" <= today <= "2027-02-10"
+carnival_ids = {"cvzak", "ajoinmusic"}
+assert audit["stationCount"] == 150 + 2 * carnival_active
 assert audit["categoryCount"] == 19
 assert audit["informationCount"] == 5
-assert len(audit["rows"]) == 174
+assert len(audit["rows"]) == 174 + 2 * carnival_active
 # The new evergreen category is audited even with an empty public station list.
 carnival_rows = [row for row in audit["rows"] if row["path"] == "/carnavalsradio"]
 assert len(carnival_rows) == 1
 assert carnival_rows[0]["stationId"] is None
-assert carnival_rows[0]["stationCount"] == 0
+assert carnival_rows[0]["stationCount"] == 2 * carnival_active
 assert carnival_rows[0]["canonical"] == "https://radio.holox.nl/carnavalsradio"
 assert not carnival_rows[0]["issues"]
 assert not any(row["path"] == "/carnavalsradio" for row in audit["inactive"])
 assert not any(row["stationId"] == "veronicarock" for row in audit["rows"])
 assert not any(row["stationId"] == "pinguinfiesta" for row in audit["rows"])
 # Verify every visible station has exactly one audit row, not just the total.
-expected_station_ids = {s["id"] for s in initial["stations"] if not s.get("hidden") and (not s.get("christmas") or initial["settings"]["christmasEnabled"])}
+expected_station_ids = {s["id"] for s in initial["stations"] if not s.get("hidden") and (not s.get("christmas") or initial["settings"]["christmasEnabled"]) and (not s.get("carnival") or carnival_active)}
 station_rows = [row for row in audit["rows"] if row["stationId"] is not None]
 assert len(station_rows) == len(expected_station_ids)
 assert {row["stationId"] for row in station_rows} == expected_station_ids
 assert len({row["path"] for row in audit["rows"]}) == len(audit["rows"])
 assert all(row["editorial"] and row["logo"] == "local" and row["stream"] == "untested"
-           for row in audit["rows"] if row["stationId"] is not None)
-assert not any(row["issues"] for row in audit["rows"])
+           for row in audit["rows"] if row["stationId"] is not None and row["stationId"] not in carnival_ids)
+assert not any(row["issues"] for row in audit["rows"] if row["stationId"] not in carnival_ids)
+assert all(row["issues"] == ["Logo ontbreekt"] for row in audit["rows"] if row["stationId"] in carnival_ids)
 admin.call("seoAudit", {"catalog": initial}, csrf=False, expected=403)
 admin.call("seoAudit", {"scope": "published"}, csrf=False, expected=403)
 admin.call("seoAudit", {"scope": "unknown"}, expected=422)
@@ -153,6 +160,7 @@ draft["stations"][0]["seoTitle"] = "Duplicate title"
 draft["stations"][0]["seoDescription"] = "Duplicate description"
 draft["settings"]["seo"] = {"/": {"title": "Duplicate title", "description": "Duplicate description"}}
 draft["settings"]["christmasEnabled"] = False
+draft["settings"]["carnivalEnabled"] = False
 audit = admin.call("seoAudit", {"catalog": draft})
 rows = {row["path"]: row for row in audit["rows"]}
 assert set(rows["/radio/npo1"]["issues"]) >= {"Aanvullende zendertekst ontbreekt", "Lokaal logobestand ontbreekt", "Dubbele titel", "Dubbele meta-omschrijving"}
@@ -247,6 +255,7 @@ for invalid_schedule in (None, {}, {"start":"2027-02-29","end":"2027-03-01"}, {"
     invalid["settings"]["christmasSchedule"] = invalid_schedule
     admin.call("publish", {"revision": 0, "catalog": invalid}, expected=422)
 changed["settings"]["christmasEnabled"] = False
+changed["settings"]["carnivalEnabled"] = False
 changed["settings"]["seo"] = {"/": {"title": 'SEO test <script id="seo-xss">alert(1)</script>', "text": "Test & publicatie"}}
 changed["settings"]["branding"] = {
     "name": 'Radio & Muziek <test>', "publicOrigin": "https://radio.example.test", "indexable": True,
@@ -303,7 +312,7 @@ assert admin.call()["revision"] == 1
 history = admin.call("history")
 assert [row["revision"] for row in history["history"]] == [1, 0]
 assert history["history"][0]["station_count"] == len(changed["stations"])
-assert history["history"][0]["visible_count"] == sum(not s.get("hidden") and not s.get("christmas") for s in changed["stations"])
+assert history["history"][0]["visible_count"] == sum(not s.get("hidden") and not s.get("christmas") and not s.get("carnival") for s in changed["stations"])
 assert all("data" not in row and "catalog" not in row for row in history["history"])
 second = Client()
 second.call()

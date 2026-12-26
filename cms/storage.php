@@ -41,7 +41,7 @@ function snapshot(PDO $db, int $revision, string $json, ?int $publishedAt, strin
     $stations = $catalog['stations'];
     $at=$publishedAt===null?null:new DateTimeImmutable('@'.$publishedAt);
     $christmasAvailable=radioChristmasAvailable($catalog['settings'],$at);
-    $visible = count(array_filter($stations, fn($s) => empty($s['hidden']) && (empty($s['christmas']) || $christmasAvailable)));
+    $visible = count(array_filter($stations, fn($s) => radioCarnivalStationAvailable($s,$catalog['settings'],$at) && (empty($s['christmas']) || $christmasAvailable)));
     $db->prepare('INSERT OR IGNORE INTO catalog_history
         (revision,data,published_at,kind,restored_from,station_count,visible_count)
         VALUES(?,?,?,?,?,?,?)')->execute([$revision,$json,$publishedAt,$kind,$restoredFrom,count($stations),$visible]);
@@ -107,7 +107,7 @@ function catalogHistory(): array {
             $christmasAvailable=radioChristmasAvailable($catalog['settings']);
             array_unshift($rows, [
                 'revision'=>$current['revision'],'published_at'=>null,'kind'=>'baseline','restored_from'=>null,
-                'station_count'=>count($stations),'visible_count'=>count(array_filter($stations,fn($s)=>empty($s['hidden']) && (empty($s['christmas']) || $christmasAvailable)))
+                'station_count'=>count($stations),'visible_count'=>count(array_filter($stations,fn($s)=>radioCarnivalStationAvailable($s,$catalog['settings']) && (empty($s['christmas']) || $christmasAvailable)))
             ]);
         }
         $rows = array_slice($rows,0,HISTORY_LIMIT);
