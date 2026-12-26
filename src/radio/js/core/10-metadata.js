@@ -503,11 +503,10 @@ async function getArrowMetadata(
   signal
 ) {
 
-  const data =
-    await fetchJsonSmart(
-      provider.url,
-      signal
-    );
+  const source=provider.url==="https://player.arrow.nl/index.php?c=Arrow%20Classic%20Rock"
+    ? "/radio-provider.php?station=arrow" : provider.url;
+  const data=await fetchJsonSmart(source,signal);
+  if (data?.error) throw new Error("Track source unavailable");
 
 
   const artist =

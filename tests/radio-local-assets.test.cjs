@@ -759,3 +759,24 @@ test('analytics allows an explicit local choice with Firefox privacy signals, ne
   unreadable.mediaHandlers.playing();unreadable.tick(12);
   assert.equal(unreadable.payloads.length,0);
 });
+
+test('known programme sources use same-origin adapter without overriding CMS custom sources', async()=>{
+  const vm=require('node:vm');
+  const source=fs.readFileSync(path.join(root,'src/radio/js/core/11-programs.js'),'utf8');
+  const start=source.indexOf('const radioProgramSources =');
+  const end=source.indexOf('/* =========================================================\n   REFRESH PROGRAM',start);
+  assert.ok(start>=0&&end>start);
+  const calls=[];
+  const ctx=vm.createContext({
+    fetchJsonSmart:async(url)=>{calls.push(url);return {program:'Testshow'};},
+    cleanProgramValue:v=>v, getTalpaProgram:async()=> 'Custom show'
+  });
+  vm.runInContext(source.slice(start,end),ctx);
+  const provider={type:'talpa-home',url:'https://www.538.nl/'};
+  assert.equal(await ctx.resolveProgram(provider,{id:'538'}),'Testshow');
+  assert.deepEqual(calls,['/radio-provider.php?station=538']);
+  assert.equal(await ctx.resolveProgram({...provider,url:'https://example.invalid/'},{id:'538'}),'Custom show');
+  assert.equal(ctx.radioProgramSourceId(provider,{id:'__proto__'}),null);
+  ctx.fetchJsonSmart=async()=>({error:'upstream_unavailable'});
+  await assert.rejects(ctx.resolveProgram(provider,{id:'538'}),/Program source unavailable/);
+});

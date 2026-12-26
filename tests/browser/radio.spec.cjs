@@ -46,6 +46,9 @@ test.beforeEach(async ({ page }) => {
     const url = new URL(route.request().url());
     const local = [ROOT, CATALOG, BRAND, CSP].filter(Boolean).some(root => new URL(root).origin === url.origin);
     if (!local) return route.abort();
+    if (url.pathname === '/radio-provider.php') {
+      return route.fulfill({ json: url.searchParams.get('station')==='arrow' ? {artist:'',title:''} : {program:''} });
+    }
     if (url.pathname === '/be-nowplaying.php') {
       return route.fulfill({ json: { artist: 'Testartiest', title: 'Testnummer', program: 'Testprogramma' } });
     }
