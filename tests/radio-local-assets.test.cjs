@@ -173,7 +173,7 @@ test('radio PWA gebruikt de root-URL zonder app-identiteit of offlinefunctie te 
   assert.match(sw, /fetch\(request,\s*\{ cache: "no-store" \}\)/);
   assert.match(sw, /cache\.put\("\/", response\.clone\(\)\)/);
   assert.match(sw, /caches\.match\("\/"\)/);
-  assert.match(sw, /radio-shell-v4/);
+  assert.match(sw, /radio-shell-v5/);
   assert.match(htaccess, /RewriteRule \^\$ player\.php \[END\]/);
   assert.doesNotMatch(htaccess, /RedirectMatch\s+302\s+\^\/\$\s+\/radio\.html/);
   assert.match(htaccess, /radio\\\.html\|radio-sw\\\.js\|radio-manifest\\\.json/);
@@ -406,7 +406,7 @@ test('Christmas directory separates countries without mutating personal ordering
   };
   const ctx=vm.createContext({
     COUNTRIES:['NL','LOCAL_NL','BE'].map(code=>({code})),
-    getCountryOrder:code=>base[code],showChristmasStations:true
+    getCountryOrder:code=>base[code],showChristmasStations:true,hasCarnivalTab:()=>true
   });
   vm.runInContext(html.slice(start,end),ctx);
   const ids=code=>Array.from(ctx.getSeasonalCountryOrder(code),x=>x.station.id);
@@ -885,4 +885,21 @@ test('retired Veronica Rock is absent from bundled catalog, family, failover and
   assert.ok(!manifest.assets.some(s=>s.id==='veronicarock'));
   assert.doesNotMatch(fs.readFileSync(path.join(root,'scripts/radio-stream-candidates.cjs'),'utf8'),/veronicarock|SRGSTR11/i);
   assert.doesNotMatch(fs.readFileSync(path.join(root,'be-nowplaying.php'),'utf8'),/veronicarock|SRGSTR11/i);
+});
+
+test('Carnaval directory remains independent from Christmas and country order',()=>{
+  const vm=require('node:vm');
+  const start=html.indexOf('function getCountryOrder('),end=html.indexOf('function getDisplayOrder(',start);
+  const stations=[{id:'regular',country:'NL'},{id:'kerst',country:'BE',christmas:true},{id:'cvzak',country:'NL',carnival:true,carnivalSeasonal:true},{id:'year-round',country:'BE',carnival:true,carnivalSeasonal:false}];
+  const ctx=vm.createContext({stations,COUNTRIES:['NL','LOCAL_NL','BE'].map(code=>({code})),ownOrderEnabled:true,stationOrders:{CARNIVAL:['year-round','cvzak']},favoriteIds:new Set(),showChristmasStations:true,hasCarnivalTab:()=>true});
+  vm.runInContext(html.slice(start,end),ctx);
+  const ids=code=>Array.from(ctx.getSeasonalCountryOrder(code),x=>x.station.id);
+  assert.deepEqual(ids('CARNIVAL'),['year-round','cvzak']);
+  assert.deepEqual(ids('CHRISTMAS'),['kerst']);
+  assert.deepEqual(ids('NL'),['regular']);
+  assert.deepEqual(ids('BE'),[]);
+  ctx.hasCarnivalTab=()=>false;
+  assert.deepEqual(ids('CARNIVAL'),[]);
+  assert.deepEqual(ids('BE'),['year-round']);
+  assert.deepEqual(ids('NL'),['regular']);
 });

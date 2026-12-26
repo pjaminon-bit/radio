@@ -158,7 +158,8 @@ async function fixture(page, {mfa=false,branded=false}={}) {
         issues:s.id==='stubru'?['Aanvullende zendertekst ontbreekt']:[],editorial:s.id!=='stubru',logo:'local',stream:'untested'
       }));
       rows.push({path:'/',label:'Alle radiozenders',stationId:null,title:'Home',description:'Fixture home',canonical:origin+'/',issues:[]});
-      return reply({rows,inactive:[],stationCount:rows.length-1,categoryCount:1,scope:published?'published':'draft',...(published?{revision,indexable:!!draft.settings.branding?.indexable}:{})});
+      rows.push({path:'/carnavalsradio',label:'Carnavalsradio',stationId:null,title:'Carnavalsradio',description:'Fixture Carnaval',canonical:origin+'/carnavalsradio',stationCount:0,issues:[]});
+      return reply({rows,inactive:[],stationCount:rows.length-2,categoryCount:2,scope:published?'published':'draft',...(published?{revision,indexable:!!draft.settings.branding?.indexable}:{})});
     }
     if(req.action==='publish'||req.action==='restore'){
       if(req.revision!==revision)return reply({error:'Een andere sessie heeft wijzigingen gepubliceerd. Herlaad voordat je opnieuw bewerkt.'},409);
@@ -549,12 +550,13 @@ test('CMS renderer audit filters draft rows and opens the correct station withou
   await page.getByRole('link',{name:'SEO',exact:true}).click();
   await page.getByText('SEO-overzicht',{exact:true}).click();
   await page.locator('#seoAuditRun').click();
-  await expect(page.locator('#seoAuditStatus')).toContainText('2 zenderpagina’s, 1 categorie');
+  await expect(page.locator('#seoAuditStatus')).toContainText('2 zenderpagina’s, 2 categorieën');
   await expect(page.locator('#seoAuditList .seo-audit-row')).toHaveCount(1);
   await expect(page.locator('#seoAuditList')).toContainText('Studio Brussel nieuw');
   await expect(page.locator('#seoAuditList')).toContainText('Stream nog niet getest');
   await page.locator('#seoAuditIssues').uncheck();
-  await expect(page.locator('#seoAuditList .seo-audit-row')).toHaveCount(3);
+  await expect(page.locator('#seoAuditList .seo-audit-row')).toHaveCount(4);
+  await expect(page.locator('#seoAuditList')).toContainText('Carnavalsradio');
   await page.locator('#seoAuditSearch').fill('/radio/stubru');
   await expect(page.locator('#seoAuditList .seo-audit-row')).toHaveCount(1);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1)).toBe(true);
@@ -948,9 +950,37 @@ test('CMS published SEO audit ignores the draft and keeps it editable without pu
   await page.locator('#seoAuditRun').click();
   await expect(page.locator('#seoAuditStatus')).toContainText('Concept ·');
   await expect(page.locator('#seoAuditList')).toContainText('NPO conceptnaam');
-  await expect(page.locator('#seoAuditList').getByRole('button',{name:'Bewerken'})).toHaveCount(3);
+  await expect(page.locator('#seoAuditList').getByRole('button',{name:'Bewerken'})).toHaveCount(4);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1)).toBe(true);
   await expect(page.locator('#publication')).toHaveText('Ongepubliceerde wijzigingen');
   expect(f.actions).not.toContain('publish');
+  expect(f.errors).toEqual([]);
+});
+
+test('CMS Carnaval plan and station classification are independent from Christmas',async({page})=>{
+  const f=await fixture(page);
+  await page.getByRole('link',{name:'Speler',exact:true}).click();
+  await expect(page.locator('#carnivalEnabled')).not.toBeChecked();
+  await page.locator('#carnivalEnabled').check();
+  await page.locator('#carnivalMode').selectOption('on');
+  await expect(page.locator('#carnivalScheduleStatus')).toContainText('Handmatig aan');
+  await page.locator('#carnivalScheduleStart').fill('2027-01-07');
+  await page.locator('#carnivalScheduleEnd').fill('2027-01-06');
+  await page.locator('#publish').click();
+  await expect(page.locator('#status')).toContainText('geldige begin- en einddatums voor Carnaval');
+  await page.locator('#carnivalScheduleEnd').fill('2027-02-10');
+  await page.locator('#publish').click();
+  await expect(page.locator('#publication')).toHaveText('Gepubliceerde versie 2');
+  await expect(page.locator('#christmasEnabled')).toBeChecked();
+  await expect(page.locator('#carnivalMode')).toHaveValue('on');
+  await page.getByRole('link',{name:'Zenders',exact:true}).click();
+  await page.locator('#group').selectOption('CARNIVAL');
+  await page.locator('#add').click();
+  await expect(page.locator('[name="carnival"]')).toBeChecked();
+  await expect(page.locator('[name="carnivalSeasonal"]')).toBeChecked();
+  await page.locator('[name="name"]').fill('Carnaval test');
+  await page.locator('[name="stream"]').fill('https://example.invalid/carnaval.mp3');
+  await page.locator('#publish').click();
+  await expect(page.locator('#publication')).toHaveText('Gepubliceerde versie 3');
   expect(f.errors).toEqual([]);
 });

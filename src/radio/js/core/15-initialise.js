@@ -257,7 +257,7 @@ function syncRadioStationView(station) {
   return syncRadioView(radioStationPath(station),station);
 }
 function defaultNonSeasonalStation() {
-  return stations.find(s=>!s.christmas && s.id===radioCatalog?.settings.defaultStation) || stations.find(s=>!s.christmas);
+  return stations.find(s=>!s.christmas && !s.carnival && s.id===radioCatalog?.settings.defaultStation) || stations.find(s=>!s.christmas && !s.carnival);
 }
 function leaveHiddenSeasonalRoute() {
   const station = stations[currentIndex];
@@ -269,6 +269,22 @@ function leaveHiddenSeasonalRoute() {
   try { history.replaceState({radioStationId:fallback.id},"","/"); }
   catch { return; }
   void syncRadioView("/");
+}
+function leaveHiddenCarnivalRoute() {
+  const station=stations[currentIndex];
+  if (!station.carnivalSeasonal || location.pathname!==radioStationPath(station)) return;
+  const fallback=defaultNonSeasonalStation();
+  if (!fallback) return;
+  try { history.replaceState({radioStationId:fallback.id,radioDirectory:initialRadioCountry(fallback)},"","/"); }
+  catch { return; }
+  void syncRadioView("/");
+}
+function revealCarnivalStation(station) {
+  if (station.carnival && !showCarnivalStations && carnivalGloballyEnabled) {
+    showCarnivalStations=true;
+    carnivalToggle.checked=true;
+    renderStations();
+  }
 }
 function navigateRadioStation(station) {
   const path = radioStationPath(station);
@@ -311,7 +327,8 @@ function initialiseRadioNavigation() {
       void syncRadioView(path);
       return;
     }
-    if (!id && !showChristmasStations && stations.find(s=>s.id===target)?.christmas)
+    if (!id && ((!showChristmasStations && stations.find(s=>s.id===target)?.christmas) ||
+        (!showCarnivalStations && stations.find(s=>s.id===target)?.carnivalSeasonal)))
       target = defaultNonSeasonalStation()?.id;
     const index = stations.findIndex(s=>s.id===target);
     if (index < 0) return;
@@ -322,6 +339,7 @@ function initialiseRadioNavigation() {
       christmasToggle.checked = true;
       renderStations();
     }
+    revealCarnivalStation(stations[index]);
     cancelRadioSeoView();
     selectStation(index,false,false);
     if (id) void syncRadioStationView(stations[index]);
@@ -387,6 +405,7 @@ function initialiseRadioNavigation() {
           section.scrollIntoView({block:"start",behavior:"instant"});
           return;
         }
+        if (url.pathname==="/carnavalsradio" && hasCarnivalTab()) window.selectRadioCountryTab?.("CARNIVAL");
         const list = section.querySelector("details[data-seo-stations]");
         if (list) list.open = true;
         const target = list?.querySelector("summary") || section.querySelector("h2");
@@ -406,6 +425,7 @@ function initialiseRadioNavigation() {
       christmasToggle.checked = true;
       renderStations();
     }
+    revealCarnivalStation(stations[index]);
     event.preventDefault();
     selectStation(index,true);
   });
@@ -480,7 +500,7 @@ function initialise() {
 
   // A direct category URL opens its directory without selecting a new station.
   const entryDirectory = document.querySelector('meta[name="radio-directory"]')?.content;
-  if (entryDirectory === "CHRISTMAS" ? hasChristmasTab() : COUNTRIES.some(c=>c.code===entryDirectory)) {
+  if (entryDirectory === "CHRISTMAS" ? hasChristmasTab() : entryDirectory === "CARNIVAL" ? hasCarnivalTab() : COUNTRIES.some(c=>c.code===entryDirectory)) {
     radioCountryTab = entryDirectory;
   }
   renderStations();

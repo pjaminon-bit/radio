@@ -1,6 +1,6 @@
 FROM node:22-alpine@sha256:2dcba0c1231f6aeb65339ab6c76a46f4c1e5f697de5a48243abdcbf50edbc498 AS seed
 WORKDIR /build
-COPY radio.html cms/seed.cjs ./
+COPY radio.html cms/seed.cjs cms/carnival-expansion.json ./
 COPY src/radio/ ./src/radio/
 COPY scripts/build-radio.cjs scripts/build-radiodirect-brand.cjs scripts/build-radio-social.cjs ./scripts/
 COPY assets/radio/logos/ ./logos/
@@ -28,7 +28,7 @@ COPY apple-touch-icon.png android-chrome-*.png ./
 COPY assets/radio/ assets/radio/
 COPY --from=seed /build/radiodirect-v1/ assets/radio/radiodirect-v1/
 COPY beheer/ beheer/
-COPY cms/*.php cms/nl-expansion.json cms/nl-expansion-previous.json cms/phase7f-expansion.json /opt/radio/
+COPY cms/*.php cms/nl-expansion.json cms/nl-expansion-previous.json cms/phase7f-expansion.json cms/carnival-expansion.json /opt/radio/
 COPY --from=seed /build/defaults.json /opt/radio/defaults.json
 COPY deploy/radio-hardening.conf deploy/radio-hardening.ini /opt/radio/hardening/
 RUN cp /opt/radio/hardening/radio-hardening.conf /etc/apache2/conf-available/zz-radio-hardening.conf \

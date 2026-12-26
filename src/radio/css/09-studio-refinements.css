@@ -289,7 +289,7 @@
 
 /* RadioDirect presentation: use the semantic palette without touching
    the directory DOM, media state, station-specific accents or preferences. */
-:root[data-radio-brand="radiodirect"] body:not(:has(#radioTab-CHRISTMAS[aria-selected="true"]:not([hidden]))) {
+:root[data-radio-brand="radiodirect"] body:not(:has(#radioTab-CHRISTMAS[aria-selected="true"]:not([hidden]))):not(:has(#radioTab-CARNIVAL[aria-selected="true"]:not([hidden]))) {
   background:var(--bg);
 }
 /* Resolve foreground and background together. An inherited body color

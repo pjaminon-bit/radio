@@ -257,6 +257,49 @@
       #radioTab-CHRISTMAS[aria-selected="true"] { border-color: Highlight; }
       body:has(#radioTab-CHRISTMAS[aria-selected="true"]:not([hidden])) { background: Canvas; }
     }
+    /* Static, local Carnaval artwork. Only the active visible tab changes the background. */
+    #radioTab-CARNIVAL::before {
+      height: 13px;
+      background: linear-gradient(90deg,#d73c4d 33.33%,#e4b62c 33.33% 66.67%,#37a66e 66.67%);
+    }
+    body:has(#radioTab-CARNIVAL[aria-selected="true"]:not([hidden])) {
+      --carnival-base: #202b25;
+      --carnival-red: rgba(159,47,63,.24);
+      --carnival-gold: rgba(199,151,35,.18);
+      --carnival-green: rgba(35,119,75,.27);
+      background:
+        linear-gradient(var(--carnival-base),var(--carnival-base)) padding-box;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='220' viewBox='0 0 260 220'%3E%3Cg opacity='.26' fill='none' stroke-linecap='round' stroke-width='2.5'%3E%3Cpath stroke='%23d73c4d' d='M18 45q20-16 24 6t24 5M170 178l8 9M200 25l6 10'/%3E%3Cpath stroke='%23e4b62c' d='M120 32l9-10M210 130q-20 12-10 27t-12 16M50 180l-10 8'/%3E%3Cpath stroke='%2337a66e' d='M95 130q13-20 28-9t25-7M222 70l10 5M30 90l5 8'/%3E%3Cpath stroke='%23d73c4d' d='M155 65l-12-17-10 23-19-10 8 26h34l8-26-19 10-10-23-12 17'/%3E%3C/g%3E%3Cg opacity='.26' fill='%23e4b62c'%3E%3Ccircle cx='114' cy='61' r='3'/%3E%3Ccircle cx='164' cy='61' r='3'/%3E%3Ccircle cx='139' cy='45' r='3'/%3E%3Ccircle cx='65' cy='120' r='2.5'/%3E%3C/g%3E%3C/svg%3E"),
+        radial-gradient(ellipse at 2% 20%,var(--carnival-red),transparent 65%),
+        radial-gradient(ellipse at 98% 20%,var(--carnival-gold),transparent 65%),
+        radial-gradient(ellipse at 48% 65%,var(--carnival-green),transparent 70%);
+      background-size: 260px 220px,100% 100%,100% 100%,100% 100%;
+      background-color: var(--carnival-base);
+    }
+    :root[data-theme="light"] body:has(#radioTab-CARNIVAL[aria-selected="true"]:not([hidden])) {
+      --carnival-base: #f3eddf;
+      --carnival-red: rgba(177,50,53,.12);
+      --carnival-gold: rgba(209,157,24,.15);
+      --carnival-green: rgba(28,114,65,.14);
+    }
+    @media (prefers-color-scheme: light) {
+      :root[data-theme="system"] body:has(#radioTab-CARNIVAL[aria-selected="true"]:not([hidden])) {
+        --carnival-base: #f3eddf;
+        --carnival-red: rgba(177,50,53,.12);
+        --carnival-gold: rgba(209,157,24,.15);
+        --carnival-green: rgba(28,114,65,.14);
+      }
+    }
+    @media (forced-colors: active) {
+      body:has(#radioTab-CARNIVAL[aria-selected="true"]:not([hidden])) {background: Canvas;}
+      #radioTab-CARNIVAL[aria-selected="true"] {border-color: Highlight;}
+    }
+    @media (max-width: 420px) {
+      .radio-country-tab-list:has(#radioTab-CARNIVAL:not([hidden])) .radio-country-tab {
+        flex: 1 1 auto; min-width: 0; padding-inline: 3px; gap: 3px; font-size: 12px;
+      }
+      .radio-country-tab-list:has(#radioTab-CARNIVAL:not([hidden])) .radio-country-tab::before {display:none;}
+    }
     .radio-country-tab[hidden],
     .radio-country-favorite-wrap[hidden] { display: none; }
     .radio-country-tab[data-radio-tab="BE"]::before {
