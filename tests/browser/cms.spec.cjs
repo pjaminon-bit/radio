@@ -959,7 +959,7 @@ test('CMS published SEO audit ignores the draft and keeps it editable without pu
 
 test('CMS Carnaval plan and station classification are independent from Christmas',async({page})=>{
   const f=await fixture(page);
-  await page.getByRole('link',{name:'Speler',exact:true}).click();
+  await page.getByRole('link',{name:'Spelerinstellingen',exact:true}).click();
   await expect(page.locator('#carnivalEnabled')).not.toBeChecked();
   await page.locator('#carnivalEnabled').check();
   await page.locator('#carnivalMode').selectOption('on');
