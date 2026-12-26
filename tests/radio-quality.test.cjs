@@ -53,9 +53,14 @@ test('artwork sampling rotates and stays bounded without duplicate IDs',()=>{
   assert.equal(artworkSample([],0).size,0);
 });
 
-test('quality workflow bootstraps on main diagnostics changes and keeps scheduled and manual runs',()=>{
+test('quality workflow follows successful main releases and keeps scheduled and manual runs',()=>{
   const workflow=require('node:fs').readFileSync(require('node:path').join(__dirname,'../.github/workflows/radio-quality.yml'),'utf8');
-  assert.match(workflow,/\n  push:\n    branches: \[main\]\n    paths:\n      - '\.github\/workflows\/radio-quality\.yml'\n      - 'scripts\/radio-quality\.cjs'\n/);
+  assert.match(workflow,/\n  workflow_run:\n    workflows: \['Test and deploy radio'\]\n    branches: \[main\]\n    types: \[completed\]/);
+  assert.match(workflow,/github\.event\.workflow_run\.conclusion == 'success'/);
+  assert.match(workflow,/github\.event\.workflow_run\.event == 'push'/);
+  assert.match(workflow,/github\.event\.workflow_run\.head_branch == 'main'/);
+  assert.match(workflow,/github\.event\.workflow_run\.head_repository\.full_name == github\.repository/);
+  assert.match(workflow,/needs\.observe\.result != 'skipped'/);
   assert.match(workflow,/\n  schedule:\n    - cron: '23 2,8,14,20 \* \* \*'/);
   assert.match(workflow,/\n  workflow_dispatch:\n/);
   assert.match(workflow,/\npermissions:\n  contents: read\n/);
@@ -157,4 +162,12 @@ test('edge diagnostic reports only fixed server categories, not arbitrary header
   assert.deepEqual(edgeDiagnostic({server:'nginx'}),{server:'nginx'});
   assert.deepEqual(edgeDiagnostic({}),{});
   assert.deepEqual(startupDiagnostic('navigation',null,{code:'http_status',status:403},edge),{stage:'navigation',code:'http_status',status:403,...edge});
+});
+
+test('fallback evidence never conceals a repeat primary failure',()=>{
+  const row={...healthy,stream:'error',streamFallback:'observed'};
+  const merged=mergeObservations(row,row);
+  assert.deepEqual(merged.alerts,['stream']);
+  assert.equal(merged.latest.streamFallback,'observed');
+  assert.equal(summarize([merged]).alerts,1);
 });

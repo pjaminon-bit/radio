@@ -768,7 +768,7 @@ test('known programme sources use same-origin adapter without overriding CMS cus
   assert.ok(start>=0&&end>start);
   const calls=[];
   const ctx=vm.createContext({
-    fetchJsonSmart:async(url)=>{calls.push(url);return {program:'Testshow'};},
+    fetchLocalProviderJson:async(url)=>{calls.push(url);return {program:'Testshow'};},
     cleanProgramValue:v=>v, getTalpaProgram:async()=> 'Custom show'
   });
   vm.runInContext(source.slice(start,end),ctx);
@@ -777,6 +777,93 @@ test('known programme sources use same-origin adapter without overriding CMS cus
   assert.deepEqual(calls,['/radio-provider.php?station=538']);
   assert.equal(await ctx.resolveProgram({...provider,url:'https://example.invalid/'},{id:'538'}),'Custom show');
   assert.equal(ctx.radioProgramSourceId(provider,{id:'__proto__'}),null);
-  ctx.fetchJsonSmart=async()=>({error:'upstream_unavailable'});
+  ctx.fetchLocalProviderJson=async()=>({error:'upstream_unavailable'});
   await assert.rejects(ctx.resolveProgram(provider,{id:'538'}),/Program source unavailable/);
+});
+
+test('fallback is exact station and primary, never changes station or custom streams',()=>{
+  const vm=require('node:vm');
+  const source=fs.readFileSync(path.join(root,'src/radio/js/core/09-playback.js'),'utf8');
+  const a=source.indexOf('const radioStreamAlternatives =');
+  const b=source.indexOf('const MAX_RECONNECT_ATTEMPTS',a);
+  assert.ok(a>=0&&b>a);
+  const ctx=vm.createContext({});
+  vm.runInContext(source.slice(a,b),ctx);
+  const q={id:'qchristmas',stream:'https://stream.qmusic.nl/thema/mp3'};
+  const alt='https://stream.qmusic.nl/thema/aac';
+  assert.deepEqual(Array.from(ctx.radioStationStreamUrls(q)),[q.stream,alt]);
+  assert.equal(ctx.radioNextStream(q,q.stream),alt);
+  assert.equal(ctx.radioNextStream(q,alt),q.stream);
+  assert.equal(ctx.radioNextStream(q,'old-url'),q.stream);
+  const custom={...q,stream:'https://example.invalid/custom.mp3'};
+  assert.deepEqual(Array.from(ctx.radioStationStreamUrls(custom)),[custom.stream]);
+  assert.equal(ctx.radioNextStream({...q,id:'__proto__'},q.stream),q.stream);
+  assert.equal(ctx.radioNextStream({...q,id:'qmusic'},q.stream),q.stream);
+  assert.equal(ctx.radioNextStream({id:'joenonstop',stream:'https://audio-streaming.joe.nl/Joe_nl_nonstop_high.aac'},'https://audio-streaming.joe.nl/Joe_nl_nonstop_high.aac'),'https://stream.joe.nl/nonstop/mp3');
+  assert.equal(ctx.radioNextStream({id:'q10s',stream:'https://stream.qmusic.nl/10s/aac'},'https://stream.qmusic.nl/10s/aac'),'https://audio-streaming.qmusic.nl/Qmusic_nl_10s.mp3');
+});
+
+test('local provider only retries one 503 and respects cancellation',async()=>{
+  const vm=require('node:vm');
+  const source=fs.readFileSync(path.join(root,'src/radio/js/core/04-fetch-and-text.js'),'utf8');
+  const a=source.indexOf('function radioProviderRetryDelay(');
+  const b=source.indexOf('async function fetchJsonPost(',a);
+  let calls=0,waits=0,status=503;
+  const busy=()=>Object.assign(new Error('HTTP '+status),{status});
+  const ctx=vm.createContext({DOMException,fetchJsonSmart:async()=>{if(++calls===1)throw busy();return {program:'Actual programme'};}});
+  vm.runInContext(source.slice(a,b),ctx);
+  const url='/radio-provider.php?station=538',wait=async()=>{waits++;};
+  assert.equal((await ctx.fetchLocalProviderJson(url,undefined,wait)).program,'Actual programme');
+  assert.equal(calls,2);assert.equal(waits,1);
+  calls=waits=0;status=403;
+  await assert.rejects(ctx.fetchLocalProviderJson(url,undefined,wait),/HTTP 403/);
+  assert.equal(calls,1);assert.equal(waits,0);
+  calls=waits=0;status=503;
+  await assert.rejects(ctx.fetchLocalProviderJson('https://example.invalid/',undefined,wait),/HTTP 503/);
+  assert.equal(calls,1);assert.equal(waits,0);
+  calls=waits=0;const controller=new AbortController();
+  await assert.rejects(ctx.fetchLocalProviderJson(url,controller.signal,async()=>controller.abort()),{name:'AbortError'});
+  assert.equal(calls,1);
+  calls=0;ctx.fetchJsonSmart=async()=>{calls++;throw busy();};
+  await assert.rejects(ctx.fetchLocalProviderJson(url,undefined,wait),/HTTP 503/);
+  assert.equal(calls,2,'no third request');
+});
+
+test('actual reconnect switches same-station source, cancels after station switch or pause',async()=>{
+  const vm=require('node:vm');
+  const source=fs.readFileSync(path.join(root,'src/radio/js/core/09-playback.js'),'utf8');
+  const a=source.indexOf('const radioStreamAlternatives =');
+  const b=source.indexOf('async function play()',a);
+  assert.ok(a>=0&&b>a);
+  const primary='https://stream.qmusic.nl/thema/mp3';
+  const fallback='https://stream.qmusic.nl/thema/aac';
+  const station={id:'qchristmas',stream:primary};
+  const media={src:primary,paused:true,readyState:0,pause(){this.paused=true;},load(){},async play(){this.paused=false;}};
+  let timerFn;
+  const ctx=vm.createContext({
+    audio:media,stations:[station,{id:'other',stream:'https://example.invalid/other.mp3'}],
+    currentIndex:0,playbackRequested:true,reconnectTimer:null,reconnectInFlight:false,reconnectAttempts:0,playSequence:0,
+    navigator:{onLine:true},isCasting:()=>false,HTMLMediaElement:{HAVE_FUTURE_DATA:3},
+    setRadioStatus(){},window:{setTimeout(fn){timerFn=fn;return 1;}},clearTimeout(){timerFn=null;}
+  });
+  vm.runInContext(source.slice(a,b),ctx);
+  ctx.scheduleReconnect('error');
+  await timerFn();
+  assert.equal(media.src,fallback);
+  assert.equal(media.paused,false);
+  assert.equal(ctx.reconnectAttempts,1);
+  ctx.scheduleReconnect('error');
+  ctx.currentIndex=1;
+  await timerFn();
+  assert.equal(media.src,fallback,'stale station timer must not alter stream');
+  ctx.currentIndex=0;
+  ctx.scheduleReconnect('error');
+  ctx.playbackRequested=false;
+  await timerFn();
+  assert.equal(media.src,fallback,'pause must prevent fallback');
+  ctx.playbackRequested=true;
+  ctx.reconnectAttempts=5;
+  timerFn=null;
+  ctx.scheduleReconnect('error');
+  assert.equal(timerFn,null,'existing maximum retry limit remains');
 });

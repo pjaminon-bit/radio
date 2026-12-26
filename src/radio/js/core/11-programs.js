@@ -496,7 +496,7 @@ async function resolveProgram(
 
   const sourceId=radioProgramSourceId(provider,station);
   if (sourceId) {
-    const data=await fetchJsonSmart("/radio-provider.php?station="+encodeURIComponent(sourceId),signal);
+    const data=await fetchLocalProviderJson("/radio-provider.php?station="+encodeURIComponent(sourceId),signal);
     if (typeof data?.program!=="string" || data.error) throw new Error("Program source unavailable");
     return cleanProgramValue(data.program,station);
   }

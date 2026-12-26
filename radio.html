@@ -9651,7 +9651,11 @@ async function fetchTextWithTimeout(url, timeout = REQUEST_TIMEOUT, signal) {
   const timer = window.setTimeout(abort, timeout);
   try {
     const response = await fetch(url, { signal: controller.signal, cache: "no-store" });
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    if (!response.ok) {
+      const error=new Error(`HTTP ${response.status}`);
+      error.status=response.status;
+      throw error;
+    }
     const text = await response.text();
     if (controller.signal.aborted) throw new DOMException("Request cancelled", "AbortError");
     return text;
@@ -9678,6 +9682,30 @@ function fetchTextSmart(url, cacheBust = false, signal) {
 
 async function fetchJsonSmart(url, signal) {
   return JSON.parse(await fetchTextSmart(url, true, signal));
+}
+
+
+function radioProviderRetryDelay(signal) {
+  return new Promise((resolve,reject)=>{
+    if(signal?.aborted){reject(new DOMException("Request cancelled","AbortError"));return;}
+    const abort=()=>{clearTimeout(timer);signal?.removeEventListener("abort",abort);reject(new DOMException("Request cancelled","AbortError"));};
+    const timer=window.setTimeout(()=>{signal?.removeEventListener("abort",abort);resolve();},5000);
+    signal?.addEventListener("abort",abort,{once:true});
+  });
+}
+
+// Our own metadata adapters advertise Retry-After: 5 on admission saturation.
+// Exactly one retry, only for this transient condition; never for access denial
+// or external providers. Keep station cancellation active while waiting.
+async function fetchLocalProviderJson(url,signal,wait=radioProviderRetryDelay) {
+  try { return await fetchJsonSmart(url,signal); }
+  catch(error) {
+    if (error?.status!==503 || signal?.aborted ||
+      !/^\/(?:radio-provider|be-nowplaying)\.php\?station=[a-z0-9_-]+$/.test(url)) throw error;
+    await wait(signal);
+    if(signal?.aborted) throw new DOMException("Request cancelled","AbortError");
+    return await fetchJsonSmart(url,signal);
+  }
 }
 
 
@@ -12606,6 +12634,64 @@ function isContentSuppressed() {
 }
 
 
+// Exact station/primary pairs only. No CMS schema change and no fallback
+// to other stations, insecure transport, proxy or geographic workaround.
+const radioStreamAlternatives = {
+  "q10s": [
+    "https://stream.qmusic.nl/10s/aac",
+    "https://audio-streaming.qmusic.nl/Qmusic_nl_10s.mp3"
+  ],
+  "joenonstop": [
+    "https://audio-streaming.joe.nl/Joe_nl_nonstop_high.aac",
+    "https://stream.joe.nl/nonstop/mp3"
+  ],
+  "qchristmas": [
+    "https://stream.qmusic.nl/thema/mp3",
+    "https://stream.qmusic.nl/thema/aac"
+  ],
+  "qsummer": [
+    "https://stream.qmusic.nl/thema/mp3",
+    "https://stream.qmusic.nl/thema/aac"
+  ],
+  "qmusiclimburg": [
+    "https://audio-streaming.qmusic.nl/Qmusic_qlmb.mp3",
+    "https://icecast-qmusicnl-cdp.triple-it.nl/Qmusic_qlmb.mp3"
+  ],
+  "qfouteradio": [
+    "https://streams.radio.dpgmedia.cloud/redirect/foute_radio_be/mp3",
+    "https://streams.radio.dpgmedia.cloud/redirect/foute_radio_be/aac"
+  ],
+  "qallstars": [
+    "https://streams.radio.dpgmedia.cloud/redirect/qbe_allstars/mp3",
+    "https://streams.radio.dpgmedia.cloud/redirect/qbe_allstars/aac"
+  ],
+  "qmusicnl": [
+    "https://stream.qmusic.nl/nederlandstalig/mp3",
+    "https://stream.qmusic.nl/nederlandstalig/aac"
+  ],
+  "arrow": [
+    "https://stream.player.arrow.nl/arrowcr",
+    "https://stream.player.arrow.nl/arrow"
+  ],
+  "veronicarock": [
+    "https://playerservices.streamtheworld.com/api/livestream-redirect/SRGSTR11.mp3",
+    "https://playerservices.streamtheworld.com/api/livestream-redirect/SRGSTR11"
+  ],
+  "pinguinfiesta": [
+    "https://playerservices.streamtheworld.com/api/livestream-redirect/SP_R2292843_SC.mp3",
+    "https://playerservices.streamtheworld.com/api/livestream-redirect/SP_R2292843_SC"
+  ]
+};
+function radioStationStreamUrls(station) {
+  const sources=Object.hasOwn(radioStreamAlternatives,station?.id)?radioStreamAlternatives[station.id]:null;
+  return sources && station.stream===sources[0] ? [...sources] : [station.stream];
+}
+function radioNextStream(station,current) {
+  const sources=radioStationStreamUrls(station);
+  const index=sources.indexOf(current);
+  return sources[(index+1)%sources.length];
+}
+
 const MAX_RECONNECT_ATTEMPTS =
   5;
 
@@ -12665,8 +12751,11 @@ function scheduleReconnect(reason, delay = 900) {
 
     try {
       // Zelfde audio-element, nooit een tweede lokale stream.
+      const station=stations[stationIndex];
+      const nextStream=reason==="online" && radioStationStreamUrls(station).includes(audio.src)
+        ? audio.src : radioNextStream(station,audio.src);
       audio.pause();
-      audio.src = stations[stationIndex].stream;
+      audio.src = nextStream;
       audio.load();
       await audio.play();
     }
@@ -13635,15 +13724,24 @@ async function getArrowMetadata(
 
   const source=provider.url==="https://player.arrow.nl/index.php?c=Arrow%20Classic%20Rock"
     ? "/radio-provider.php?station=arrow" : provider.url;
-  let data;
+  let data,primaryError;
+  const fixed=source!==provider.url;
   try {
-    data=await fetchJsonSmart(source,signal);
+    data=await (fixed?fetchLocalProviderJson(source,signal):fetchJsonSmart(source,signal));
     if (data?.error) throw new Error("Track source unavailable");
   } catch (error) {
-    if (signal?.aborted || source===provider.url) throw error;
-    data=await fetchJsonSmart("/be-nowplaying.php?station=arrow",signal);
-    if (data?.error) throw new Error("Track source unavailable");
-    if (data?.noTrack) return {noTrack:true};
+    if (signal?.aborted || !fixed || [401,403,429].includes(error?.status)) throw error;
+    primaryError=error;
+  }
+  if (fixed && (primaryError || !cleanText(data?.artist) || !cleanText(data?.title))) {
+    try {
+      data=await fetchLocalProviderJson("/be-nowplaying.php?station=arrow",signal);
+      if (data?.error) throw new Error("Track source unavailable");
+      if (data?.noTrack) return {noTrack:true};
+    } catch (error) {
+      if (signal?.aborted || primaryError || [401,403,429].includes(error?.status)) throw error;
+      return null; // primary explicitly returned no current track, not fake recovery
+    }
   }
 
 
@@ -13725,7 +13823,7 @@ async function getBelgianMetadata(
 
 
   const data =
-    await fetchJsonSmart(
+    await fetchLocalProviderJson(
       url,
       signal
     );
@@ -15023,7 +15121,7 @@ async function resolveProgram(
 
   const sourceId=radioProgramSourceId(provider,station);
   if (sourceId) {
-    const data=await fetchJsonSmart("/radio-provider.php?station="+encodeURIComponent(sourceId),signal);
+    const data=await fetchLocalProviderJson("/radio-provider.php?station="+encodeURIComponent(sourceId),signal);
     if (typeof data?.program!=="string" || data.error) throw new Error("Program source unavailable");
     return cleanProgramValue(data.program,station);
   }

@@ -2,7 +2,7 @@
 
 ## Signalen en bronnen
 - Externe uptimebewaking blijft zelfstandig; bestaande ChatGPT-dagrapportage is niet vervangen. De GitHub-zendermeting is geen wereldwijde uptimecheck.
-- Bestaande vier dagelijkse quality-rondes blijven op 02:23, 08:23, 14:23 en 20:23 UTC staan, plus gerichte main-push en handmatige start. GitHub-planning kan uitblijven; geen meetronde betekent geen uitspraak over beschikbaarheid.
+- Bestaande vier dagelijkse quality-rondes blijven op 02:23, 08:23, 14:23 en 20:23 UTC staan, plus iedere bevestigde succesvolle main-push-release en handmatige start. De release-trigger start pas na de workflow Test and deploy radio; PR-, fork- en mislukte releases worden niet gemeten via deze trigger. GitHub-planning kan uitblijven; geen meetronde betekent geen uitspraak over beschikbaarheid.
 - Een meetrapport rapporteert herhaalde technische afwijkingen (twee pogingen in dezelfde ronde) per zender/veld: stream, track, programma, logo en artwork. Afwezige data of niet-geconfigureerde/niet-bemonsterde velden zijn geen bevestigde storing. Geen automatische streamwijzigingen.
 - Nieuwe artifact radio-monitor bevat uitsluitend toegestane ID's/statussen; geen URL's, tracks, bezoekersgegevens of geheimen. Een HTTP 401/403/429 bij navigatie is een toegangssignaal, geen algemene website-uitval. Een ontbrekend/ongeldig/onvolledig rapport wordt als meetprobleem getoond. De oorspronkelijke failure/exitcodes en per-zenderrapporten blijven intact.
 - GitHub Actions → RadioDirect zenderkwaliteit → Summary/artifacts: operationeel signaal en volledige meetdetails. Beheer → Zenderkwaliteit behoudt de bestaande link naar deze rondes.
@@ -46,3 +46,7 @@ Op Pro of hoger kan de laatste voorwaarde exact worden gemaakt met `any(http.req
 ## Gerichte kandidaatdiagnose (geen cataloguswijziging)
 
 Actions → Live targeted station diagnostics draait op relevante PR-wijzigingen en handmatig. De providerjob test alleen de nieuwe vaste endpoints in een geïsoleerde PR-image; de browserjob vergelijkt de gepubliceerde streams en expliciete kandidaten met echte, gedempte audiovoortgang (twee pogingen). Geen audio-opname, credentials, proxy, geo-omzeiling, automatische vervanging of productiepublicatie. Een groene diagnosejob betekent dat de observatie is afgerond, niet dat alle kandidaten werken; de normale RadioDirect zenderkwaliteit-workflow blijft ongewijzigd. Controleer de resultaten en de zenderidentiteit, licentie/regio en echte afspeelbaarheid in NL/BE voordat een alternatief wordt gepubliceerd.
+
+De hoofdmeting behoudt de oorspronkelijke `stream`-status (primaire URL). Bij een mislukte primaire stream met een exact passende lokale fallback wordt die fallback apart als `streamFallback` gemeten. `fallbackObserved` telt de laatste succesvolle terugvalwaarnemingen; het meetrapport vermeldt de zender-ID's. Een succesvolle terugvalstream wist de primaire afwijking niet. De gewone incident-/exitregels blijven ongewijzigd.
+
+De kandidaatdiagnose probeert tevens de openbare exacte kanaalkeuze op de officiële websites van Pinguin en Veronica. Alleen begrensde HTTPS-URL's op de bekende streamhosts zonder query, tokens of credentials worden in het diagnoseartefact opgenomen en afgespeeld. Een mislukte bronwaarneming blijft expliciet zichtbaar; geen automatische publicatie of wijziging aan de live catalogus.
