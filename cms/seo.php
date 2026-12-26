@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__.'/branding.php';
+require_once __DIR__.'/seo-editorial.php';
 const SEO_PAGES = [
     '/over'=>['group'=>'','info'=>true,'label'=>'Over ons','title'=>'Over {brand}','description'=>'Lees wat het onafhankelijke online radio-overzicht doet en hoe de uitzendingen beschikbaar zijn.','heading'=>'Over {brand}','text'=>'{brand} brengt Nederlandse en Belgische internetradio samen in één speler. Je luistert rechtstreeks naar de openbare streams van de omroepen of hun streamingproviders. De omroepen bepalen de uitzendingen, reclame en beschikbaarheid. Favorieten en luistervoorkeuren worden lokaal op je apparaat bewaard. Je hebt geen account nodig.'],
     '/contact'=>['group'=>'','info'=>true,'label'=>'Contact','title'=>'Contact en zenderproblemen | {brand}','description'=>'Meld een probleem met een radiostream, vraag een zender aan of neem contact op over het radio-overzicht.','heading'=>'Contact en ondersteuning','text'=>'Werkt een zender niet, ontbreekt er een radiostation of klopt de muziekinformatie niet? Vermeld de zendernaam, de luisterlink, het tijdstip, je browser en een korte beschrijving. Stuur geen wachtwoorden of onnodige persoonsgegevens mee. Gebruik hetzelfde contactpunt voor vragen over rechten of privacy.'],
@@ -334,7 +335,8 @@ function seoStationPath(array $station): string {
     return '/radio/'.$station['id'];
 }
 function seoStationText(array $station): string {
-    if (isset($station['seoText'])) return trim($station['seoText']);
+    $reviewed=seoReviewedStationField($station,'seoText');
+    if ($reviewed!==null) return trim($reviewed);
     $default=SEO_STATION_DEFAULTS[$station['id']] ?? null;
     return $default && $default[0]===$station['name'] ? $default[1] : '';
 }
@@ -359,6 +361,8 @@ function seoStationPages(array $pages,array $brand,?string $onlyPath=null): arra
         $region=seoStationRegion($station);
         $qualifiedName=$name.(count($qualifiersByName[$name])>1?' ('.seoStationQualifier($station).')':'');
         $editorial=seoStationText($station);
+        $reviewedTitle=seoReviewedStationField($station,'seoTitle',count($qualifiersByName[$name])===1);
+        $reviewedDescription=seoReviewedStationField($station,'seoDescription',count($qualifiersByName[$name])===1);
         $category=['NL'=>'Nederlandse radio','BE'=>'Belgische radio','LOCAL_NL'=>'Regionale radio','CHRISTMAS'=>'Kerstradio'][$group];
         $description='Luister live naar '.$name.' via '.rtrim($brand['name'],'.').'. '.$category;
         if ($station['country']==='LOCAL_NL' && !empty($station['province'])) $description.=' uit '.$station['province'];
@@ -375,8 +379,8 @@ function seoStationPages(array $pages,array $brand,?string $onlyPath=null): arra
         if (!empty($station['metadata'])) $text.='Als de bron trackinformatie levert, zie je het actuele nummer en de artiest. ';
         if (!empty($station['program'])) $text.='Wanneer beschikbaar toont de speler ook het actuele programma. ';
         $result[seoStationPath($station)]=[
-            'group'=>$group,'label'=>$name,'title'=>!empty($station['seoTitle'])?brandText($station['seoTitle'],$brand):$qualifiedName.' live luisteren | '.$brand['name'],
-            'description'=>!empty($station['seoDescription'])?brandText($station['seoDescription'],$brand):$description,'heading'=>$name.' online luisteren','text'=>$text,
+            'group'=>$group,'label'=>$name,'title'=>!empty($reviewedTitle)?brandText($reviewedTitle,$brand):$qualifiedName.' live luisteren | '.$brand['name'],
+            'description'=>!empty($reviewedDescription)?brandText($reviewedDescription,$brand):$description,'heading'=>$name.' online luisteren','text'=>$text,
             'stations'=>[$station],'station'=>$station,'socialName'=>$qualifiedName,'indexable'=>true
         ];
     }
@@ -401,7 +405,8 @@ function seoRelatedStations(array $stations,array $station): array {
         $sameCountry=$candidate['country']===$station['country'];
         $shared=count(array_intersect($genres,seoStationGenres($candidate)));
         $sameProvince=$sameCountry && !empty($station['province']) && $station['province']===($candidate['province'] ?? null);
-        $score=10*$shared+3*(int)$sameProvince+(int)$sameCountry;
+        $priority=seoReviewedRelatedPriority($station,$candidate);
+        $score=$priority>0?1000+$priority:10*$shared+3*(int)$sameProvince+(int)$sameCountry;
         if ($score>0) $ranked[]=['score'=>$score,'station'=>$candidate];
     }
     usort($ranked,fn($a,$b)=>$b['score']<=>$a['score']);
