@@ -716,7 +716,7 @@ const SEO_EDITORIAL_REVIEW = [
             'seoText'=>'GPR Sportradio is sinds 29 augustus 2026 de nieuwe naam van Grand Prix Radio. De Nederlandse zender combineert sportnieuws, interviews, analyses, muziek en verslaggeving over onder meer voetbal, wielrennen en autosport. Formule 1 blijft een belangrijk onderdeel van de programmering. De aanbieder bepaalt welke wedstrijden en uitzendingen live beschikbaar zijn.',
         ],
         'new'=>[
-            'seoTitle'=>'GPR Sportradio live luisteren (Grand Prix Radio) | {brand}',
+            'seoTitle'=>'GPR Sportradio live luisteren | {brand}',
             'seoDescription'=>'GPR Sportradio live luisteren, voorheen Grand Prix Radio: sportnieuws, interviews, analyses, muziek en Formule 1.',
             'seoText'=>'GPR Sportradio is sinds 29 augustus 2026 de nieuwe naam van Grand Prix Radio. De zender combineert sportnieuws, gesprekken, muziek en verslaggeving over onder meer autosport, voetbal en wielrennen. Formule 1 blijft onderdeel van het aanbod. De omroep bepaalt de programmering en eventuele beschikbaarheid van wedstrijdverslaggeving; een specifieke race wordt hier niet gegarandeerd.',
         ],

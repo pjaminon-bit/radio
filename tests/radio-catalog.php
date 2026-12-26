@@ -9,8 +9,8 @@ function expect(bool $condition, string $message): void {
 expect(!is_file(CATALOG_DB), 'Use a fresh test volume.');
 $seed = readCatalog();
 
- // Editorial defaults are shared by the public renderer and CMS audit, without
- // touching the persisted catalogue or replacing explicit custom fields.
+// Editorial defaults are shared by the public renderer and CMS audit, without
+// touching the persisted catalogue or replacing explicit custom fields.
 $map=array_column($seed['catalog']['stations'],null,'id');
 expect(count(SEO_EDITORIAL_REVIEW)===65,'All reviewed active stations');
 $categories=seoPages($seed['catalog']);
