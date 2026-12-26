@@ -799,6 +799,8 @@ test('fallback is exact station and primary, never changes station or custom str
   assert.deepEqual(Array.from(ctx.radioStationStreamUrls(custom)),[custom.stream]);
   assert.equal(ctx.radioNextStream({...q,id:'__proto__'},q.stream),q.stream);
   assert.equal(ctx.radioNextStream({...q,id:'qmusic'},q.stream),q.stream);
+  assert.equal(ctx.radioNextStream({id:'joenonstop',stream:'https://audio-streaming.joe.nl/Joe_nl_nonstop_high.aac'},'https://audio-streaming.joe.nl/Joe_nl_nonstop_high.aac'),'https://stream.joe.nl/nonstop/mp3');
+  assert.equal(ctx.radioNextStream({id:'q10s',stream:'https://stream.qmusic.nl/10s/aac'},'https://stream.qmusic.nl/10s/aac'),'https://audio-streaming.qmusic.nl/Qmusic_nl_10s.mp3');
 });
 
 test('local provider only retries one 503 and respects cancellation',async()=>{

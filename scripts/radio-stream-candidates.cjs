@@ -8,6 +8,10 @@ const ROOT='https://radiodirect.nl/';
 const candidates={
   radiodecibel:[],
   qmusic:[],
+  q10s:[{key:'same-channel-mp3',url:'https://audio-streaming.qmusic.nl/Qmusic_nl_10s.mp3'}],
+  joenonstop:[{key:'official-mp3',url:'https://stream.joe.nl/nonstop/mp3'},{key:'official-aac',url:'https://stream.joe.nl/nonstop/aac'}],
+  joechristmas:[],
+  beonexmas:[],
   eftelingkids:[{key:'hostin-candidate',url:'https://media-edge3.hostin.live/efteling.mp3'}],
   qmusiclimburg:[{key:'previous-triple-it',url:'https://icecast-qmusicnl-cdp.triple-it.nl/Qmusic_qlmb.mp3'}],
   qfouteradio:[{key:'official-aac',url:'https://streams.radio.dpgmedia.cloud/redirect/foute_radio_be/aac'}],

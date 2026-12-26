@@ -12637,6 +12637,14 @@ function isContentSuppressed() {
 // Exact station/primary pairs only. No CMS schema change and no fallback
 // to other stations, insecure transport, proxy or geographic workaround.
 const radioStreamAlternatives = {
+  "q10s": [
+    "https://stream.qmusic.nl/10s/aac",
+    "https://audio-streaming.qmusic.nl/Qmusic_nl_10s.mp3"
+  ],
+  "joenonstop": [
+    "https://audio-streaming.joe.nl/Joe_nl_nonstop_high.aac",
+    "https://stream.joe.nl/nonstop/mp3"
+  ],
   "qchristmas": [
     "https://stream.qmusic.nl/thema/mp3",
     "https://stream.qmusic.nl/thema/aac"
