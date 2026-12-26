@@ -1,0 +1,33 @@
+<?php
+declare(strict_types=1);
+require '/opt/radio/retire-pinguin-fiesta.php';
+function expect(bool $ok,string $message): void {if(!$ok) throw new RuntimeException($message);}
+expect(!is_file(CATALOG_DB),'Disposable database only');
+$seed=readCatalog()['catalog'];
+expect(count($seed['stations'])===151 && !in_array('pinguinfiesta',array_column($seed['stations'],'id'),true),'Removed from seed');
+$fixture=$seed['stations'][0];
+$fixture['id']='pinguinfiesta';
+$fixture['name']='Eigen Fiesta naam';
+$fixture['stream']='https://example.invalid/custom-fiesta.mp3';
+$old=$seed;
+array_splice($old['stations'],8,0,[$fixture]);
+$old['settings']['showThemes']=false;
+$expected=$seed;
+$expected['settings']['showThemes']=false;
+expect(retirePinguinFiesta($old,$seed)===$expected,'Delete exact ID including customized entry; preserve every other field');
+$asDefault=$old;
+$asDefault['settings']['defaultStation']='pinguinfiesta';
+expect(retirePinguinFiesta($asDefault,$seed)===$expected,'Replace removed default with first visible normal station');
+$single=$old;
+$single['stations']=[$fixture];
+$single['settings']['defaultStation']='pinguinfiesta';
+$result=validateCatalog(retirePinguinFiesta($single,$seed));
+expect(count($result['stations'])===1 && $result['settings']['defaultStation']===$seed['settings']['defaultStation'],'Only station case stays valid');
+$db=database();
+$db->prepare('INSERT INTO catalog VALUES(1,7,?)')->execute([json_encode($old,ENCODE)]);
+migratePinguinFiestaRetirement($db);
+$state=readCatalog();
+expect($state['revision']===8 && $state['catalog']===$expected,'One revision, other stations unchanged');
+migratePinguinFiestaRetirement($db);expect(readCatalog()===$state,'Idempotent');
+$restored=restoreCatalog(7,8);migratePinguinFiestaRetirement($db);expect(readCatalog()===$restored,'Explicit historical restore respected');
+echo "Pinguin Fiesta retirement and catalog preservation passed.\n";

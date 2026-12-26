@@ -281,16 +281,6 @@
       "transformation": "SVG root normalization and accessible title where missing"
     },
     {
-      "id": "pinguinfiesta",
-      "file": "assets/radio/logos/pinguinfiesta.svg",
-      "source": "https://github.com/picons/picons/blob/de3ea3b8071bf310f81d8b9c11066fa47be57236/build-source/logos/pinguinfiesta.default.svg",
-      "streamSources": [
-        "https://pinguinradio.com/about",
-        "https://webradiostreams.nl/streamingwc.html"
-      ],
-      "transformation": "SVG root normalization and accessible title where missing"
-    },
-    {
       "id": "pinguinshowcase",
       "file": "assets/radio/logos/pinguinshowcase.svg",
       "source": "https://github.com/picons/picons/blob/de3ea3b8071bf310f81d8b9c11066fa47be57236/build-source/logos/pinguinshowcase.default.svg",

@@ -655,17 +655,17 @@ test('phase 7F expands the bundled catalog without duplicates and provides indiv
   const literal=html.match(/const stations = (\[[\s\S]*?\n\]);/);
   assert.ok(literal,'Bundled station catalog must be present');
   const seed=vm.runInNewContext(literal[1],Object.create(null),{timeout:1000});
-  assert.equal(rows.length,34);assert.equal(seed.length,152);
-  assert.deepEqual(JSON.parse(JSON.stringify(seed.slice(-34))),rows);
-  const old=seed.slice(0,-34);
-  for(const key of ['id','name','stream','seoTitle','seoDescription','seoText','logo']) assert.equal(new Set(rows.map(s=>s[key])).size,34,key);
+  assert.equal(rows.length,33);assert.equal(seed.length,151);
+  assert.deepEqual(JSON.parse(JSON.stringify(seed.slice(-33))),rows);
+  const old=seed.slice(0,-33);
+  for(const key of ['id','name','stream','seoTitle','seoDescription','seoText','logo']) assert.equal(new Set(rows.map(s=>s[key])).size,33,key);
   for(const s of rows){
     assert.ok(!old.some(o=>o.id===s.id||o.name.toLowerCase()===s.name.toLowerCase()||o.stream===s.stream),s.id);
     assert.ok(s.stream.startsWith('https://')&&s.seoText.length>60&&s.seoTitle.includes(s.name)&&s.seoDescription.includes(s.name),s.id);
     assert.ok(fs.existsSync(path.join(root,s.logo.slice(1))),s.id);
     assert.ok(manifest.assets.some(a=>a.id===s.id&&'/'+a.file===s.logo&&a.source.includes(manifest.revision)&&a.streamSources.length>0),s.id);
   }
-  assert.equal(manifest.assets.length,34);
+  assert.equal(manifest.assets.length,33);
 });
 
 
@@ -674,7 +674,7 @@ test('GPR branding changes without changing the existing station ID or stream, a
   const literal=html.match(/const stations = (\[[\s\S]*?\n\]);/);
   assert.ok(literal,'Bundled catalog');
   const seed=vm.runInNewContext(literal[1],Object.create(null),{timeout:1000});
-  assert.equal(seed.length,152);
+  assert.equal(seed.length,151);
   const gpr=seed.filter(s=>s.id==='gpradio');
   assert.equal(gpr.length,1);
   assert.equal(gpr[0].name,'GPR Sportradio');
@@ -866,4 +866,13 @@ test('actual reconnect switches same-station source, cancels after station switc
   timerFn=null;
   ctx.scheduleReconnect('error');
   assert.equal(timerFn,null,'existing maximum retry limit remains');
+});
+
+test('retired Fiesta is absent from bundled catalog, family, failover and diagnostics',()=>{
+  assert.doesNotMatch(html,/pinguinfiesta|SP_R2292843_SC/i);
+  const expanded=JSON.parse(fs.readFileSync(path.join(root,'cms/phase7f-expansion.json'),'utf8'));
+  assert.ok(!expanded.some(s=>s.id==='pinguinfiesta'));
+  const manifest=JSON.parse(fs.readFileSync(path.join(root,'assets/radio/logos/phase7f-sources.json'),'utf8'));
+  assert.ok(!manifest.assets.some(s=>s.id==='pinguinfiesta'));
+  assert.doesNotMatch(fs.readFileSync(path.join(root,'scripts/radio-stream-candidates.cjs'),'utf8'),/pinguinfiesta|SP_R2292843_SC/i);
 });

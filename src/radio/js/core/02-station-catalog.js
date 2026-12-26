@@ -2795,28 +2795,6 @@ const stations = [
     ]
   },
 
-  {
-    id: "pinguinfiesta",
-    name: "Pinguin Fiesta",
-    country: "NL",
-    mark: "Pinguin Fiesta",
-    logo: "/assets/radio/logos/pinguinfiesta.svg",
-    stream: "https://playerservices.streamtheworld.com/api/livestream-redirect/SP_R2292843_SC.mp3",
-    accent: "#e37535",
-    rgb: "227,117,53",
-    genres: [
-      "feest-radio"
-    ],
-    seoTitle: "Pinguin Fiesta live luisteren | {brand}",
-    seoDescription: "Pinguin Fiesta live luisteren: Een feestelijk alternatief binnen de Pinguin-kanalen.",
-    seoText: "Pinguin Fiesta biedt een eigen luisterrichting voor wie een levendiger muziekselectie zoekt. Het kanaal maakt deel uit van de afzonderlijke digitale muziekstreams van Pinguin Radio.",
-    metadata: [
-      {
-        type: "triton-track",
-        mount: "SP_R2292843_SC"
-      }
-    ]
-  },
 
   {
     id: "pinguinshowcase",
