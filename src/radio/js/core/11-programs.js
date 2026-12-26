@@ -449,11 +449,57 @@ async function getBnrProgram(
    PROGRAM ROUTER
    ========================================================= */
 
+// The seven original public website sources cannot reliably be read cross-origin.
+// Only exact bundled provider definitions use the same-origin, bounded adapter.
+// Custom CMS sources keep their existing direct resolver.
+const radioProgramSources = {
+  "538": {
+    "type": "talpa-home",
+    "url": "https://www.538.nl/"
+  },
+  "skyradio": {
+    "type": "talpa-home",
+    "url": "https://www.skyradio.nl/"
+  },
+  "radio10": {
+    "type": "talpa-home",
+    "url": "https://www.radio10.nl/"
+  },
+  "veronica": {
+    "type": "mediahuis-home",
+    "url": "https://www.radioveronica.nl/"
+  },
+  "100nl": {
+    "type": "mediahuis-home",
+    "url": "https://www.100p.nl/"
+  },
+  "slam": {
+    "type": "mediahuis-home",
+    "url": "https://www.slam.nl/"
+  },
+  "bnr": {
+    "type": "bnr",
+    "url": "https://www.bnr.nl/player/live"
+  }
+};
+function radioProgramSourceId(provider,station) {
+  const id=station?.id;
+  const source=Object.hasOwn(radioProgramSources,id)?radioProgramSources[id]:null;
+  return source && provider?.type===source.type && provider?.url===source.url ? id : null;
+}
+
 async function resolveProgram(
   provider,
   station,
   signal
 ) {
+
+  const sourceId=radioProgramSourceId(provider,station);
+  if (sourceId) {
+    const data=await fetchJsonSmart("/radio-provider.php?station="+encodeURIComponent(sourceId),signal);
+    if (typeof data?.program!=="string" || data.error) throw new Error("Program source unavailable");
+    return cleanProgramValue(data.program,station);
+  }
 
   switch (
     provider.type

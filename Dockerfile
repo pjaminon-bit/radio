@@ -23,7 +23,7 @@ RUN a2enmod headers rewrite deflate filter setenvif && php -r 'exit(extension_lo
 WORKDIR /var/www/html
 COPY --from=seed /build/radio.html ./radio.html
 COPY radio-sw.js radio-manifest.json robots.txt .htaccess player.php ./
-COPY be-nowplaying.php radio-artwork*.php radio-csp-report.php ./
+COPY be-nowplaying.php radio-provider.php radio-artwork*.php radio-csp-report.php ./
 COPY apple-touch-icon.png android-chrome-*.png ./
 COPY assets/radio/ assets/radio/
 COPY --from=seed /build/radiodirect-v1/ assets/radio/radiodirect-v1/

@@ -667,6 +667,10 @@ client.call()
 client.call("login", {"password": PASSWORD}, expected=429)
 # Public endpoints reject malformed/method inputs without an upstream request.
 for method, path, status in [
+    ("GET", "/radio-provider.php?station%5B%5D=538", 400),
+    ("GET", "/radio-provider.php?station=unknown", 400),
+    ("GET", "/radio-provider.php?station=538&url=https%3A%2F%2Fexample.invalid", 400),
+    ("POST", "/radio-provider.php?station=538", 405),
     ("GET", "/be-nowplaying.php?station%5B%5D=stubru", 400),
     ("GET", "/be-nowplaying.php?station=not-a-known-station", 400),
     ("POST", "/be-nowplaying.php?station=stubru", 405),

@@ -177,6 +177,7 @@ function radioUpstreamHost(string $url,string $group): ?string {
     $groups=[
         'metadata'=>['nuopstubru.appspot.com','www.nuopstubru.appspot.com','nuopderadio.be','www.nuopderadio.be','radio.menu','www.radio.menu','www.vrt.be','api.joe.be','api.qmusic.be','api.willy.radio'],
         'stream'=>['streamtheworld.com','stream.qmusic.nl','audio-streaming.joe.be','revma.com','stream.noordzee105.be','live.radiostudio.be','vrtcdn.be','qmusic.be','qmusic.nl','joe.be','radiostudio.be','noordzee105.be','stream.joe.nl','audio-streaming.joe.nl','icecast-qmusicnl-cdp.triple-it.nl','stream.tukkerfm.nl','stream.sublime.nl','stream.radioveronica.nl'],
+        'program'=>['www.538.nl','www.skyradio.nl','www.radio10.nl','www.radioveronica.nl','www.100p.nl','www.slam.nl','www.bnr.nl','player.arrow.nl'],
         'artwork'=>['musicbrainz.org','coverartarchive.org','en.wikipedia.org','nl.wikipedia.org','commons.wikimedia.org'],
         'image'=>['coverartarchive.org','archive.org','upload.wikimedia.org','thumb.wikimedia.org']
     ];
@@ -237,7 +238,7 @@ function radioResolvePublic(string $host, ?callable $lookup=null, ?callable $ipv
 // Rate-limited operator-only diagnostics. Fixed groups/reasons, no URL,
 // hostname, response body, IP, credentials or user input in the log.
 function radioLogUpstreamFailure(string $group,string $reason,int $code=0): void {
-    if (!in_array($group,['metadata','stream','artwork','image'],true) ||
+    if (!in_array($group,['metadata','stream','program','artwork','image'],true) ||
         !in_array($reason,['url','dns_empty','dns_nonpublic','curl_init','curl_setup','curl','http'],true)) return;
     $lock=radioTryLock(radioGuardDirectory(),'upstream-log-'.$group.'-'.$reason);
     if (!$lock) return;
