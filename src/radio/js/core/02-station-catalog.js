@@ -2576,7 +2576,7 @@ const stations = [
     country: "BE",
     mark: "Tomorrowland One Wor",
     logo: "/assets/radio/logos/oneworldradio.svg",
-    stream: "https://playerservices.streamtheworld.com/api/livestream-redirect/OWR_DAB.mp3",
+    stream: "https://playerservices.streamtheworld.com/api/livestream-redirect/OWR_INTERNATIONAL.mp3",
     accent: "#222222",
     rgb: "34,34,34",
     genres: [
@@ -2588,7 +2588,7 @@ const stations = [
     metadata: [
       {
         type: "triton-track",
-        mount: "OWR_DAB"
+        mount: "OWR_INTERNATIONAL"
       }
     ]
   },
@@ -2637,7 +2637,7 @@ const stations = [
     country: "NL",
     mark: "Yoursafe Radio",
     logo: "/assets/radio/logos/yoursaferadio.png",
-    stream: "https://streams.radiomast.io/7f5e877e-8c01-4a7b-9435-c8bfd21f25cc",
+    stream: "https://radiostream.yoursafe.nl/stream",
     accent: "#ef395c",
     rgb: "239,57,92",
     genres: [],

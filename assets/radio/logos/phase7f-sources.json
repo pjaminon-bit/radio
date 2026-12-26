@@ -165,7 +165,9 @@
       "source": "https://github.com/picons/picons/blob/de3ea3b8071bf310f81d8b9c11066fa47be57236/build-source/logos/oneworldradio.default.svg",
       "streamSources": [
         "https://www.tomorrowland.com/one-world-radio/",
-        "https://webradiostreams.nl/streaming1.html"
+        "https://webradiostreams.nl/streaming1.html",
+        "https://fulldial.com/tomorrowland-one-world-radio-be/playlist/",
+        "https://www.tomorrowland.com/article/one-world-radio-countries/"
       ],
       "transformation": "SVG root normalization and accessible title where missing"
     },
@@ -195,7 +197,8 @@
       "source": "https://github.com/picons/picons/blob/de3ea3b8071bf310f81d8b9c11066fa47be57236/build-source/logos/yoursaferadio.default.png",
       "streamSources": [
         "https://yoursaferadio.nl/nl/index.html",
-        "https://www.hendrikjansen.nl/henk/streaming.html"
+        "https://www.hendrikjansen.nl/henk/streaming.html",
+        "https://rrradio.org/station/nl-yoursafe-radio/"
       ],
       "transformation": "none"
     },

@@ -6,6 +6,7 @@ if [ -f /var/lib/radio/catalog.sqlite ]; then
     su -s /bin/sh www-data -c 'php /opt/radio/phase7f-expansion.php'
     su -s /bin/sh www-data -c 'php /opt/radio/gpr-rebrand.php'
     su -s /bin/sh www-data -c 'php /opt/radio/station-stream-repair.php'
+    su -s /bin/sh www-data -c 'php /opt/radio/verified-streams-v2.php'
 fi
 (
     while true; do

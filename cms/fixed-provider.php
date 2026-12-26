@@ -11,7 +11,7 @@ function radioFixedProviderSources(): array {
         'veronica'=>['type'=>'mediahuis-home','url'=>'https://www.radioveronica.nl/'],
         '100nl'=>['type'=>'mediahuis-home','url'=>'https://www.100p.nl/'],
         'slam'=>['type'=>'mediahuis-home','url'=>'https://www.slam.nl/'],
-        'bnr'=>['type'=>'bnr','url'=>'https://www.bnr.nl/player/live'],
+        'bnr'=>['type'=>'bnr-mini','url'=>'https://mini-player.bnr.nl/'],
         'arrow'=>['type'=>'arrow','url'=>'https://player.arrow.nl/index.php?c=Arrow%20Classic%20Rock'],
     ];
 }
@@ -33,12 +33,23 @@ function radioExtractProviderPayload(string $type,string $body): ?array {
             !(is_string($data['title']) || $data['title']===null)) return null;
         return ['artist'=>radioProviderText($data['artist']),'title'=>radioProviderText($data['title'])];
     }
-    if (!in_array($type,['talpa-home','mediahuis-home','bnr'],true) || $body==='') return null;
+    if (!in_array($type,['talpa-home','mediahuis-home','bnr','bnr-mini'],true) || $body==='') return null;
     $dom=new DOMDocument();
     if (!@$dom->loadHTML('<?xml encoding="UTF-8">'.$body,LIBXML_NONET|LIBXML_NOERROR|LIBXML_NOWARNING)) return null;
     $xp=new DOMXPath($dom);
     foreach ($xp->query('//script|//style|//noscript|//template|//svg|//*[@hidden]|//*[@aria-hidden="true"]') as $node) {
         $node->parentNode?->removeChild($node);
+    }
+    if ($type==='bnr-mini') {
+        foreach ($xp->query('//body//a[@href]') as $link) {
+            $href=$link->getAttribute('href');
+            if (!preg_match('~^https://(?:www\.)?bnr\.nl/~i',$href)) continue;
+            $value=radioProviderText($link->textContent);
+            if (!preg_match('/^(.+?)\s*(\d{1,2}:\d{2})\s*[-–]\s*\d{1,2}:\d{2}\s*uur$/ui',$value,$m)) continue;
+            $title=radioProviderText($m[1]);
+            if ($title!=='') return ['program'=>$title];
+        }
+        return null;
     }
     if ($type==='mediahuis-home') {
         // Mediahuis live title appears directly before the "Eerder op" playlist
