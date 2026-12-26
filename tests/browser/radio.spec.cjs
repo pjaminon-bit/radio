@@ -20,6 +20,12 @@ test.beforeEach(async ({ page }) => {
   const pageErrors = [];
   errors.set(page, pageErrors);
   page.on('pageerror', error => pageErrors.push(error.message));
+  // Existing browser contracts use the normal directory independently of the
+  // wall-clock season. The dedicated overlap fixture exercises Carnaval.
+  await page.addInitScript(({ carnivalOrigin }) => {
+    if (location.origin !== carnivalOrigin && localStorage.getItem('radio-show-carnival-stations') === null)
+      localStorage.setItem('radio-show-carnival-stations', 'false');
+  }, { carnivalOrigin: CARNIVAL ? new URL(CARNIVAL).origin : '' });
   await page.addInitScript(() => {
     const state = new WeakMap();
     const isPaused = element => state.get(element) !== true;
