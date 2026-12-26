@@ -118,3 +118,16 @@ $summerCarnival=array_replace($carnival,['carnivalSchedule'=>['start'=>'2027-07-
 expect(radioCarnivalAvailable($summerCarnival,new DateTimeImmutable('2027-06-30T22:00:00Z')),'Carnaval DST inclusive start');
 expect(!radioCarnivalAvailable($summerCarnival,new DateTimeImmutable('2027-07-01T22:00:00Z')),'Carnaval DST next midnight');
 echo "Independent Carnaval scheduling helpers passed.\n";
+
+expect(!radioCarnivalAvailable(array_replace($forceOn,['carnivalSchedule'=>null]),$overlap),'Null schedule fails closed');
+expect(!radioCarnivalAvailable(array_replace($forceOn,['carnivalMode'=>null]),$overlap),'Null mode fails closed');
+// Evergreen category must remain crawlable without claiming available stations.
+foreach ([$overlap,new DateTimeImmutable('2027-02-07T12:00:00Z'),new DateTimeImmutable('2028-07-01T12:00:00Z')] as $date) {
+    $pages=seoPages($seed,$date);
+    expect(isset($pages['/carnavalsradio']),'Evergreen Carnaval route');
+    expect($pages['/carnavalsradio']['stations']===[],'No unverified stations listed');
+    expect(str_contains(seoContent($pages,'/carnavalsradio'),'geen carnavalszenders'),'Honest empty state');
+    expect(str_contains(seoSitemap($pages,radioBrand($seed)),'/carnavalsradio</loc>'),'Evergreen Carnaval sitemap');
+    expect(str_contains(seoHead($pages['/carnavalsradio'],'/carnavalsradio',radioBrand($seed)),'rel="canonical"'),'Evergreen canonical');
+}
+echo "Evergreen Carnaval landing page passed.\n";

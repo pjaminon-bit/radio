@@ -16,6 +16,13 @@ const SEO_PAGES = [
         'heading'=>'Online radio luisteren',
         'text'=>'Met {brand} luister je online naar live radio uit Nederland en België. Kies een station in het zenderoverzicht en druk op afspelen. Zoek op zendernaam, bewaar favorieten en stel je eigen zendervolgorde in wanneer deze optie beschikbaar is. Naast landelijke stations vind je regionale radio en themakanalen met verschillende muziekstijlen. Voor zenders die deze informatie aanbieden zie je ook het actuele nummer, de artiest en het programma. Internetradio werkt rechtstreeks in je browser; een FM-ontvanger is niet nodig. Als je een zender kiest, krijgt die een eigen luisteradres dat je kunt bewaren of delen. Een zender wisselen herlaadt de speler niet.'
     ],
+    '/carnavalsradio'=>[
+        'group'=>'CARNIVAL','label'=>'Carnavalsradio','evergreen'=>true,
+        'title'=>'Carnavalsradio luisteren – Carnaval & Vastelaovend | {brand}',
+        'description'=>'Luister online naar carnavalsradio uit Limburg, Brabant en België. Ontdek Vastelaovesleedjes, carnavalskrakers en feestmuziek op {brand}.',
+        'heading'=>'Carnavalsradio en vastelaovend',
+        'text'=>"Carnavalsmuziek klinkt in Limburg, Noord-Brabant en België op verschillende manieren. In Limburg heet carnaval ook vastelaovend: naast de bekende carnavalskrakers spelen dialectliedjes en het Limburgs Vastelaovesleedjes Konkoer (LVK) een belangrijke rol. Brabant kent eigen optochten, dweilorkesten en feestmuziek. In het Belgische Aalst horen daar onder meer de Oilsjterse carnavalsliedjes bij.\n\nCarnaval valt in 2027 op 7 tot en met 9 februari. De data verschuiven ieder jaar. Sommige radiostations zenden het hele jaar carnavalsmuziek uit; andere zijn alleen in het seizoen actief. De omroep bepaalt de uitzending. Op deze pagina staat uitsluitend het carnavalsaanbod dat op dit moment in {brand} is gepubliceerd. Buiten het seizoen blijft dit overzicht beschikbaar."
+    ],
     '/kerstradio'=>[
         'group'=>'CHRISTMAS','label'=>'Kerstradio',
         'title'=>'Kerstradio luisteren | Live kerstzenders en kerstmuziek | {brand}',
@@ -208,10 +215,11 @@ function seoPages(array $catalog,?DateTimeImmutable $now=null): array {
     foreach ($pages as $path=>&$page) {
         $group=$page['group'];
         $page['stations']=array_values(array_filter($stations,fn($s)=>
-            $group==='' || ($group==='CHRISTMAS' ? !empty($s['christmas']) : empty($s['christmas']) && $s['country']===$group)));
+            $group==='' || ($group==='CARNIVAL' ? !empty($s['carnival']) && radioCarnivalStationAvailable($s,$catalog['settings'],$now) :
+                ($group==='CHRISTMAS' ? !empty($s['christmas']) : empty($s['christmas']) && $s['country']===$group))));
         if (!empty($page['info'])) $page['stations']=[];
         if (isset($page['genre'])) $page['stations']=array_values(array_filter($page['stations'],fn($s)=>empty($s['christmas']) && in_array($page['genre'],seoStationGenres($s),true)));
-        if (($group!=='' || isset($page['genre'])) && !$page['stations']) { unset($pages[$path]); continue; }
+        if (empty($page['evergreen']) && ($group!=='' || isset($page['genre'])) && !$page['stations']) { unset($pages[$path]); continue; }
         foreach (SEO_LIMITS as $field=>$limit) {
             $value=$catalog['settings']['seo'][$path][$field] ?? $page[$field];
             if ($field==='title' && !isset($catalog['settings']['seo'][$path][$field]) && $path==='/' && $brand['homeTitle']!=='') $value=$brand['homeTitle'];
@@ -505,6 +513,7 @@ function seoContent(array $pages,string $path): string {
         $html.='</nav>';
     }
     foreach (preg_split('/\R\s*\R/u',$page['text']) as $paragraph) $html.='<p>'.seoEscape($paragraph).'</p>';
+    if ($path==='/carnavalsradio' && !$page['stations']) $html.='<p>Er zijn momenteel geen carnavalszenders in het openbare aanbod. Bekijk de andere radiozenders via de onderstaande links.</p>';
     if (!isset($page['station']) && $page['stations']) {
         $html.='<details data-seo-stations=""'.(isset($page['genre'])?' open':'').'><summary>Beschikbare zenders ('.count($page['stations']).')</summary><ul>';
         foreach ($page['stations'] as $station) {

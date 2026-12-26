@@ -33,8 +33,8 @@ function radioValidCarnivalSchedule(mixed $value): bool {
 
 function radioCarnivalAvailable(array $settings,?DateTimeImmutable $now=null): bool {
     if (($settings['carnivalEnabled']??false)!==true) return false;
-    $mode=$settings['carnivalMode']??'auto';
-    $schedule=$settings['carnivalSchedule']??RADIO_CARNIVAL_FIRST_WINDOW;
+    $mode=(array_key_exists('carnivalMode',$settings)?$settings['carnivalMode']:'auto');
+    $schedule=(array_key_exists('carnivalSchedule',$settings)?$settings['carnivalSchedule']:RADIO_CARNIVAL_FIRST_WINDOW);
     if (!radioValidCarnivalSchedule($schedule)) return false;
     if ($mode==='on') return true;
     if ($mode!=='auto') return false;
@@ -47,8 +47,8 @@ function radioCarnivalStationAvailable(array $station,array $settings,?DateTimeI
     if (!empty($station['hidden'])) return false;
     if (empty($station['carnival'])) return true;
     if (($settings['carnivalEnabled']??false)!==true) return false;
-    $mode=$settings['carnivalMode']??'auto';
+    $mode=(array_key_exists('carnivalMode',$settings)?$settings['carnivalMode']:'auto');
     if (!in_array($mode,['auto','on','off'],true) ||
-        !radioValidCarnivalSchedule($settings['carnivalSchedule']??RADIO_CARNIVAL_FIRST_WINDOW)) return false;
+        !radioValidCarnivalSchedule((array_key_exists('carnivalSchedule',$settings)?$settings['carnivalSchedule']:RADIO_CARNIVAL_FIRST_WINDOW))) return false;
     return empty($station['carnivalSeasonal']) || radioCarnivalAvailable($settings,$now);
 }
