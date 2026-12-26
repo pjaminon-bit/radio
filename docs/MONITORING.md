@@ -42,3 +42,7 @@ Op Pro of hoger kan de laatste voorwaarde exact worden gemaakt met `any(http.req
 2. Bij een herhaalde zenderafwijking: inspecteer report, veld en hercontrole; verifieer met een echte browser en/of provider voordat catalogus of provider gewijzigd wordt. Houd regionale en apparaatbeperkingen apart.
 3. Bij herstel: bevestig volgende volledige meetronde en daadwerkelijke beschikbaarheid waar mogelijk. Geen wijziging nodig bij normale afwezigheid van metadata.
 4. Houd per incident tijd, bron, runlink, observatie, actie en herstelbewijs vast. Geen ruwe bezoekersgegevens of geheimen publiceren.
+
+## Gerichte kandidaatdiagnose (geen cataloguswijziging)
+
+Actions → Live targeted station diagnostics draait op relevante PR-wijzigingen en handmatig. De providerjob test alleen de nieuwe vaste endpoints in een geïsoleerde PR-image; de browserjob vergelijkt de gepubliceerde streams en expliciete kandidaten met echte, gedempte audiovoortgang (twee pogingen). Geen audio-opname, credentials, proxy, geo-omzeiling, automatische vervanging of productiepublicatie. Een groene diagnosejob betekent dat de observatie is afgerond, niet dat alle kandidaten werken; de normale RadioDirect zenderkwaliteit-workflow blijft ongewijzigd. Controleer de resultaten en de zenderidentiteit, licentie/regio en echte afspeelbaarheid in NL/BE voordat een alternatief wordt gepubliceerd.
