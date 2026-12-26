@@ -17,9 +17,10 @@ const candidates={
   yoursaferadio:[{key:'station-domain-candidate',url:'https://radiostream.yoursafe.nl/stream'}],
   mentpopradio:[],
   radiomaria:[{key:'direct-mp3',url:'https://stream.radiomaria.nl/mp3'}],
-  pinguinfiesta:[{key:'same-mount-direct',url:'https://19293.live.streamtheworld.com/SP_R2292843_SC'}],
-  qchristmas:[],
-  veronicarock:[{key:'same-mount-aac',url:'https://playerservices.streamtheworld.com/api/livestream-redirect/SRGSTR11AAC.aac'}]
+  pinguinfiesta:[{key:'same-mount-direct',url:'https://19293.live.streamtheworld.com/SP_R2292843_SC'},{key:'same-mount-auto',url:'https://playerservices.streamtheworld.com/api/livestream-redirect/SP_R2292843_SC'}],
+  qchristmas:[{key:'official-thema-aac',url:'https://stream.qmusic.nl/thema/aac'}],
+  arrow:[{key:'same-station-alternate',url:'https://stream.player.arrow.nl/arrow'}],
+  veronicarock:[{key:'same-mount-aac',url:'https://playerservices.streamtheworld.com/api/livestream-redirect/SRGSTR11AAC.aac'},{key:'same-mount-auto',url:'https://playerservices.streamtheworld.com/api/livestream-redirect/SRGSTR11'}]
 };
 // Playback advances after the browser actually decodes audio. Do not retain
 // audio, arbitrary errors, track text, redirects, provider bodies or headers.

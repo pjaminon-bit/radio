@@ -248,7 +248,11 @@ async function fetchTextWithTimeout(url, timeout = REQUEST_TIMEOUT, signal) {
   const timer = window.setTimeout(abort, timeout);
   try {
     const response = await fetch(url, { signal: controller.signal, cache: "no-store" });
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    if (!response.ok) {
+      const error=new Error(`HTTP ${response.status}`);
+      error.status=response.status;
+      throw error;
+    }
     const text = await response.text();
     if (controller.signal.aborted) throw new DOMException("Request cancelled", "AbortError");
     return text;
@@ -275,6 +279,30 @@ function fetchTextSmart(url, cacheBust = false, signal) {
 
 async function fetchJsonSmart(url, signal) {
   return JSON.parse(await fetchTextSmart(url, true, signal));
+}
+
+
+function radioProviderRetryDelay(signal) {
+  return new Promise((resolve,reject)=>{
+    if(signal?.aborted){reject(new DOMException("Request cancelled","AbortError"));return;}
+    const abort=()=>{clearTimeout(timer);signal?.removeEventListener("abort",abort);reject(new DOMException("Request cancelled","AbortError"));};
+    const timer=window.setTimeout(()=>{signal?.removeEventListener("abort",abort);resolve();},5000);
+    signal?.addEventListener("abort",abort,{once:true});
+  });
+}
+
+// Our own metadata adapters advertise Retry-After: 5 on admission saturation.
+// Exactly one retry, only for this transient condition; never for access denial
+// or external providers. Keep station cancellation active while waiting.
+async function fetchLocalProviderJson(url,signal,wait=radioProviderRetryDelay) {
+  try { return await fetchJsonSmart(url,signal); }
+  catch(error) {
+    if (error?.status!==503 || signal?.aborted ||
+      !/^\/(?:radio-provider|be-nowplaying)\.php\?station=[a-z0-9_-]+$/.test(url)) throw error;
+    await wait(signal);
+    if(signal?.aborted) throw new DOMException("Request cancelled","AbortError");
+    return await fetchJsonSmart(url,signal);
+  }
 }
 
 

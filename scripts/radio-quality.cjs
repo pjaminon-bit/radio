@@ -127,7 +127,15 @@ async function observeStation({id,checkArtwork}){
       return {track,program,trackArtist,trackTitle};
     }finally{clearTimeout(timer);}
   }
-  const [stream,logo,meta]=await Promise.all([boundedMedia('stream',station.stream),boundedMedia('logo',station.logo),metadata()]);
+  async function observeStream(){
+    const primary=await boundedMedia('stream',station.stream);
+    const urls=typeof radioStationStreamUrls==='function'?radioStationStreamUrls(station):[station.stream];
+    const fallback=primary!=='observed'&&urls.length>1
+      ? await boundedMedia('stream',urls[1]) : 'not_sampled';
+    return {primary,fallback};
+  }
+  const [streamResult,logo,meta]=await Promise.all([observeStream(),boundedMedia('logo',station.logo),metadata()]);
+  const stream=streamResult.primary;
   let artwork='not_sampled';
   if(checkArtwork){
     // Use the player's existing same-origin resolver and safe image contract.
@@ -155,7 +163,7 @@ async function observeStation({id,checkArtwork}){
       finally{clearTimeout(timer);}
     }
   }
-  return {stream,logo,track:meta.track,program:meta.program,artwork};
+  return {stream,logo,track:meta.track,program:meta.program,artwork,streamFallback:streamResult.fallback};
 }
 async function main(){
   const {chromium}=require('@playwright/test');
@@ -222,10 +230,13 @@ async function main(){
     const second=await pass(retry);
     const rows=catalog.rows.map(s=>({...s,...mergeObservations(first.get(s.id),second.get(s.id)||null)}));
     const stats=summarize(rows);
+    const fallbackRows=rows.filter(row=>row.latest.streamFallback==='observed');
+    stats.fallbackObserved=fallbackRows.length;
     await fs.writeFile('radio-quality.json',JSON.stringify({checkedAt:new Date().toISOString(),origin:ROOT,stats,duplicateStreams:catalog.duplicates,rows},null,2));
     const labels={observed:'Waargenomen',not_configured:'Niet ingesteld',no_data:'Geen gegevens',error:'Fout',timeout:'Time-out',unverified:'Niet geverifieerd',not_sampled:'Niet bemonsterd'};
     let summary='## RadioDirect · zenderkwaliteit\n\nGecontroleerd: '+stats.stations+' · herhaalde technische afwijking: '+stats.alerts+' · aandacht: '+stats.attention+' · hersteld: '+stats.recovered+' · niet volledig geverifieerd: '+stats.incomplete+' · artworksteekproef: '+stats.artworkSampled+'\n\nChromium op een GitHub-runner. Audiovoortgang is geen garantie voor ieder apparaat of land. Geen gegevens is niet automatisch een storing. Actuele openbare catalogus, niet het concept.\n\n| Zender | Stream | Track | Programma | Logo | Artwork | Hercontrole |\n|---|---|---|---|---|---|---|\n';
     for(const row of rows)summary+='| '+safeCell(row.name)+' ('+row.id+') | '+FIELDS.map(f=>labels[row.latest[f]]||'Onbekend').join(' | ')+' | '+safeCell([...row.alerts.map(f=>'Herhaald: '+f),...row.attention.map(f=>'Aandacht: '+f),...row.recovered.map(f=>'Hersteld: '+f),...row.unverified.map(f=>'Niet geverifieerd: '+f)].join(', ')||'—')+' |\n';
+    summary+='\nTerugvalstream afgespeeld (primaire fout blijft zichtbaar): '+(fallbackRows.map(row=>safeCell(row.id)).join(', ')||'geen')+'\n';
     summary+='\nGedeelde streamadressen (onderzoek, geen automatische wijziging): '+(catalog.duplicates.map(group=>group.join(', ')).join('; ')||'geen')+'\n';
     if(process.env.GITHUB_STEP_SUMMARY)await fs.appendFile(process.env.GITHUB_STEP_SUMMARY,summary);
     // The run log is a second read-only report channel if the ZIP or step

@@ -505,15 +505,24 @@ async function getArrowMetadata(
 
   const source=provider.url==="https://player.arrow.nl/index.php?c=Arrow%20Classic%20Rock"
     ? "/radio-provider.php?station=arrow" : provider.url;
-  let data;
+  let data,primaryError;
+  const fixed=source!==provider.url;
   try {
-    data=await fetchJsonSmart(source,signal);
+    data=await (fixed?fetchLocalProviderJson(source,signal):fetchJsonSmart(source,signal));
     if (data?.error) throw new Error("Track source unavailable");
   } catch (error) {
-    if (signal?.aborted || source===provider.url) throw error;
-    data=await fetchJsonSmart("/be-nowplaying.php?station=arrow",signal);
-    if (data?.error) throw new Error("Track source unavailable");
-    if (data?.noTrack) return {noTrack:true};
+    if (signal?.aborted || !fixed || [401,403,429].includes(error?.status)) throw error;
+    primaryError=error;
+  }
+  if (fixed && (primaryError || !cleanText(data?.artist) || !cleanText(data?.title))) {
+    try {
+      data=await fetchLocalProviderJson("/be-nowplaying.php?station=arrow",signal);
+      if (data?.error) throw new Error("Track source unavailable");
+      if (data?.noTrack) return {noTrack:true};
+    } catch (error) {
+      if (signal?.aborted || primaryError || [401,403,429].includes(error?.status)) throw error;
+      return null; // primary explicitly returned no current track, not fake recovery
+    }
   }
 
 
@@ -595,7 +604,7 @@ async function getBelgianMetadata(
 
 
   const data =
-    await fetchJsonSmart(
+    await fetchLocalProviderJson(
       url,
       signal
     );

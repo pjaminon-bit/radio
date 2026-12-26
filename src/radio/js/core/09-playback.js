@@ -281,6 +281,56 @@ function isContentSuppressed() {
 }
 
 
+// Exact station/primary pairs only. No CMS schema change and no fallback
+// to other stations, insecure transport, proxy or geographic workaround.
+const radioStreamAlternatives = {
+  "qchristmas": [
+    "https://stream.qmusic.nl/thema/mp3",
+    "https://stream.qmusic.nl/thema/aac"
+  ],
+  "qsummer": [
+    "https://stream.qmusic.nl/thema/mp3",
+    "https://stream.qmusic.nl/thema/aac"
+  ],
+  "qmusiclimburg": [
+    "https://audio-streaming.qmusic.nl/Qmusic_qlmb.mp3",
+    "https://icecast-qmusicnl-cdp.triple-it.nl/Qmusic_qlmb.mp3"
+  ],
+  "qfouteradio": [
+    "https://streams.radio.dpgmedia.cloud/redirect/foute_radio_be/mp3",
+    "https://streams.radio.dpgmedia.cloud/redirect/foute_radio_be/aac"
+  ],
+  "qallstars": [
+    "https://streams.radio.dpgmedia.cloud/redirect/qbe_allstars/mp3",
+    "https://streams.radio.dpgmedia.cloud/redirect/qbe_allstars/aac"
+  ],
+  "qmusicnl": [
+    "https://stream.qmusic.nl/nederlandstalig/mp3",
+    "https://stream.qmusic.nl/nederlandstalig/aac"
+  ],
+  "arrow": [
+    "https://stream.player.arrow.nl/arrowcr",
+    "https://stream.player.arrow.nl/arrow"
+  ],
+  "veronicarock": [
+    "https://playerservices.streamtheworld.com/api/livestream-redirect/SRGSTR11.mp3",
+    "https://playerservices.streamtheworld.com/api/livestream-redirect/SRGSTR11"
+  ],
+  "pinguinfiesta": [
+    "https://playerservices.streamtheworld.com/api/livestream-redirect/SP_R2292843_SC.mp3",
+    "https://playerservices.streamtheworld.com/api/livestream-redirect/SP_R2292843_SC"
+  ]
+};
+function radioStationStreamUrls(station) {
+  const sources=Object.hasOwn(radioStreamAlternatives,station?.id)?radioStreamAlternatives[station.id]:null;
+  return sources && station.stream===sources[0] ? [...sources] : [station.stream];
+}
+function radioNextStream(station,current) {
+  const sources=radioStationStreamUrls(station);
+  const index=sources.indexOf(current);
+  return sources[(index+1)%sources.length];
+}
+
 const MAX_RECONNECT_ATTEMPTS =
   5;
 
@@ -340,8 +390,11 @@ function scheduleReconnect(reason, delay = 900) {
 
     try {
       // Zelfde audio-element, nooit een tweede lokale stream.
+      const station=stations[stationIndex];
+      const nextStream=reason==="online" && radioStationStreamUrls(station).includes(audio.src)
+        ? audio.src : radioNextStream(station,audio.src);
       audio.pause();
-      audio.src = stations[stationIndex].stream;
+      audio.src = nextStream;
       audio.load();
       await audio.play();
     }

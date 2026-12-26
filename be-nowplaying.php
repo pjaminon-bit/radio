@@ -404,7 +404,20 @@ if ($config['kind'] === 'vrt-html' || $config['kind'] === 'vrt-radiomenu') {
         $errors[] = $result['error'] ?? 'vrt_theme_track_unavailable';
     }
 } elseif ($config['kind'] === 'nl-icy') {
-    $result=fetchVrtIcyTrack($config['stream'],$config['label'],5);
+    if ($station==='arrow') {
+        $started=microtime(true);
+        $result=fetchVrtIcyTrack($config['stream'],$config['label'],2.5);
+        if (!isset($result['artist'],$result['title'])) {
+            $remaining=5-(microtime(true)-$started);
+            if ($remaining>0.5) {
+                $alternate=fetchVrtIcyTrack('https://stream.player.arrow.nl/arrow',$config['label'],$remaining);
+                if (isset($alternate['artist'],$alternate['title']) ||
+                    in_array($result['error']??'',['icy_unavailable','icy_curl_unavailable'],true)) $result=$alternate;
+            }
+        }
+    } else {
+        $result=fetchVrtIcyTrack($config['stream'],$config['label'],5);
+    }
     if (isset($result['artist'],$result['title'])) {
         $track=$station === 'qmusiclimburg'
             ? ['artist'=>$result['title'],'title'=>$result['artist']]
