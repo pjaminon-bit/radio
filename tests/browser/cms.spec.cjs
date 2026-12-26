@@ -956,3 +956,31 @@ test('CMS published SEO audit ignores the draft and keeps it editable without pu
   expect(f.actions).not.toContain('publish');
   expect(f.errors).toEqual([]);
 });
+
+test('CMS Carnaval plan and station classification are independent from Christmas',async({page})=>{
+  const f=await fixture(page);
+  await page.getByRole('link',{name:'Speler',exact:true}).click();
+  await expect(page.locator('#carnivalEnabled')).not.toBeChecked();
+  await page.locator('#carnivalEnabled').check();
+  await page.locator('#carnivalMode').selectOption('on');
+  await expect(page.locator('#carnivalScheduleStatus')).toContainText('Handmatig aan');
+  await page.locator('#carnivalScheduleStart').fill('2027-01-07');
+  await page.locator('#carnivalScheduleEnd').fill('2027-01-06');
+  await page.locator('#publish').click();
+  await expect(page.locator('#status')).toContainText('geldige begin- en einddatums voor Carnaval');
+  await page.locator('#carnivalScheduleEnd').fill('2027-02-10');
+  await page.locator('#publish').click();
+  await expect(page.locator('#publication')).toHaveText('Gepubliceerde versie 2');
+  await expect(page.locator('#christmasEnabled')).toBeChecked();
+  await expect(page.locator('#carnivalMode')).toHaveValue('on');
+  await page.getByRole('link',{name:'Zenders',exact:true}).click();
+  await page.locator('#group').selectOption('CARNIVAL');
+  await page.locator('#add').click();
+  await expect(page.locator('[name="carnival"]')).toBeChecked();
+  await expect(page.locator('[name="carnivalSeasonal"]')).toBeChecked();
+  await page.locator('[name="name"]').fill('Carnaval test');
+  await page.locator('[name="stream"]').fill('https://example.invalid/carnaval.mp3');
+  await page.locator('#publish').click();
+  await expect(page.locator('#publication')).toHaveText('Gepubliceerde versie 3');
+  expect(f.errors).toEqual([]);
+});

@@ -60,7 +60,7 @@ $cmsName=$cmsBrand['name']==='radio.'?'RADIO':$cmsBrand['name'];
 </section>
 <div class="layout" data-view="zenders"><aside>
 <h2>Zenders</h2><label>Zoek een zender<input id="filter" type="search" placeholder="Naam of ID"></label>
-<label>Zendergroep<select id="group"><option value="">Alle zenders</option><option value="NL">Nederland</option><option value="LOCAL_NL">NL Lokaal</option><option value="BE">België</option></select></label>
+<label>Zendergroep<select id="group"><option value="">Alle zenders</option><option value="CARNIVAL">Carnaval</option><option value="NL">Nederland</option><option value="LOCAL_NL">NL Lokaal</option><option value="BE">België</option></select></label>
 <button id="add" type="button">+ Zender toevoegen</button><p id="listCount" class="muted" aria-live="polite"></p><div id="list" aria-label="Zenderlijst" role="group"></div></aside>
 <section id="stationEditor" aria-labelledby="editorTitle"><h2 id="editorTitle">Zender bewerken</h2>
 <form id="editor"><fieldset id="fields"><fieldset class="editor-group"><legend>Zendergegevens</legend><div class="pair">
@@ -80,9 +80,12 @@ $cmsName=$cmsBrand['name']==='radio.'?'RADIO':$cmsBrand['name'];
 </fieldset><fieldset class="editor-group"><legend>Zichtbaarheid</legend>
 <label class="check"><input type="checkbox" name="hidden">Verberg in de speler</label>
 <label class="check"><input type="checkbox" name="christmas">Kerstzender</label>
+<label class="check"><input type="checkbox" name="carnival">Carnavalszender</label>
+<label class="check"><input type="checkbox" name="carnivalSeasonal">Alleen tijdens de carnavalsperiode</label>
+<small>Laat de tweede optie uit voor een carnavalszender die aantoonbaar het hele jaar uitzendt.</small>
 </fieldset>
 <details id="stationGenres" data-defaults="<?=seoEscape(json_encode(SEO_GENRE_DEFAULTS, JSON_THROW_ON_ERROR))?>"><summary>Genres en luistermomenten</summary>
-<small>Selecteer de categorieën die bij deze zender passen. Meerdere keuzes zijn mogelijk. Zonder selectie blijft de gewone zenderpagina beschikbaar. Kerstzenders staan in het kerstoverzicht.</small>
+<small>Selecteer de categorieën die bij deze zender passen. Meerdere keuzes zijn mogelijk. Zonder selectie blijft de gewone zenderpagina beschikbaar. Kerst- en carnavalszenders staan in hun eigen seizoensoverzicht.</small>
 <?php foreach (seoGenreLabels() as $genre=>$label): ?>
 <label class="check"><input type="checkbox" data-genre="<?=seoEscape($genre)?>"><?=seoEscape($label)?></label>
 <?php endforeach; ?>
@@ -107,6 +110,16 @@ $cmsName=$cmsBrand['name']==='radio.'?'RADIO':$cmsBrand['name'];
 </div>
 <small>De gekozen dagen gelden van 00:00 tot en met het einde van de einddatum, Nederlandse tijd. Na publiceren wordt de planning automatisch toegepast bij opnieuw openen. De datums herhalen niet jaarlijks.</small>
 <p id="christmasScheduleStatus" class="muted" role="status" aria-live="polite"></p></fieldset>
+<fieldset aria-labelledby="carnivalSettingsTitle"><legend id="carnivalSettingsTitle">Carnaval</legend>
+<label class="check"><input type="checkbox" id="carnivalEnabled">Carnavalszenders beschikbaar</label>
+<small>Uit schakelt alle carnavalszenders uit. De openbare landingspagina blijft beschikbaar.</small>
+<label>Planning en handmatige override<select id="carnivalMode"><option value="auto">Automatisch volgens planning</option><option value="on">Handmatig aan</option><option value="off">Handmatig uit (jaarrondzenders blijven beschikbaar)</option></select></label>
+<div class="pair">
+<label>Begindatum<input type="date" id="carnivalScheduleStart" min="0001-01-01" max="9999-12-31" required></label>
+<label>Einddatum (inclusief)<input type="date" id="carnivalScheduleEnd" min="0001-01-01" max="9999-12-31" required></label>
+</div>
+<small>Europe/Amsterdam. Beide dagen zijn inclusief. De planning herhaalt niet jaarlijks en geldt bij opnieuw openen van de speler. Een bestaande uitzending stopt niet door de planning.</small>
+<p id="carnivalScheduleStatus" class="muted" role="status" aria-live="polite"></p></fieldset>
 <small>De standaardzender en thema-instelling gelden voor luisteraars die nog geen eigen voorkeur hebben opgeslagen.</small></section><section data-view="gebruikersmenu" hidden><h2>Gebruikersmenu</h2>
 <p>Kies welke opties rechtsboven in de speler beschikbaar zijn. Zet je de eigen zendervolgorde uit, dan gebruikt iedereen de normale volgorde.</p>
 <div id="menuOptions" class="menu-option-groups"></div></section>

@@ -28,7 +28,7 @@ function validateCatalog(mixed $catalog): array {
     $stations = $catalog['stations'] ?? null;
     $settings = $catalog['settings'] ?? null;
     check(is_array($stations) && array_is_list($stations) && count($stations) >= 1 && count($stations) <= 1000, 'Gebruik 1 tot 1000 zenders.');
-    $ids = []; $visible = [];
+    $ids = []; $visible = []; $streams=[];
     foreach ($stations as &$s) {
         check(is_array($s) && !array_diff(array_keys($s), ['id','name','country','mark','logo','stream','accent','rgb','metadata','program','noise','preRollTrackGuardSeconds','province','hidden','christmas','carnival','carnivalSeasonal','seoText','genres','seoTitle','seoDescription']), 'Onbekend zenderveld.');
         $id = $s['id'] ?? null;
@@ -76,6 +76,10 @@ function validateCatalog(mixed $catalog): array {
         foreach (['carnival','carnivalSeasonal'] as $key) check(!array_key_exists($key,$s) || is_bool($s[$key]), "$id: ongeldige carnavalszenderinstelling.");
         check(empty($s['carnival']) || (in_array($s['country'],['NL','BE'],true) && empty($s['christmas'])), "$id: carnavalszenders horen bij Nederland of België en niet bij Kerst.");
         check(empty($s['carnivalSeasonal']) || !empty($s['carnival']), "$id: een seizoenszender moet een carnavalszender zijn.");
+        // Do not publish a second entry for the same Carnaval stream.
+        $streamKey=$s['stream'];
+        if (array_key_exists($streamKey,$streams)) check(empty($s['carnival'])&&!$streams[$streamKey], "$id: deze carnavalsstream bestaat al.");
+        $streams[$streamKey]=!empty($s['carnival']);
         // A normal default station must always remain available.
         if (empty($s['hidden']) && empty($s['christmas']) && empty($s['carnival'])) $visible[$id] = true;
     }
