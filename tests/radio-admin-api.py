@@ -232,6 +232,10 @@ invalid["stations"][0]["seoText"] = ["invalid"]
 admin.call("publish", {"revision": 0, "catalog": invalid}, expected=422)
 changed["settings"]["showThemes"] = False
 changed["settings"]["disabledMenu"] = ["order"]
+for invalid_schedule in (None, {}, {"start":"2027-02-29","end":"2027-03-01"}, {"start":"2027-03-02","end":"2027-03-01"}, {"start":"2027-01-01","end":"2027-01-02","extra":True}):
+    invalid = copy.deepcopy(changed)
+    invalid["settings"]["christmasSchedule"] = invalid_schedule
+    admin.call("publish", {"revision": 0, "catalog": invalid}, expected=422)
 changed["settings"]["christmasEnabled"] = False
 changed["settings"]["seo"] = {"/": {"title": 'SEO test <script id="seo-xss">alert(1)</script>', "text": "Test & publicatie"}}
 changed["settings"]["branding"] = {

@@ -19,6 +19,47 @@ function message(text='', error=false) {
   byId('status').textContent = text;
   byId('status').dataset.error = String(error);
 }
+function amsterdamDate(now=new Date()) {
+  const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Amsterdam',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(now);
+  return ['year','month','day'].map(k=>parts.find(p=>p.type===k).value).join('-');
+}
+function validChristmasDate(value) {
+  if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(value)||value.startsWith('0000-')) return false;
+  const time=new Date(value+'T00:00:00Z');
+  return Number.isFinite(time.getTime())&&time.toISOString().slice(0,10)===value;
+}
+function validChristmasSchedule(value) {
+  return !!value&&validChristmasDate(value.start)&&validChristmasDate(value.end)&&value.start<=value.end;
+}
+function christmasAvailable(settings,today=amsterdamDate()) {
+  if(settings.christmasEnabled!==true) return false;
+  const plan=settings.christmasSchedule;
+  return !Object.hasOwn(settings,'christmasSchedule')||
+    (validChristmasSchedule(plan)&&today>=plan.start&&today<=plan.end);
+}
+function updateChristmasScheduleStatus() {
+  const plan=catalog.settings.christmasSchedule;
+  const status=byId('christmasScheduleStatus');
+  const enabled=Object.hasOwn(catalog.settings,'christmasSchedule');
+  byId('christmasScheduleDates').hidden=!enabled;
+  for(const id of ['christmasScheduleStart','christmasScheduleEnd']) byId(id).disabled=!enabled;
+  const start=byId('christmasScheduleStart'),end=byId('christmasScheduleEnd');
+  end.setCustomValidity(enabled&&validChristmasDate(start.value)&&validChristmasDate(end.value)&&end.value<start.value?'De einddatum mag niet vóór de begindatum liggen.':'');
+  if(enabled&&!validChristmasSchedule(plan)) status.textContent='Kies een geldige begin- en einddatum.';
+  else if(catalog.settings.christmasEnabled!==true) status.textContent='Uitgeschakeld (handmatige schakelaar heeft voorrang).';
+  else if(!enabled) status.textContent='Aan · handmatig, zonder datumplanning.';
+  else status.textContent=(christmasAvailable(catalog.settings)?'Aan binnen de geplande periode.':'Uit buiten de geplande periode.')+' Planning: '+plan.start+' t/m '+plan.end+'.';
+}
+function readChristmasScheduleInputs() {
+  if(byId('christmasScheduleEnabled').checked) catalog.settings.christmasSchedule={
+    start:byId('christmasScheduleStart').value,end:byId('christmasScheduleEnd').value
+  };
+  else delete catalog.settings.christmasSchedule;
+  updateChristmasScheduleStatus();
+  updateSeoOverview();
+  changed();
+}
+
 function publication() {
   byId('publicationPanel').dataset.state = busy ? 'busy' : dirty ? 'draft' : 'published';
   const label=busy ? 'Publicatie verwerken…' : dirty ? 'Ongepubliceerde wijzigingen' : 'Gepubliceerde versie ' + revision;
@@ -32,7 +73,7 @@ function publication() {
       : dirty ? 'Je concept is nog niet live. Huidige publicatie: versie '+revision+'.'
       : 'Alle wijzigingen zijn gepubliceerd.';
   byId('draftSummary').textContent = catalog
-    ? catalog.stations.length+' zenders · '+catalog.stations.filter(s=>!s.hidden && (!s.christmas || catalog.settings.christmasEnabled!==false)).length+' zichtbaar'
+    ? catalog.stations.length+' zenders · '+catalog.stations.filter(s=>!s.hidden && (!s.christmas || christmasAvailable(catalog.settings))).length+' zichtbaar'
     : '';
   byId('publish').disabled = !dirty || busy;
   byId('publish').textContent = busy ? 'Bezig…' : 'Publiceren';
@@ -307,7 +348,7 @@ function updateSeoOverview() {
   const brand=catalog.settings.branding || {};
   const name=brand.name || 'radio.';
   const origin=brand.publicOrigin || 'https://radio.holox.nl';
-  const visible=catalog.stations.filter(s=>!s.hidden && (!s.christmas || catalog.settings.christmasEnabled!==false));
+  const visible=catalog.stations.filter(s=>!s.hidden && (!s.christmas || christmasAvailable(catalog.settings)));
   const editorialDefaults=JSON.parse(field('seoText').dataset.defaults || '{}');
   const editorial=visible.filter(s=>(s.seoText ?? (Object.hasOwn(editorialDefaults,s.id) && editorialDefaults[s.id][0]===s.name ? editorialDefaults[s.id][1] : '')).trim()).length;
   const titles=new Map();
@@ -352,7 +393,11 @@ function settings() {
   }
   select.value=catalog.settings.defaultStation;
   byId('themes').checked=catalog.settings.showThemes;
-  byId('christmasEnabled').checked=catalog.settings.christmasEnabled!==false;
+  byId('christmasEnabled').checked=catalog.settings.christmasEnabled===true;
+  byId('christmasScheduleEnabled').checked=Object.hasOwn(catalog.settings,'christmasSchedule');
+  byId('christmasScheduleStart').value=catalog.settings.christmasSchedule?.start??'';
+  byId('christmasScheduleEnd').value=catalog.settings.christmasSchedule?.end??'';
+  updateChristmasScheduleStatus();
   updateSeoOverview();
   updatePrivacyReadiness();
 }
@@ -511,7 +556,10 @@ field('christmas').onchange=()=>{if(flush()) list();};
 byId('filter').oninput=list; byId('group').onchange=list;
 byId('defaultStation').onchange=e=>{catalog.settings.defaultStation=e.target.value;changed();};
 byId('themes').onchange=e=>{catalog.settings.showThemes=e.target.checked;changed();};
-byId('christmasEnabled').onchange=e=>{catalog.settings.christmasEnabled=e.target.checked;changed();};
+byId('christmasEnabled').onchange=e=>{catalog.settings.christmasEnabled=e.target.checked;updateChristmasScheduleStatus();updateSeoOverview();changed();};
+byId('christmasScheduleEnabled').onchange=readChristmasScheduleInputs;
+byId('christmasScheduleStart').oninput=readChristmasScheduleInputs;
+byId('christmasScheduleEnd').oninput=readChristmasScheduleInputs;
 byId('preview').onclick=async()=>{
   stopPreview();
   const audio=byId('audio');
@@ -555,6 +603,13 @@ byId('publish').onclick=async()=>{
     showView('speler');
     message('Kies eerst een zichtbare standaardzender die geen kerstzender is.',true);
     byId('defaultStation').focus();
+    return;
+  }
+  if(Object.hasOwn(catalog.settings,'christmasSchedule')&&!validChristmasSchedule(catalog.settings.christmasSchedule)) {
+    showView('speler');
+    message('Kies geldige begin- en einddatums voor kerst.',true);
+    const input=validChristmasDate(byId('christmasScheduleStart').value)?byId('christmasScheduleEnd'):byId('christmasScheduleStart');
+    input.focus();input.reportValidity();
     return;
   }
   const invalidBrand=brandFields.find(input=>input.willValidate&&!input.validity.valid);
