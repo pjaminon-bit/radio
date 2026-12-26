@@ -301,16 +301,6 @@
       "transformation": "SVG root normalization and accessible title where missing"
     },
     {
-      "id": "veronicarock",
-      "file": "assets/radio/logos/veronicarock.svg",
-      "source": "https://github.com/picons/picons/blob/de3ea3b8071bf310f81d8b9c11066fa47be57236/build-source/logos/veronicarockradio.default.svg",
-      "streamSources": [
-        "https://www.radioveronica.nl/over/radio-veronica-themakanalen",
-        "https://webradiostreams.nl/streaming1.html"
-      ],
-      "transformation": "SVG root normalization and accessible title where missing"
-    },
-    {
       "id": "qmusicnl",
       "file": "assets/radio/logos/qmusicnl.svg",
       "source": "https://github.com/picons/picons/blob/de3ea3b8071bf310f81d8b9c11066fa47be57236/build-source/logos/qnederlandstalig.default.svg",

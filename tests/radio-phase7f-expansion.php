@@ -6,7 +6,7 @@ expect(!is_file(CATALOG_DB),'Disposable database only');
 $seed=readCatalog()['catalog'];
 $new=json_decode(file_get_contents('/opt/radio/phase7f-expansion.json'),true,64,JSON_THROW_ON_ERROR);
 $ids=array_column($new,'id');
-expect(count($new)===33,'Expected reviewed expansion');
+expect(count($new)===32,'Expected reviewed expansion');
 $map=array_column($seed['stations'],null,'id');
 foreach($new as $s) expect($map[$s['id']]===$s,'Seed parity '.$s['id']);
 $legacy=$seed;

@@ -4,7 +4,7 @@ require '/opt/radio/retire-pinguin-fiesta.php';
 function expect(bool $ok,string $message): void {if(!$ok) throw new RuntimeException($message);}
 expect(!is_file(CATALOG_DB),'Disposable database only');
 $seed=readCatalog()['catalog'];
-expect(count($seed['stations'])===151 && !in_array('pinguinfiesta',array_column($seed['stations'],'id'),true),'Removed from seed');
+expect(count($seed['stations'])===150 && !in_array('pinguinfiesta',array_column($seed['stations'],'id'),true),'Removed from seed');
 $fixture=$seed['stations'][0];
 $fixture['id']='pinguinfiesta';
 $fixture['name']='Eigen Fiesta naam';

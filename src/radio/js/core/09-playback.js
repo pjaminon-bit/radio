@@ -319,10 +319,6 @@ const radioStreamAlternatives = {
   "arrow": [
     "https://stream.player.arrow.nl/arrowcr",
     "https://stream.player.arrow.nl/arrow"
-  ],
-  "veronicarock": [
-    "https://playerservices.streamtheworld.com/api/livestream-redirect/SRGSTR11.mp3",
-    "https://playerservices.streamtheworld.com/api/livestream-redirect/SRGSTR11"
   ]
 };
 function radioStationStreamUrls(station) {

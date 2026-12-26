@@ -241,7 +241,7 @@ const RADIO_FAMILIES = [
     "100feest","100nonstop","1007080","1009000"
   ] },
   { id:"veronica", name:"Radio Veronica", main:"veronica", prefix:"Radio Veronica ",
-    themes:["veronicanonstop","veronica80s","veronicarock"] },
+    themes:["veronicanonstop","veronica80s"] },
   { id:"pinguin", name:"Pinguin Radio", main:null, prefix:"Pinguin ",
     logo:"/assets/radio/logos/themes/pinguin.png",
     themes:["pinguinpop","pinguinclassics","pinguingroove","pinguinblues",
