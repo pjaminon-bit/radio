@@ -59,3 +59,5 @@ De permanente SEO-registryroute /carnavalsradio is op de conceptbranch toegevoeg
 ## CI-correctie
 
 [Run 52001288773](https://github.com/pjaminon-bit/radio/actions/runs/52001288773): Docker, JS-unit en PHP-regressies inclusief planning en evergreen SEO geslaagd; raw HTML SEO-crawl faalde op de eis dat elke categorie minimaal één station bevat. De crawl controleert nu de expliciete uitzondering voor /carnavalsradio en eist bij nul stations een eerlijke lege melding, geen stationlinks, schema/HTML-pariteit en identieke SEO-fragmentweergave. Voor alle overige categorieën blijft minstens één zender vereist. Geen test uitgeschakeld. Nieuwe volledige CI moet nog slagen.
+
+- [Run 52003556794](https://github.com/pjaminon-bit/radio/actions/runs/52003556794): raw HTML SEO-crawl geslaagd, CMS API-fixture faalde op oude categorie-aantallen. Nu 19 categorieën en 174 pagina's, met expliciete Carnaval-audit, canonical, sitemap en indexeerbaarheid; de CMS-browserfixture toont ook de nieuwe lege categorie. Geen bestaande controle uitgeschakeld. Volledige CI vereist.

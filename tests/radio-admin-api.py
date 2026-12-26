@@ -117,9 +117,17 @@ assert admin.call()["revision"] == 0
 
 audit = admin.call("seoAudit", {"catalog": initial})
 assert audit["stationCount"] == len(initial["stations"]) == 150
-assert audit["categoryCount"] == 18
+assert audit["categoryCount"] == 19
 assert audit["informationCount"] == 5
-assert len(audit["rows"]) == 173
+assert len(audit["rows"]) == 174
+# The new evergreen category is audited even with an empty public station list.
+carnival_rows = [row for row in audit["rows"] if row["path"] == "/carnavalsradio"]
+assert len(carnival_rows) == 1
+assert carnival_rows[0]["stationId"] is None
+assert carnival_rows[0]["stationCount"] == 0
+assert carnival_rows[0]["canonical"] == "https://radio.holox.nl/carnavalsradio"
+assert not carnival_rows[0]["issues"]
+assert not any(row["path"] == "/carnavalsradio" for row in audit["inactive"])
 assert not any(row["stationId"] == "veronicarock" for row in audit["rows"])
 assert not any(row["stationId"] == "pinguinfiesta" for row in audit["rows"])
 # Verify every visible station has exactly one audit row, not just the total.
@@ -150,6 +158,8 @@ rows = {row["path"]: row for row in audit["rows"]}
 assert set(rows["/radio/npo1"]["issues"]) >= {"Aanvullende zendertekst ontbreekt", "Lokaal logobestand ontbreekt", "Dubbele titel", "Dubbele meta-omschrijving"}
 assert set(rows["/"]["issues"]) == {"Dubbele titel", "Dubbele meta-omschrijving"}
 assert "/kerstradio" not in rows and any(row["path"] == "/kerstradio" for row in audit["inactive"])
+assert rows["/carnavalsradio"]["stationCount"] == 0
+assert not any(row["path"] == "/carnavalsradio" for row in audit["inactive"])
 assert rows["/radio/npo1"]["canonical"] == "https://radio.holox.nl/radio/npo1"
 # Two visible, equally named stations may legitimately serve different regions.
 same_name = copy.deepcopy(initial)
@@ -439,7 +449,7 @@ for path in ("/kerstradio/", "/kinder-radio/", "/radio/skychristmas/"):
     status, robots, _ = public_response(path, "radio.example.test")
     assert status == 404 and robots == "noindex"
 # Preserve the permanent redirect and query for available routes.
-for path in ("/rock-radio", "/radio/538", "/over"):
+for path in ("/rock-radio", "/carnavalsradio", "/radio/538", "/over"):
     conn = http.client.HTTPConnection("127.0.0.1",8082,timeout=20)
     conn.request("GET",path+"/?utm_source=test",headers={"Host":"radio.example.test"})
     response = conn.getresponse()
@@ -453,7 +463,13 @@ for path in ("/over", "/contact", "/help", "/privacy", "/rechten"):
     status, robots, html = public_response(path+"?radio-view=1", "radio.example.test")
     assert status == 200 and robots == "noindex, follow"
     assert '<link rel="canonical" href="'+origin+path+'">' in html
+# Unlike disabled Christmas, Carnaval retains an indexable canonical page.
+status, robots, html = public_response("/carnavalsradio", "radio.example.test")
+assert status == 200 and robots is None
+assert '<link rel="canonical" href="'+origin+'/carnavalsradio">' in html
+assert "Er zijn momenteel geen carnavalszenders in het openbare aanbod." in html
 status, _, xml=public_response("/sitemap.xml","radio.example.test")
+assert origin+"/carnavalsradio" in xml
 assert "/radio/pinguinfiesta" not in xml
 assert "/radio/veronicarock" not in xml
 assert origin+"/rock-radio" in xml and origin+"/kinder-radio" not in xml
