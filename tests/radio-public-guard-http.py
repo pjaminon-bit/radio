@@ -63,6 +63,7 @@ try:
         assert status == 503 and headers.get("retry-after") == "5", (path, status, body)
         assert "Expired song" not in body.decode()
     assert get("/be-nowplaying.php?station=invalid-fixture")[0] == 400
+    assert get("/be-nowplaying.php?station=veronicarock")[0] == 400
     status, headers, body = get("/")
     assert status == 200, "Player must remain available during provider saturation"
     assert headers.get("x-frame-options") == "SAMEORIGIN"

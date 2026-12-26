@@ -116,10 +116,11 @@ admin.call("saveSecurity", security_policy, expected=409)
 assert admin.call()["revision"] == 0
 
 audit = admin.call("seoAudit", {"catalog": initial})
-assert audit["stationCount"] == len(initial["stations"]) == 151
+assert audit["stationCount"] == len(initial["stations"]) == 150
 assert audit["categoryCount"] == 18
 assert audit["informationCount"] == 5
-assert len(audit["rows"]) == 174
+assert len(audit["rows"]) == 173
+assert not any(row["stationId"] == "veronicarock" for row in audit["rows"])
 assert not any(row["stationId"] == "pinguinfiesta" for row in audit["rows"])
 # Verify every visible station has exactly one audit row, not just the total.
 expected_station_ids = {s["id"] for s in initial["stations"] if not s.get("hidden") and (not s.get("christmas") or initial["settings"]["christmasEnabled"])}
@@ -363,6 +364,8 @@ status, robots, _ = public_response("/radio/nonexistent-station","www.radio.exam
 assert status==404 and robots=="noindex"
 status, robots, _ = public_response("/radio/pinguinfiesta","radio.example.test")
 assert status==404 and robots=="noindex"
+status, robots, _ = public_response("/radio/veronicarock","radio.example.test")
+assert status==404 and robots=="noindex"
 status, robots, _ = public_response("/","attacker.example","www.radio.example.test")
 assert status==200 and robots=="noindex, follow"
 status, robots, html=public_response("/", "radio.example.test")
@@ -448,6 +451,7 @@ for path in ("/over", "/contact", "/help", "/privacy", "/rechten"):
     assert '<link rel="canonical" href="'+origin+path+'">' in html
 status, _, xml=public_response("/sitemap.xml","radio.example.test")
 assert "/radio/pinguinfiesta" not in xml
+assert "/radio/veronicarock" not in xml
 assert origin+"/rock-radio" in xml and origin+"/kinder-radio" not in xml
 assert all(origin+p in xml for p in ["/radio/stubru","/radio/538","/radio/test-future-seo"])
 assert "/radio/test-hidden-private" not in xml and "/radio/skychristmas" not in xml

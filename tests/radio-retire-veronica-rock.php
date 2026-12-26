@@ -1,0 +1,33 @@
+<?php
+declare(strict_types=1);
+require '/opt/radio/retire-veronica-rock.php';
+function expect(bool $ok,string $message): void {if(!$ok) throw new RuntimeException($message);}
+expect(!is_file(CATALOG_DB),'Disposable database only');
+$seed=readCatalog()['catalog'];
+expect(count($seed['stations'])===150 && !in_array('veronicarock',array_column($seed['stations'],'id'),true),'Removed from seed');
+$fixture=$seed['stations'][0];
+$fixture['id']='veronicarock';
+$fixture['name']='Eigen Veronica Rock naam';
+$fixture['stream']='https://example.invalid/custom-veronica-rock.mp3';
+$old=$seed;
+array_splice($old['stations'],8,0,[$fixture]);
+$old['settings']['showThemes']=false;
+$expected=$seed;
+$expected['settings']['showThemes']=false;
+expect(retireVeronicaRock($old,$seed)===$expected,'Delete exact ID including customized entry; preserve every other field');
+$asDefault=$old;
+$asDefault['settings']['defaultStation']='veronicarock';
+expect(retireVeronicaRock($asDefault,$seed)===$expected,'Replace removed default with first visible normal station');
+$single=$old;
+$single['stations']=[$fixture];
+$single['settings']['defaultStation']='veronicarock';
+$result=validateCatalog(retireVeronicaRock($single,$seed));
+expect(count($result['stations'])===1 && $result['settings']['defaultStation']===$seed['settings']['defaultStation'],'Only station case stays valid');
+$db=database();
+$db->prepare('INSERT INTO catalog VALUES(1,7,?)')->execute([json_encode($old,ENCODE)]);
+migrateVeronicaRockRetirement($db);
+$state=readCatalog();
+expect($state['revision']===8 && $state['catalog']===$expected,'One revision, other stations unchanged');
+migrateVeronicaRockRetirement($db);expect(readCatalog()===$state,'Idempotent');
+$restored=restoreCatalog(7,8);migrateVeronicaRockRetirement($db);expect(readCatalog()===$restored,'Explicit historical restore respected');
+echo "Veronica Rock retirement and catalog preservation passed.\n";
