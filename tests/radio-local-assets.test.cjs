@@ -826,3 +826,42 @@ test('local provider only retries one 503 and respects cancellation',async()=>{
   await assert.rejects(ctx.fetchLocalProviderJson(url,undefined,wait),/HTTP 503/);
   assert.equal(calls,2,'no third request');
 });
+
+test('actual reconnect switches same-station source, cancels after station switch or pause',async()=>{
+  const vm=require('node:vm');
+  const source=fs.readFileSync(path.join(root,'src/radio/js/core/09-playback.js'),'utf8');
+  const a=source.indexOf('const radioStreamAlternatives =');
+  const b=source.indexOf('async function play()',a);
+  assert.ok(a>=0&&b>a);
+  const primary='https://stream.qmusic.nl/thema/mp3';
+  const fallback='https://stream.qmusic.nl/thema/aac';
+  const station={id:'qchristmas',stream:primary};
+  const media={src:primary,paused:true,readyState:0,pause(){this.paused=true;},load(){},async play(){this.paused=false;}};
+  let timerFn;
+  const ctx=vm.createContext({
+    audio:media,stations:[station,{id:'other',stream:'https://example.invalid/other.mp3'}],
+    currentIndex:0,playbackRequested:true,reconnectTimer:null,reconnectInFlight:false,reconnectAttempts:0,playSequence:0,
+    navigator:{onLine:true},isCasting:()=>false,HTMLMediaElement:{HAVE_FUTURE_DATA:3},
+    setRadioStatus(){},window:{setTimeout(fn){timerFn=fn;return 1;}},clearTimeout(){timerFn=null;}
+  });
+  vm.runInContext(source.slice(a,b),ctx);
+  ctx.scheduleReconnect('error');
+  await timerFn();
+  assert.equal(media.src,fallback);
+  assert.equal(media.paused,false);
+  assert.equal(ctx.reconnectAttempts,1);
+  ctx.scheduleReconnect('error');
+  ctx.currentIndex=1;
+  await timerFn();
+  assert.equal(media.src,fallback,'stale station timer must not alter stream');
+  ctx.currentIndex=0;
+  ctx.scheduleReconnect('error');
+  ctx.playbackRequested=false;
+  await timerFn();
+  assert.equal(media.src,fallback,'pause must prevent fallback');
+  ctx.playbackRequested=true;
+  ctx.reconnectAttempts=5;
+  timerFn=null;
+  ctx.scheduleReconnect('error');
+  assert.equal(timerFn,null,'existing maximum retry limit remains');
+});

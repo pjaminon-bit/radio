@@ -45,6 +45,61 @@ function tryStream(url){
     audio.play().catch(error=>finish(error?.name==='NotAllowedError'?'autoplay_denied':'play_error'));
   });
 }
+
+/* Read-only official-source evidence. Only inspect the exact named channel;
+ * an observed URL is a candidate, not an automatically trusted catalog update.
+ * No recording, access challenge handling, tokenized links or raw responses.
+ */
+function publicSourceCandidate(value,id) {
+  try {
+    const url=new URL(value);
+    if(url.protocol!=='https:'||url.username||url.password||url.port||url.search||url.hash||url.pathname.length>220) return null;
+    const host=url.hostname;
+    const triton=host==='playerservices.streamtheworld.com'||/^[0-9]+\.live\.streamtheworld\.com$/.test(host);
+    const own=id==='pinguinfiesta'?host==='streams.pinguinradio.com':host==='stream.radioveronica.nl';
+    if(!(triton||own)||!/^\/[A-Za-z0-9_./=-]+$/.test(url.pathname))return null;
+    return url.href;
+  }catch{return null;}
+}
+async function discoverOfficialSources(browser){
+  const results=[];
+  for(const [id,url,label] of [
+    ['pinguinfiesta','https://pinguinradio.com/about',/^Pinguin Fi[eë]sta$/i],
+    ['veronicarock','https://www.radioveronica.nl/',/^(Radio Veronica )?Rock Radio$/i]
+  ]){
+    const context=await browser.newContext({serviceWorkers:'block',permissions:['clipboard-read','clipboard-write']});
+    try{
+      const page=await context.newPage();
+      const response=await page.goto(url,{waitUntil:'domcontentloaded',timeout:20000});
+      if(!response?.ok()||new URL(page.url()).origin!==new URL(url).origin){results.push({id,state:'unavailable',urls:[]});continue;}
+      const target=page.getByText(label,{exact:true}).first();
+      await target.waitFor({state:'visible',timeout:8000});
+      const before=await page.locator('audio,video').evaluateAll(elements=>elements.map(e=>e.currentSrc||e.src).filter(Boolean));
+      const seen=new Set();
+      const capture=request=>{
+        if(request.resourceType()!=='media')return;
+        const candidate=publicSourceCandidate(request.url(),id);
+        if(candidate&&!before.includes(candidate)&&seen.size<5)seen.add(candidate);
+      };
+      page.on('request',capture);
+      try{
+        await target.click({timeout:5000});
+        await page.waitForTimeout(2500);
+        const after=await page.locator('audio,video').evaluateAll(elements=>elements.map(e=>e.currentSrc||e.src).filter(Boolean));
+        for(const value of after){const candidate=publicSourceCandidate(value,id);if(candidate&&!before.includes(candidate)&&seen.size<5)seen.add(candidate);}
+        if(id==='pinguinfiesta'){
+          const copied=await page.evaluate(()=>navigator.clipboard?.readText().catch(()=>null));
+          const candidate=publicSourceCandidate(copied,id);
+          if(candidate&&seen.size<5)seen.add(candidate);
+        }
+      }finally{page.off('request',capture);}
+      results.push({id,state:seen.size?'candidate':'not_observed',urls:[...seen]});
+    }catch{results.push({id,state:'not_observed',urls:[]});}
+    finally{await context.close();}
+  }
+  return results;
+}
+
 async function main(){
   const browser=await chromium.launch({args:['--autoplay-policy=no-user-gesture-required']});
   try{
@@ -59,11 +114,14 @@ async function main(){
       await page.waitForFunction(()=>typeof stations!=='undefined'&&Array.isArray(stations),{},{timeout:20000});
       pages.push(page);
     }
+    const officialSources=await discoverOfficialSources(browser);
+    for(const source of officialSources)console.log('OFFICIAL_SOURCE '+JSON.stringify(source));
     const ids=Object.keys(candidates);
     const baseline=await pages[0].evaluate(ids=>Object.fromEntries(stations.filter(s=>ids.includes(s.id)).map(s=>[s.id,s.stream])),ids);
     const tasks=ids.flatMap(id=>[
       {id,key:'published',url:baseline[id]},
-      ...candidates[id].map(c=>({id,...c}))
+      ...candidates[id].map(c=>({id,...c})),
+      ...(officialSources.find(s=>s.id===id)?.urls||[]).map((url,i)=>({id,key:'official-observed-'+(i+1),url}))
     ]);
     const results=[];
     let next=0;
@@ -83,7 +141,7 @@ async function main(){
       }
     }));
     results.sort((a,b)=>a.id.localeCompare(b.id)||a.key.localeCompare(b.key));
-    await fs.writeFile('radio-stream-candidates.json',JSON.stringify({checkedAt:new Date().toISOString(),results},null,2));
+    await fs.writeFile('radio-stream-candidates.json',JSON.stringify({checkedAt:new Date().toISOString(),results,officialSources},null,2));
     const format=a=>a.status+(a.code?' ('+a.code+')':'');
     const summary='## Kandidaten – daadwerkelijke audiovoortgang\n\n| Zender | Bron | Poging 1 | Poging 2 |\n|---|---|---|---|\n'+
       results.map(r=>'| '+r.id+' | '+r.key+' | '+format(r.attempts[0])+' | '+(r.attempts[1]?format(r.attempts[1]):'—')+' |').join('\n')+
