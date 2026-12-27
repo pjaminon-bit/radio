@@ -168,6 +168,7 @@ genre_examples = {
 }
 assert set(PATHS) | set(genre_examples) <= category_paths
 titles, descriptions = set(), set()
+category_members = {}
 for path in sorted(category_paths):
     html = get(path)
     page = Page()
@@ -186,6 +187,7 @@ for path in sorted(category_paths):
     assert graph[1]["url"] == ORIGIN+path
     assert graph[1]["mainEntity"]["@id"] == graph[2]["@id"]
     assert graph[2]["@type"] == "ItemList"
+    category_members[path] = {entry["url"][len(ORIGIN):] for entry in graph[2]["itemListElement"]}
     check_breadcrumbs(page, graph, path)
     # Ordinary categories are only published when they contain stations.
     # Carnaval is explicitly evergreen: outside the season a truthful,
@@ -235,6 +237,17 @@ for path in sorted(station_paths):
     check_breadcrumbs(station_page, graph, path)
     related = {p for p in station_page.links if p and p.startswith("/radio/")}
     assert path not in related and related <= station_paths and len(related) <= 6
+    # Keep every existing discovery link, but put categories that actually
+    # contain this station before generic navigation links.
+    discover_html = re.search(r'<nav aria-label="Radio ontdekken">(.*?)</nav>', html, re.S)
+    assert discover_html, path
+    discover = Page()
+    discover.feed(discover_html.group(1))
+    assert set(discover.links) == category_paths and len(discover.links) == len(category_paths), path
+    matching = {p for p, members in category_members.items() if p != "/" and path in members}
+    assert set(discover.links[:len(matching)]) == matching, (path, matching, discover.links)
+    if path in {"/radio/538top50", "/radio/538nonstop"}:
+        assert "/radio/538" in related, (path, related)
     if path == "/radio/gpradio":
         assert graph[2]["name"] == "GPR Sportradio"
         assert "GPR Sportradio" in station_page.titles[0]
