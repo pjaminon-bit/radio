@@ -16,6 +16,7 @@ class Page(HTMLParser):
         super().__init__()
         self.canonicals, self.descriptions, self.links, self.titles = [], [], [], []
         self.meta = {}
+        self.source_links = []
         self.in_title = False
         self.h1_texts = []
         self.in_h1 = False
@@ -32,7 +33,10 @@ class Page(HTMLParser):
         if tag == "meta" and a.get("name") == "description": self.descriptions.append(a["content"])
         if tag == "meta" and (a.get("property") or a.get("name")):
             self.meta.setdefault(a.get("property") or a.get("name"), []).append(a.get("content"))
-        if tag == "a": self.links.append(a.get("href"))
+        if tag == "a":
+            self.links.append(a.get("href"))
+            if a.get("data-seo-source") == "":
+                self.source_links.append(a.get("href"))
         if tag == "details" and a.get("data-seo-stations") == "": self.station_list = True
         if tag == "li" and self.station_list:
             self.in_station = True
@@ -109,6 +113,15 @@ def check_social(page, path):
     assert page.meta["og:title"] == page.meta["twitter:title"]
     assert page.meta["og:description"] == page.meta["twitter:description"]
 
+def check_sources(page, graph, path):
+    citations = graph[1].get("citation", [])
+    assert [entry["url"] for entry in citations] == page.source_links, (path, citations, page.source_links)
+    assert len(page.source_links) == len(set(page.source_links)), path
+    assert all(entry["@type"] == "WebPage" and entry["name"] and entry["url"].startswith("https://")
+               for entry in citations), path
+    # A missing source is not an empty or invented citation.
+    assert ("citation" in graph[1]) == bool(page.source_links), path
+
 def check_breadcrumbs(page, graph, path):
     if path == "/":
         assert len(graph) == 3
@@ -155,6 +168,8 @@ for path in sorted(info_paths):
     graph=json.loads(page.schema)["@graph"]
     assert graph[1]["url"] == ORIGIN+path and "mainEntity" not in graph[1]
     assert graph[2]["@type"] == "BreadcrumbList"
+    check_sources(page, graph, path)
+    assert not page.source_links
     assert 'id="stationTitle"' not in html
     assert len(page.h1_texts) == 1 and page.h1_texts[0], path
     if path == "/over":
@@ -164,6 +179,7 @@ for path in sorted(info_paths):
         assert "hoofd- en themakanalen" in html
         assert "informatie over rechten en bronvermelding" in html
         assert graph[1]["@type"] == "AboutPage"
+        assert graph[1]["about"] == {"@id": graph[0]["@id"]}
         assert 'href="/contact"' in html and 'href="/rechten"' in html
     if path == "/contact":
         assert "redacties en omroepen" in html
@@ -210,6 +226,11 @@ for path in sorted(category_paths):
     assert graph[1]["url"] == ORIGIN+path
     assert graph[1]["mainEntity"]["@id"] == graph[2]["@id"]
     assert graph[2]["@type"] == "ItemList"
+    check_sources(page, graph, path)
+    if path == "/top-2000":
+        assert page.source_links == ["https://www.nporadio2.nl/top2000"]
+    if path in {"/", "/rock-radio", "/belgische-radio"}:
+        assert not page.source_links
     category_members[path] = {entry["url"][len(ORIGIN):] for entry in graph[2]["itemListElement"]}
     check_breadcrumbs(page, graph, path)
     # Ordinary categories are only published when they contain stations.
@@ -240,6 +261,17 @@ for path in sorted(category_paths):
 assert len(titles) == len(descriptions) == len(category_paths)
 robots = get("/robots.txt")
 assert "Allow: /" in robots and "Sitemap:" not in robots, "Pre-launch robots must not advertise indexable URLs"
+# User-agent independence at the origin: no special AI-only content and no
+# relaxation of the technical host's prelaunch policy. This is not a WAF test.
+for agent in ("OAI-SearchBot", "PerplexityBot", "Googlebot", "Claude-SearchBot"):
+    request = urllib.request.Request(BASE+"/robots.txt", headers={"User-Agent":agent})
+    with urllib.request.urlopen(request, timeout=10) as response:
+        assert response.status == 200 and response.read().decode() == robots, agent
+    request = urllib.request.Request(BASE+"/radio/qmusic?radio-view=1", headers={"User-Agent":agent})
+    with urllib.request.urlopen(request, timeout=10) as response:
+        assert response.status == 200 and response.getheader("X-Robots-Tag") == "noindex, follow", agent
+        view = json.load(response)
+        assert view["path"] == "/radio/qmusic" and "Het Foute Uur" in view["content"], agent
 home = Page()
 home.feed(get("/"))
 station_paths = {p for p in home.links if p and p.startswith("/radio/")}
@@ -270,6 +302,11 @@ for path in sorted(station_paths):
     assert "/" in station_page.links
     graph = json.loads(station_page.schema)["@graph"]
     assert graph[1]["url"] == ORIGIN+path and graph[2]["@type"] == "BroadcastService"
+    check_sources(station_page, graph, path)
+    if path in reviewed_sources:
+        assert reviewed_sources[path][0] in station_page.source_links
+    if path == "/radio/538":
+        assert not station_page.source_links
     check_breadcrumbs(station_page, graph, path)
     related = {p for p in station_page.links if p and p.startswith("/radio/")}
     assert path not in related and related <= station_paths and len(related) <= 6
