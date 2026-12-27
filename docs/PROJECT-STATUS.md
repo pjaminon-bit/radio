@@ -347,3 +347,8 @@ De tweede onderzoeksronde voegt De 3-kes Radio, Radio Venlostedje en Carnaval Ra
 
 ### Integratie na merge #155
 Main `623b11ea0dfab763a186a94f351ef8c3627f9faf` bevat de volledige regionale Carnaval-uitbreiding (10 zenders, 160 seed-stations), met succesvolle productiecontrole 52099635102. #156 combineert beide SEO-registry's en de navigatie, inclusief regionale filters en de hitlijstbanner, met behoud van alle bestaande testcontracten. Categorietelling: 22 + 23; bestaande seizoensafhankelijke stationtelling ongewijzigd. Gecombineerde CI opnieuw vereist. Geen automatische merge.
+
+## 27 december 2026 – Productie SEO-audit na #156
+
+- Main `06e599457deb301eeaf053b8ea5a9015c3ffda6d`, run 52105104252 bevestigt live build-58edec7568dd. OpenSEO audit e941f952-22a5-4590-bb84-c188cdca2cd7: 50/50 HTTP 200, indexeerbaar, in sitemap, één H1; geen kritieke issues. Beperkt tot 50 pagina's (153 ontdekte URL's niet gecrawld). Voorgaande 18 missing-H1 waarschuwingen niet teruggekeerd. Alle vier carnavalsroutes en 23 hitlijsten live en crawlbaar in deze steekproef. GSC-inspectie: homepage, Qmusic, 538 Top 50 geïndexeerd; vier carnavalsroutes, Top 2000, KINK 1500, Top 4000 nog onbekend. Geen indexatieverzoek uitgevoerd (connector ondersteunt alleen inspectie). GSC 14–18 dec 1464 vertoningen/11 klikken, 19–24 dec 118/1; oorzaak niet bewezen.
+- Correctie: acht compacte categorietitels, 23 specifieke hitlijstbeschrijvingen en vier uitgebreidere genrebeschrijvingen. CMS-overrides, routepaden, canonicals, layout en streams ongemoeid. Geen opvulling van korte functionele contact/rechten/help/over-pagina's alleen vanwege woordentelling. Lengtecontroles op standaard SEO-registry, geen harde beperking op CMS. Volledige CI vereist; geen automatische merge.
