@@ -1,0 +1,28 @@
+{
+  "retrieved": "2026-12-27",
+  "note": "Original PNGs; AjoinMusic from broadcaster site, CV ZAK from broadcaster-linked TuneIn listing. No rebranding or license claim. No runtime external fetching.",
+  "assets": [
+    {
+      "id": "cvzak",
+      "file": "assets/radio/logos/cvzak.png",
+      "source": "https://cdn-radiotime-logos.tunein.com/s167688d.png",
+      "sourcePage": "https://tunein.com/radio/Radio-Cvzak-s167688/",
+      "officialPage": "https://cvzak.nl/carnaval-radio/mobiel/luister-opties/",
+      "sha256": "1b44f98cae95399b73deb239ed35387ee0e7badeb9e926c931829105aa26020a",
+      "width": 300,
+      "height": 300,
+      "bytes": 29128
+    },
+    {
+      "id": "ajoinmusic",
+      "file": "assets/radio/logos/ajoinmusic.png",
+      "source": "https://ajoinmusic.be/wp-content/uploads/2024/12/Ajoin_music-logo-800.png",
+      "sourcePage": "https://ajoinmusic.be/",
+      "officialPage": "https://ajoinmusic.be/",
+      "sha256": "0a97d8dd47cc68f70337201abaeaf292a8e151095cb7718b3db12155959be84d",
+      "width": 800,
+      "height": 529,
+      "bytes": 169191
+    }
+  ]
+}

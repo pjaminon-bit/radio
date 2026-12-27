@@ -3031,7 +3031,14 @@ test('Carnaval and Christmas coexist; search, favourites and playback retain a s
   await expect(tab(page,'CARNIVAL')).toHaveAttribute('aria-selected','true');
   await expect(page.locator('#radioPanel-CARNIVAL .station')).toHaveCount(2);
   expect(await page.locator('#radioPanel-CARNIVAL .station').evaluateAll(nodes=>nodes.map(el=>el.dataset.stationId))).toEqual(['ajoinmusic','cvzak']);
-  for(const id of ['cvzak','ajoinmusic']) {await expect(card(page,id)).toHaveCount(1);await expect(card(page,id)).toBeVisible();}
+  for(const id of ['cvzak','ajoinmusic']) {
+    await expect(card(page,id)).toHaveCount(1);
+    await expect(card(page,id)).toBeVisible();
+    const logo=card(page,id).locator('img.station-logo');
+    await logo.scrollIntoViewIfNeeded();
+    await expect(logo).toHaveAttribute('src','/assets/radio/logos/'+id+'.png');
+    await expect.poll(()=>logo.evaluate(img=>img.complete&&img.naturalWidth>0)).toBe(true);
+  }
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1)).toBe(true);
   await expect(page.locator('body')).toHaveCSS('background-image',/data:image\/svg/);
   await card(page,'cvzak').locator('.favorite-button').click();
