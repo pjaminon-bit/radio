@@ -694,6 +694,12 @@ function seoRelatedStations(array $stations,array $station): array {
     usort($ranked,fn($a,$b)=>$b['score']<=>$a['score']);
     return array_map(fn($entry)=>$entry['station'],array_slice($ranked,0,6));
 }
+// The same editorial sources drive visible links and structured citations.
+function seoPageSources(array $page): array {
+    if (isset($page['station'])) return seoReviewedStationSources($page['station']);
+    if (isset($page['hitlist'])) return ['Bekijk de hitlijst en programmering bij de omroep'=>$page['source']];
+    return [];
+}
 function seoHead(array $page,string $path,array $brand,array $crumbs=[]): string {
     $url=$brand['publicOrigin'].$path; $title=seoEscape($page['title']); $description=seoEscape($page['description']);
     // Describe the same published, visible station names as the HTML directory.
@@ -722,6 +728,14 @@ function seoHead(array $page,string $path,array $brand,array $crumbs=[]): string
         $graph[]=['@type'=>'BreadcrumbList','@id'=>$url.'#breadcrumbs','itemListElement'=>$items];
         $graph[1]['breadcrumb']=['@id'=>$url.'#breadcrumbs'];
     }
+    // A citation belongs to the listening WebPage, never to the broadcaster
+    // identity. Do not invent a publisher, a partnership or an official URL.
+    $sources=seoPageSources($page);
+    if ($sources) {
+        $graph[1]['citation']=[];
+        foreach ($sources as $label=>$source) $graph[1]['citation'][]=['@type'=>'WebPage','name'=>$label,'url'=>$source];
+    }
+    if ($path==='/over') $graph[1]['about']=['@id'=>$graph[0]['@id']];
     $schema=json_encode(['@context'=>'https://schema.org','@graph'=>$graph],JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_THROW_ON_ERROR);
     $name=seoEscape($brand['name']);
     $social=seoEscape(brandAssetUrl($brand,'socialImage','/android-chrome-512x512.png'));
@@ -815,7 +829,10 @@ function seoContent(array $pages,string $path): string {
         $html.='</nav>';
     }
     foreach (preg_split('/\R\s*\R/u',$page['text']) as $paragraph) $html.='<p>'.seoEscape($paragraph).'</p>';
-    if (isset($page['hitlist'])) $html.='<p><a href="'.seoEscape($page['source']).'" target="_blank" rel="noopener noreferrer">Bekijk de hitlijst en programmering bij de omroep</a>.</p>';
+    if (isset($page['hitlist'])) {
+        foreach (seoPageSources($page) as $label=>$source)
+            $html.='<p><a data-seo-source="" href="'.seoEscape($source).'" target="_blank" rel="noopener noreferrer">'.seoEscape($label).'</a>.</p>';
+    }
     if ($page['group']==='CARNIVAL' && !isset($page['station']) && !$page['stations']) $html.='<p>Er zijn momenteel geen carnavalszenders in het openbare aanbod. Bekijk de andere radiozenders via de onderstaande links.</p>';
     if (!isset($page['station']) && $page['stations']) {
         $html.='<details data-seo-stations=""'.(isset($page['genre']) || isset($page['hitlist']) || $page['group']==='CARNIVAL'?' open':'').'><summary>Beschikbare zenders ('.count($page['stations']).')</summary><ul>';
@@ -825,7 +842,7 @@ function seoContent(array $pages,string $path): string {
         $html.='</ul></details>';
     }
     if (isset($page['station'])) {
-        $sources=seoReviewedStationSources($page['station']);
+        $sources=seoPageSources($page);
         if ($sources) {
             $links=[];
             foreach ($sources as $label=>$url) $links[]='<a data-seo-source="" href="'.seoEscape($url).'" target="_blank" rel="noopener noreferrer">'.seoEscape($label).'</a>';

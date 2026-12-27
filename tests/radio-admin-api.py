@@ -445,6 +445,7 @@ status, robots, html=public_response("/radio/stubru","radio.example.test")
 assert status==200 and robots is None
 assert "Studio Brussel: test &amp; &lt;script" in html and '<script id="station-seo-xss">' not in html
 assert 'data-seo-source=""' not in html, "Do not attach reviewed source links to custom CMS text"
+assert '"citation":' not in html, "Do not attribute custom CMS text to the bundled editorial sources"
 assert 'name="radio-entry-station" content="stubru"' in html
 status, robots, html=public_response("/radio/538","radio.example.test")
 assert status==200 and robots is None
