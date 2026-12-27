@@ -134,7 +134,14 @@ foreach ([$overlap,new DateTimeImmutable('2027-02-07T12:00:00Z'),new DateTimeImm
 echo "Evergreen Carnaval landing page passed.\n";
 
 $active=seoPages($seed,new DateTimeImmutable('2027-02-07T12:00:00Z'));
-expect(array_column($active['/carnavalsradio']['stations'],'id')===['cvzak','ajoinmusic'],'Verified seasonal NL/BE stations');
+expect(array_column($active['/carnavalsradio']['stations'],'id')===['cvzak','ajoinmusic','l11alaaf','vastelaovend','oilsjtmjoezik','enkaavee','radiokamiel'],'Verified regional stations');
+foreach (['limburg'=>['l11alaaf','vastelaovend'],'brabant'=>['cvzak'],'belgie'=>['ajoinmusic','oilsjtmjoezik','enkaavee','radiokamiel']] as $region=>$ids) {
+    $route='/carnavalsradio-'.$region;
+    expect(array_column($active[$route]['stations'],'id')===$ids,'Correct region '.$region);
+    expect(seoBreadcrumbs($active,$route)[1]['path']==='/carnavalsradio','Regional breadcrumb');
+    expect(isset($pages[$route])&&$pages[$route]['stations']===[],'Regional empty evergreen page');
+}
+expect(radioCarnivalRegion(['country'=>'BE','province'=>'Limburg','carnival'=>true])==='belgie','Belgian Limburg belongs to Belgium');
 $activePages=$active+seoStationPages($active,radioBrand($seed));
 expect(isset($activePages['/radio/cvzak'],$activePages['/radio/ajoinmusic']),'Station URLs active');
 expect(seoBreadcrumbs($activePages,'/radio/cvzak')[1]['path']==='/carnavalsradio','Station breadcrumb');

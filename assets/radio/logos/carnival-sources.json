@@ -1,6 +1,6 @@
 {
   "retrieved": "2026-12-27",
-  "note": "Original PNGs; AjoinMusic from broadcaster site, CV ZAK from broadcaster-linked TuneIn listing. No rebranding or license claim. No runtime external fetching.",
+  "note": "Original PNGs; AjoinMusic from broadcaster site, CV ZAK from broadcaster-linked TuneIn listing. No rebranding or license claim. No runtime external fetching. New entries normalized locally to PNG (max 320px, proportional resize, no redesign).",
   "assets": [
     {
       "id": "cvzak",
@@ -23,6 +23,66 @@
       "width": 800,
       "height": 529,
       "bytes": 169191
+    },
+    {
+      "id": "l11alaaf",
+      "file": "assets/radio/logos/l11alaaf.png",
+      "source": "https://radiostations.nl/img/2026/09/l11-alaaf.jpg",
+      "sourcePage": "https://radiostations.nl/l11-alaaf/",
+      "officialPage": "https://www.l1.nl/radio/l11-alaaf-radio/live",
+      "sha256": "e7db4151095e06a4fd148834c83f5ab41581e24fc0bca9249f4fbd7350cfc993",
+      "width": 320,
+      "height": 320,
+      "bytes": 62843,
+      "transformation": "Browser decoded, proportionally resized to max 320px and encoded as PNG."
+    },
+    {
+      "id": "vastelaovend",
+      "file": "assets/radio/logos/vastelaovend.png",
+      "source": "https://radiostations.nl/img/2026/09/radio-vastelaovend.png",
+      "sourcePage": "https://radiostations.nl/radio-vastelaovend/",
+      "officialPage": "https://radiovastelaovend.nl/",
+      "sha256": "459d562bc24dd4b0faa34ce9c790b0e5d3103638cd60b20fe92428c0f0518c4f",
+      "width": 256,
+      "height": 256,
+      "bytes": 56295,
+      "transformation": "Browser decoded, proportionally resized to max 320px and encoded as PNG."
+    },
+    {
+      "id": "oilsjtmjoezik",
+      "file": "assets/radio/logos/oilsjtmjoezik.png",
+      "source": "https://www.oilsjtmjoezik.be/img/oilsjtmjoezik/logo.png",
+      "sourcePage": "https://www.oilsjtmjoezik.be/luister",
+      "officialPage": "https://www.oilsjtmjoezik.be/luister",
+      "sha256": "3ec8407aa69870befda8a818fdedfeda2eef43f2d41ce84fb0b87330c80173ac",
+      "width": 299,
+      "height": 320,
+      "bytes": 99769,
+      "transformation": "Browser decoded, proportionally resized to max 320px and encoded as PNG."
+    },
+    {
+      "id": "enkaavee",
+      "file": "assets/radio/logos/enkaavee.png",
+      "source": "https://www-static.enkaavee.be/wp-content/uploads/2026/08/enkaavee-icon.png?media=1796470882",
+      "sourcePage": "https://www.enkaavee.be/",
+      "officialPage": "https://www.enkaavee.be/",
+      "sha256": "0d121223d42ff377046ed3f6c650503187123c84092d84d4967835850887e090",
+      "width": 320,
+      "height": 320,
+      "bytes": 71595,
+      "transformation": "Browser decoded, proportionally resized to max 320px and encoded as PNG."
+    },
+    {
+      "id": "radiokamiel",
+      "file": "assets/radio/logos/radiokamiel.png",
+      "source": "https://static2.mytuner.mobi/media/tvos_radios/M8CBGtJZQj.jpg",
+      "sourcePage": "https://mytuner-radio.com/nl/radio/radio-kamiel-498632/",
+      "officialPage": "https://www.radiokamiel.be/",
+      "sha256": "7542a2a87248838e419f6f6c40c676ad0179e730cdf0dbf44959735ff4f8491a",
+      "width": 256,
+      "height": 256,
+      "bytes": 118508,
+      "transformation": "Browser decoded, proportionally resized to max 320px and encoded as PNG."
     }
   ]
 }
