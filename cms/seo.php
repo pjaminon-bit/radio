@@ -678,8 +678,18 @@ function seoRelatedStations(array $stations,array $station): array {
         $shared=count(array_intersect($genres,seoStationGenres($candidate)));
         $sameProvince=$sameCountry && !empty($station['province']) && $station['province']===($candidate['province'] ?? null);
         $priority=seoReviewedRelatedPriority($station,$candidate);
-        $score=$priority>0?1000+$priority:10*$shared+3*(int)$sameProvince+(int)$sameCountry+5*(int)!empty($station['carnival']);
-        if ($score>0) $ranked[]=['score'=>$score,'station'=>$candidate];
+        $reversePriority=seoReviewedRelatedPriority($candidate,$station);
+        // Reviewed outgoing links win; validated incoming links provide a
+        // reciprocal relationship without a second editorial dataset.
+        $carnivalRegion=radioCarnivalRegion($station);
+        $sameCarnivalRegion=$carnivalRegion!=='' && $carnivalRegion===radioCarnivalRegion($candidate);
+        if ($priority>0) $score=1000+$priority;
+        elseif ($reversePriority>0) $score=500+$reversePriority;
+        elseif (!empty($station['carnival'])) $score=50*(int)$sameCarnivalRegion+5*(int)$sameCountry+1;
+        elseif (!empty($station['christmas'])) $score=10*$shared+3*(int)$sameProvince+(int)$sameCountry+1;
+        elseif ($shared>0 || $sameProvince) $score=10*$shared+3*(int)$sameProvince+(int)$sameCountry;
+        else continue; // Country alone does not establish a meaningful relation.
+        $ranked[]=['score'=>$score,'station'=>$candidate];
     }
     usort($ranked,fn($a,$b)=>$b['score']<=>$a['score']);
     return array_map(fn($entry)=>$entry['station'],array_slice($ranked,0,6));
@@ -824,8 +834,22 @@ function seoContent(array $pages,string $path): string {
     }
     if (isset($page['carnivalRegion'])) $html.=seoCarnivalLocalGuide($page['carnivalRegion'],$page['stations']);
     $html.='<nav aria-label="Radio ontdekken">';
-    foreach ($pages as $url=>$entry) if ($url!==$path && !isset($entry['station']) && empty($entry['info'])) $html.='<a href="'.seoEscape($url).'"'.(isset($entry['genre'])?' data-seo-genre=""':'').'>'.seoEscape($entry['label']).'</a> ';
-    return $html.'</nav></section>';
+    $matching=[]; $other=[];
+    foreach ($pages as $url=>$entry) {
+        if ($url===$path || isset($entry['station']) || !empty($entry['info'])) continue;
+        $matches=false;
+        if (isset($page['station']) && $url!=='/') {
+            foreach ($entry['stations'] as $member) {
+                if ($member['id']===$page['station']['id']) { $matches=true; break; }
+            }
+        }
+        // Keep the entire existing discovery navigation, but put the actual
+        // country, genre, regional and hitlist memberships first on station pages.
+        $link='<a href="'.seoEscape($url).'"'.(isset($entry['genre'])?' data-seo-genre=""':'').'>'.seoEscape($entry['label']).'</a> ';
+        if ($matches) $matching[]=$link;
+        else $other[]=$link;
+    }
+    return $html.implode('', $matching).implode('', $other).'</nav></section>';
 }
 function seoSitemap(array $pages,array $brand): string {
     $xml='<?xml version="1.0" encoding="UTF-8"?>'."\n".'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">';
