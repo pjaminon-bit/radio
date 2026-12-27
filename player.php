@@ -17,11 +17,8 @@ try {
     if ($path===SEO_INDEX_KEY_PATH) {
         header('Content-Type: text/plain; charset=utf-8');
         header('X-Robots-Tag: noindex');
-        $key=getenv('RADIO_INDEXNOW_KEY');
-        if (!seoIndexEnabled($brand) || !brandIndexable($brand,$_SERVER['HTTP_HOST']??'') ||
-            !seoIndexKeyValid($key) || !in_array($_SERVER['REQUEST_METHOD']??'',['GET','HEAD'],true)) {
-            http_response_code(404); return;
-        }
+        $key=seoIndexVerificationKey($brand,$_SERVER['HTTP_HOST']??'',$_SERVER['REQUEST_METHOD']??'',getenv('RADIO_INDEXNOW_KEY'));
+        if ($key===null) { http_response_code(404); return; }
         echo $key; return;
     }
     if ($legacyDirectory) {
