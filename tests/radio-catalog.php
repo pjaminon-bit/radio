@@ -51,6 +51,18 @@ expect(seoReviewedRelatedPriority($map['qmusic'],$custom)===0,'No curated link t
 $filtered=$seed['catalog']; foreach ($filtered['stations'] as &$s) if($s['id']==='qmusicnl') $s['hidden']=true; unset($s);
 $visible=seoPages($filtered);
 expect(!in_array('qmusicnl',array_column(seoRelatedStations($visible['/']['stations'],$map['qmusic']),'id'),true),'Hidden related excluded');
+// Keyword-intent regression: the main broadcast and its chart stream are
+// independent entities, never competing copies or aliases of each other.
+$main538=$stationPages['/radio/538'];
+$chart538=$stationPages['/radio/538top50'];
+expect(str_starts_with($main538['title'],'Radio 538 live luisteren'),'Main 538 listening intent');
+expect(str_starts_with($chart538['title'],'538 Top 50 themakanaal luisteren'),'Chart-specific listening intent');
+expect(str_contains($main538['description'],'reguliere uitzending'),'Main broadcast description');
+expect(str_contains($chart538['description'],'afzonderlijke themastream'),'Chart stream description');
+expect(in_array('538',array_column(seoRelatedStations($categories['/']['stations'],$map['538top50']),'id'),true),'Chart links back to the main broadcast');
+expect(str_contains($categories['/']['description'],'zonder app'),'Homepage browser listening intent');
+expect(str_contains($categories['/']['text'],'telefoon, tablet of computer'),'Homepage device guidance');
+expect(str_contains($categories['/regionale-radio']['text'],'provincienaam'),'Regional listening intent');
 expect(readCatalog()===$seed,'SEO review does not modify catalog');
 
 // Editorial snippet targets, not limits on custom CMS metadata.

@@ -1,6 +1,39 @@
 # RadioDirect – centrale projectstatus
 
 
+## SEO & Authority Growth – stap 4: zoekintentie en keyword gaps (27 december 2026)
+
+- PR [#160](https://github.com/pjaminon-bit/radio/pull/160) gemerged als `b775851ec55aa86653fd9de1657cadaa8ecbdbb2`; [laatste PR-CI](https://github.com/pjaminon-bit/radio/actions/runs/52158374753) en [main-CI, Coolify-trigger en live fingerprint](https://github.com/pjaminon-bit/radio/actions/runs/52161067787) geslaagd. De eerste #160-run faalde door een verouderde 65-recordassertion en zes ontbrekende titels; herstel naar 71 volledige, unieke records is gemerged. Losse zenderkwaliteitsruns 52155938066 en 52153650147 zijn mislukt; oorzaak nog niet vastgesteld.
+- [GSC query × pagina](https://app.openseo.so/p/59aa06e8-1353-4fd2-b1fa-16e5813f0d7c/search-performance), definitieve data 13–24 december: 430 gerapporteerde query/pagina-combinaties (geen paginering). Op /radio/538top50: '538 radio' 95 vertoningen positie 7,2; 'radio 538' 26 vertoningen positie 11,7; '538' 13 vertoningen positie 9,9; '538 top 50' 6 vertoningen positie 7,5. Duidelijk signaal van afwijkende zoekintentie, geen bewijs van een structurele Google-penalty. Op /radio/qmusic: 'q music live' 117 vertoningen positie 8,4, 'qmusic live' 53 positie 7,9, 'qmusic luisteren' 23 positie 8,7. 'joe' 47 vertoningen positie 6 op /radio/joenl; 'de tijdloze live' 30 positie 9,7 op /radio/tijdloze; 'online radio luisteren' 5 positie 82,6 op /. Lage aantallen en korte domeinhistorie: niet extrapoleren.
+- [Concurrent Nederland.fm](https://app.openseo.so/p/59aa06e8-1353-4fd2-b1fa-16e5813f0d7c/domain?domain=nederland.fm&scope=subdomains) en [Radio-nederland.nl](https://app.openseo.so/p/59aa06e8-1353-4fd2-b1fa-16e5813f0d7c/domain?domain=radio-nederland.nl&scope=subdomains), Nederlandse organische top-60 steekproef. Nederland.fm staat volgens de provider op organische positie 1 voor radio luisteren; Radio-nederland.nl op positie 2 voor 538 radio en 3 voor radio 538 met eigen /radio-538 pagina. Dat ondersteunt een afzonderlijke hoofdzenderpagina; posities zijn provider-snapshots, geen actuele handmatige SERP-check.
+- [OpenSEO keyword metrics](https://app.openseo.so/p/59aa06e8-1353-4fd2-b1fa-16e5813f0d7c/keywords), NL/nl, 27 december. Zoekvolumes zijn afgeronde externe maandgemiddelden; verwante termen kunnen gedeelde volumes hebben, niet optellen. KD is een providerinschatting, geen Google-metriek. Bestaande doelpagina's:
+
+| Prioriteit | Zoekterm | Volume p/m | KD | Canonical doel / actie |
+| --- | --- | ---: | ---: | --- |
+| 1 | radio 538 luisteren | 9.900 | 5 | /radio/538 – hoofdstream, intent verduidelijkt |
+| 1 | 538 top 50 | 1.000 | 0 | /radio/538top50 – afzonderlijk themakanaal, streamstatus na 1 januari controleren |
+| 1 | qmusic luisteren | 8.100 | 25 | /radio/qmusic – reeds verbeterd in #160 |
+| 1 | joe radio luisteren | 1.900 | 1 | /radio/joenl – NL/BE-identiteit bewaken, eerst inhoudelijke bronreview |
+| 1 | top 2000 luisteren | 2.400 | 32 | /top-2000 – lijstintentie; reguliere zender /radio/npo2 |
+| 1 | radio 10 top 4000 | 8.100 | 2 | /radio-10-top-4000 – lijstintentie; afzonderlijke themastream behouden |
+| 1 | kink 1500 | 480 | 4 | /kink-1500 – bestaande lijstpagina |
+| 2 | radio luisteren | 246.000 | 72 | / – brede autoriteitsdoelstelling |
+| 2 | online radio luisteren | 60.500 | 100 | / – bestaande homepage, geen duplicaat |
+| 2 | radiozenders | 9.900 | 35 | / – bestaande directory |
+| 2 | radio luisteren gratis | 1.600 | 100 | / – gratis toegang zonder abonnementsclaim over datakosten of reclame |
+| 2 | radio brabant | 720 | 7 | /regionale-radio of Omroep Brabant-zenderpagina, afhankelijk van intentie; geen nieuwe provinciepagina zonder bewijs |
+| 2 | radio limburg | 140 | 22 | /regionale-radio of specifieke Limburgse zenderpagina; geen verwarring met Belgische provincie |
+| 2 | carnavalsradio | 880 | 32 | /carnavalsradio en bestaande drie regio's voor specifieke intentie |
+| 2 | belgische radio | 590 | 57 | /belgische-radio |
+| 2 | rock radio | 590 | 31 | /rock-radio |
+| 2 | jaren 80 radio | 140 | 17 | /jaren-80-radio |
+| 2 | jaren 90 radio | 70 | 8 | /jaren-90-radio |
+
+- 'radio luisteren zonder app' had geen metriekenrij; geen volume afleiden. Wel aantoonbaar functioneel voordeel: browserluisteren. 'radio zonder reclame' (320/KD22) niet targeten: omroepen kunnen reclame uitzenden. Geen nieuwe URL's, doorway pages, trefwoordstapeling, verborgen tekst of canonicals tussen onafhankelijke streams. Implementeer direct alleen homepage en 538-onderscheid, behoud bestaande CMS-overrides, 71 redactionele records, bestaande SEO-registry, layout en player.
+- Testimpact vooraf gecontroleerd in catalogus-, SEO-, admin-HTTP-, radio/CMS-browser-, local-assets-, seizoen-, expansie-, access- en public-guard-tests; geen relevante verouderde exacte tekstassertions gevonden. 71-record- en 27-snippetassertions blijven geldig. Gerichte PHP-regressies voor hoofd-/themastream, wederzijdse link en homepage-intentie, raw-HTML-crawl voor dezelfde titel/omschrijving en tekst. Statische bronvergelijking bevestigt 71 records, 71 unieke titels en 71 unieke omschrijvingen, alle verplichte velden, homepage-titel 51 tekens en omschrijving 149. Geen lokale volledige checkout/CI of uitgevoerde RED-test; volledige PR-gate nog niet bevestigd. AGENTS.md bevat nu expliciete algemene testimpact-verplichting, conform gebruikerswens. Projectskills radio-design/functional-contract/quality-gate, radio-seo en upstream SEO-skills, ECC coding/TDD/security/verification toegepast.
+- Overdracht: na groene PR-CI en handmatige merge live build bevestigen; monitor dezelfde GSC query/pagina-combinaties bij voldoende definitieve data. Vervolg stap 5 Smart Sitemap & IndexNow: inspecteer de bestaande sitemap/lastmod en wijzigingen uit CMS, werk uitsluitend met aantoonbare inhoudswijzigingen, geen verzonnen timestamps of Google-indexeringsgarantie; IndexNow voor deelnemende zoekmachines, geen massale ping. Houd testimpact, centrale registry, layoutfreeze en quality gate aan. Afzonderlijke PR, geen automatische merge.
+
+
 ## SEO & Authority Growth – stap 3: Station Content Intelligence (27 december 2026)
 
 - PR [#159](https://github.com/pjaminon-bit/radio/pull/159) gemerged als `58bdba6da1f13371637c777200c55586f92e4ed9`; [PR-CI](https://github.com/pjaminon-bit/radio/actions/runs/52147166894) en [main-CI, Coolify-trigger en live fingerprint](https://github.com/pjaminon-bit/radio/actions/runs/52153562344) geslaagd. Afzonderlijke [zenderkwaliteitsrun 52142794888](https://github.com/pjaminon-bit/radio/actions/runs/52142794888) faalde in Observe live catalog; oorzaak nog niet vastgesteld, niet verwarren met succesvolle release.
