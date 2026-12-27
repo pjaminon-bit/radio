@@ -8,6 +8,8 @@ const sources={
  enkaavee:'https://enkaavee.streampartner.nl/stream',
  radiokamiel:'https://live.radiostudio.be/kamiel',
  carnavalradio:'https://secure1.reliastream.com/Carnaval-Radio/;',
+ peejenland:'https://mediacp.audiostreamen.nl:8230/stream',
+ moeslandProxy:'https://server-51.stream-server.nl/proxy/deoptocht?mp=/stream',
 };
 async function main(){
  // The broadcaster's PLS file provides the Moesland stream. Only accept
