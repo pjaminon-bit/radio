@@ -24,7 +24,7 @@ const SEO_EDITORIAL_REVIEW = [
         'country'=>'NL',
         'old'=>[],
         'new'=>[
-            'seoTitle'=>'538 Top 50 live luisteren | {brand}',
+            'seoTitle'=>'538 Top 50 themakanaal luisteren | {brand}',
             'seoDescription'=>'538 Top 50 online luisteren: de afzonderlijke themastream rond de hitlijst van Radio 538, niet de reguliere radio-uitzending.',
             'seoText'=>'538 Top 50 is het digitale themakanaal rond de hitlijst van Radio 538, met een selectie van vijftig actuele hits. De omroep beschrijft de lijst als samengesteld uit onder meer radio-airplay en streaminggegevens. Dit kanaal is niet hetzelfde als de reguliere uitzending van Radio 538. Radio 538 heeft aangekondigd dat de radioshow 538 TOP 50 per 1 januari 2027 uit de programmering verdwijnt; het bericht bevestigt niet dat het digitale themakanaal stopt.',
         ],
@@ -92,8 +92,8 @@ const SEO_EDITORIAL_REVIEW = [
         'old'=>[],
         'new'=>[
             'seoTitle'=>'Radio 538 live luisteren | {brand}',
-            'seoDescription'=>'Radio 538 live luisteren: actuele hits, dj-programma’s en de 538 TOP 50. Bekijk beschikbare track- en programma-informatie.',
-            'seoText'=>'Radio 538 is een Nederlandse hitradiozender met muziek en dj-programma’s. De 538 TOP 50 is een bekende hitlijst van de zender. Wie vooral muziek wil horen, kan ook kiezen voor 538 Non-Stop; voor een dancegerichte selectie is 538 Dance Department een apart kanaal. Hier luister je naar de reguliere Radio 538-uitzending.',
+            'seoDescription'=>'Luister live naar Radio 538, de reguliere uitzending met actuele hits en dj-programma’s. Bekijk beschikbare track- en programma-informatie.',
+            'seoText'=>'Op deze pagina luister je live naar de reguliere Radio 538-uitzending, met actuele hits en programma’s van radio-dj’s. De hoofdzender is een andere stream dan het digitale themakanaal 538 Top 50. Wie vooral muziek wil horen, kan ook kiezen voor 538 Non-Stop; voor een dancegerichte selectie is 538 Dance Department een apart kanaal.',
         ],
     ],
     'tukkerfm'=>[
