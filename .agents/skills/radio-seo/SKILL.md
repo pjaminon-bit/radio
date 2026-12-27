@@ -19,3 +19,15 @@ CI moet alle sitemap-URL's dynamisch crawlen op HTTP-status, canonical, unieke t
 
 
 Zenderkaarten gebruiken echte `/radio/{id}`-links. Gewone selectie en terug/vooruit werken binnen dezelfde speler; gewijzigde URL, canonical, server-SEO en getoonde zender moeten overeenkomen. Dezelfde PHP-renderer levert de volledige HTML en de noindex JSON-fragmenten voor de History API. Gebruik geen tweede SEO-dataset. Houd fragmentverzoeken onafhankelijk van audio, voorkom race conditions en cache ze nooit als offline HTML. Bij netwerkfouten moet de nieuwe route een passende tijdelijke titel en beschrijving tonen, nooit metadata van de vorige zender. Test server/client-pariteit en browsergeschiedenis in CI.
+
+
+## SEO-regressiebewaking na groeifase
+
+Bij iedere wijziging aan stations, bronvermeldingen, CMS, hitlijsten, seizoensplanning, publicatie of routes:
+
+- Controleer vóór de wijziging alle geraakte tests en fixtures, inclusief expliciete aantallen en metadata. Werk verouderde verwachtingen inhoudelijk correct bij in dezelfde PR; behoud bestaande assertions en dekking. Voeg tests toe voor het nieuwe gedrag en eventuele negatieve gevallen.
+- De dynamische raw-HTML-crawl in `tests/radio-seo.py` blijft de volledige sitemap controleren. `tests/radio-admin-api.py` vergelijkt daarnaast de daadwerkelijk gepubliceerde sitemap en representatieve HTTP-metadata met de CMS-audit, inclusief publiceren, terugzetten en opnieuw publiceren. Geen handmatig bijgehouden URL-tellijst als vervanging voor de registry.
+- Behoud de scheiding tussen zoekintenties, de zichtbare bronvermelding en JSON-LD, en de canonieke host/noindex-regels. Een verborgen of verwijderde zender en een daardoor niet-beschikbare hitlijst mogen geen publieke sitemap-URL behouden.
+- `tests/radio-catalog.php` bewaakt de afgeleide wijzigingsstate en de XML-uitvoer: geen datum bij onbekende inhoud, ontbrekende/corrupte/verouderde state, andere build of uitgeschakelde tracking; geen massale IndexNow-inzending bij de nulmeting. Test seizoens- en hitlijstovergangen met een vaste tijd. Geen uitgaande IndexNow-verzoeken in CI.
+- Volg de volledige bestaande CI en bevestig het productie-buildfingerprint na merge. Behandel een incidentele browserfout als onopgelost totdat de oorzaak is aangetoond; geen test uitschakelen of automatische retry toevoegen om de gate groen te maken.
+- Controleer afzonderlijk de publieke bereikbaarheid via Cloudflare, werkelijke botverificatie, IndexNow-activering en definitieve GSC-data. Een groene CI is geen bewijs van externe indexering, backlinks of AI-vermeldingen.
