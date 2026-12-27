@@ -353,8 +353,7 @@ function initialiseRadioNavigation() {
     else {
       const directory = event.state?.radioDirectory || (path === radioInitialPath ? radioInitialDirectory : null);
       if (directory) window.selectRadioCountryTab?.(directory);
-      if (path === radioInitialView?.path) applyRadioSeoView(radioInitialView);
-      else void syncRadioView(path);
+      void syncRadioView(path);
     }
   });
   document.querySelector(".radio-home-link")?.addEventListener("click",event=>{
