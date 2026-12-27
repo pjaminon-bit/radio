@@ -393,6 +393,23 @@ for method, path, target in [
     assert response.status==301 and response.getheader("Location")==origin+target, (method,path,response.status)
     response.read()
     conn.close()
+# Legacy directory URLs must consolidate in a single hop on the public alias.
+# Preserve query strings and never redirect the technical host to another host.
+for host, prefix in [
+    ("radio.example.test", ""), ("www.radio.example.test", origin),
+    ("radio.holox.nl", ""), ("attacker.example", ""),
+]:
+    for method in ["GET", "HEAD"]:
+        for path in ["/radio.html", "/player.php", "/radio-stations", "/radio-stations/"]:
+            conn = http.client.HTTPConnection("127.0.0.1",8082,timeout=20)
+            conn.request(method,path+"?utm_source=legacy",headers={
+                "Host":host,"X-Forwarded-Host":"attacker.example"})
+            response=conn.getresponse()
+            assert response.status==301 and response.getheader("Location")==prefix+"/?utm_source=legacy", (host,method,path,response.status)
+            response.read()
+            conn.close()
+status, robots, _ = public_response("/radio-stations-unknown","radio.example.test")
+assert status==404 and robots=="noindex"
 status, robots, _ = public_response("/radio/538?radio-view=1","www.radio.example.test")
 assert status==200 and robots=="noindex, follow"
 status, robots, _ = public_response("/radio/nonexistent-station","www.radio.example.test")
@@ -497,6 +514,7 @@ assert origin+"/rock-radio" in xml and origin+"/kinder-radio" not in xml
 assert all(origin+p in xml for p in ["/radio/stubru","/radio/538","/radio/test-future-seo"])
 assert "/radio/test-hidden-private" not in xml and "/radio/skychristmas" not in xml
 assert status==200 and origin+"/nederlandse-radio" in xml and "radio.holox.nl" not in xml
+assert "/radio-stations" not in xml and "/radio.html" not in xml and "/player.php" not in xml
 status, _, robots_text=public_response("/robots.txt","radio.example.test")
 assert status==200 and "Sitemap: "+origin+"/sitemap.xml" in robots_text
 status, robots, robots_text=public_response("/robots.txt","radio.holox.nl","radio.example.test")
