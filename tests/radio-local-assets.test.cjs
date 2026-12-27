@@ -907,8 +907,8 @@ test('Carnaval directory remains independent from Christmas and country order',(
 test('Carnaval logos are local, source-attributed original PNGs with fixed hashes',()=>{
   const rows=JSON.parse(fs.readFileSync(path.join(root,'cms/carnival-expansion.json'),'utf8'));
   const manifest=JSON.parse(fs.readFileSync(path.join(root,'assets/radio/logos/carnival-sources.json'),'utf8'));
-  assert.equal(rows.length,7);
-  assert.equal(manifest.assets.length,7);
+  assert.equal(rows.length,10);
+  assert.equal(manifest.assets.length,10);
   for(const s of rows){
     const asset=manifest.assets.find(a=>a.id===s.id);
     assert.ok(asset,s.id);

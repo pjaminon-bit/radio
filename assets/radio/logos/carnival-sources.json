@@ -83,6 +83,42 @@
       "height": 256,
       "bytes": 118508,
       "transformation": "Browser decoded, proportionally resized to max 320px and encoded as PNG."
+    },
+    {
+      "id": "de3kes",
+      "file": "assets/radio/logos/de3kes.png",
+      "source": "https://cdn.instant.audio/images/logos/nederlandseradio-nl/3-kes.png",
+      "sourcePage": "https://nederlandseradio.nl/3-kes/",
+      "officialPage": "https://de3kesradio.nl/",
+      "sha256": "70f6e0183799df8c071e286bb991ff66d79c59eb49c797825d04ae12de1f9e90",
+      "width": 96,
+      "height": 66,
+      "bytes": 9882,
+      "transformation": "Browser decoded, original proportions preserved, PNG encoded."
+    },
+    {
+      "id": "venlostedje",
+      "file": "assets/radio/logos/venlostedje.png",
+      "source": "https://assets.laut.fm/50e7fa6faf7dfce94177c699a2432446?t=_120x120",
+      "sourcePage": "https://laut.fm/venlostedje",
+      "officialPage": "https://laut.fm/venlostedje",
+      "sha256": "84f6eef40f6aef4dfeb6dd5b450d8ea47f678c3d47282fa082e3bdc90162c063",
+      "width": 120,
+      "height": 120,
+      "bytes": 23493,
+      "transformation": "Browser decoded, original proportions preserved, PNG encoded."
+    },
+    {
+      "id": "schuimkoppen",
+      "file": "assets/radio/logos/schuimkoppen.png",
+      "source": "https://cdn.instant.audio/images/logos/nederlandseradio-nl/carnaval-radio-schuimkoppen.png",
+      "sourcePage": "https://nederlandseradio.nl/carnaval-radio-schuimkoppen/",
+      "officialPage": "https://radioschuimkoppen.nl/",
+      "sha256": "f1ddbd4622db3807d624a0ea3dff6dc8d1bb74b26fd519b99b7723675e2e5912",
+      "width": 96,
+      "height": 66,
+      "bytes": 11490,
+      "transformation": "Browser decoded, original proportions preserved, PNG encoded."
     }
   ]
 }

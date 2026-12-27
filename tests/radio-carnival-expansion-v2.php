@@ -5,7 +5,7 @@ function expect(bool $ok,string $message): void {if(!$ok) throw new RuntimeExcep
 expect(!is_file(CATALOG_DB),'Disposable database only');
 $seed=readCatalog()['catalog'];
 $legacy=$seed;
-$new=['l11alaaf','vastelaovend','oilsjtmjoezik','enkaavee','radiokamiel'];
+$new=['l11alaaf','vastelaovend','oilsjtmjoezik','enkaavee','radiokamiel','de3kes','venlostedje','schuimkoppen'];
 $legacy['stations']=array_values(array_filter($seed['stations'],fn($s)=>!in_array($s['id'],array_merge($new,['ajoinmusic']),true)));
 foreach($legacy['stations'] as &$s) if($s['id']==='cvzak') $s['name']='Eigen Carnaval naam';
 unset($s);

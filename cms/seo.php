@@ -28,14 +28,14 @@ const SEO_PAGES = [
         'title'=>'Carnavalsradio Limburg – Vastelaovend radio luisteren | {brand}',
         'description'=>'Luister naar Limburgse carnavalsmuziek, vastelaovesleedjes en vastelaovend radio. Ontdek de Limburgse carnavalszenders op {brand}.',
         'heading'=>'Limburgse carnavalsradio en vastelaovesleedjes',
-        'text'=>"In Nederlands Limburg heet carnaval vaak vastelaovend. Van Maastricht en Parkstad tot Roermond en Venlo zijn er lokale dialectliedjes, optochten en eigen muzikale tradities. Het Limburgs Vastelaovesleedjes Konkoer (LVK) is een belangrijke wedstrijd voor nieuwe vastelaovesleedjes. Wie thuis, onderweg of tijdens een feestje Limburgse carnavalsmuziek wil luisteren, kan hieronder de beschikbare online zenders kiezen.\n\nL11 Alaaf en Radio Vastelaovend zijn voorbeelden van Limburgse carnavalsradio. Op deze pagina staan alleen stations die op dit moment in het openbare aanbod zijn opgenomen. Sommige zenders zijn ook buiten carnaval beschikbaar. Voor Brabantse of Belgische carnavalsmuziek kies je het betreffende regio-overzicht. De omroep bepaalt welke nummers er spelen en wanneer de uitzending beschikbaar is."
+        'text'=>"In Nederlands Limburg heet carnaval vaak vastelaovend. Van Maastricht en Parkstad tot Roermond en Venlo zijn er lokale dialectliedjes, optochten en eigen muzikale tradities. Het Limburgs Vastelaovesleedjes Konkoer (LVK) is een belangrijke wedstrijd voor nieuwe vastelaovesleedjes. Wie thuis, onderweg of tijdens een feestje Limburgse carnavalsmuziek wil luisteren, kan hieronder de beschikbare online zenders kiezen.\n\nL11 Alaaf en Radio Vastelaovend richten zich op Limburgse vastelaovesmuziek. De 3-kes Radio en Radio Venlostedje brengen de Venlose traditie in beeld. De luisterlijst bevat alleen de stations die op dit moment in het openbare aanbod zijn opgenomen. Sommige zenders zijn ook buiten carnaval beschikbaar. Voor Brabantse of Belgische carnavalsmuziek kies je het betreffende regio-overzicht. De omroep bepaalt welke nummers er spelen en wanneer de uitzending beschikbaar is."
     ],
     '/carnavalsradio-brabant'=>[
         'group'=>'CARNIVAL','carnivalRegion'=>'brabant','label'=>'Carnavalsradio Brabant','evergreen'=>true,
         'title'=>'Carnavalsradio Brabant – Brabantse carnavalsmuziek | {brand}',
         'description'=>'Ontdek Brabantse carnavalsradio, feestmuziek en carnavalsliedjes uit Noord-Brabant. Luister online naar beschikbare zenders op {brand}.',
         'heading'=>'Brabantse carnavalsmuziek en carnavalsradio',
-        'text'=>"Carnaval in Noord-Brabant kent veel lokale feesttradities. Tijdens de feestdagen veranderen plaatsnamen, zoals Prinsenbeek in Boemeldonck en Den Bosch in Oeteldonk. Dweilorkesten, meezingers en lokale carnavalskrakers horen bij die cultuur. De muziek en de plaatselijke tradities verschillen per dorp en stad.\n\nDit overzicht verzamelt de gepubliceerde Brabantse carnavalszenders, zoals CV ZAK Carnaval Radio uit Boemeldonck wanneer deze beschikbaar is. Kies een station om de live-uitzending te starten. Buiten de carnavalsperiode kan het aanbod kleiner of leeg zijn. De pagina blijft bereikbaar, zodat je het Brabantse aanbod later opnieuw kunt bekijken. Zoek je Limburgse vastelaovesleedjes of Belgische ambiancemuziek, gebruik dan de andere regio-overzichten."
+        'text'=>"Carnaval in Noord-Brabant kent veel lokale feesttradities. Tijdens de feestdagen veranderen plaatsnamen, zoals Prinsenbeek in Boemeldonck en Den Bosch in Oeteldonk. Dweilorkesten, meezingers en lokale carnavalskrakers horen bij die cultuur. De muziek en de plaatselijke tradities verschillen per dorp en stad.\n\nDit overzicht verzamelt de gepubliceerde Brabantse carnavalszenders, zoals CV ZAK Carnaval Radio uit Boemeldonck en Carnaval Radio Schuimkoppen wanneer deze beschikbaar zijn. Kies een station om de live-uitzending te starten. Buiten de carnavalsperiode kan het aanbod kleiner of leeg zijn. De pagina blijft bereikbaar, zodat je het Brabantse aanbod later opnieuw kunt bekijken. Zoek je Limburgse vastelaovesleedjes of Belgische ambiancemuziek, gebruik dan de andere regio-overzichten."
     ],
     '/carnavalsradio-belgie'=>[
         'group'=>'CARNIVAL','carnivalRegion'=>'belgie','label'=>'Carnavalsradio België','evergreen'=>true,
@@ -533,6 +533,31 @@ function seoHead(array $page,string $path,array $brand,array $crumbs=[]): string
         ."<meta name=\"twitter:image\" content=\"{$social}\"><meta name=\"twitter:image:alt\" content=\"$socialAlt\">\n"
         ."<script type=\"application/ld+json\">$schema</script>";
 }
+// Independently sourced local broadcasting guide. These are broadcaster
+// websites and programme pages, not additional published audio streams.
+// Keep them outside the ItemList so the structured data remains accurate.
+function seoCarnivalLocalGuide(string $region,array $stations): string {
+    $guides=[
+        'limburg'=>[
+            ['nonnevot','Radio Nónnevot (Sittard)','https://radiononnevot.nl/','Zittesje vastelaovesradio; volgens de omroep seizoensgebonden.'],
+            ['wieertfm','WieertFM (Weert en Nederweert)','https://weertfm.nl/wieertfm/','Het aparte carnavalskanaal van de lokale omroep.'],
+            ['gaaas','GAAAS Radio (Urmond)','https://gaaas.nl/','Vastelaovesmuziek en een lokaal goed doel.'],
+            ['carnavalradio','Carnaval Radio (Brunssum)','https://www.carnaval-radio.nl/','Limburgse en Duitse carnavalsmuziek.'],
+        ],
+        'brabant'=>[
+            ['peejenland','Radio Peejenland (Hoeven)','https://www.radiopeejenland.nl/','Lokale leutzender tijdens het D’oevense carnaval.'],
+            ['moesland','Carnavalsradio Moesland (Schaijk)','https://deoptocht.nl/carnavalsradio/','Feestmuziek van deoptocht.nl.'],
+            ['','Sanseveria FM (Breda)','https://bredanu.nl/nieuws/beleef-carnaval-bij-sanseveria-o-bredanu/','Tijdelijke carnavalsprogrammering op BredaNu; geen aparte stream bevestigd.'],
+            ['','Dweilradio (Omroep Brabant)','https://www.omroepbrabant.nl/radio/programma/9900772/dweilradio','Carnavalsprogramma vanuit de studio in Roeptoetgat; geen aparte stream bevestigd.'],
+        ],
+    ];
+    $visible=array_column($stations,'id');
+    $items=array_filter($guides[$region]??[],fn($entry)=>$entry[0]==='' || !in_array($entry[0],$visible,true));
+    if (!$items) return '';
+    $html='<div data-seo-carnival-guide=""><h3>Meer lokale carnavalsradio en programma’s</h3><p>Dit zijn verwijzingen naar websites van omroepen en carnavalsinitiatieven. Deze vermeldingen zijn geen extra afspeelbare zenders in de speler. Controleer bij de omroep of en wanneer er een uitzending is.</p><ul>';
+    foreach ($items as $entry) $html.='<li><a href="'.seoEscape($entry[2]).'" target="_blank" rel="noopener noreferrer">'.seoEscape($entry[1]).'</a> – '.seoEscape($entry[3]).'</li>';
+    return $html.'</ul></div>';
+}
 function seoContent(array $pages,string $path): string {
     $page=$pages[$path];
     $html='<section class="radio-seo" aria-labelledby="radioSeoHeading"><h2 id="radioSeoHeading">'.seoEscape($page['heading']).'</h2>';
@@ -563,6 +588,7 @@ function seoContent(array $pages,string $path): string {
             $html.='</ul></details>';
         }
     }
+    if (isset($page['carnivalRegion'])) $html.=seoCarnivalLocalGuide($page['carnivalRegion'],$page['stations']);
     $html.='<nav aria-label="Radio ontdekken">';
     foreach ($pages as $url=>$entry) if ($url!==$path && !isset($entry['station']) && empty($entry['info'])) $html.='<a href="'.seoEscape($url).'"'.(isset($entry['genre'])?' data-seo-genre=""':'').'>'.seoEscape($entry['label']).'</a> ';
     return $html.'</nav></section>';

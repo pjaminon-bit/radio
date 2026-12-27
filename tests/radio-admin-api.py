@@ -116,13 +116,13 @@ admin.call("saveSecurity", security_policy, expected=409)
 assert admin.call()["revision"] == 0
 
 audit = admin.call("seoAudit", {"catalog": initial})
-assert len(initial["stations"]) == 157
+assert len(initial["stations"]) == 160
 from datetime import datetime
 from zoneinfo import ZoneInfo
 today = datetime.now(ZoneInfo("Europe/Amsterdam")).date().isoformat()
 carnival_active = "2027-01-07" <= today <= "2027-02-10"
-carnival_ids = {"cvzak", "ajoinmusic", "l11alaaf", "vastelaovend", "oilsjtmjoezik", "enkaavee", "radiokamiel"}
-visible_carnival = 2 + 5 * carnival_active
+carnival_ids = {"cvzak", "ajoinmusic", "l11alaaf", "vastelaovend", "oilsjtmjoezik", "enkaavee", "radiokamiel", "de3kes", "venlostedje", "schuimkoppen"}
+visible_carnival = 3 + 7 * carnival_active
 assert audit["stationCount"] == 150 + visible_carnival
 assert audit["categoryCount"] == 22
 assert audit["informationCount"] == 5
@@ -132,7 +132,7 @@ carnival_rows = [row for row in audit["rows"] if row["path"] == "/carnavalsradio
 assert len(carnival_rows) == 1
 assert carnival_rows[0]["stationId"] is None
 assert carnival_rows[0]["stationCount"] == visible_carnival
-for region, count in (("limburg", 2), ("brabant", int(carnival_active)), ("belgie", 4 * carnival_active)):
+for region, count in (("limburg", 3 + int(carnival_active)), ("brabant", 2 * carnival_active), ("belgie", 4 * carnival_active)):
     row = next(r for r in audit["rows"] if r["path"] == "/carnavalsradio-" + region)
     assert row["stationCount"] == count and not row["issues"]
 assert carnival_rows[0]["canonical"] == "https://radio.holox.nl/carnavalsradio"
