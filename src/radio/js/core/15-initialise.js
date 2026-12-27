@@ -85,7 +85,8 @@ const radioInitialView = (() => {
   return {
     path: radioInitialPath,
     head: [...document.head.querySelectorAll(radioSeoHeadSelector)].map(node=>node.outerHTML).join(""),
-    content: content.outerHTML
+    content: content.outerHTML,
+    hitlistLinks: [...document.querySelectorAll("#radioHitlistBanner a")].map(link=>({href:link.getAttribute("href"),label:link.textContent,directory:link.hasAttribute("data-seo-directory")}))
   };
 })();
 let radioInitialStationId;
@@ -146,6 +147,23 @@ function syncRadioSeoHead(nodes) {
     if (key !== "title") node.remove();
   }
 }
+function renderRadioHitlistLinks(links) {
+  const banner=document.getElementById("radioHitlistBanner");
+  if (!banner) return;
+  const nodes=[];
+  if (Array.isArray(links)) for (const link of links) {
+    if (!link || typeof link.href!=="string" || typeof link.label!=="string" || typeof link.directory!=="boolean") continue;
+    const valid=link.directory?/^\/[a-z0-9][a-z0-9-]{0,79}$/.test(link.href):/^\/radio\/[a-z0-9][a-z0-9_-]{0,63}$/.test(link.href);
+    if (!valid) continue;
+    const node=document.createElement("a");
+    node.href=link.href;
+    node.textContent=link.label;
+    if (link.directory) node.dataset.seoDirectory="";
+    nodes.push(node);
+  }
+  banner.replaceChildren(...nodes);
+  banner.hidden=nodes.length===0;
+}
 function applyRadioSeoView(view) {
   if (!view || view.path !== location.pathname || !radioCanonicalOrigin ||
       typeof view.head !== "string" || typeof view.content !== "string") return false;
@@ -164,12 +182,14 @@ function applyRadioSeoView(view) {
   // data, not executable JavaScript. Keep the existing SEO section mounted.
   syncRadioSeoHead(head.content.querySelectorAll(radioSeoHeadSelector));
   current.replaceChildren(...section.childNodes);
+  renderRadioHitlistLinks(view.hitlistLinks);
   radioResolvedViewPath = view.path;
   updateBrowserIdentity();
   return true;
 }
 
 function showRadioSeoFallback(path,station) {
+  renderRadioHitlistLinks([]);
   // While the new view loads (or offline), never leave the old station's
   // description, canonical, structured data or related links on the new URL.
   const brand = document.querySelector('meta[name="radio-brand"]')?.content || "radio.";
@@ -367,7 +387,7 @@ function initialiseRadioNavigation() {
   });
   document.addEventListener("click", event => {
     if (!isRadioNavigationClick(event)) return;
-    const link = event.target?.closest?.(".radio-seo a[href], .radio-carnival-regions a[href]");
+    const link = event.target?.closest?.(".radio-seo a[href], .radio-carnival-regions a[href], #radioHitlistBanner a[href]");
     if (!link || link.target || link.hasAttribute("download")) return;
     const url = new URL(link.href);
     if (url.origin !== location.origin || url.search || url.hash) return;
@@ -411,6 +431,12 @@ function initialiseRadioNavigation() {
           }
           section.querySelector("[data-seo-directory]").focus({preventScroll:true});
           section.scrollIntoView({block:"start",behavior:"instant"});
+          return;
+        }
+        const hitlistAction=document.querySelector("#radioHitlistBanner:not([hidden]) a:not([data-seo-directory])");
+        if (hitlistAction) {
+          hitlistAction.focus({preventScroll:true});
+          hitlistAction.scrollIntoView({block:"start",behavior:"instant"});
           return;
         }
         const list = section.querySelector("details[data-seo-stations]");

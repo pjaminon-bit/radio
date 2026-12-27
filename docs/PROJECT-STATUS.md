@@ -311,3 +311,39 @@ PR #154 is gemerged op 63b5c5301e63483b5fde9d05340c008abcd7420b; productie-build
 
 ### PR #155 — uitgebreide lokale carnavalsradio (27 december)
 De tweede onderzoeksronde voegt De 3-kes Radio, Radio Venlostedje en Carnaval Radio Schuimkoppen toe na herhaalde HTTPS-audiotests; totaal 10 Carnaval-stations met lokaal logo, 160 seed-stations. Alle eerder genoemde overige Limburgse en Brabantse kandidaten onderzocht; onbeschikbare, verkeerde of niet-afzonderlijke streams niet gepubliceerd. Regionale SEO-gids bevat hun officiële externe bronnen en scheidt deze van beschikbare stations. Zie CARNAVAL-2027.md voor controle-uitkomsten en SEO-metrics. Tijdelijke workflows verwijderd. Geen automatische merge; actuele CI vereist.
+
+
+
+## 27 december 2026 – Hitlijsten en planbare homepagepromoties
+
+- Basis main `63b5c5301e63483b5fde9d05340c008abcd7420b`. Carnaval PR #155 was nog open (head 267c017aabb667cc0a114d1a95bc460a69bc4bab, CI 52093997725 in uitvoering bij start). Afzonderlijke PR vanaf main; niet wijzigen of mergen van #155. Na afronding daarvan de gecombineerde diff en bronbuild opnieuw controleren, met name regionale SEO, categorietelling, gegenereerde HTML en dit document.
+- 23 afzonderlijke evergreen luisterpagina’s uit de centrale SEO_PAGES-registry. Exacte ID/naam-match en zichtbare zender verplicht. Elke pagina heeft een eigen titel, beschrijving, redactionele tekst, bronlink, canonicals, schema, sitemap, crawlbare interne links en CMS SEO-editor. Geen nieuwe streams, logo’s, tracking of publieke tabbladen. Buiten de uitzending gewone liveprogrammering, geen terugluisterclaim. De Top 2000-pagina en banner zijn nadrukkelijk NPO Radio 2 (NL), apart van JOE en Radio2 (BE).
+- CMS > Spelerinstellingen > Hitlijsten en homepagebanner: per lijst off/on/auto, inclusieve datumgrenzen Europe/Amsterdam. Initiale bevestigde vensters: Top 2000 25–31 december 2026, 538 Party Top 1000 27–31 december 2026, De Tijdloze 100 31 december 2026. Overige uit; toekomstige data handmatig verifiëren en plannen. Geen automatisch herhalen of cron; geen uitzendingstatus tot op het uur. SEO blijft buiten promotieperiode. Publiek alleen afgeleide veilige links, geen CMS-planvelden. Server-fragment/History API houdt audio intact; expliciete zenderactie start de bestaande livestream. Geen productie- of databasewijziging door deze PR.
+- Bronregister per lijst (omroep, geraadpleegd 27-12-2026):
+  - Top 2000: https://www.nporadio2.nl/top2000
+  - KINK 1500: https://kink.nl/muziek
+  - KINK Album Top 1000: https://kink.nl/muziek
+  - Veronica Top 3000: https://www.radioveronica.nl/artikelen/bekijk-hier-de-hele-top-3000
+  - Veronica Top V-1000: https://www.radioveronica.nl/artikelen/dit-is-de-top-v-1000
+  - Veronica Top 1000 van de 80s: https://www.radioveronica.nl/ontdek?category=Lijsten
+  - Veronica Top 1000 van de 90s: https://www.radioveronica.nl/ontdek?category=Lijsten
+  - Radio 10 Top 4000: https://www.radio10.nl/hitlijsten/top-4000
+  - 538 Party Top 1000: https://www.538.nl/muziek/hitlijsten/artikelen/luister-naar-de-party-top-1000-op-radio-538
+  - 538 00s Top 1000: https://www.538.nl/muziek/hitlijsten/artikelen/00s-top-1000-op-radio-538-2026
+  - Q-top 1500: https://qmusic.nl/q-top-1500
+  - Qmusic Foute 1500: https://qmusic.nl/foute-1500-2026
+  - Evergreen Top 1000: https://www.nporadio5.nl/evergreen-top1000
+  - Sky Radio Christmas Top 50: https://www.skyradio.nl/hitlijsten/christmas-top-50
+  - Sky Radio Valentine Top 101: https://www.skyradio.nl/over-sky-radio
+  - JOE Top 2000 België: https://joe.be/top-2000
+  - Qmusic België Q-Top 1000: https://qmusic.be/volg-hier-de-q-top-1000
+  - Radio2 Top 2000 België: https://communicatie.vrt.be/vrt-houdt-je-warm-tijdens-het-eindejaar
+  - De Tijdloze 100: https://communicatie.vrt.be/vrt-houdt-je-warm-tijdens-het-eindejaar
+  - Nederlandstalige Top 1000: https://www.nporadio5.nl/sterrennl/programmas/nederlandstalige-top-1000
+  - Willy New Wave 100: https://www.willy.radio/programmas/new-wave-100
+  - Nostalgie Top 3000: https://nl.nostalgie.be/top-lijsten
+  - Nostalgie 80s & 90s Top 2000: https://nl.nostalgie.be/top-lijsten
+- Projectskills radio-design/functional contract/quality gate, radio-seo, ECC en lokale UI-richtlijnen geraadpleegd; taste-submodule niet beschikbaar via connector. Statische bronfragmenten in gegenereerde radio.html exact vervangen, regressies voor gevalideerde configuratie, tijdgrenzen, hidden, audit, navigatie en audio-element. Volledige lokale checkout niet bereikbaar (DNS); Docker/Playwright en visuele acceptatie niet lokaal uitgevoerd. Volledige actuele CI vereist; geen mergeadvies vooraf. Rollback: zet promoties uit, publiceer zo nodig een historisch catalogus zonder hitlistPromotions voordat oude validator opnieuw in gebruik komt. Google-rangschikking niet gegarandeerd.
+
+### Integratie na merge #155
+Main `623b11ea0dfab763a186a94f351ef8c3627f9faf` bevat de volledige regionale Carnaval-uitbreiding (10 zenders, 160 seed-stations), met succesvolle productiecontrole 52099635102. #156 combineert beide SEO-registry's en de navigatie, inclusief regionale filters en de hitlijstbanner, met behoud van alle bestaande testcontracten. Categorietelling: 22 + 23; bestaande seizoensafhankelijke stationtelling ongewijzigd. Gecombineerde CI opnieuw vereist. Geen automatische merge.

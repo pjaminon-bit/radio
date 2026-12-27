@@ -246,6 +246,10 @@
     .radio-build-version { margin: 8px 3px 2px; padding-top: 10px; border-top: 1px solid var(--border); color: var(--muted); font-size: 11px; line-height: 1.4; font-variant-numeric: tabular-nums; }
   
 /* Editorial text follows the functional directory; no competing hero. */
+.radio-hitlist-banner:not([hidden]) { display:flex; flex-wrap:wrap; align-items:center; gap:0 var(--ui-space-4); padding:0 var(--ui-space-3); margin-bottom:var(--ui-space-3); border:1px solid var(--border); border-radius:var(--ui-radius-control); background:var(--panel); color:var(--text); font-size:.875rem; }
+.radio-hitlist-banner[hidden] { display:none; }
+.radio-hitlist-banner a { display:inline-flex; align-items:center; min-height:var(--ui-touch-target); color:inherit; font-weight:600; text-decoration:underline; text-underline-offset:3px; overflow-wrap:anywhere; }
+.radio-hitlist-banner a:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
 .radio-seo { margin-top: var(--ui-space-6); padding: var(--ui-space-4) 0; border-top: 1px solid var(--border); color: var(--text); line-height: 1.65; overflow-wrap: anywhere; }
 .radio-seo h2 { font-size: 1.15rem; margin: 0 0 var(--ui-space-2); }
 .radio-seo p { margin: 0 0 var(--ui-space-3); font-size: .9rem; color: var(--muted); }

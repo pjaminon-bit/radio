@@ -4321,6 +4321,10 @@ function readRadioStringSet(key) {
     .radio-build-version { margin: 8px 3px 2px; padding-top: 10px; border-top: 1px solid var(--border); color: var(--muted); font-size: 11px; line-height: 1.4; font-variant-numeric: tabular-nums; }
   
 /* Editorial text follows the functional directory; no competing hero. */
+.radio-hitlist-banner:not([hidden]) { display:flex; flex-wrap:wrap; align-items:center; gap:0 var(--ui-space-4); padding:0 var(--ui-space-3); margin-bottom:var(--ui-space-3); border:1px solid var(--border); border-radius:var(--ui-radius-control); background:var(--panel); color:var(--text); font-size:.875rem; }
+.radio-hitlist-banner[hidden] { display:none; }
+.radio-hitlist-banner a { display:inline-flex; align-items:center; min-height:var(--ui-touch-target); color:inherit; font-weight:600; text-decoration:underline; text-underline-offset:3px; overflow-wrap:anywhere; }
+.radio-hitlist-banner a:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
 .radio-seo { margin-top: var(--ui-space-6); padding: var(--ui-space-4) 0; border-top: 1px solid var(--border); color: var(--text); line-height: 1.65; overflow-wrap: anywhere; }
 .radio-seo h2 { font-size: 1.15rem; margin: 0 0 var(--ui-space-2); }
 .radio-seo p { margin: 0 0 var(--ui-space-3); font-size: .9rem; color: var(--muted); }
@@ -5211,6 +5215,7 @@ function readRadioStringSet(key) {
   </div>
 
   <main>
+    <!-- radio:hitlist-banner -->
 
     <section class="player" aria-label="Radioplayer">
 
@@ -16948,7 +16953,8 @@ const radioInitialView = (() => {
   return {
     path: radioInitialPath,
     head: [...document.head.querySelectorAll(radioSeoHeadSelector)].map(node=>node.outerHTML).join(""),
-    content: content.outerHTML
+    content: content.outerHTML,
+    hitlistLinks: [...document.querySelectorAll("#radioHitlistBanner a")].map(link=>({href:link.getAttribute("href"),label:link.textContent,directory:link.hasAttribute("data-seo-directory")}))
   };
 })();
 let radioInitialStationId;
@@ -17009,6 +17015,23 @@ function syncRadioSeoHead(nodes) {
     if (key !== "title") node.remove();
   }
 }
+function renderRadioHitlistLinks(links) {
+  const banner=document.getElementById("radioHitlistBanner");
+  if (!banner) return;
+  const nodes=[];
+  if (Array.isArray(links)) for (const link of links) {
+    if (!link || typeof link.href!=="string" || typeof link.label!=="string" || typeof link.directory!=="boolean") continue;
+    const valid=link.directory?/^\/[a-z0-9][a-z0-9-]{0,79}$/.test(link.href):/^\/radio\/[a-z0-9][a-z0-9_-]{0,63}$/.test(link.href);
+    if (!valid) continue;
+    const node=document.createElement("a");
+    node.href=link.href;
+    node.textContent=link.label;
+    if (link.directory) node.dataset.seoDirectory="";
+    nodes.push(node);
+  }
+  banner.replaceChildren(...nodes);
+  banner.hidden=nodes.length===0;
+}
 function applyRadioSeoView(view) {
   if (!view || view.path !== location.pathname || !radioCanonicalOrigin ||
       typeof view.head !== "string" || typeof view.content !== "string") return false;
@@ -17027,12 +17050,14 @@ function applyRadioSeoView(view) {
   // data, not executable JavaScript. Keep the existing SEO section mounted.
   syncRadioSeoHead(head.content.querySelectorAll(radioSeoHeadSelector));
   current.replaceChildren(...section.childNodes);
+  renderRadioHitlistLinks(view.hitlistLinks);
   radioResolvedViewPath = view.path;
   updateBrowserIdentity();
   return true;
 }
 
 function showRadioSeoFallback(path,station) {
+  renderRadioHitlistLinks([]);
   // While the new view loads (or offline), never leave the old station's
   // description, canonical, structured data or related links on the new URL.
   const brand = document.querySelector('meta[name="radio-brand"]')?.content || "radio.";
@@ -17230,7 +17255,7 @@ function initialiseRadioNavigation() {
   });
   document.addEventListener("click", event => {
     if (!isRadioNavigationClick(event)) return;
-    const link = event.target?.closest?.(".radio-seo a[href], .radio-carnival-regions a[href]");
+    const link = event.target?.closest?.(".radio-seo a[href], .radio-carnival-regions a[href], #radioHitlistBanner a[href]");
     if (!link || link.target || link.hasAttribute("download")) return;
     const url = new URL(link.href);
     if (url.origin !== location.origin || url.search || url.hash) return;
@@ -17274,6 +17299,12 @@ function initialiseRadioNavigation() {
           }
           section.querySelector("[data-seo-directory]").focus({preventScroll:true});
           section.scrollIntoView({block:"start",behavior:"instant"});
+          return;
+        }
+        const hitlistAction=document.querySelector("#radioHitlistBanner:not([hidden]) a:not([data-seo-directory])");
+        if (hitlistAction) {
+          hitlistAction.focus({preventScroll:true});
+          hitlistAction.scrollIntoView({block:"start",behavior:"instant"});
           return;
         }
         const list = section.querySelector("details[data-seo-stations]");
