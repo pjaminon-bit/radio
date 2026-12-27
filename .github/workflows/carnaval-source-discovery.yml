@@ -1,0 +1,53 @@
+name: Carnaval source discovery (read-only)
+on:
+  pull_request:
+    branches: [main]
+    paths: ['.github/workflows/carnaval-source-discovery.yml']
+permissions:
+  contents: read
+jobs:
+  discover:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - run: npm install --no-package-lock --ignore-scripts --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - name: Check playlist and known public station sources
+        run: |
+          python3 - <<'PY'
+          import urllib.request, re, html
+          sources={
+            'wieert':'https://weertfm.nl/wieertfm/',
+            'gaaas':'https://gaaas.nl/',
+            'schuimkoppen':'https://radioschuimkoppen.nl/',
+            'schuimdirectory':'https://nederlandseradio.nl/carnaval-radio-schuimkoppen/',
+            'brunssum':'https://www.carnaval-radio.nl/',
+            'moesland':'https://deoptocht.nl/carnavalsradio/',
+            'peejenland':'https://www.radiopeejenland.nl/audio-and-video',
+            'sanseveria':'https://bredanu.nl/nieuws/beleef-carnaval-bij-sanseveria-o-bredanu/',
+            'dweilradio':'https://www.omroepbrabant.nl/radio/programma/9900772/dweilradio',
+            'de3kes':'https://de3kesradio.nl/',
+            'nonnevot':'https://radiononnevot.nl/'
+          }
+          for name,url in sources.items():
+              try:
+                  req=urllib.request.Request(url,headers={'User-Agent':'Mozilla/5.0 (RadioDirect station verification)'})
+                  with urllib.request.urlopen(req,timeout=10) as response:
+                      data=html.unescape(response.read(2000000).decode('utf-8','replace')).replace('\\/','/')
+                  if False: pass
+                  else:
+                      for x in sorted(set(re.findall(r'https?://[^\s"\x27<>\\\x60]+',data))):
+                          if len(x)<400 and not re.search(r'(google|facebook|instagram|schema.org|jquery|wp-includes|analytics|youtube)',x,re.I) and re.search(r'(stream|icecast|\.mp3|\.aac|logo|player|\.m3u8|\.js|radio\.co|shoutcast)',x,re.I): print('LINK '+name+' '+x)
+              except Exception as exc: print('SOURCE '+name+' '+str(exc)[:150])
+          PY
+      - name: Observe fixed candidate playback twice
+        run: node scripts/carnaval-source-probe.cjs
+      - name: Retrieve and normalize selected station logos locally
+        if: always()
+        run: node scripts/carnaval-logo-probe.cjs
