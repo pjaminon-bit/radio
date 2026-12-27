@@ -37,6 +37,8 @@ Lees bij zoekmachineoptimalisatie ook [.agents/skills/radio-seo/SKILL.md](.agent
 
 ## Kwaliteits- en mergegate
 
+- Voor **iedere** wijziging: inventariseer vooraf de geraakte bestaande tests, fixtures, hardcoded aantallen, verplichte velden, exacte metadata/teksten en browserassertions, ook als het geen UI-wijziging is. Werk alle inhoudelijk verouderde verwachtingen in dezelfde PR bij, behoud de bestaande dekking en voeg gerichte regressietests toe. Controleer waar mogelijk lokaal vóór het openen van de PR; bij connector-only werk voer een statische vergelijking van de relevante tests en nieuwe brondata uit en meld ontbrekende lokale uitvoering. Geen mergeadvies voordat de volledige CI op de laatste PR-head geslaagd is. Geen tests afzwakken, verwijderen of overslaan om CI groen te maken.
+
 - Volg [.agents/skills/radio-design/references/quality-gate.md](.agents/skills/radio-design/references/quality-gate.md) en gebruik de PR-template.
 - Controleer de laatste head-commit: alle verplichte checks moeten daadwerkelijk geslaagd zijn voordat je adviseert te mergen. Geen tests verwijderen of overslaan om een merge mogelijk te maken.
 - Beschrijf openstaande visuele, live-, hardware- en beveiligingscontroles eerlijk. Een geslaagde Coolify-webhook is geen bewijs dat de live container al draait.
