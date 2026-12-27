@@ -388,14 +388,24 @@
     gap:var(--ui-space-1);
   }
 }
+/* A year-round Carnaval station can appear in the ordinary country grid.
+   Its province remains in the DOM for search, but only the Carnaval tab
+   displays the additional province line. Ordinary cards retain the frozen
+   two-line name layout and equal-height grid, including theme families. */
+:is(#radioPanel-NL,#radioPanel-BE) .station[data-station-carnival] .station-province {
+  display:none;
+}
 @media (min-width:360px) and (max-width:760px) {
   /* Reserve the second 1.3-line-height title line in the two-column
      directory, so longer names cannot create a taller row. */
   :root[data-radio-brand="radiodirect"] :is(.country-stations, .station-theme-grid) > .station > .station-select {
     min-height:98px;
   }
-  /* Regional cards also show a province label; reserve its own line. */
-  :root[data-radio-brand="radiodirect"] .country-stations:has(> .station .station-province) > .station > .station-select {
+  /* Regional and Carnaval directories show the additional province line.
+     Ordinary NL/BE grids must never acquire the taller card layout merely
+     because they include a year-round Carnaval station. */
+  :root[data-radio-brand="radiodirect"] .country-stations:has(> .station:not([data-station-carnival]) .station-province) > .station > .station-select,
+  :root[data-radio-brand="radiodirect"] #radioPanel-CARNIVAL .country-stations:has(> .station .station-province) > .station > .station-select {
     min-height:116px;
   }
 }

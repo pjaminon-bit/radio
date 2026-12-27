@@ -173,7 +173,7 @@ test('radio PWA gebruikt de root-URL zonder app-identiteit of offlinefunctie te 
   assert.match(sw, /fetch\(request,\s*\{ cache: "no-store" \}\)/);
   assert.match(sw, /cache\.put\("\/", response\.clone\(\)\)/);
   assert.match(sw, /caches\.match\("\/"\)/);
-  assert.match(sw, /radio-shell-v5/);
+  assert.match(sw, /radio-shell-v6/);
   assert.match(htaccess, /RewriteRule \^\$ player\.php \[END\]/);
   assert.doesNotMatch(htaccess, /RedirectMatch\s+302\s+\^\/\$\s+\/radio\.html/);
   assert.match(htaccess, /radio\\\.html\|radio-sw\\\.js\|radio-manifest\\\.json/);
@@ -907,8 +907,8 @@ test('Carnaval directory remains independent from Christmas and country order',(
 test('Carnaval logos are local, source-attributed original PNGs with fixed hashes',()=>{
   const rows=JSON.parse(fs.readFileSync(path.join(root,'cms/carnival-expansion.json'),'utf8'));
   const manifest=JSON.parse(fs.readFileSync(path.join(root,'assets/radio/logos/carnival-sources.json'),'utf8'));
-  assert.equal(rows.length,2);
-  assert.equal(manifest.assets.length,2);
+  assert.equal(rows.length,10);
+  assert.equal(manifest.assets.length,10);
   for(const s of rows){
     const asset=manifest.assets.find(a=>a.id===s.id);
     assert.ok(asset,s.id);
@@ -923,4 +923,18 @@ test('Carnaval logos are local, source-attributed original PNGs with fixed hashe
     assert.equal(require('node:crypto').createHash('sha256').update(bytes).digest('hex'),asset.sha256);
     assert.ok(bytes.length<200000);
   }
+});
+
+test('Carnaval regional classification follows country before province',()=>{
+  const vm=require('node:vm');
+  const start=html.indexOf('const RADIO_CARNIVAL_REGIONS='),end=html.indexOf('function getCountryDisplayOrder()',start);
+  const ctx=vm.createContext({location:{pathname:'/carnavalsradio-limburg'}});
+  vm.runInContext(html.slice(start,end),ctx);
+  const region=(country,province,carnival=true)=>ctx.radioCarnivalRegion({country,province,carnival});
+  assert.equal(region('NL',' Limburg '),'limburg');
+  assert.equal(region('NL','Noord-Brabant'),'brabant');
+  assert.equal(region('BE','Limburg'),'belgie');
+  assert.equal(region('NL','Utrecht'),'');
+  assert.equal(region('NL','Limburg',false),'');
+  assert.equal(vm.runInContext('radioCarnivalRegionFilter',ctx),'limburg');
 });

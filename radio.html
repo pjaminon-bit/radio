@@ -3273,6 +3273,33 @@ function readRadioStringSet(key) {
       .radio-country-tab { padding-inline: 2px; }
       .radio-country-favorite-wrap { padding-left: 2px; }
     }
+
+    /* Regional filter belongs exclusively to the Carnaval tab. */
+    .radio-carnival-regions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 0 0 10px;
+    }
+    .radio-carnival-regions[hidden] { display: none; }
+    .radio-carnival-regions a {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      padding: 6px 12px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--panel);
+      color: var(--text);
+      text-decoration: none;
+    }
+    .radio-carnival-regions a[aria-current="page"] {
+      font-weight: 700;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+    .radio-carnival-empty { color: var(--muted); padding: 4px 0 12px; }
     /* =============================================================
        RADIO UI DESIGN SYSTEM v2
        Alleen visuele vormgeving/toegankelijkheid/responsive.
@@ -4436,14 +4463,24 @@ function readRadioStringSet(key) {
     gap:var(--ui-space-1);
   }
 }
+/* A year-round Carnaval station can appear in the ordinary country grid.
+   Its province remains in the DOM for search, but only the Carnaval tab
+   displays the additional province line. Ordinary cards retain the frozen
+   two-line name layout and equal-height grid, including theme families. */
+:is(#radioPanel-NL,#radioPanel-BE) .station[data-station-carnival] .station-province {
+  display:none;
+}
 @media (min-width:360px) and (max-width:760px) {
   /* Reserve the second 1.3-line-height title line in the two-column
      directory, so longer names cannot create a taller row. */
   :root[data-radio-brand="radiodirect"] :is(.country-stations, .station-theme-grid) > .station > .station-select {
     min-height:98px;
   }
-  /* Regional cards also show a province label; reserve its own line. */
-  :root[data-radio-brand="radiodirect"] .country-stations:has(> .station .station-province) > .station > .station-select {
+  /* Regional and Carnaval directories show the additional province line.
+     Ordinary NL/BE grids must never acquire the taller card layout merely
+     because they include a year-round Carnaval station. */
+  :root[data-radio-brand="radiodirect"] .country-stations:has(> .station:not([data-station-carnival]) .station-province) > .station > .station-select,
+  :root[data-radio-brand="radiodirect"] #radioPanel-CARNIVAL .country-stations:has(> .station .station-province) > .station > .station-select {
     min-height:116px;
   }
 }
@@ -10869,6 +10906,21 @@ else {
    FAVORITES / COUNTRIES
    ========================================================= */
 
+const RADIO_CARNIVAL_REGIONS=[
+  {code:"",label:"Alle",path:"/carnavalsradio"},
+  {code:"limburg",label:"Limburg",path:"/carnavalsradio-limburg"},
+  {code:"brabant",label:"Brabant",path:"/carnavalsradio-brabant"},
+  {code:"belgie",label:"België",path:"/carnavalsradio-belgie"}
+];
+function radioCarnivalRegion(station) {
+  if (!station.carnival) return "";
+  if (station.country==="BE") return "belgie";
+  if (station.country!=="NL") return "";
+  const province=String(station.province||"").trim().toLowerCase();
+  return province==="limburg"?"limburg":["noord-brabant","brabant"].includes(province)?"brabant":"";
+}
+let radioCarnivalRegionFilter=RADIO_CARNIVAL_REGIONS.find(r=>r.path===location.pathname)?.code||"";
+
 function getCountryDisplayOrder() {
 
   return [...COUNTRIES]
@@ -11437,7 +11489,10 @@ function createStationCard(
     station.id;
   card.dataset.searchName = station.name;
   card.dataset.stationCountry = station.country;
-  if (station.carnival) card.dataset.stationCarnival = "true";
+  if (station.carnival) {
+    card.dataset.stationCarnival = "true";
+    card.dataset.stationCarnivalRegion=radioCarnivalRegion(station);
+  }
 
 
   card.classList.toggle(
@@ -11649,6 +11704,25 @@ function renderStations() {
       group.append(header);
       grid.id="radioRegionalGrid";
       grid.hidden=selectedTab!=="LOCAL_NL";
+    }
+    if (country.code==="CARNIVAL") {
+      const nav=document.createElement("nav");
+      nav.className="radio-carnival-regions";
+      nav.setAttribute("aria-label","Carnavalsregio");
+      for (const region of RADIO_CARNIVAL_REGIONS) {
+        const link=document.createElement("a");
+        link.href=region.path;
+        link.dataset.carnivalRegion=region.code;
+        link.textContent=region.label;
+        if (region.code===radioCarnivalRegionFilter) link.setAttribute("aria-current","page");
+        nav.append(link);
+      }
+      const empty=document.createElement("p");
+      empty.dataset.carnivalEmpty="";
+      empty.className="radio-carnival-empty";
+      empty.textContent="Er zijn momenteel geen carnavalszenders in deze regio beschikbaar.";
+      empty.hidden=true;
+      group.append(nav,empty);
     }
     const alreadyShown=new Set();
     // De instelling geldt voor het normale overzicht, nooit voor de zoekfunctie.
@@ -17013,7 +17087,14 @@ function cancelRadioSeoView() {
   radioViewController = null;
 }
 async function syncRadioView(path,station=null) {
-  if (location.pathname !== path || radioResolvedViewPath === path) return;
+  if (location.pathname !== path) return;
+  const carnivalRegion=RADIO_CARNIVAL_REGIONS.find(r=>r.path===path);
+  if (carnivalRegion) {
+    radioCarnivalRegionFilter=carnivalRegion.code;
+    if (hasCarnivalTab()) window.selectRadioCountryTab?.("CARNIVAL");
+    window.refreshGroupedRadioSearch?.();
+  }
+  if (radioResolvedViewPath === path) return;
   cancelRadioSeoView();
   if (radioInitialView?.path === path && applyRadioSeoView(radioInitialView)) return;
   const cached = radioViewCache.get(path);
@@ -17135,8 +17216,7 @@ function initialiseRadioNavigation() {
     else {
       const directory = event.state?.radioDirectory || (path === radioInitialPath ? radioInitialDirectory : null);
       if (directory) window.selectRadioCountryTab?.(directory);
-      if (path === radioInitialView?.path) applyRadioSeoView(radioInitialView);
-      else void syncRadioView(path);
+      void syncRadioView(path);
     }
   });
   document.querySelector(".radio-home-link")?.addEventListener("click",event=>{
@@ -17150,14 +17230,15 @@ function initialiseRadioNavigation() {
   });
   document.addEventListener("click", event => {
     if (!isRadioNavigationClick(event)) return;
-    const link = event.target?.closest?.(".radio-seo a[href]");
+    const link = event.target?.closest?.(".radio-seo a[href], .radio-carnival-regions a[href]");
     if (!link || link.target || link.hasAttribute("download")) return;
     const url = new URL(link.href);
     if (url.origin !== location.origin || url.search || url.hash) return;
     // Every server-rendered directory/breadcrumb link uses the existing SEO
     // fragment renderer on mobile AND desktop. Do not reload the audio node.
     // Station links below remain explicit station selections.
-    const directoryLink = link.hasAttribute("data-seo-genre") ||
+    const regionControl = link.hasAttribute("data-carnival-region");
+    const directoryLink = regionControl || link.hasAttribute("data-seo-genre") ||
       link.hasAttribute("data-seo-directory") ||
       link.closest('nav[aria-label="Radio ontdekken"], nav[data-seo-breadcrumbs]');
     if (directoryLink && (url.pathname === "/" || /^\/[a-z0-9][a-z0-9-]{0,79}$/.test(url.pathname))) {
@@ -17178,6 +17259,7 @@ function initialiseRadioNavigation() {
       const generation = radioViewGeneration;
       void request.then(() => {
         if (location.pathname !== url.pathname || radioViewGeneration !== generation) return;
+        if (regionControl) return; // Filter controls keep focus and the player in view.
         const section = document.querySelector(".radio-seo");
         if (!section) return;
         if (radioResolvedViewPath !== url.pathname) {
@@ -17194,7 +17276,6 @@ function initialiseRadioNavigation() {
           section.scrollIntoView({block:"start",behavior:"instant"});
           return;
         }
-        if (url.pathname==="/carnavalsradio" && hasCarnivalTab()) window.selectRadioCountryTab?.("CARNIVAL");
         const list = section.querySelector("details[data-seo-stations]");
         if (list) list.open = true;
         const target = list?.querySelector("summary") || section.querySelector("h2");
@@ -18063,8 +18144,11 @@ initialise();
         const stationCountry=seasonal && normalise(
           COUNTRIES.find(item=>item.code===card.dataset.stationCountry)?.name);
         const province=normalise(card.querySelector(".station-province")?.textContent);
-        const matchesMain=!query || entireCountry || (card.dataset.stationCarnival==="true"&&carnivalQuery) || name.includes(query) || Boolean(query && province.includes(query)) ||
-          Boolean(seasonal && stationCountry && stationCountry.includes(query));
+        const matchesMain=!query
+          ? (!carnival || !radioCarnivalRegionFilter || card.dataset.stationCarnivalRegion===radioCarnivalRegionFilter)
+          : entireCountry || (card.dataset.stationCarnival==="true"&&carnivalQuery) || name.includes(query) || Boolean(province.includes(query)) ||
+            Boolean(seasonal && stationCountry && stationCountry.includes(query)) ||
+            Boolean(card.dataset.stationCarnivalRegion && card.dataset.stationCarnivalRegion.includes(query));
         if (!familyId) {
           card.hidden=!matchesMain;
           if (matchesMain) visible++;
@@ -18098,6 +18182,18 @@ initialise();
             (expanded?"Verberg ":"Toon ")+
             radioThemeCountLabel(family.themes.length)+" van "+family.name);
         }
+      }
+      if (carnival) {
+        const nav=group.querySelector(".radio-carnival-regions");
+        if (nav) {
+          nav.hidden=Boolean(query);
+          for (const link of nav.querySelectorAll("a[data-carnival-region]")) {
+            if (link.dataset.carnivalRegion===radioCarnivalRegionFilter) link.setAttribute("aria-current","page");
+            else link.removeAttribute("aria-current");
+          }
+        }
+        const empty=group.querySelector("[data-carnival-empty]");
+        if (empty) empty.hidden=Boolean(query)||visible>0;
       }
       const isDutch=radioCountryTab==="NL" || radioCountryTab==="LOCAL_NL";
       const regional=group.dataset.country==="LOCAL_NL";
