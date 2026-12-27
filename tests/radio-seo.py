@@ -157,6 +157,18 @@ for path in sorted(info_paths):
     assert graph[2]["@type"] == "BreadcrumbList"
     assert 'id="stationTitle"' not in html
     assert len(page.h1_texts) == 1 and page.h1_texts[0], path
+    if path == "/over":
+        assert "onafhankelijk radio-overzicht" in html
+        assert "geen omroep" in html
+        assert "eigen luisterlink" in html
+        assert "hoofd- en themakanalen" in html
+        assert "informatie over rechten en bronvermelding" in html
+        assert graph[1]["@type"] == "AboutPage"
+        assert 'href="/contact"' in html and 'href="/rechten"' in html
+    if path == "/contact":
+        assert "redacties en omroepen" in html
+        assert "correctie" in html
+        assert "Er is momenteel geen openbaar contactadres ingesteld." in html
     if path == "/privacy":
         assert "Je privacyrechten" in html and "localStorage" in html
 genre_examples = {
