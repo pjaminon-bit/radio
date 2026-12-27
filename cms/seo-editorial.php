@@ -11,6 +11,7 @@ const SEO_EDITORIAL_REVIEW = [
         'country'=>'NL',
         'old'=>[],
         'new'=>[
+            'seoTitle'=>'Qmusic live luisteren | {brand}',
             'seoDescription'=>'Qmusic live luisteren: de Nederlandse hoofdzender met hits, dj-programma’s, Het Foute Uur en de Top 40.',
             'seoText'=>'Qmusic is een Nederlandse radiozender met populaire muziek en programma’s van dj’s. Mattie & Marieke is een van de programma’s van de hoofdzender. Het Foute Uur en de Top 40 hebben ook eigen online muziekkanalen, zodat je gericht kunt kiezen tussen de reguliere uitzending en een thema. Bij de omroep vind je informatie over de verschillende luistermogelijkheden.',
         ],
@@ -23,6 +24,7 @@ const SEO_EDITORIAL_REVIEW = [
         'country'=>'NL',
         'old'=>[],
         'new'=>[
+            'seoTitle'=>'538 Top 50 live luisteren | {brand}',
             'seoDescription'=>'538 Top 50 online luisteren: de afzonderlijke themastream rond de hitlijst van Radio 538, niet de reguliere radio-uitzending.',
             'seoText'=>'538 Top 50 is het digitale themakanaal rond de hitlijst van Radio 538, met een selectie van vijftig actuele hits. De omroep beschrijft de lijst als samengesteld uit onder meer radio-airplay en streaminggegevens. Dit kanaal is niet hetzelfde als de reguliere uitzending van Radio 538. Radio 538 heeft aangekondigd dat de radioshow 538 TOP 50 per 1 januari 2027 uit de programmering verdwijnt; het bericht bevestigt niet dat het digitale themakanaal stopt.',
         ],
@@ -36,6 +38,7 @@ const SEO_EDITORIAL_REVIEW = [
         'country'=>'BE',
         'old'=>[],
         'new'=>[
+            'seoTitle'=>'Studio Brussel live luisteren | {brand}',
             'seoDescription'=>'Studio Brussel live luisteren: nieuwe muziek, Belgische artiesten, concerten en festivalverslaggeving op de Vlaamse radiozender van VRT.',
             'seoText'=>'Studio Brussel is een Vlaamse radiozender van VRT die nieuwe muziek en verschillende muziekstijlen samenbrengt. De zender geeft aandacht aan Belgische artiesten en doet verslag van concerten en festivals. Wie vooral muziek uit eerdere decennia zoekt, kan daarnaast De Tijdloze ontdekken; dat is een afzonderlijk digitaal VRT-station.',
         ],
@@ -48,6 +51,7 @@ const SEO_EDITORIAL_REVIEW = [
         'country'=>'BE',
         'old'=>[],
         'new'=>[
+            'seoTitle'=>'Willy live luisteren | {brand}',
             'seoDescription'=>'Willy live luisteren: Belgische rockradio met uiteenlopende rockstijlen en de Willy 1000.',
             'seoText'=>'Willy is een Belgische rockradiozender. De Willy 1000 bundelt rockmuziek in uiteenlopende stijlen, van stevige nummers tot rustigere platen, gekozen door luisteraars. Het aanbod is breder dan één rocksubgenre. Voor wie de uitzending buiten het normale digitale radiobereik wil volgen, biedt Willy ook online luistermogelijkheden.',
         ],
@@ -61,6 +65,7 @@ const SEO_EDITORIAL_REVIEW = [
         'country'=>'BE',
         'old'=>[],
         'new'=>[
+            'seoTitle'=>'De Tijdloze live luisteren | {brand}',
             'seoDescription'=>'De Tijdloze live luisteren: digitale radio van VRT met muziek uit verschillende decennia en De Tijdloze 100.',
             'seoText'=>'De Tijdloze is sinds 1 november 2022 een digitaal radiostation van VRT, met muziek die verschillende generaties overspant. Het station heeft eigen muziekprogramma’s, waaronder De Tijdloze Dansant en De Tijdloze Jaren 90. De jaarlijkse De Tijdloze 100 is een bekende eindejaarslijst. De zender is afzonderlijk van Studio Brussel te beluisteren, onder meer online en via DAB+.',
         ],
@@ -73,6 +78,7 @@ const SEO_EDITORIAL_REVIEW = [
         'country'=>'NL',
         'old'=>[],
         'new'=>[
+            'seoTitle'=>'NPO Radio 2 live luisteren | {brand}',
             'seoDescription'=>'NPO Radio 2 live luisteren: popmuziek uit verschillende decennia, radioprogramma’s en de jaarlijkse Top 2000.',
             'seoText'=>'NPO Radio 2 combineert popmuziek uit verschillende perioden met radioprogramma’s. De jaarlijkse Top 2000 is een belangrijk onderdeel van het eindejaarsaanbod. Bij NPO Radio 2 kun je de lijst bekijken, inclusief de volgorde van nummers en uitzendinformatie. De stream op deze pagina is de reguliere NPO Radio 2-uitzending, dus geen doorlopend Top 2000-themanet buiten de uitzendperiode.',
         ],
