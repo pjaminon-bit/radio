@@ -12,9 +12,9 @@ const SEO_PAGES = [
     '/' => [
         'group'=>'','label'=>'Alle radiozenders',
         'title'=>'Online radio luisteren – NL en België | {brand}',
-        'description'=>'Luister live naar Nederlandse, Belgische en regionale radiozenders. Kies je favoriete webradio, ontdek themakanalen en bekijk welke muziek er speelt.',
+        'description'=>'Luister live naar Nederlandse, Belgische en regionale radiozenders zonder app. Kies een zender of themakanaal en start de radio direct in je browser.',
         'heading'=>'Online radio luisteren',
-        'text'=>'Met {brand} luister je online naar live radio uit Nederland en België. Kies een station in het zenderoverzicht en druk op afspelen. Zoek op zendernaam, bewaar favorieten en stel je eigen zendervolgorde in wanneer deze optie beschikbaar is. Naast landelijke stations vind je regionale radio en themakanalen met verschillende muziekstijlen. Voor zenders die deze informatie aanbieden zie je ook het actuele nummer, de artiest en het programma. Internetradio werkt rechtstreeks in je browser; een FM-ontvanger is niet nodig. Als je een zender kiest, krijgt die een eigen luisteradres dat je kunt bewaren of delen. Een zender wisselen herlaadt de speler niet.'
+        'text'=>'Met {brand} luister je online naar live radio uit Nederland en België. Kies een station in het zenderoverzicht en druk op afspelen. Zoek op zendernaam, bewaar favorieten en stel je eigen zendervolgorde in wanneer deze optie beschikbaar is. Naast landelijke stations vind je regionale radio en themakanalen met verschillende muziekstijlen. Voor zenders die deze informatie aanbieden zie je ook het actuele nummer, de artiest en het programma. Internetradio werkt rechtstreeks in je browser op je telefoon, tablet of computer; je hoeft geen aparte app te installeren en hebt geen FM-ontvanger nodig. RadioDirect vraagt geen abonnement om naar de aangeboden streams te luisteren. De omroep kan zelf reclame uitzenden en je internetprovider kan datakosten rekenen. Als je een zender kiest, krijgt die een eigen luisteradres dat je kunt bewaren of delen. Een zender wisselen herlaadt de speler niet.'
     ],
     '/top-2000'=>[
         'group'=>'','label'=>'Top 2000','hitlist'=>['npo2'=>'NPO Radio 2'],
