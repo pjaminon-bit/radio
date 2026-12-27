@@ -825,6 +825,12 @@ function seoContent(array $pages,string $path): string {
         $html.='</ul></details>';
     }
     if (isset($page['station'])) {
+        $sources=seoReviewedStationSources($page['station']);
+        if ($sources) {
+            $links=[];
+            foreach ($sources as $label=>$url) $links[]='<a data-seo-source="" href="'.seoEscape($url).'" target="_blank" rel="noopener noreferrer">'.seoEscape($label).'</a>';
+            $html.='<p>Meer informatie bij de omroep: '.implode(' · ', $links).'.</p>';
+        }
         $related=seoRelatedStations($pages['/']['stations'],$page['station']);
         if ($related) {
             $html.='<details open data-seo-related=""><summary>Ontdek ook deze zenders</summary><ul>';
