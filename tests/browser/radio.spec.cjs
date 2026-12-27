@@ -3113,3 +3113,30 @@ test('Carnaval regions have real URLs, distinct results and preserve audio',asyn
   await links.getByRole('link',{name:'Alle',exact:true}).click();
   await expect.poll(visible).toHaveLength(10);
 });
+
+// Year-round seasonal cards may have a province label in the normal
+// directory. Do not let them change the frozen ordinary/family layout.
+test('Year-round Carnaval province labels do not resize ordinary mobile cards',async({page})=>{
+  expect(CARNIVAL).toBeTruthy();
+  await page.setViewportSize({width:390,height:900});
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await seed(page,{'radio-station-id':'538','radio-show-theme-stations':'true','radio-show-carnival-stations':'false'},CARNIVAL);
+  const normal=card(page,'npo1').locator('.station-select');
+  const yearly=card(page,'venlostedje').locator('.station-select');
+  await expect(normal).toBeVisible();
+  await expect(yearly).toBeVisible();
+  await expect(yearly).toHaveCSS('min-height','116px');
+  await expect(normal).toHaveCSS('min-height','98px');
+  await page.locator('.station[data-radio-family="538"] .station-family-toggle').click();
+  const panel=page.locator('#radioThemePanel-538');
+  await expect(panel).toBeVisible();
+  for(const tile of await panel.locator('.station-select').all()) await expect(tile).toHaveCSS('min-height','98px');
+  await menu(page);
+  await page.locator('#showCarnivalStationsToggle').check();
+  await closeSettingsMenu(page);
+  await tab(page,'CARNIVAL').click();
+  await expect(yearly).toBeVisible();
+  await expect(yearly).toHaveCSS('min-height','116px');
+  await tab(page,'NL').click();
+  await expect(normal).toHaveCSS('min-height','98px');
+});

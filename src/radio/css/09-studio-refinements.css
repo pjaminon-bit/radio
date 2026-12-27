@@ -394,8 +394,13 @@
   :root[data-radio-brand="radiodirect"] :is(.country-stations, .station-theme-grid) > .station > .station-select {
     min-height:98px;
   }
-  /* Regional cards also show a province label; reserve its own line. */
-  :root[data-radio-brand="radiodirect"] .country-stations:has(> .station .station-province) > .station > .station-select {
+  /* Preserve the regional directory's equal-height cards. Carnaval cards
+     need the same label space, but year-round Carnaval stations can fall
+     back into NL/BE when the seasonal tab is hidden. Those stations must
+     not increase the height of every ordinary card or its family tiles. */
+  :root[data-radio-brand="radiodirect"] .country-stations:has(> .station:not([data-station-carnival]) .station-province) > .station > .station-select,
+  :root[data-radio-brand="radiodirect"] #radioPanel-CARNIVAL .country-stations:has(> .station .station-province) > .station > .station-select,
+  :root[data-radio-brand="radiodirect"] .country-stations > .station[data-station-carnival]:has(.station-province) > .station-select {
     min-height:116px;
   }
 }
