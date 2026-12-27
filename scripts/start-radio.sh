@@ -30,4 +30,15 @@ if [ "${RADIO_BACKUP_ENABLED:-0}" = "1" ]; then
         done
     ) &
 fi
+# Optional SEO observer: run outside public HTTP requests and never submit
+# before the configured production deployment and indexability are verified.
+if [ "${RADIO_SEO_TRACKING_ENABLED:-0}" = "1" ]; then
+    (
+        sleep 120
+        while true; do
+            su -s /bin/sh www-data -c 'php /opt/radio/seo-indexing.php' || echo 'SEO observation check failed' >&2
+            sleep 3600
+        done
+    ) &
+fi
 exec apache2-foreground
