@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require_once '/opt/radio/storage.php';
 require_once '/opt/radio/seo.php';
+require_once '/opt/radio/seo-indexing.php';
 require_once '/opt/radio/player-security.php';
 require_once '/opt/radio/analytics.php';
 header('Cache-Control: private, no-cache, max-age=0, must-revalidate');
@@ -13,6 +14,16 @@ try {
         'revision'=>0,'catalog'=>json_decode(file_get_contents('/opt/radio/defaults.json'),true,64,JSON_THROW_ON_ERROR)
     ];
     $catalog=$state['catalog']; $brand=radioBrand($catalog);
+    if ($path===SEO_INDEX_KEY_PATH) {
+        header('Content-Type: text/plain; charset=utf-8');
+        header('X-Robots-Tag: noindex');
+        $key=getenv('RADIO_INDEXNOW_KEY');
+        if (!seoIndexEnabled($brand) || !brandIndexable($brand,$_SERVER['HTTP_HOST']??'') ||
+            !seoIndexKeyValid($key) || !in_array($_SERVER['REQUEST_METHOD']??'',['GET','HEAD'],true)) {
+            http_response_code(404); return;
+        }
+        echo $key; return;
+    }
     if ($legacyDirectory) {
         $target='/';
         $query=$_SERVER['QUERY_STRING'] ?? '';
@@ -82,7 +93,7 @@ try {
     }
     if ($path==='/sitemap.xml') {
         header('Content-Type: application/xml; charset=utf-8');
-        echo seoSitemap($pages,$brand); return;
+        echo seoSitemap($pages,$brand,seoIndexSitemapDates($pages,$brand,$indexable)); return;
     }
     header('Content-Type: text/html; charset=utf-8');
     // Keep nonce-bearing HTML out of shared/ordinary HTTP caches. The
