@@ -1,5 +1,14 @@
 # RadioDirect – centrale projectstatus
 
+## SEO & Authority Growth – stap 2: semantische interne links (27 december 2026)
+
+- Recovery PR [#158](https://github.com/pjaminon-bit/radio/pull/158) gemerged als `89b09fa79715bad908f65f1ba70d54e195276fb1`. [PR-CI](https://github.com/pjaminon-bit/radio/actions/runs/52129919077) groen inclusief browser, CMS en security; [main-CI en Coolify/live fingerprint](https://github.com/pjaminon-bit/radio/actions/runs/52142718147) geslaagd. Losse live redirect-/Googlebot-controles en oude property nog niet bevestigd.
+- Audit: `SEO_EDITORIAL_RELATED` is al een gecontroleerde relatiekaart met ID, naam en land; sommige relaties zijn eenzijdig (538 → 538 Top 50 en 538 Non-Stop). Generieke same-country fallback kon niet-verwante zenders tonen. De bestaande ontdek-navigatie toont alle categorieën in vaste volgorde.
+- Implementatie: expliciet gereviewde uitgaande relaties eerst, vervolgens gevalideerde omgekeerde relaties, daarna gedeelde catalogusgenres/provincie; voor carnaval dezelfde werkelijke regio eerst binnen de niet-redactionele fallback. Kerst en carnaval blijven gescheiden van gewone zenders. Alleen land zonder inhoudelijk signaal is geen reguliere relatie. Maximaal zes stations, uitsluitend uit de gepubliceerde catalogus; geen tweede relatiebestand of nieuwe URL's. Bestaande categorie-links behouden; op zenderpagina's staan de categorieën die de zender daadwerkelijk bevatten vooraan. Geen wijzigingen in CSS, speler, CMS, opslag, routes, sitemap, canonicals of SEO-tekst.
+- Tests: bestaande raw-HTML sitemapcrawl uitgebreid met wederzijdse 538-links en per zender volledige, unieke ontdek-navigatie, met actuele categorieleden vooraan. Bestaande genre-/schema-/fragmentassertions behouden. Testcommit `f8502204a820392d337765f27a7f7341c9466c37`, implementatie `69b51bd971f72de4f10eaebe5a3bd70d3d8b10e7`. Projectskills radio-design/functional-contract/quality-gate, radio-seo en ECC coding/TDD/security/verification toegepast; geen lokale volledige checkout/CI. Volledige PR-gate nog niet bevestigd, geen mergeadvies totdat die groen is.
+- Overdracht: na groene CI, handmatige merge en live buildcontrole vervolgen met Station Content Intelligence; inventariseer bestaande redactionele informatie en betrouwbare officiële bronnen/metadata voordat nieuwe velden of inhoud worden toegevoegd. Gebruik dezelfde SEO-registry, layoutfreeze, tests en afzonderlijke PR's. Geen rankinggarantie.
+
+
 ## SEO & Authority Growth – stap 1: recovery en domeinconsolidatie (27 december 2026)
 
 - Startpunt main `d950bf8036627e5123631eba9cd23b2f3e3a0679`; [reguliere main-CI](https://github.com/pjaminon-bit/radio/actions/runs/52111262396) en [zenderkwaliteit](https://github.com/pjaminon-bit/radio/actions/runs/52111380077) stonden beide op success bij controle; geen open PR's. Geen productie- of CMS-mutaties.
