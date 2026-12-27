@@ -22,7 +22,12 @@ function seoIndexPathValid(mixed $path): bool {
     // admin/API endpoints, parameters, fragments or asset paths.
     return is_string($path) && ($path==='/' ||
         preg_match('~^/radio/[a-z0-9][a-z0-9_-]{0,63}$~D',$path)===1 ||
-        (isset(SEO_PAGES[$path]) && preg_match('~^/[a-z0-9][a-z0-9-]{0,79}$~D',$path)===1));
+        (preg_match('~^/[a-z0-9][a-z0-9-]{0,79}$~D',$path)===1 &&
+            !in_array($path,['/beheer','/player','/radio','/robots','/sitemap','/indexnow-key','/radio-manifest'],true)));
+}
+function seoIndexVerificationKey(array $brand,string $host,string $method,mixed $key): ?string {
+    return seoIndexEnabled($brand) && brandIndexable($brand,$host) &&
+        seoIndexKeyValid($key) && in_array($method,['GET','HEAD'],true)?$key:null;
 }
 function seoIndexHashValid(mixed $hash): bool {
     return is_string($hash) && preg_match('/^[a-f0-9]{64}$/D',$hash)===1;
@@ -189,6 +194,7 @@ function seoIndexRun(): void {
     if ($lock===false) throw new RuntimeException('SEO state lock unavailable');
     try {
         if (!flock($lock,LOCK_EX|LOCK_NB)) return;
+        $now=new DateTimeImmutable('now',new DateTimeZone('Europe/Amsterdam'));
         $catalog=is_file(CATALOG_DB)?readCatalog()['catalog']:json_decode(
             (string)file_get_contents(__DIR__.'/defaults.json'),true,64,JSON_THROW_ON_ERROR);
         $brand=radioBrand($catalog);
@@ -198,7 +204,6 @@ function seoIndexRun(): void {
         if ($notify && !seoIndexKeyValid($key)) throw new RuntimeException('Invalid IndexNow configuration');
         $build=seoIndexLocalBuild();
         if ($build===null || !seoIndexLive($build)) throw new RuntimeException('Public build/indexing not verified');
-        $now=new DateTimeImmutable('now',new DateTimeZone('Europe/Amsterdam'));
         $catalog['settings']['christmasEnabled']=radioChristmasAvailable($catalog['settings'],$now);
         unset($catalog['settings']['christmasSchedule']);
         $pages=seoPages($catalog,$now);
@@ -210,6 +215,7 @@ function seoIndexRun(): void {
         // Verify that this deployment is still public after computing the snapshot.
         if (!seoIndexLive($build)) throw new RuntimeException('Public deployment changed during observation');
         $timestamp=$now->getTimestamp();
+        if (gmdate('Y-m-d',$timestamp)!==gmdate('Y-m-d')) throw new RuntimeException('Observation crossed UTC date boundary');
         $previous=seoIndexReadState($file,$timestamp);
         $state=seoIndexObserve($previous,$hashes,$snapshot,$timestamp,$notify);
         // Persist pending changes before sending. A failed request never loses
