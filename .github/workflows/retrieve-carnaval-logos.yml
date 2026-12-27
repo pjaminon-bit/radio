@@ -16,18 +16,21 @@ jobs:
           curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --max-time 25 --max-filesize 1000000 'https://ajoinmusic.be/wp-content/uploads/2024/12/Ajoin_music-logo-800.png' -o /tmp/ajoinmusic.png
           curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --max-time 25 --max-filesize 1000000 'https://cdn-radiotime-logos.tunein.com/s167688d.png' -o /tmp/cvzak.png
           python3 - <<'PY'
-          from PIL import Image, ImageOps
-          import base64, hashlib, io
+          import base64, hashlib, struct, zlib
           for name in ('ajoinmusic','cvzak'):
-              raw=open('/tmp/'+name+'.png','rb').read()
-              with Image.open(io.BytesIO(raw)) as im:
-                  assert im.format=='PNG' and max(im.size)<=2048
-                  im.load()
-                  image=ImageOps.contain(im.convert('RGBA'), (320,320))
-              out=io.BytesIO()
-              image.save(out,format='PNG',optimize=True)
-              data=out.getvalue()
-              print('LOGO_INFO '+name+' '+str(image.size)+' '+hashlib.sha256(data).hexdigest()+' '+str(len(data)))
+              data=open('/tmp/'+name+'.png','rb').read()
+              assert 33<len(data)<=1000000 and data[:8]==b'\x89PNG\r\n\x1a\n'
+              width,height=struct.unpack('>II',data[16:24])
+              assert 0<width<=1024 and 0<height<=1024
+              offset=8
+              while offset<len(data):
+                  n=struct.unpack('>I',data[offset:offset+4])[0]
+                  end=offset+12+n
+                  assert end<=len(data)
+                  assert zlib.crc32(data[offset+4:end-4])==struct.unpack('>I',data[end-4:end])[0]
+                  offset=end
+              assert data[-12:]==b'\x00\x00\x00\x00IEND\xaeB\x60\x82'
+              print('LOGO_INFO '+name+' '+str(width)+'x'+str(height)+' '+hashlib.sha256(data).hexdigest()+' '+str(len(data)))
               enc=base64.b64encode(data).decode('ascii')
               for i in range(0,len(enc),2000):
                   print('LOGO_PART '+name+' '+str(i//2000)+' '+enc[i:i+2000])
