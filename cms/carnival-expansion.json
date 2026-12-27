@@ -1,0 +1,34 @@
+[
+  {
+    "id": "cvzak",
+    "name": "CV ZAK Carnaval Radio",
+    "country": "NL",
+    "mark": "ZAK",
+    "logo": "",
+    "stream": "https://stream.cvzak.nl/default",
+    "accent": "#a82330",
+    "rgb": "168,35,48",
+    "province": "Noord-Brabant",
+    "carnival": true,
+    "carnivalSeasonal": true,
+    "seoText": "CV ZAK verzorgt vanuit Boemeldonck (Prinsenbeek) carnavalsradio met lokale carnavalsliedjes en feestmuziek. De zender publiceert luisteropties op de website van de carnavalsvereniging.",
+    "seoTitle": "CV ZAK Carnaval Radio luisteren | {brand}",
+    "seoDescription": "Luister naar CV ZAK Carnaval Radio uit Boemeldonck. Ontdek Brabantse carnavalsmuziek en lokale feestliedjes op {brand}."
+  },
+  {
+    "id": "ajoinmusic",
+    "name": "AjoinMusic",
+    "country": "BE",
+    "mark": "AM",
+    "logo": "",
+    "stream": "https://play.ajoinmusic.be/ajoinmusic.mp3",
+    "accent": "#237049",
+    "rgb": "35,112,73",
+    "province": "Aalst",
+    "carnival": true,
+    "carnivalSeasonal": true,
+    "seoText": "AjoinMusic is een carnavalsradio uit Aalst (Oilsjt). De zender brengt ambiancemuziek en carnavalsliedjes en publiceert een eigen playlist en luisterstreams. De MP3-uitzending is hier beschikbaar tijdens de ingestelde carnavalsperiode.",
+    "seoTitle": "AjoinMusic live – Aalsterse carnavalsradio | {brand}",
+    "seoDescription": "Luister naar AjoinMusic uit Aalst, met Oilsjterse carnavalsliedjes en ambiancemuziek. Belgische carnavalsradio op {brand}."
+  }
+]

@@ -182,6 +182,9 @@ const disabledMenu = new Set(radioCatalog?.settings.disabledMenu || []);
 const christmasGloballyEnabled = radioCatalog?.settings.christmasEnabled !== false;
 if (!christmasGloballyEnabled) disabledMenu.add("christmas");
 const christmasPreferenceKey = "radio-show-christmas-stations";
+const carnivalGloballyEnabled = radioCatalog?.settings.carnivalTabEnabled === true;
+if (!carnivalGloballyEnabled) disabledMenu.add("carnival");
+const carnivalPreferenceKey = "radio-show-carnival-stations";
 // The pathname also works when an offline station URL receives the cached root shell.
 const directStationId = /^\/radio\/([a-z0-9][a-z0-9_-]{0,63})\/?$/.exec(location.pathname)?.[1]
   ?? document.querySelector('meta[name="radio-entry-station"]')?.content;
@@ -204,9 +207,26 @@ christmasToggle.addEventListener("change", () => {
   updateCountryFavoriteButtons();
   if (!showChristmasStations) leaveHiddenSeasonalRoute();
 });
+let showCarnivalStations = carnivalGloballyEnabled &&
+  (readRadioPreference(carnivalPreferenceKey) !== "false" || directStation?.carnival === true);
+const carnivalToggle = document.getElementById("showCarnivalStationsToggle");
+carnivalToggle.checked = showCarnivalStations;
+carnivalToggle.disabled = !carnivalGloballyEnabled;
+carnivalToggle.addEventListener("change", () => {
+  if (!carnivalGloballyEnabled) return;
+  showCarnivalStations = carnivalToggle.checked;
+  saveRadioPreference(carnivalPreferenceKey,showCarnivalStations);
+  if (!hasCarnivalTab() && radioCountryTab === "CARNIVAL") {
+    radioCountryTab = initialRadioCountry(stations[currentIndex]);
+    saveRadioPreference("radio-country-tab",radioCountryTab);
+  }
+  renderStations();
+  updateCountryFavoriteButtons();
+  if (!showCarnivalStations) leaveHiddenCarnivalRoute();
+});
 let ownOrderEnabled = !disabledMenu.has("order") && readRadioPreference("radio-order-enabled") === "true";
 const savedStationOrders = readRadioJson("radio-station-orders", {});
-let stationOrders = Object.fromEntries(COUNTRIES.map(({code}) =>
+let stationOrders = Object.fromEntries([...COUNTRIES,RADIO_CARNIVAL_GROUP].map(({code}) =>
   [code, Array.isArray(savedStationOrders?.[code]) ? savedStationOrders[code].filter(id => typeof id === "string") : []]));
 
 // Afbeeldingen optioneel; de keuze blijft ook na herstart van de browser staan.
@@ -250,13 +270,13 @@ if (previousStationId === "kinkclassics") {
 let currentIndex =
   stations.findIndex(
     station =>
-      station.id === (directStation?.id ?? storedStationId) && (!station.christmas || showChristmasStations)
+      station.id === (directStation?.id ?? storedStationId) && (!station.christmas || showChristmasStations) && (!station.carnivalSeasonal || showCarnivalStations)
   );
 
 
 // Keep a valid internal fallback index for existing navigation helpers, but
 // a first homepage visit has no selected station, stream or metadata.
-let radioAwaitingStation = currentIndex < 0 && previousStationId === null && !directStationId && location.pathname === "/";
+let radioAwaitingStation = currentIndex < 0 && previousStationId === null && !directStationId && ["/","/carnavalsradio"].includes(location.pathname);
 
 if (
   currentIndex < 0
@@ -269,7 +289,11 @@ if (
 function hasChristmasTab() {
   return showChristmasStations && stations.some(station => station.christmas === true);
 }
+function hasCarnivalTab() {
+  return showCarnivalStations && stations.some(station=>station.carnival===true);
+}
 function initialRadioCountry(station) {
+  if (station?.carnival === true && hasCarnivalTab()) return "CARNIVAL";
   if (station?.christmas === true && showChristmasStations) return "CHRISTMAS";
   return COUNTRIES.some(country => country.code === station?.country)
     ? station.country : "NL";

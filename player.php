@@ -19,11 +19,13 @@ try {
     $catalog=$state['catalog']; $brand=radioBrand($catalog);
     // Resolve the effective flag once per request: catalogue, SEO, sitemap
     // and fragment responses agree even at midnight. Keep CMS dates private.
-    $catalog['settings']['christmasEnabled']=radioChristmasAvailable($catalog['settings']);
+    $now=new DateTimeImmutable('now',new DateTimeZone('Europe/Amsterdam'));
+    $catalog['settings']['christmasEnabled']=radioChristmasAvailable($catalog['settings'],$now);
+    $carnivalTabAvailable=radioCarnivalAvailable($catalog['settings'],$now);
     unset($catalog['settings']['christmasSchedule']);
     $pages=[];
     if (!in_array($path,['/robots.txt','/radio-manifest.json'],true)) {
-        $pages=seoPages($catalog);
+        $pages=seoPages($catalog,$now);
         // Only sitemap needs all station records; ordinary pages need at most one.
         if ($path==='/sitemap.xml') $pages+=seoStationPages($pages,$brand);
         elseif (str_starts_with($path,'/radio/')) $pages+=seoStationPages($pages,$brand,rtrim($path,'/'));
@@ -113,9 +115,12 @@ try {
     if ($html===false) throw new RuntimeException('Template');
     // Only the trusted template is modified, before catalog/user data is inserted.
     $html=radioNonceScripts($html,$nonce);
-    if ($state['revision']) {
-        $christmasEnabled=$catalog['settings']['christmasEnabled'] ?? false;
-        $catalog['stations']=array_values(array_filter($catalog['stations'],fn($s)=>empty($s['hidden']) && ($christmasEnabled || empty($s['christmas']))));
+    $availableStations=array_values(array_filter($catalog['stations'],fn($s)=>radioCarnivalStationAvailable($s,$catalog['settings'],$now) && ($catalog['settings']['christmasEnabled'] || empty($s['christmas']))));
+    $hasCarnivalStation=(bool)array_filter($availableStations,fn($s)=>!empty($s['carnival']));
+    if ($state['revision'] || $hasCarnivalStation || $carnivalTabAvailable) {
+        $catalog['stations']=$availableStations;
+        $catalog['settings']['carnivalTabEnabled']=$carnivalTabAvailable && $hasCarnivalStation;
+        unset($catalog['settings']['carnivalSchedule'],$catalog['settings']['carnivalMode'],$catalog['settings']['carnivalEnabled']);
         foreach ($catalog['stations'] as &$publicStation) unset($publicStation['seoText'],$publicStation['seoTitle'],$publicStation['seoDescription'],$publicStation['genres']);
         unset($publicStation);
         unset($catalog['settings']['seo'],$catalog['settings']['branding']);

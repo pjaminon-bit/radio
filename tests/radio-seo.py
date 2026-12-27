@@ -9,7 +9,7 @@ import re
 
 BASE = "http://127.0.0.1:8080"
 ORIGIN = "https://radio.holox.nl"
-PATHS = ["/", "/kerstradio", "/nederlandse-radio", "/belgische-radio", "/regionale-radio"]
+PATHS = ["/", "/kerstradio", "/carnavalsradio", "/nederlandse-radio", "/belgische-radio", "/regionale-radio"]
 
 class Page(HTMLParser):
     def __init__(self):
@@ -187,7 +187,21 @@ for path in sorted(category_paths):
     assert graph[1]["mainEntity"]["@id"] == graph[2]["@id"]
     assert graph[2]["@type"] == "ItemList"
     check_breadcrumbs(page, graph, path)
-    assert graph[2]["numberOfItems"] == len(page.station_names) > 0
+    # Ordinary categories are only published when they contain stations.
+    # Carnaval is explicitly evergreen: outside the season a truthful,
+    # empty list is valid, but schema and visible content must still agree.
+    assert graph[2]["numberOfItems"] == len(page.station_names), path
+    if path == "/carnavalsradio":
+        if not page.station_names:
+            assert "Er zijn momenteel geen carnavalszenders in het openbare aanbod." in html
+            assert not any(p and p.startswith("/radio/") for p in page.links)
+            assert 'data-seo-stations=""' not in html
+        else:
+            assert 'data-seo-stations=""' in html
+        view = json.loads(get(path+"?radio-view=1"))
+        assert view["path"] == path and view["head"] in html and view["content"] in html
+    else:
+        assert len(page.station_names) > 0, path
     if path in genre_examples:
         assert genre_examples[path] in page.links
         assert "/radio/skychristmas" not in page.links

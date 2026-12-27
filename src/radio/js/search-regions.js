@@ -11,7 +11,7 @@
   // Eén actuele regio voor tabs, favorietenster en het zenderoverzicht.
 
   if (!input || !clear || !summary || !stationsRoot
-      || tabs.length !== 3 || countryFavoriteButtons.length !== 1) return;
+      || tabs.length !== 4 || countryFavoriteButtons.length !== 1) return;
 
   // Neem de gemeten buitenbreedte van een zenderkaart als bron voor de
   // zoekbalk. Geen schattingen op basis van de landkeuze of vaste pixels.
@@ -58,7 +58,8 @@
     const isDutch = radioCountryTab === "NL" || radioCountryTab === "LOCAL_NL";
     const mainCode = isDutch ? "NL" : radioCountryTab;
     for (const tab of tabs) {
-      tab.hidden = tab.dataset.radioTab === "CHRISTMAS" && !hasChristmasTab();
+      tab.hidden = (tab.dataset.radioTab === "CHRISTMAS" && !hasChristmasTab()) ||
+        (tab.dataset.radioTab === "CARNIVAL" && !hasCarnivalTab());
       const selected = !tab.hidden && tab.dataset.radioTab === mainCode;
       tab.setAttribute("aria-selected", String(selected));
       tab.tabIndex = selected ? 0 : -1;
@@ -90,7 +91,7 @@
   });
 
   function selectTab(code) {
-    if (!validTabs.has(code) || (code === "CHRISTMAS" && !hasChristmasTab())) return;
+    if (!validTabs.has(code) || (code === "CHRISTMAS" && !hasChristmasTab()) || (code === "CARNIVAL" && !hasCarnivalTab())) return;
     setSearchExpanded(false);
     radioCountryTab = code;
     saveRadioPreference("radio-country-tab", code);
@@ -150,9 +151,12 @@
     for (const group of stationsRoot.querySelectorAll(".country-group")) {
       const country=normalise(
         RADIO_DIRECTORY_GROUPS.find(item=>item.code===group.dataset.country)?.name);
-      const seasonal=group.dataset.country==="CHRISTMAS";
+      const christmas=group.dataset.country==="CHRISTMAS";
+      const carnival=group.dataset.country==="CARNIVAL";
+      const seasonal=christmas||carnival;
+      const carnivalQuery=["carnaval","carnavalsradio","carnavalsmuziek","vastelaovend","vastelaovesleedjes","alaaf"].includes(query);
       const entireCountry=Boolean(query && (country.includes(query) ||
-        (seasonal && ["christmas","xmas"].includes(query))));
+        (christmas && ["christmas","xmas"].includes(query)) || (carnival && carnivalQuery)));
       let visible=0;
       const grid=group.querySelector(".country-stations");
       if (!grid) continue;
@@ -165,7 +169,7 @@
         const stationCountry=seasonal && normalise(
           COUNTRIES.find(item=>item.code===card.dataset.stationCountry)?.name);
         const province=normalise(card.querySelector(".station-province")?.textContent);
-        const matchesMain=!query || entireCountry || name.includes(query) || Boolean(query && province.includes(query)) ||
+        const matchesMain=!query || entireCountry || (card.dataset.stationCarnival==="true"&&carnivalQuery) || name.includes(query) || Boolean(query && province.includes(query)) ||
           Boolean(seasonal && stationCountry && stationCountry.includes(query));
         if (!familyId) {
           card.hidden=!matchesMain;

@@ -4,7 +4,7 @@ require '/opt/radio/retire-veronica-rock.php';
 function expect(bool $ok,string $message): void {if(!$ok) throw new RuntimeException($message);}
 expect(!is_file(CATALOG_DB),'Disposable database only');
 $seed=readCatalog()['catalog'];
-expect(count($seed['stations'])===150 && !in_array('veronicarock',array_column($seed['stations'],'id'),true),'Removed from seed');
+expect(count(array_filter($seed['stations'],fn($s)=>empty($s['carnival'])))===150 && !in_array('veronicarock',array_column($seed['stations'],'id'),true),'Removed from seed');
 $fixture=$seed['stations'][0];
 $fixture['id']='veronicarock';
 $fixture['name']='Eigen Veronica Rock naam';

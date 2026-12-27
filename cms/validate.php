@@ -28,9 +28,9 @@ function validateCatalog(mixed $catalog): array {
     $stations = $catalog['stations'] ?? null;
     $settings = $catalog['settings'] ?? null;
     check(is_array($stations) && array_is_list($stations) && count($stations) >= 1 && count($stations) <= 1000, 'Gebruik 1 tot 1000 zenders.');
-    $ids = []; $visible = [];
+    $ids = []; $visible = []; $streams=[];
     foreach ($stations as &$s) {
-        check(is_array($s) && !array_diff(array_keys($s), ['id','name','country','mark','logo','stream','accent','rgb','metadata','program','noise','preRollTrackGuardSeconds','province','hidden','christmas','seoText','genres','seoTitle','seoDescription']), 'Onbekend zenderveld.');
+        check(is_array($s) && !array_diff(array_keys($s), ['id','name','country','mark','logo','stream','accent','rgb','metadata','program','noise','preRollTrackGuardSeconds','province','hidden','christmas','carnival','carnivalSeasonal','seoText','genres','seoTitle','seoDescription']), 'Onbekend zenderveld.');
         $id = $s['id'] ?? null;
         check(is_string($id) && preg_match('/^[a-z0-9][a-z0-9_-]{0,63}$/D',$id) && !isset($ids[$id]), 'Elke zender heeft een unieke ID nodig met kleine letters, cijfers, _ of -.');
         $ids[$id] = true;
@@ -73,17 +73,36 @@ function validateCatalog(mixed $catalog): array {
         check(!array_key_exists('hidden',$s) || is_bool($s['hidden']), "$id: ongeldige zichtbaarheid.");
         check(!array_key_exists('christmas',$s) || is_bool($s['christmas']), "$id: ongeldige kerstzenderinstelling.");
         check(empty($s['christmas']) || in_array($s['country'],['NL','BE'],true), "$id: kerstzenders horen bij Nederland of België.");
-        // The global/user toggle must always leave a normal default station.
-        if (empty($s['hidden']) && empty($s['christmas'])) $visible[$id] = true;
+        foreach (['carnival','carnivalSeasonal'] as $key) check(!array_key_exists($key,$s) || is_bool($s[$key]), "$id: ongeldige carnavalszenderinstelling.");
+        check(empty($s['carnival']) || (in_array($s['country'],['NL','BE'],true) && empty($s['christmas'])), "$id: carnavalszenders horen bij Nederland of België en niet bij Kerst.");
+        check(empty($s['carnivalSeasonal']) || !empty($s['carnival']), "$id: een seizoenszender moet een carnavalszender zijn.");
+        // Do not publish a second entry for the same Carnaval stream.
+        $streamKey=$s['stream'];
+        if (array_key_exists($streamKey,$streams)) check(empty($s['carnival'])&&!$streams[$streamKey], "$id: deze carnavalsstream bestaat al.");
+        $streams[$streamKey]=!empty($s['carnival']);
+        // A normal default station must always remain available.
+        if (empty($s['hidden']) && empty($s['christmas']) && empty($s['carnival'])) $visible[$id] = true;
     }
     unset($s);
-    check(is_array($settings) && !array_diff(array_keys($settings), ['defaultStation','showThemes','disabledMenu','christmasEnabled','christmasSchedule','seo','branding']) && is_string($settings['defaultStation'] ?? null) && isset($visible[$settings['defaultStation']]), 'Kies een zichtbare standaardzender die geen kerstzender is.');
+    check(is_array($settings) && !array_diff(array_keys($settings), ['defaultStation','showThemes','disabledMenu','christmasEnabled','christmasSchedule','carnivalEnabled','carnivalMode','carnivalSchedule','seo','branding']) && is_string($settings['defaultStation'] ?? null) && isset($visible[$settings['defaultStation']]), 'Kies een zichtbare standaardzender die geen seizoenszender is.');
     check(is_bool($settings['showThemes'] ?? null), 'Kies of themakanalen standaard zichtbaar zijn.');
     check(!array_key_exists('christmasEnabled',$settings) || is_bool($settings['christmasEnabled']), 'Ongeldige globale kerstinstelling.');
     // Older restored catalogues remain exact except for this explicit off
     // value. This prevents a restore from silently reimporting new channels.
     $result = ['defaultStation'=>$settings['defaultStation'], 'showThemes'=>$settings['showThemes'],
         'christmasEnabled'=>$settings['christmasEnabled'] ?? false];
+    if (array_key_exists('carnivalEnabled',$settings)) {
+        check(is_bool($settings['carnivalEnabled']), 'Ongeldige globale carnavalsinstelling.');
+        $result['carnivalEnabled']=$settings['carnivalEnabled'];
+    }
+    if (array_key_exists('carnivalMode',$settings)) {
+        check(in_array($settings['carnivalMode'],['auto','on','off'],true), 'Kies automatisch, aan of uit voor Carnaval.');
+        $result['carnivalMode']=$settings['carnivalMode'];
+    }
+    if (array_key_exists('carnivalSchedule',$settings)) {
+        check(radioValidCarnivalSchedule($settings['carnivalSchedule']), 'Kies geldige begin- en einddatums voor Carnaval.');
+        $result['carnivalSchedule']=$settings['carnivalSchedule'];
+    }
     if (array_key_exists('christmasSchedule',$settings)) {
         check(radioValidChristmasSchedule($settings['christmasSchedule']), 'Kies geldige begin- en einddatums voor kerst (einddatum niet vóór begindatum).');
         $result['christmasSchedule']=$settings['christmasSchedule'];

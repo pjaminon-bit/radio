@@ -6,6 +6,7 @@ const ROOT = process.env.RADIO_TEST_URL || 'http://127.0.0.1:8080';
 const CATALOG = process.env.RADIO_CATALOG_TEST_URL;
 const BRAND = process.env.RADIO_BRAND_TEST_URL;
 const CSP = process.env.RADIO_CSP_TEST_URL;
+const CARNIVAL = process.env.RADIO_CARNIVAL_TEST_URL;
 const title = page => page.locator('#stationTitle');
 const card = (page, id) => page.locator('.station[data-station-id="' + id + '"]');
 const tab = (page, code) => page.locator('[data-radio-tab="' + (code==='LOCAL_NL'?'NL':code) + '"]');
@@ -19,6 +20,12 @@ test.beforeEach(async ({ page }) => {
   const pageErrors = [];
   errors.set(page, pageErrors);
   page.on('pageerror', error => pageErrors.push(error.message));
+  // Existing browser contracts use the normal directory independently of the
+  // wall-clock season. The dedicated overlap fixture exercises Carnaval.
+  await page.addInitScript(({ carnivalOrigin }) => {
+    if (location.origin !== carnivalOrigin && localStorage.getItem('radio-show-carnival-stations') === null)
+      localStorage.setItem('radio-show-carnival-stations', 'false');
+  }, { carnivalOrigin: CARNIVAL ? new URL(CARNIVAL).origin : '' });
   await page.addInitScript(() => {
     const state = new WeakMap();
     const isPaused = element => state.get(element) !== true;
@@ -44,7 +51,7 @@ test.beforeEach(async ({ page }) => {
   });
   await page.route('**/*', async route => {
     const url = new URL(route.request().url());
-    const local = [ROOT, CATALOG, BRAND, CSP].filter(Boolean).some(root => new URL(root).origin === url.origin);
+    const local = [ROOT, CATALOG, BRAND, CSP, CARNIVAL].filter(Boolean).some(root => new URL(root).origin === url.origin);
     if (!local) return route.abort();
     if (url.pathname === '/radio-provider.php') {
       return route.fulfill({ json: url.searchParams.get('station')==='arrow' ? {artist:'',title:''} : {program:''} });
@@ -3009,4 +3016,63 @@ test('quality monitor recognizes the published player and catalog',async({page})
   expect(ids).toContain('stubru');
   expect(catalog.rows.every(row=>Object.keys(row).sort().join(',')==='country,id,name')).toBe(true);
   expect(await page.locator('#audio').getAttribute('src')).toBeNull();
+});
+
+test('Carnaval and Christmas coexist; search, favourites and playback retain a single audio session',async({page})=>{
+  expect(CARNIVAL,'isolated Carnaval fixture').toBeTruthy();
+  await page.setViewportSize({width:320,height:844});
+  await seed(page,{'radio-station-id':'npo1','radio-order-enabled':'true','radio-station-orders':JSON.stringify({NL:['npo2','npo1'],CARNIVAL:['ajoinmusic','cvzak']})},CARNIVAL);
+  const tabs=()=>page.locator('[data-radio-tab]:not([hidden])').evaluateAll(nodes=>nodes.map(el=>el.dataset.radioTab));
+  expect(await tabs()).toEqual(['CHRISTMAS','CARNIVAL','NL','BE']);
+  await page.locator('#playButton').click();
+  await playing(page);
+  await page.evaluate(()=>{window.__carnivalAudio=document.getElementById('audio');window.__carnivalSrc=window.__carnivalAudio.src;});
+  await tab(page,'CARNIVAL').click();
+  await expect(tab(page,'CARNIVAL')).toHaveAttribute('aria-selected','true');
+  await expect(page.locator('#radioPanel-CARNIVAL .station')).toHaveCount(2);
+  expect(await page.locator('#radioPanel-CARNIVAL .station').evaluateAll(nodes=>nodes.map(el=>el.dataset.stationId))).toEqual(['ajoinmusic','cvzak']);
+  for(const id of ['cvzak','ajoinmusic']) {await expect(card(page,id)).toHaveCount(1);await expect(card(page,id)).toBeVisible();}
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1)).toBe(true);
+  await expect(page.locator('body')).toHaveCSS('background-image',/data:image\/svg/);
+  await card(page,'cvzak').locator('.favorite-button').click();
+  await expect(card(page,'cvzak').locator('.favorite-button')).toHaveAttribute('aria-pressed','true');
+  await menu(page);
+  await page.locator('#showCarnivalStationsToggle').uncheck();
+  await expect(tab(page,'CARNIVAL')).toBeHidden();
+  await expect(tab(page,'CHRISTMAS')).toBeVisible();
+  expect(await tabs()).toEqual(['CHRISTMAS','NL','BE']);
+  await expect(card(page,'cvzak')).toHaveCount(0);
+  expect(await page.evaluate(()=>window.__carnivalAudio===document.getElementById('audio')&&window.__carnivalSrc===document.getElementById('audio').src)).toBe(true);
+  await playing(page);
+  await page.locator('#showCarnivalStationsToggle').check();
+  await closeSettingsMenu(page);
+  await tab(page,'CARNIVAL').click();
+  const search=await openSearch(page);
+  await search.fill('vastelaovend');
+  await expect(card(page,'cvzak')).toBeVisible();
+  await expect(card(page,'ajoinmusic')).toBeVisible();
+  await search.fill('AjoinMusic');
+  await expect(card(page,'ajoinmusic')).toBeVisible();
+  await expect(card(page,'cvzak')).toBeHidden();
+  await search.fill('');
+  await tab(page,'CARNIVAL').click();
+  await card(page,'ajoinmusic').locator('.station-select').click();
+  await playing(page);
+  await expect(title(page)).toHaveText('AjoinMusic');
+  await expect(page).toHaveURL(new URL('/radio/ajoinmusic',CARNIVAL).href);
+  await page.reload();
+  await expect(tab(page,'CARNIVAL')).toHaveAttribute('aria-selected','true');
+  await expect(card(page,'cvzak').locator('.favorite-button')).toHaveAttribute('aria-pressed','true');
+});
+test('Direct Carnaval discovery keeps welcome state and enables keyboard tab navigation',async({page})=>{
+  expect(CARNIVAL).toBeTruthy();
+  await page.goto(new URL('/carnavalsradio',CARNIVAL).href);
+  await expect(tab(page,'CARNIVAL')).toHaveAttribute('aria-selected','true');
+  await expect(page.locator('#radioWelcomeHint')).toBeVisible();
+  await expect(page.locator('#audio')).not.toHaveAttribute('src',/.+/);
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href','https://radiodirect.nl/carnavalsradio');
+  await tab(page,'CARNIVAL').press('ArrowRight');
+  await expect(tab(page,'NL')).toHaveAttribute('aria-selected','true');
+  await tab(page,'NL').press('ArrowLeft');
+  await expect(tab(page,'CARNIVAL')).toHaveAttribute('aria-selected','true');
 });

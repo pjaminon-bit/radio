@@ -89,7 +89,7 @@
     }));
     list.scrollTop = scroll;
     reset.disabled = !stationOrders[countryCode]?.length;
-    reset.textContent = "Herstel volgorde " + COUNTRIES.find(c => c.code === countryCode).name;
+    reset.textContent = "Herstel volgorde " + [...COUNTRIES,RADIO_CARNIVAL_GROUP].find(c => c.code === countryCode).name;
   }
   function updateTarget() {
     const rect = list.getBoundingClientRect();
@@ -152,7 +152,10 @@
     renderStations();
   };
   edit.onclick = () => {
-    group.value = COUNTRIES.some(country => country.code === radioCountryTab) ? radioCountryTab : "NL";
+    const previousCarnival = [...group.options].find(option=>option.value==="CARNIVAL");
+    if (hasCarnivalTab() && !previousCarnival) group.add(new Option(RADIO_CARNIVAL_GROUP.name,"CARNIVAL"));
+    if (!hasCarnivalTab() && previousCarnival) previousCarnival.remove();
+    group.value = [...COUNTRIES,RADIO_CARNIVAL_GROUP].some(country => country.code === radioCountryTab) ? radioCountryTab : "NL";
     status.textContent = "";
     draw();
     dialog.showModal();

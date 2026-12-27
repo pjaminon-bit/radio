@@ -75,7 +75,7 @@ $future=validateCatalog($future);
 expect(publish($future,11),'Publish future schedule');
 expect(readCatalog()['catalog']===$future,'Schedule persisted without removing stations');
 $history=catalogHistory();
-expect((int)$history['history'][0]['visible_count']===count(array_filter($future['stations'],fn($s)=>empty($s['hidden'])&&empty($s['christmas']))),'History count uses effective availability');
+expect((int)$history['history'][0]['visible_count']===count(array_filter($future['stations'],fn($s)=>radioCarnivalStationAvailable($s,$future['settings'])&&empty($s['christmas']))),'History count uses effective availability');
 ob_start();
 require '/var/www/html/player.php';
 $html=ob_get_clean();
@@ -86,3 +86,63 @@ expect(!array_key_exists('christmasSchedule',$public['settings']),'No private sc
 expect(readCatalog()['catalog']===$future,'Public render did not mutate schedule');
 expect(count(array_filter($public['stations'],fn($s)=>!empty($s['christmas'])))===0,'No seasonal stations leak into public player when disabled');
 echo "Christmas migration, history, global visibility and restoration passed.\n";
+
+// Independent Carnaval date boundaries, override, legacy and station policy.
+$carnival=['carnivalEnabled'=>true,'carnivalMode'=>'auto','carnivalSchedule'=>RADIO_CARNIVAL_FIRST_WINDOW];
+$both=$planned['settings']+$carnival;
+foreach ([
+    ['2027-01-06T22:59:59Z',false],
+    ['2027-01-06T23:00:00Z',true],
+    ['2027-02-10T22:59:59Z',true],
+    ['2027-02-10T23:00:00Z',false],
+    ['2028-02-07T12:00:00Z',false]
+] as [$instant,$expected]) {
+    expect(radioCarnivalAvailable($carnival,new DateTimeImmutable($instant))===$expected,'Carnaval boundary '.$instant);
+}
+$overlap=new DateTimeImmutable('2026-12-25T12:00:00Z');
+$forceOn=array_replace($both,['carnivalMode'=>'on']);
+expect(radioChristmasAvailable($forceOn,$overlap) && radioCarnivalAvailable($forceOn,$overlap),'Independent simultaneous seasons');
+expect(!radioCarnivalAvailable(array_replace($forceOn,['carnivalEnabled'=>false]),$overlap),'Carnaval master off wins');
+$forceOff=array_replace($both,['carnivalMode'=>'off']);
+expect(radioChristmasAvailable($forceOff,$overlap) && !radioCarnivalAvailable($forceOff,$overlap),'Carnaval off does not change Christmas');
+expect(!radioCarnivalAvailable([],$overlap),'Legacy Carnaval fails closed');
+$seasonal=['carnival'=>true,'carnivalSeasonal'=>true];
+$yearRound=['carnival'=>true,'carnivalSeasonal'=>false];
+expect(!radioCarnivalStationAvailable($seasonal,$carnival,$overlap),'Seasonal station unavailable outside period');
+expect(radioCarnivalStationAvailable($yearRound,$carnival,$overlap),'Year-round station outside period');
+expect(!radioCarnivalStationAvailable($yearRound,['carnivalEnabled'=>false],$overlap),'Master off disables year-round stream');
+expect(!radioCarnivalStationAvailable($yearRound+['hidden'=>true],$carnival,$overlap),'Hidden year-round stream unavailable');
+expect(radioCarnivalStationAvailable(['id'=>'normal'],[],$overlap),'Ordinary station unaffected');
+expect(!radioCarnivalAvailable(array_replace($forceOn,['carnivalSchedule'=>['start'=>'2027-02-30','end'=>'2027-03-01']]),$overlap),'Invalid schedule fails closed even when forced on');
+$summerCarnival=array_replace($carnival,['carnivalSchedule'=>['start'=>'2027-07-01','end'=>'2027-07-01']]);
+expect(radioCarnivalAvailable($summerCarnival,new DateTimeImmutable('2027-06-30T22:00:00Z')),'Carnaval DST inclusive start');
+expect(!radioCarnivalAvailable($summerCarnival,new DateTimeImmutable('2027-07-01T22:00:00Z')),'Carnaval DST next midnight');
+echo "Independent Carnaval scheduling helpers passed.\n";
+
+expect(!radioCarnivalAvailable(array_replace($forceOn,['carnivalSchedule'=>null]),$overlap),'Null schedule fails closed');
+expect(!radioCarnivalAvailable(array_replace($forceOn,['carnivalMode'=>null]),$overlap),'Null mode fails closed');
+// Evergreen category must remain crawlable without claiming available stations.
+foreach ([$overlap,new DateTimeImmutable('2027-02-07T12:00:00Z'),new DateTimeImmutable('2028-07-01T12:00:00Z')] as $date) {
+    $disabled=$seed; $disabled['settings']['carnivalEnabled']=false;
+    $pages=seoPages($disabled,$date);
+    expect(isset($pages['/carnavalsradio']),'Evergreen Carnaval route');
+    expect($pages['/carnavalsradio']['stations']===[],'Disabled Carnaval stations excluded');
+    expect(str_contains(seoContent($pages,'/carnavalsradio'),'geen carnavalszenders'),'Honest empty state');
+    expect(str_contains(seoSitemap($pages,radioBrand($seed)),'/carnavalsradio</loc>'),'Evergreen Carnaval sitemap');
+    expect(str_contains(seoHead($pages['/carnavalsradio'],'/carnavalsradio',radioBrand($seed)),'rel="canonical"'),'Evergreen canonical');
+}
+echo "Evergreen Carnaval landing page passed.\n";
+
+$active=seoPages($seed,new DateTimeImmutable('2027-02-07T12:00:00Z'));
+expect(array_column($active['/carnavalsradio']['stations'],'id')===['cvzak','ajoinmusic'],'Verified seasonal NL/BE stations');
+$activePages=$active+seoStationPages($active,radioBrand($seed));
+expect(isset($activePages['/radio/cvzak'],$activePages['/radio/ajoinmusic']),'Station URLs active');
+expect(seoBreadcrumbs($activePages,'/radio/cvzak')[1]['path']==='/carnavalsradio','Station breadcrumb');
+expect(!in_array('cvzak',array_column($active['/nederlandse-radio']['stations'],'id'),true),'No duplicate national listing');
+foreach (['carnivalEnabled'=>'true','carnivalMode'=>'invalid','carnivalSchedule'=>['start'=>'2027-02-31','end'=>'2027-03-01']] as $key=>$badValue) {
+    $bad=$seed; $bad['settings'][$key]=$badValue;
+    try {validateCatalog($bad);throw new RuntimeException('Invalid Carnaval settings accepted');} catch (InvalidArgumentException $e) {}
+}
+$bad=$seed; $bad['settings']['defaultStation']='cvzak';
+try {validateCatalog($bad);throw new RuntimeException('Seasonal default accepted');} catch (InvalidArgumentException $e) {}
+echo "Carnaval catalog validation and active SEO passed.\n";

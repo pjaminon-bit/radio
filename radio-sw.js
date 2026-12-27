@@ -1,5 +1,5 @@
 /* Alleen de radio-shell cachen; externe streams en trackinfo blijven live. */
-const CACHE_NAME = "radio-shell-v4";
+const CACHE_NAME = "radio-shell-v5";
 const SHELL_FILES = [
   "/",
   "/radio-manifest.json",
@@ -92,7 +92,7 @@ self.addEventListener("fetch", (event) => {
 
   // Station deep links remain network-first. Never replace the cached
   // root shell with a station response, or mask an online 404.
-  if (request.mode === "navigate" && /^\/radio\/[a-z0-9][a-z0-9_-]{0,63}\/?$/.test(url.pathname)) {
+  if (request.mode === "navigate" && (/^\/radio\/[a-z0-9][a-z0-9_-]{0,63}\/?$/.test(url.pathname) || url.pathname === "/carnavalsradio")) {
     event.respondWith(fetch(request, { cache: "no-store" })
       .catch(async () => (await caches.match("/")) || Response.error()));
     return;

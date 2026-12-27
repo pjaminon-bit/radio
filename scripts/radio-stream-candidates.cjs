@@ -22,7 +22,15 @@ const candidates={
   mentpopradio:[],
   radiomaria:[{key:'direct-mp3',url:'https://stream.radiomaria.nl/mp3'}],
   qchristmas:[{key:'official-thema-aac',url:'https://stream.qmusic.nl/thema/aac'}],
-  arrow:[{key:'same-station-alternate',url:'https://stream.player.arrow.nl/arrow'}]
+  arrow:[{key:'same-station-alternate',url:'https://stream.player.arrow.nl/arrow'}],
+  // Carnaval 2027: diagnostic only. Sources and identity acceptance in
+  // docs/CARNAVAL-2027.md. Two Ajoin encodings represent ONE station.
+  carnavalradio:[{key:'user-supplied-reliastream',url:'https://secure1.reliastream.com/Carnaval-Radio/;'}],
+  cvzak:[{key:'official',url:'https://stream.cvzak.nl/default'}],
+  ajoinmusic:[{key:'official-mp3',url:'https://play.ajoinmusic.be/ajoinmusic.mp3'},{key:'official-aac',url:'https://play.ajoinmusic.be/ajoinmusic.aac'}],
+  lrlalaaf:[{key:'directory-candidate',url:'https://strw2.openstream.co/1506'}],
+  oilsjtmjoezik:[{key:'directory-candidate',url:'https://stream.oilsjtmjoezik.be/'}],
+  enkaavee:[{key:'directory-candidate',url:'https://enkaavee.streampartner.nl/stream'}]
 };
 // Playback advances after the browser actually decodes audio. Do not retain
 // audio, arbitrary errors, track text, redirects, provider bodies or headers.
@@ -80,8 +88,21 @@ async function main(){
           // Distinguish provider HTTP refusal from a browser timeout/decoder
           // problem, without recording request URLs, headers or raw errors.
           const httpStatuses=new Set(),networkErrors=new Set();
+          let mediaRequests=0, redirectCount=0, insecureRedirect=false;
+          const request=r=>{
+            if(r.resourceType()!=='media')return;
+            mediaRequests++;
+            if(r.redirectedFrom())redirectCount++;
+            if(new URL(r.url()).protocol!=='https:')insecureRedirect=true;
+          };
           const response=r=>{
-            if(r.request().resourceType()==='media'&&httpStatuses.size<12)httpStatuses.add(r.status());
+            if(r.request().resourceType()!=='media')return;
+            if(httpStatuses.size<12)httpStatuses.add(r.status());
+            const location=r.headers().location;
+            if(r.status()>=300&&r.status()<400&&location){
+              try{if(new URL(location,r.url()).protocol!=='https:')insecureRedirect=true;}
+              catch{insecureRedirect=true;}
+            }
           };
           const failed=r=>{
             if(r.resourceType()!=='media')return;
@@ -90,12 +111,12 @@ async function main(){
             const allowed=['net::ERR_TIMED_OUT','net::ERR_CONNECTION_RESET','net::ERR_CONNECTION_REFUSED','net::ERR_NAME_NOT_RESOLVED','net::ERR_CERT_AUTHORITY_INVALID','net::ERR_BLOCKED_BY_RESPONSE','net::ERR_FAILED','net::ERR_EMPTY_RESPONSE'];
             networkErrors.add(allowed.includes(code)?code:'other');
           };
-          page.on('response',response);page.on('requestfailed',failed);
+          page.on('request',request);page.on('response',response);page.on('requestfailed',failed);
           let observation;
           try{observation=await page.evaluate(tryStream,url);}
           catch{observation={status:'unverified',code:null};}
-          finally{page.off('response',response);page.off('requestfailed',failed);}
-          attempts.push({...observation,httpStatuses:[...httpStatuses].sort((a,b)=>a-b),networkErrors:[...networkErrors].sort()});
+          finally{page.off('request',request);page.off('response',response);page.off('requestfailed',failed);}
+          attempts.push({...observation,httpStatuses:[...httpStatuses].sort((a,b)=>a-b),networkErrors:[...networkErrors].sort(),httpsOnly:mediaRequests>0?!insecureRedirect:null,redirectCount});
         }
         const result={id,key,attempts};
         results.push(result);

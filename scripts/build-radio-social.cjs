@@ -19,6 +19,8 @@ function render(file,content) {
   fs.writeFileSync(file,data);
 }
 render(path.join(out,'social-wordmark-1200x630.png'),image(wordmark,315,255,570,120));
+render(path.join(out,'social-carnival-1200x630.png'),image(wordmark,315,255,570,120)+
+  '<g opacity=".85" stroke-linecap="round" fill="none" stroke-width="12"><path d="M75 100q75 65 0 125t0 125" stroke="#dc3745"/><path d="M1125 100q-75 65 0 125t0 125" stroke="#e9b528"/><path d="M180 460q65 50 130 0t130 0" stroke="#2d9d65"/><path d="M790 460q65 50 130 0t130 0" stroke="#dc3745"/></g><g fill="#e9b528"><circle cx="185" cy="145" r="13"/><circle cx="1010" cy="460" r="10"/></g><g fill="#2d9d65"><circle cx="1020" cy="145" r="13"/><circle cx="220" cy="500" r="10"/></g><g fill="#dc3745"><circle cx="1050" cy="260" r="9"/><circle cx="150" cy="310" r="9"/></g>');
 // Restrained seasonal accent, within the central square crop used by messengers.
 render(path.join(out,'social-christmas-1200x630.png'),
   '<path fill="#82C9A0" d="M600 90 704 227H659L738 330H462L541 227H496Z"/><rect x="583" y="330" width="34" height="38" rx="4" fill="#82C9A0"/>'+

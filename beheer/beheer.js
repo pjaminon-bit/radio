@@ -60,6 +60,36 @@ function readChristmasScheduleInputs() {
   changed();
 }
 
+const CARNIVAL_DEFAULT_PLAN={start:'2027-01-07',end:'2027-02-10'};
+function carnivalAvailable(settings,today=amsterdamDate()) {
+  const plan=Object.hasOwn(settings,'carnivalSchedule')?settings.carnivalSchedule:CARNIVAL_DEFAULT_PLAN;
+  const mode=Object.hasOwn(settings,'carnivalMode')?settings.carnivalMode:'auto';
+  return settings.carnivalEnabled===true&&validChristmasSchedule(plan)&&
+    (mode==='on'||(mode==='auto'&&today>=plan.start&&today<=plan.end));
+}
+function stationAvailable(station,settings) {
+  if(station.hidden||(station.christmas&&!christmasAvailable(settings))) return false;
+  if(!station.carnival) return true;
+  return settings.carnivalEnabled===true&&validChristmasSchedule(settings.carnivalSchedule??CARNIVAL_DEFAULT_PLAN)&&
+    ['auto','on','off'].includes(settings.carnivalMode??'auto')&&(!station.carnivalSeasonal||carnivalAvailable(settings));
+}
+function updateCarnivalScheduleStatus() {
+  const plan=catalog.settings.carnivalSchedule??CARNIVAL_DEFAULT_PLAN;
+  const status=byId('carnivalScheduleStatus');
+  const end=byId('carnivalScheduleEnd');
+  end.setCustomValidity(validChristmasDate(plan.start)&&validChristmasDate(plan.end)&&plan.end<plan.start?'De einddatum mag niet vóór de begindatum liggen.':'');
+  if(!validChristmasSchedule(plan)) status.textContent='Kies een geldige begin- en einddatum.';
+  else if(catalog.settings.carnivalEnabled!==true) status.textContent='Uitgeschakeld (hoofdschakelaar heeft voorrang).';
+  else if(catalog.settings.carnivalMode==='on') status.textContent='Handmatig aan; planning wordt tijdelijk genegeerd.';
+  else if(catalog.settings.carnivalMode==='off') status.textContent='Handmatig uit; alleen jaarrondzenders blijven beschikbaar.';
+  else status.textContent=(carnivalAvailable(catalog.settings)?'Aan binnen de geplande periode.':'Uit buiten de geplande periode.')+' Planning: '+plan.start+' t/m '+plan.end+'.';
+}
+function readCarnivalInputs() {
+  catalog.settings.carnivalEnabled=byId('carnivalEnabled').checked;
+  catalog.settings.carnivalMode=byId('carnivalMode').value;
+  catalog.settings.carnivalSchedule={start:byId('carnivalScheduleStart').value,end:byId('carnivalScheduleEnd').value};
+  updateCarnivalScheduleStatus();updateSeoOverview();changed();
+}
 function publication() {
   byId('publicationPanel').dataset.state = busy ? 'busy' : dirty ? 'draft' : 'published';
   const label=busy ? 'Publicatie verwerken…' : dirty ? 'Ongepubliceerde wijzigingen' : 'Gepubliceerde versie ' + revision;
@@ -73,7 +103,7 @@ function publication() {
       : dirty ? 'Je concept is nog niet live. Huidige publicatie: versie '+revision+'.'
       : 'Alle wijzigingen zijn gepubliceerd.';
   byId('draftSummary').textContent = catalog
-    ? catalog.stations.length+' zenders · '+catalog.stations.filter(s=>!s.hidden && (!s.christmas || christmasAvailable(catalog.settings))).length+' zichtbaar'
+    ? catalog.stations.length+' zenders · '+catalog.stations.filter(s=>stationAvailable(s,catalog.settings)).length+' zichtbaar'
     : '';
   byId('publish').disabled = !dirty || busy;
   byId('publish').textContent = busy ? 'Bezig…' : 'Publiceren';
@@ -141,7 +171,7 @@ function stopPreview() {
 function list() {
   const term=byId('filter').value.trim().toLocaleLowerCase('nl');
   const group=byId('group').value;
-  const items=catalog.stations.filter(s=>(!group||s.country===group) && (s.name+' '+s.id).toLocaleLowerCase('nl').includes(term));
+  const items=catalog.stations.filter(s=>(!group||(group==='CARNIVAL'?s.carnival:s.country===group&&!s.carnival)) && (s.name+' '+s.id).toLocaleLowerCase('nl').includes(term));
   const listNode=byId('list');
   const focusedIndex=Array.from(listNode.querySelectorAll('button')).indexOf(document.activeElement);
   const buttons=items.map(s=>{
@@ -165,6 +195,7 @@ function list() {
     label.textContent=s.name;
     name.append(label);
     if(s.christmas){const seasonal=document.createElement('small');seasonal.textContent='Kerstzender';name.append(seasonal);}
+    if(s.carnival){const seasonal=document.createElement('small');seasonal.textContent=s.carnivalSeasonal?'Carnaval · seizoenszender':'Carnaval · jaarrond';name.append(seasonal);}
     if(s.hidden){
       const hidden=document.createElement('small'); hidden.textContent='Verborgen';
       name.append(hidden);
@@ -348,7 +379,7 @@ function updateSeoOverview() {
   const brand=catalog.settings.branding || {};
   const name=brand.name || 'radio.';
   const origin=brand.publicOrigin || 'https://radio.holox.nl';
-  const visible=catalog.stations.filter(s=>!s.hidden && (!s.christmas || christmasAvailable(catalog.settings)));
+  const visible=catalog.stations.filter(s=>stationAvailable(s,catalog.settings));
   const editorialDefaults=JSON.parse(field('seoText').dataset.defaults || '{}');
   const editorial=visible.filter(s=>(s.seoText ?? (Object.hasOwn(editorialDefaults,s.id) && editorialDefaults[s.id][0]===s.name ? editorialDefaults[s.id][1] : '')).trim()).length;
   const titles=new Map();
@@ -384,7 +415,7 @@ function settings() {
   for (const input of byId('menuOptions').querySelectorAll('input')) {
     input.checked=!catalog.settings.disabledMenu?.includes(input.value);
   }
-  const options=catalog.stations.filter(s=>!s.hidden && !s.christmas).map(s=>new Option(s.name,s.id));
+  const options=catalog.stations.filter(s=>!s.hidden && !s.christmas && !s.carnival).map(s=>new Option(s.name,s.id));
   const select=byId('defaultStation');
   select.replaceChildren(...options);
   if (!options.some(o=>o.value===catalog.settings.defaultStation)) {
@@ -398,11 +429,16 @@ function settings() {
   byId('christmasScheduleStart').value=catalog.settings.christmasSchedule?.start??'';
   byId('christmasScheduleEnd').value=catalog.settings.christmasSchedule?.end??'';
   updateChristmasScheduleStatus();
+  byId('carnivalEnabled').checked=catalog.settings.carnivalEnabled===true;
+  byId('carnivalMode').value=catalog.settings.carnivalMode??'auto';
+  byId('carnivalScheduleStart').value=catalog.settings.carnivalSchedule?.start??CARNIVAL_DEFAULT_PLAN.start;
+  byId('carnivalScheduleEnd').value=catalog.settings.carnivalSchedule?.end??CARNIVAL_DEFAULT_PLAN.end;
+  updateCarnivalScheduleStatus();
   updateSeoOverview();
   updatePrivacyReadiness();
 }
 function moveButtons() {
-  const group=catalog.stations.filter(s=>s.country===selected.country);
+  const group=catalog.stations.filter(s=>selected.carnival?!!s.carnival:!s.carnival&&s.country===selected.country);
   byId('up').disabled=group[0]===selected;
   byId('down').disabled=group.at(-1)===selected;
 }
@@ -465,6 +501,9 @@ function load(station) {
   initialGenres=JSON.stringify(genreOptions.filter(option=>option.checked).map(option=>option.dataset.genre));
   field('hidden').checked=!!station.hidden;
   field('christmas').checked=!!station.christmas;
+  field('carnival').checked=!!station.carnival;
+  field('carnivalSeasonal').checked=!!station.carnivalSeasonal;
+  field('carnivalSeasonal').disabled=!station.carnival;
   const advanced=Object.fromEntries(advancedKeys.filter(k=>k in station).map(k=>[k,station[k]]));
   field('advanced').value=JSON.stringify(advanced,null,2);
   updateEditorTitle();
@@ -493,6 +532,7 @@ function flush() {
     const editorial=field('seoText').value.trim();
     if (Object.hasOwn(selected,'seoText') || field('seoText').value!==field('seoText').dataset.initial) next.seoText=editorial;
     if (field('christmas').checked && !['NL','BE'].includes(next.country)) return showEditorError(field('christmas'),'Kerstzenders horen bij Nederland of België.');
+    if (field('carnival').checked && (!['NL','BE'].includes(next.country)||field('christmas').checked)) return showEditorError(field('carnival'),'Carnavalszenders horen bij Nederland of België en niet bij Kerst.');
     if (!next.stream.startsWith('https://')) return showEditorError(field('stream'),'Gebruik een HTTPS-stream.');
     if (catalog.stations.some(s=>s!==selected && s.id===next.id)) return showEditorError(field('id'),'Deze zender-ID bestaat al.');
     if (catalog.settings.defaultStation===selected.id) catalog.settings.defaultStation=next.id;
@@ -500,13 +540,16 @@ function flush() {
     Object.assign(selected,next,advanced,{hidden:field('hidden').checked});
     if(field('christmas').checked) selected.christmas=true;
     else delete selected.christmas;
+    if(field('carnival').checked){selected.carnival=true;selected.carnivalSeasonal=field('carnivalSeasonal').checked;}
+    else {delete selected.carnival;delete selected.carnivalSeasonal;}
     settings(); moveButtons();
     return true;
   } catch(e) { message(e.message,true); return false; }
 }
 function create(copy) {
   if (!flush()) return;
-  const fresh=copy?structuredClone(selected):{country:byId('group').value||selected.country,mark:'R',accent:'#215849',rgb:'33,88,73',logo:'',stream:''};
+  const fresh=copy?structuredClone(selected):{country:byId('group').value==='CARNIVAL'?(selected.country==='BE'?'BE':'NL'):byId('group').value||selected.country,mark:'R',accent:'#215849',rgb:'33,88,73',logo:'',stream:''};
+  if(!copy&&byId('group').value==='CARNIVAL'){fresh.carnival=true;fresh.carnivalSeasonal=true;}
   fresh.id='zender-'+crypto.randomUUID().slice(0,8);
   fresh.name=copy?selected.name+' (kopie)':'Nieuwe zender';
   delete fresh.seoText;
@@ -514,12 +557,12 @@ function create(copy) {
   delete fresh.seoDescription;
   if (copy && !Object.hasOwn(fresh,'genres')) fresh.genres=genreOptions.filter(option=>option.checked).map(option=>option.dataset.genre);
   catalog.stations.splice(catalog.stations.indexOf(selected)+1,0,fresh);
-  byId('filter').value=''; byId('group').value=fresh.country;
+  byId('filter').value=''; byId('group').value=fresh.carnival?'CARNIVAL':fresh.country;
   newStations.add(fresh); changed(); load(fresh); field('name').focus(); field('name').select();
 }
 function move(delta) {
   if (!flush()) return;
-  const group=catalog.stations.filter(s=>s.country===selected.country);
+  const group=catalog.stations.filter(s=>selected.carnival?!!s.carnival:!s.carnival&&s.country===selected.country);
   const target=group[group.indexOf(selected)+delta];
   if (!target) return;
   const rows=catalog.stations, a=rows.indexOf(selected), b=rows.indexOf(target);
@@ -550,9 +593,15 @@ form.onsubmit=e=>e.preventDefault();
 for (const key of ['id','name']) field(key).onchange=()=>{
   if (form.checkValidity() && flush()) list();
 };
-field('country').onchange=()=>{if(flush()){byId('group').value=selected.country;list();}};
+field('country').onchange=()=>{if(flush()){byId('group').value=selected.carnival?'CARNIVAL':selected.country;list();}};
 field('hidden').onchange=()=>{if(flush()) list();};
 field('christmas').onchange=()=>{if(flush()) list();};
+field('carnival').onchange=()=>{
+  field('carnivalSeasonal').disabled=!field('carnival').checked;
+  field('carnivalSeasonal').checked=field('carnival').checked;
+  if(flush()){byId('group').value=selected.carnival?'CARNIVAL':selected.country;list();}
+};
+field('carnivalSeasonal').onchange=()=>{if(flush()) list();};
 byId('filter').oninput=list; byId('group').onchange=list;
 byId('defaultStation').onchange=e=>{catalog.settings.defaultStation=e.target.value;changed();};
 byId('themes').onchange=e=>{catalog.settings.showThemes=e.target.checked;changed();};
@@ -560,6 +609,10 @@ byId('christmasEnabled').onchange=e=>{catalog.settings.christmasEnabled=e.target
 byId('christmasScheduleEnabled').onchange=readChristmasScheduleInputs;
 byId('christmasScheduleStart').oninput=readChristmasScheduleInputs;
 byId('christmasScheduleEnd').oninput=readChristmasScheduleInputs;
+byId('carnivalEnabled').onchange=readCarnivalInputs;
+byId('carnivalMode').onchange=readCarnivalInputs;
+byId('carnivalScheduleStart').oninput=readCarnivalInputs;
+byId('carnivalScheduleEnd').oninput=readCarnivalInputs;
 byId('preview').onclick=async()=>{
   stopPreview();
   const audio=byId('audio');
@@ -601,7 +654,7 @@ byId('publish').onclick=async()=>{
   if (!flush()) { showStationEditor(); return; }
   if(!catalog.settings.defaultStation) {
     showView('speler');
-    message('Kies eerst een zichtbare standaardzender die geen kerstzender is.',true);
+    message('Kies eerst een zichtbare standaardzender die geen seizoenszender is.',true);
     byId('defaultStation').focus();
     return;
   }
@@ -611,6 +664,11 @@ byId('publish').onclick=async()=>{
     const input=validChristmasDate(byId('christmasScheduleStart').value)?byId('christmasScheduleEnd'):byId('christmasScheduleStart');
     input.focus();input.reportValidity();
     return;
+  }
+  if(Object.hasOwn(catalog.settings,'carnivalSchedule')&&!validChristmasSchedule(catalog.settings.carnivalSchedule)){
+    showView('speler');message('Kies geldige begin- en einddatums voor Carnaval.',true);
+    const input=validChristmasDate(byId('carnivalScheduleStart').value)?byId('carnivalScheduleEnd'):byId('carnivalScheduleStart');
+    input.focus();input.reportValidity();return;
   }
   const invalidBrand=brandFields.find(input=>input.willValidate&&!input.validity.valid);
   if(invalidBrand) {

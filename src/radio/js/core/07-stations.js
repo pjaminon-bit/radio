@@ -58,8 +58,10 @@ function getCountryOrder(
     )
     .filter(
       item =>
-        item.station.country ===
-        countryCode
+        countryCode === "CARNIVAL"
+          ? hasCarnivalTab() && item.station.carnival === true
+          : item.station.country === countryCode && (!item.station.carnival ||
+              (!hasCarnivalTab() && !item.station.carnivalSeasonal))
     )
     .sort(
       (a, b) => {
@@ -107,6 +109,7 @@ function getSeasonalCountryOrder(countryCode) {
     return COUNTRIES.flatMap(country => getCountryOrder(country.code))
       .filter(({station}) => station.christmas === true);
   }
+  if (countryCode === "CARNIVAL") return hasCarnivalTab() ? getCountryOrder(countryCode) : [];
   return getCountryOrder(countryCode).filter(({station}) => !station.christmas);
 }
 
@@ -114,6 +117,7 @@ function getDisplayOrder() {
 
   return [
     ...getSeasonalCountryOrder("CHRISTMAS"),
+    ...getSeasonalCountryOrder("CARNIVAL"),
     ...getCountryDisplayOrder().flatMap(country => getSeasonalCountryOrder(country.code))
   ];
 
@@ -160,7 +164,7 @@ function toggleFavorite(
 function toggleCountryFavorite(
   code
 ) {
-  if (!COUNTRIES.some(country => country.code === code)) return;
+  if (![...COUNTRIES,RADIO_CARNIVAL_GROUP].some(country => country.code === code)) return;
 
   if (
     favoriteCountries.has(
@@ -204,7 +208,7 @@ function updateCountryFavoriteButtons() {
   if (!button) return;
   const code = radioCountryTab;
   const mainCode = code === "LOCAL_NL" ? "NL" : code;
-  const country = COUNTRIES.find(item => item.code === mainCode);
+  const country = [...COUNTRIES,RADIO_CARNIVAL_GROUP].find(item => item.code === mainCode);
   button.closest(".radio-country-favorite-wrap").hidden = !country;
   if (!country) return;
   const active = favoriteCountries.has(mainCode);
@@ -566,6 +570,7 @@ function createStationCard(
     station.id;
   card.dataset.searchName = station.name;
   card.dataset.stationCountry = station.country;
+  if (station.carnival) card.dataset.stationCarnival = "true";
 
 
   card.classList.toggle(
