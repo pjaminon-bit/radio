@@ -48,6 +48,22 @@ $visible=seoPages($filtered);
 expect(!in_array('qmusicnl',array_column(seoRelatedStations($visible['/']['stations'],$map['qmusic']),'id'),true),'Hidden related excluded');
 expect(readCatalog()===$seed,'SEO review does not modify catalog');
 
+// Editorial snippet targets, not limits on custom CMS metadata.
+$snippetBrand=$brand;
+$snippetBrand['name']='RadioDirect';
+foreach (['/','/carnavalsradio','/carnavalsradio-limburg','/carnavalsradio-brabant','/carnavalsradio-belgie','/kerstradio','/nederlandse-radio','/regionale-radio'] as $path) {
+    expect(mb_strlen(brandText(SEO_PAGES[$path]['title'],$snippetBrand))<=60,'Compact title '.$path);
+}
+$snippetDescriptions=[];
+foreach (SEO_PAGES as $path=>$definition) {
+    if (!isset($definition['hitlist']) && !in_array($path,['/dance-radio','/feest-radio','/jazz-soul-radio','/kinder-radio'],true)) continue;
+    $description=brandText($definition['description'],$snippetBrand);
+    expect(mb_strlen($description)>=70 && mb_strlen($description)<=160,'Useful description length '.$path);
+    $snippetDescriptions[]=$description;
+}
+expect(count($snippetDescriptions)===27 && count(array_unique($snippetDescriptions))===27,'Unique audited descriptions');
+
+
 $hitlistCatalog=$seed['catalog'];
 $hitlistCatalog['settings']['hitlistPromotions']=[
     '/top-2000'=>['mode'=>'auto','start'=>'2027-12-25','end'=>'2027-12-31'],
