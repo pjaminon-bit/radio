@@ -5,6 +5,87 @@ declare(strict_types=1);
 // by the same server renderer and CMS audit; no live catalogue writes.
 // Old explicit bundled values can be upgraded without replacing custom copy.
 const SEO_EDITORIAL_REVIEW = [
+    // Official broadcaster sources checked 2026-12-27; no live stream claim.
+    'qmusic'=>[
+        'name'=>'Qmusic',
+        'country'=>'NL',
+        'old'=>[],
+        'new'=>[
+            'seoTitle'=>'Qmusic live luisteren | {brand}',
+            'seoDescription'=>'Qmusic live luisteren: de Nederlandse hoofdzender met hits, dj-programma’s, Het Foute Uur en de Top 40.',
+            'seoText'=>'Qmusic is een Nederlandse radiozender met populaire muziek en programma’s van dj’s. Mattie & Marieke is een van de programma’s van de hoofdzender. Het Foute Uur en de Top 40 hebben ook eigen online muziekkanalen, zodat je gericht kunt kiezen tussen de reguliere uitzending en een thema. Bij de omroep vind je informatie over de verschillende luistermogelijkheden.',
+        ],
+        'sources'=>[
+            'Luistermogelijkheden bij Qmusic'=>'https://qmusic.nl/online-radio-luisteren',
+        ],
+    ],
+    '538top50'=>[
+        'name'=>'538 Top 50',
+        'country'=>'NL',
+        'old'=>[],
+        'new'=>[
+            'seoTitle'=>'538 Top 50 live luisteren | {brand}',
+            'seoDescription'=>'538 Top 50 online luisteren: de afzonderlijke themastream rond de hitlijst van Radio 538, niet de reguliere radio-uitzending.',
+            'seoText'=>'538 Top 50 is het digitale themakanaal rond de hitlijst van Radio 538, met een selectie van vijftig actuele hits. De omroep beschrijft de lijst als samengesteld uit onder meer radio-airplay en streaminggegevens. Dit kanaal is niet hetzelfde als de reguliere uitzending van Radio 538. Radio 538 heeft aangekondigd dat de radioshow 538 TOP 50 per 1 januari 2027 uit de programmering verdwijnt; het bericht bevestigt niet dat het digitale themakanaal stopt.',
+        ],
+        'sources'=>[
+            'Informatie over de 538 TOP 50'=>'https://www.538.nl/muziek/hitlijsten/538-top-50',
+            'Wijzigingen in de programmering vanaf 2027'=>'https://www.538.nl/radio/538-nieuws/artikelen/radio-538-trapt-2027-af-met-vernieuwde-programmering',
+        ],
+    ],
+    'stubru'=>[
+        'name'=>'Studio Brussel',
+        'country'=>'BE',
+        'old'=>[],
+        'new'=>[
+            'seoTitle'=>'Studio Brussel live luisteren | {brand}',
+            'seoDescription'=>'Studio Brussel live luisteren: nieuwe muziek, Belgische artiesten, concerten en festivalverslaggeving op de Vlaamse radiozender van VRT.',
+            'seoText'=>'Studio Brussel is een Vlaamse radiozender van VRT die nieuwe muziek en verschillende muziekstijlen samenbrengt. De zender geeft aandacht aan Belgische artiesten en doet verslag van concerten en festivals. Wie vooral muziek uit eerdere decennia zoekt, kan daarnaast De Tijdloze ontdekken; dat is een afzonderlijk digitaal VRT-station.',
+        ],
+        'sources'=>[
+            'Studio Brussel bij VRT'=>'https://www.vrt.be/nl/ons-aanbod/studio-brussel',
+        ],
+    ],
+    'willy'=>[
+        'name'=>'Willy',
+        'country'=>'BE',
+        'old'=>[],
+        'new'=>[
+            'seoTitle'=>'Willy live luisteren | {brand}',
+            'seoDescription'=>'Willy live luisteren: Belgische rockradio met uiteenlopende rockstijlen en de Willy 1000.',
+            'seoText'=>'Willy is een Belgische rockradiozender. De Willy 1000 bundelt rockmuziek in uiteenlopende stijlen, van stevige nummers tot rustigere platen, gekozen door luisteraars. Het aanbod is breder dan één rocksubgenre. Voor wie de uitzending buiten het normale digitale radiobereik wil volgen, biedt Willy ook online luistermogelijkheden.',
+        ],
+        'sources'=>[
+            'Informatie over de Willy 1000'=>'https://www.willy.radio/programmas/het-beste-uit-de-willy-1000',
+            'Luisteren naar Willy'=>'https://www.willy.radio/hoe-luisteren',
+        ],
+    ],
+    'tijdloze'=>[
+        'name'=>'De Tijdloze',
+        'country'=>'BE',
+        'old'=>[],
+        'new'=>[
+            'seoTitle'=>'De Tijdloze live luisteren | {brand}',
+            'seoDescription'=>'De Tijdloze live luisteren: digitale radio van VRT met muziek uit verschillende decennia en De Tijdloze 100.',
+            'seoText'=>'De Tijdloze is sinds 1 november 2022 een digitaal radiostation van VRT, met muziek die verschillende generaties overspant. Het station heeft eigen muziekprogramma’s, waaronder De Tijdloze Dansant en De Tijdloze Jaren 90. De jaarlijkse De Tijdloze 100 is een bekende eindejaarslijst. De zender is afzonderlijk van Studio Brussel te beluisteren, onder meer online en via DAB+.',
+        ],
+        'sources'=>[
+            'De Tijdloze bij VRT'=>'https://www.vrt.be/nl/ons-aanbod/de-tijdloze',
+        ],
+    ],
+    'npo2'=>[
+        'name'=>'NPO Radio 2',
+        'country'=>'NL',
+        'old'=>[],
+        'new'=>[
+            'seoTitle'=>'NPO Radio 2 live luisteren | {brand}',
+            'seoDescription'=>'NPO Radio 2 live luisteren: popmuziek uit verschillende decennia, radioprogramma’s en de jaarlijkse Top 2000.',
+            'seoText'=>'NPO Radio 2 combineert popmuziek uit verschillende perioden met radioprogramma’s. De jaarlijkse Top 2000 is een belangrijk onderdeel van het eindejaarsaanbod. Bij NPO Radio 2 kun je de lijst bekijken, inclusief de volgorde van nummers en uitzendinformatie. De stream op deze pagina is de reguliere NPO Radio 2-uitzending, dus geen doorlopend Top 2000-themanet buiten de uitzendperiode.',
+        ],
+        'sources'=>[
+            'De officiële Top 2000'=>'https://www.nporadio2.nl/top2000',
+        ],
+    ],
     '538'=>[
         'name'=>'Radio 538',
         'country'=>'NL',
@@ -2412,4 +2493,12 @@ function seoReviewedRelatedPriority(array $station,array $candidate): int {
     $reference=$links[$candidate['id']]??null;
     if (!$reference || !seoEditorialIdentity($candidate,$reference)) return 0;
     return 100+count($links)-array_search($candidate['id'],array_keys($links),true);
+}
+
+function seoReviewedStationSources(array $station): array {
+    $review=SEO_EDITORIAL_REVIEW[$station['id']]??null;
+    if (!$review || !seoEditorialIdentity($station,$review) || empty($review['sources'])) return [];
+    // Only attach evidence to the reviewed copy, never to an unrelated CMS override.
+    if (seoReviewedStationField($station,'seoText')!==($review['new']['seoText']??null)) return [];
+    return $review['sources'];
 }
