@@ -3029,9 +3029,9 @@ test('Carnaval and Christmas coexist; search, favourites and playback retain a s
   await page.evaluate(()=>{window.__carnivalAudio=document.getElementById('audio');window.__carnivalSrc=window.__carnivalAudio.src;});
   await tab(page,'CARNIVAL').click();
   await expect(tab(page,'CARNIVAL')).toHaveAttribute('aria-selected','true');
-  await expect(page.locator('#radioPanel-CARNIVAL .station')).toHaveCount(2);
-  expect(await page.locator('#radioPanel-CARNIVAL .station').evaluateAll(nodes=>nodes.map(el=>el.dataset.stationId))).toEqual(['ajoinmusic','cvzak']);
-  for(const id of ['cvzak','ajoinmusic']) {
+  await expect(page.locator('#radioPanel-CARNIVAL .station')).toHaveCount(7);
+  expect(await page.locator('#radioPanel-CARNIVAL .station').evaluateAll(nodes=>nodes.map(el=>el.dataset.stationId))).toEqual(['ajoinmusic','cvzak','l11alaaf','vastelaovend','oilsjtmjoezik','enkaavee','radiokamiel']);
+  for(const id of ['cvzak','ajoinmusic','l11alaaf','vastelaovend','oilsjtmjoezik','enkaavee','radiokamiel']) {
     await expect(card(page,id)).toHaveCount(1);
     await expect(card(page,id)).toBeVisible();
     const logo=card(page,id).locator('img.station-logo');
@@ -3082,4 +3082,34 @@ test('Direct Carnaval discovery keeps welcome state and enables keyboard tab nav
   await expect(tab(page,'NL')).toHaveAttribute('aria-selected','true');
   await tab(page,'NL').press('ArrowLeft');
   await expect(tab(page,'CARNIVAL')).toHaveAttribute('aria-selected','true');
+});
+
+test('Carnaval regions have real URLs, distinct results and preserve audio',async({page})=>{
+  expect(CARNIVAL).toBeTruthy();
+  await page.setViewportSize({width:320,height:844});
+  await page.goto(new URL('/carnavalsradio-limburg',CARNIVAL).href);
+  const panel=page.locator('#radioPanel-CARNIVAL');
+  const visible=()=>panel.locator('.station:not([hidden])').evaluateAll(nodes=>nodes.map(el=>el.dataset.stationId));
+  const links=panel.getByRole('navigation',{name:'Carnavalsregio'});
+  await expect(tab(page,'CARNIVAL')).toHaveAttribute('aria-selected','true');
+  await expect.poll(visible).toEqual(['l11alaaf','vastelaovend']);
+  await expect(links.getByRole('link',{name:'Limburg'})).toHaveAttribute('aria-current','page');
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href','https://radiodirect.nl/carnavalsradio-limburg');
+  await card(page,'l11alaaf').locator('.station-select').click();
+  await playing(page);
+  await page.evaluate(()=>{window.__regionAudio=document.getElementById('audio');window.__regionSrc=window.__regionAudio.src;});
+  await links.getByRole('link',{name:'Brabant'}).click();
+  await expect(page).toHaveURL(new URL('/carnavalsradio-brabant',CARNIVAL).href);
+  await expect.poll(visible).toEqual(['cvzak']);
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href','https://radiodirect.nl/carnavalsradio-brabant');
+  await links.getByRole('link',{name:'België'}).click();
+  await expect.poll(visible).toEqual(['ajoinmusic','oilsjtmjoezik','enkaavee','radiokamiel']);
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href','https://radiodirect.nl/carnavalsradio-belgie');
+  await page.goBack();
+  await expect.poll(visible).toEqual(['cvzak']);
+  await expect(await page.evaluate(()=>window.__regionAudio===document.getElementById('audio')&&window.__regionSrc===document.getElementById('audio').src)).toBe(true);
+  await playing(page);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1)).toBe(true);
+  await links.getByRole('link',{name:'Alle',exact:true}).click();
+  await expect.poll(visible).toHaveLength(7);
 });
