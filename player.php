@@ -6,17 +6,31 @@ require_once '/opt/radio/player-security.php';
 require_once '/opt/radio/analytics.php';
 header('Cache-Control: private, no-cache, max-age=0, must-revalidate');
 $path=explode('?',$_SERVER['REQUEST_URI'] ?? '/',2)[0];
-if (in_array($path,['/radio.html','/player.php'],true)) {
-    $target='/';
-    $query=$_SERVER['QUERY_STRING'] ?? '';
-    header('Location: '.$target.($query===''?'':'?'.$query),true,301);
-    exit;
-}
+// Known historical directory URLs share the homepage as their replacement.
+$legacyDirectory=in_array($path,['/radio.html','/player.php','/radio-stations','/radio-stations/'],true);
 try {
     $state=is_file(CATALOG_DB)?readCatalog():[
         'revision'=>0,'catalog'=>json_decode(file_get_contents('/opt/radio/defaults.json'),true,64,JSON_THROW_ON_ERROR)
     ];
     $catalog=$state['catalog']; $brand=radioBrand($catalog);
+    if ($legacyDirectory) {
+        $target='/';
+        $query=$_SERVER['QUERY_STRING'] ?? '';
+        $publicHost=parse_url($brand['publicOrigin'],PHP_URL_HOST);
+        // Combine the legacy path and public www redirects in one hop.
+        // On prelaunch, technical, fragment and unrecognized hosts stay relative.
+        if ($brand['indexable'] && validPublicOrigin($brand['publicOrigin']) &&
+            !str_starts_with($publicHost,'www.') &&
+            strtolower($_SERVER['HTTP_HOST'] ?? '')==='www.'.$publicHost &&
+            in_array($_SERVER['REQUEST_METHOD'] ?? '', ['GET','HEAD'],true) &&
+            ($_GET['radio-view'] ?? null)!=='1') {
+            $target=$brand['publicOrigin'].'/';
+        }
+        // Never put raw whitespace/control characters into a Location header.
+        if (preg_match('/[\\x00-\\x20\\x7f]/',$query)) $query='';
+        header('Location: '.$target.($query===''?'':'?'.$query),true,301);
+        exit;
+    }
     // Resolve the effective flag once per request: catalogue, SEO, sitemap
     // and fragment responses agree even at midnight. Keep CMS dates private.
     $now=new DateTimeImmutable('now',new DateTimeZone('Europe/Amsterdam'));
