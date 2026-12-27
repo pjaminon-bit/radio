@@ -178,6 +178,9 @@ for path in sorted(category_paths):
     assert len(page.titles) == 1 and page.titles[0]
     assert page.titles[0] not in info_titles and page.descriptions[0] not in info_descriptions
     check_social(page, path)
+    if path == "/":
+        assert "zonder app" in page.descriptions[0]
+        assert "telefoon, tablet of computer" in html
     assert 'id="radioSeoHeading"' in html
     # The server emits the same initial brand heading as the no-selection player.
     assert page.h1_texts == page.meta["radio-brand"], (path, page.h1_texts)
@@ -261,6 +264,12 @@ for path in sorted(station_paths):
     assert set(discover.links[:len(matching)]) == matching, (path, matching, discover.links)
     if path in {"/radio/538top50", "/radio/538nonstop"}:
         assert "/radio/538" in related, (path, related)
+    if path == "/radio/538":
+        assert station_page.titles[0].startswith("Radio 538 live luisteren")
+        assert "reguliere uitzending" in station_page.descriptions[0]
+    if path == "/radio/538top50":
+        assert station_page.titles[0].startswith("538 Top 50 themakanaal luisteren")
+        assert "afzonderlijke themastream" in station_page.descriptions[0]
     if path == "/radio/gpradio":
         assert graph[2]["name"] == "GPR Sportradio"
         assert "GPR Sportradio" in station_page.titles[0]
