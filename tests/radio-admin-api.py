@@ -143,9 +143,15 @@ assert len(station_rows) == len(expected_station_ids)
 assert {row["stationId"] for row in station_rows} == expected_station_ids
 assert len({row["path"] for row in audit["rows"]}) == len(audit["rows"])
 assert all(row["editorial"] and row["logo"] == "local" and row["stream"] == "untested"
-           for row in audit["rows"] if row["stationId"] is not None and row["stationId"] not in carnival_ids)
-assert not any(row["issues"] for row in audit["rows"] if row["stationId"] not in carnival_ids)
-assert all(row["issues"] == ["Logo ontbreekt"] for row in audit["rows"] if row["stationId"] in carnival_ids)
+           for row in audit["rows"] if row["stationId"] is not None)
+assert not any(row["issues"] for row in audit["rows"])
+# Audit the two logo assets even outside the real Carnaval window.
+active_carnival = json.loads(json.dumps(initial))
+active_carnival["settings"]["carnivalMode"] = "on"
+active_audit = admin.call("seoAudit", {"catalog": active_carnival})
+active_rows = [row for row in active_audit["rows"] if row["stationId"] in carnival_ids]
+assert {row["stationId"] for row in active_rows} == carnival_ids
+assert all(row["logo"] == "local" and row["editorial"] and not row["issues"] for row in active_rows)
 admin.call("seoAudit", {"catalog": initial}, csrf=False, expected=403)
 admin.call("seoAudit", {"scope": "published"}, csrf=False, expected=403)
 admin.call("seoAudit", {"scope": "unknown"}, expected=422)

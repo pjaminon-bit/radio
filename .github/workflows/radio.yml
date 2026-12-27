@@ -52,6 +52,7 @@ jobs:
           docker run --rm -v "$PWD:/app:ro" -w /app radiodirect-ci php tests/radio-history.php
           docker run --rm -v "$PWD:/app:ro" -w /app radiodirect-ci php tests/radio-christmas-catalog.php
           docker run --rm -v "$PWD:/app:ro" -w /app radiodirect-ci php tests/radio-carnival-catalog.php
+          docker run --rm -v "$PWD:/app:ro" -w /app radiodirect-ci php tests/radio-carnival-logos.php
           docker run --rm -v "$PWD:/app:ro" -w /app radiodirect-ci php tests/radio-nl-expansion.php
           docker run --rm -v "$PWD:/app:ro" -w /app radiodirect-ci php tests/radio-phase7f-expansion.php
           docker run --rm -v "$PWD:/app:ro" -w /app radiodirect-ci php tests/radio-gpr-rebrand.php
@@ -115,6 +116,12 @@ jobs:
           curl --retry 10 --retry-all-errors --retry-delay 1 --max-time 5 -fsS http://127.0.0.1:8085/carnavalsradio -o /tmp/radio-carnival.html
           grep -F '<link rel="canonical" href="https://radiodirect.nl/carnavalsradio">' /tmp/radio-carnival.html
           grep -F 'social-carnival-1200x630.png' /tmp/radio-carnival.html
+          for id in cvzak ajoinmusic; do
+            curl -fsS "http://127.0.0.1:8085/radio/$id" -o "/tmp/radio-$id.html"
+            grep -F "social-stations/$id-png.png" "/tmp/radio-$id.html"
+            curl -fsS "http://127.0.0.1:8085/assets/radio/logos/$id.png" -o "/tmp/logo-$id.png"
+            cmp "/tmp/logo-$id.png" "assets/radio/logos/$id.png"
+          done
       - uses: actions/setup-node@v7
         if: steps.reuse.outputs.reused != 'true'
         with:

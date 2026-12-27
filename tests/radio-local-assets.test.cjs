@@ -903,3 +903,24 @@ test('Carnaval directory remains independent from Christmas and country order',(
   assert.deepEqual(ids('BE'),['year-round']);
   assert.deepEqual(ids('NL'),['regular']);
 });
+
+test('Carnaval logos are local, source-attributed original PNGs with fixed hashes',()=>{
+  const rows=JSON.parse(fs.readFileSync(path.join(root,'cms/carnival-expansion.json'),'utf8'));
+  const manifest=JSON.parse(fs.readFileSync(path.join(root,'assets/radio/logos/carnival-sources.json'),'utf8'));
+  assert.equal(rows.length,2);
+  assert.equal(manifest.assets.length,2);
+  for(const s of rows){
+    const asset=manifest.assets.find(a=>a.id===s.id);
+    assert.ok(asset,s.id);
+    assert.equal(s.logo,'/'+asset.file);
+    assert.match(asset.source,/^https:\/\//);
+    assert.match(asset.officialPage,/^https:\/\//);
+    const bytes=fs.readFileSync(path.join(root,asset.file));
+    assert.equal(bytes.length,asset.bytes);
+    assert.equal(bytes.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
+    assert.equal(bytes.readUInt32BE(16),asset.width);
+    assert.equal(bytes.readUInt32BE(20),asset.height);
+    assert.equal(require('node:crypto').createHash('sha256').update(bytes).digest('hex'),asset.sha256);
+    assert.ok(bytes.length<200000);
+  }
+});
