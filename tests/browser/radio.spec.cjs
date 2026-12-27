@@ -3114,8 +3114,8 @@ test('Carnaval regions have real URLs, distinct results and preserve audio',asyn
   await expect.poll(visible).toHaveLength(10);
 });
 
-// Year-round seasonal cards may have a province label in the normal
-// directory. Do not let them change the frozen ordinary/family layout.
+// Preserve the frozen equal-height ordinary directory AND theme layout.
+// Province labels remain searchable and appear in the dedicated Carnaval tab.
 test('Year-round Carnaval province labels do not resize ordinary mobile cards',async({page})=>{
   expect(CARNIVAL).toBeTruthy();
   await page.setViewportSize({width:390,height:900});
@@ -3125,8 +3125,24 @@ test('Year-round Carnaval province labels do not resize ordinary mobile cards',a
   const yearly=card(page,'venlostedje').locator('.station-select');
   await expect(normal).toBeVisible();
   await expect(yearly).toBeVisible();
-  await expect(yearly).toHaveCSS('min-height','116px');
-  await expect(normal).toHaveCSS('min-height','98px');
+  const province=card(page,'venlostedje').locator('.station-province');
+  await expect(province).toHaveText('Limburg');
+  await expect(province).toBeHidden();
+  for(const width of [360,390,760]){
+    await page.setViewportSize({width,height:900});
+    await expect(yearly).toHaveCSS('min-height','98px');
+    await expect(normal).toHaveCSS('min-height','98px');
+    const heights=await page.locator('#radioPanel-NL .country-stations > .station:not([hidden])').evaluateAll(cards=>cards.map(card=>card.getBoundingClientRect().height));
+    expect(heights.length).toBeGreaterThan(2);
+    expect(Math.max(...heights)-Math.min(...heights),'ordinary grid heights at '+width+'px').toBeLessThan(2);
+  }
+  await page.setViewportSize({width:390,height:900});
+  const search=await openSearch(page);
+  await search.fill('Limburg');
+  await expect(yearly).toBeVisible();
+  await expect(normal).toBeHidden();
+  await search.fill('');
+  await tab(page,'NL').click();
   await page.locator('.station[data-radio-family="538"] .station-family-toggle').click();
   const panel=page.locator('#radioThemePanel-538');
   await expect(panel).toBeVisible();
@@ -3136,6 +3152,7 @@ test('Year-round Carnaval province labels do not resize ordinary mobile cards',a
   await closeSettingsMenu(page);
   await tab(page,'CARNIVAL').click();
   await expect(yearly).toBeVisible();
+  await expect(province).toBeVisible();
   await expect(yearly).toHaveCSS('min-height','116px');
   await tab(page,'NL').click();
   await expect(normal).toHaveCSS('min-height','98px');
