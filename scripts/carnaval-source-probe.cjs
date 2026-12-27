@@ -2,14 +2,10 @@
 const {chromium}=require('@playwright/test');
 // Fixed public candidates only. No stream recording, proxying, or publishing.
 const sources={
- de3kes:'https://radio1.de3kes.nl/listen/de3kesradio/stream1',
- nonnevot:'https://radiononnevot.nl/radio',
- nonnevotAlternate:'https://i1.cdn.jetstre.am:8000/sz=stichtingradiononnevot=radiostream',
+ gaaas:'https://radio.prosolit.nl/listen/vastelaovend_-_carnaval/radio.mp3',
+ gaaasAlternate:'https://radio.prosolit.nl/radio/8000/radio.mp3',
  venlostedje:'https://venlostedje.stream.laut.fm/venlostedje',
- peejenland:'https://mediacp.audiostreamen.nl:8230/stream',
- peejenlandAlternate:'https://mediacp.audiostreamen.nl:8356/stream',
- carnavalradio:'https://secure1.reliastream.com/Carnaval-Radio/;',
- moeslandProxy:'https://server-51.stream-server.nl/proxy/deoptocht?mp=/stream'
+ de3kes:'https://radio1.de3kes.nl/listen/de3kesradio/stream1'
 };
 async function main(){
  // The broadcaster's PLS file provides the Moesland stream. Only accept

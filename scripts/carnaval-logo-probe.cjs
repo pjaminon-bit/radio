@@ -2,12 +2,10 @@
 const {chromium}=require('@playwright/test');
 const {createHash}=require('node:crypto');
 const sources={
- nonnevot:'https://radiononnevot.nl/wp-content/uploads/2024/01/icon.png',
- venlostedje:'https://assets.laut.fm/50e7fa6faf7dfce94177c699a2432446?t=_120x120',
- gaaas:'https://gaaas.nl/wp-content/uploads/2021/02/gaaas-logo-vastelaovend-schaduw-1-300x181.png',
- carnavalradio:'https://res.cloudinary.com/dwzn0q9wj/image/upload/v1732663479/logo_faa4ed4cb6.png',
- peejenland:'https://www.radiopeejenland.nl/wp-content/uploads/2023/02/SiteLogo-RadioPeejenland2023-V2.png',
- moesland:'https://deoptocht.nl/wp-content/uploads/2024/11/logo_deoptocht-150x114.webp'
+ de3kes:'https://cdn.instant.audio/images/logos/nederlandseradio-nl/3-kes.png',
+ wieertfm:'https://radiostations.nl/img/2026/10/wieert-fm.png',
+ schuimkoppen:'https://cdn.instant.audio/images/logos/nederlandseradio-nl/carnaval-radio-schuimkoppen.png',
+ gaaas:'https://gaaas.nl/wp-content/uploads/2021/02/gaaas-logo-vastelaovend-schaduw-1-300x181.png'
 };
 async function main(){
  const b=await chromium.launch();

@@ -24,26 +24,24 @@ jobs:
           import urllib.request, re, html
           sources={
             'wieert':'https://weertfm.nl/wieertfm/',
-            'gaaas':'https://gaaas.nl/',
-            'schuimkoppen':'https://radioschuimkoppen.nl/',
-            'schuimdirectory':'https://nederlandseradio.nl/carnaval-radio-schuimkoppen/',
-            'brunssum':'https://www.carnaval-radio.nl/',
-            'moesland':'https://deoptocht.nl/carnavalsradio/',
-            'peejenland':'https://www.radiopeejenland.nl/audio-and-video',
-            'sanseveria':'https://bredanu.nl/nieuws/beleef-carnaval-bij-sanseveria-o-bredanu/',
-            'dweilradio':'https://www.omroepbrabant.nl/radio/programma/9900772/dweilradio',
-            'de3kes':'https://de3kesradio.nl/',
-            'nonnevot':'https://radiononnevot.nl/'
+            'wieertdirectory':'https://radiostations.nl/wieert-fm/',
+            'gaaas':'https://radio.prosolit.nl/api/nowplaying/vastelaovend_-_carnaval',
+            'gaaasplaylist':'https://radio.prosolit.nl/public/vastelaovend_-_carnaval/playlist.pls',
+            'schuimdirectory':'https://api.instant.audio/data/streams/119/carnaval-radio-schuimkoppen',
+            'nonnevot':'https://radiononnevot.nl/radio',
+            'brunssum':'https://api.instant.audio/data/streams/119/carnaval',
           }
           for name,url in sources.items():
               try:
                   req=urllib.request.Request(url,headers={'User-Agent':'Mozilla/5.0 (RadioDirect station verification)'})
                   with urllib.request.urlopen(req,timeout=10) as response:
-                      data=html.unescape(response.read(2000000).decode('utf-8','replace')).replace('\\/','/')
-                  if False: pass
+                      data=html.unescape(response.read(2000000).decode('utf-8','replace')).replace('\\/','/').replace('\\u0026','&')
+                      print('SOURCE '+name+' '+response.url+' '+response.headers.get('Content-Type',''))
+                  if name in ('gaaas','gaaasplaylist','schuimdirectory','brunssum'):
+                      print('DATA '+name+' '+data[:3500].replace('\n',' '))
                   else:
                       for x in sorted(set(re.findall(r'https?://[^\s"\x27<>\\\x60]+',data))):
-                          if len(x)<400 and not re.search(r'(google|facebook|instagram|schema.org|jquery|wp-includes|analytics|youtube)',x,re.I) and re.search(r'(stream|icecast|\.mp3|\.aac|logo|player|\.m3u8|\.js|radio\.co|shoutcast)',x,re.I): print('LINK '+name+' '+x)
+                          if len(x)<400 and re.search(r'(stream|icecast|\.mp3|\.aac|\.m3u8|audio|radio)',x,re.I) and not re.search(r'(\.js|\.css|wp-content|google|schema.org|facebook|instagram|radiostations.nl/)',x,re.I): print('LINK '+name+' '+x)
               except Exception as exc: print('SOURCE '+name+' '+str(exc)[:150])
           PY
       - name: Observe fixed candidate playback twice
