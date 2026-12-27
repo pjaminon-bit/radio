@@ -1,12 +1,7 @@
 'use strict';
 const {chromium}=require('@playwright/test');
 const {createHash}=require('node:crypto');
-const sources={
- de3kes:'https://cdn.instant.audio/images/logos/nederlandseradio-nl/3-kes.png',
- wieertfm:'https://radiostations.nl/img/2026/10/wieert-fm.png',
- schuimkoppen:'https://cdn.instant.audio/images/logos/nederlandseradio-nl/carnaval-radio-schuimkoppen.png',
- gaaas:'https://gaaas.nl/wp-content/uploads/2021/02/gaaas-logo-vastelaovend-schaduw-1-300x181.png'
-};
+const sources={};
 async function main(){
  const b=await chromium.launch();
  try{

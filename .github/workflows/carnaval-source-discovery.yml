@@ -18,30 +18,22 @@ jobs:
           node-version: '22'
       - run: npm install --no-package-lock --ignore-scripts --no-audit --no-fund
       - run: npx playwright install --with-deps chromium
-      - name: Check playlist and known public station sources
+      - name: Inspect exact station-player evidence and stream identity
         run: |
           python3 - <<'PY'
-          import urllib.request, re, html
-          sources={
-            'wieert':'https://weertfm.nl/wieertfm/',
-            'wieertdirectory':'https://radiostations.nl/wieert-fm/',
-            'gaaas':'https://radio.prosolit.nl/api/nowplaying/vastelaovend_-_carnaval',
-            'gaaasplaylist':'https://radio.prosolit.nl/public/vastelaovend_-_carnaval/playlist.pls',
-            'schuimdirectory':'https://api.instant.audio/data/streams/119/carnaval-radio-schuimkoppen',
-            'nonnevot':'https://radiononnevot.nl/radio',
-            'brunssum':'https://api.instant.audio/data/streams/119/carnaval',
-          }
-          for name,url in sources.items():
+          import urllib.request,re,html
+          for name,url,term in [
+             ('wieert','https://radiostations.nl/wieert-fm/','mediaserv33.live-streams.nl:8056/stream'),
+             ('wieertofficial','https://weertfm.nl/wieertfm/','data-'),
+             ('nonnevot','https://mytuner-radio.com/nl/radio/radio-nonnevot-524094/','nonnevot'),
+             ('schuim','https://radioschuimkoppen.nl/','digistreamer')
+          ]:
               try:
-                  req=urllib.request.Request(url,headers={'User-Agent':'Mozilla/5.0 (RadioDirect station verification)'})
-                  with urllib.request.urlopen(req,timeout=10) as response:
-                      data=html.unescape(response.read(2000000).decode('utf-8','replace')).replace('\\/','/').replace('\\u0026','&')
-                      print('SOURCE '+name+' '+response.url+' '+response.headers.get('Content-Type',''))
-                  if name in ('gaaas','gaaasplaylist','schuimdirectory','brunssum'):
-                      print('DATA '+name+' '+data[:3500].replace('\n',' '))
-                  else:
-                      for x in sorted(set(re.findall(r'https?://[^\s"\x27<>\\\x60]+',data))):
-                          if len(x)<400 and re.search(r'(stream|icecast|\.mp3|\.aac|\.m3u8|audio|radio)',x,re.I) and not re.search(r'(\.js|\.css|wp-content|google|schema.org|facebook|instagram|radiostations.nl/)',x,re.I): print('LINK '+name+' '+x)
+                  with urllib.request.urlopen(urllib.request.Request(url,headers={'User-Agent':'Mozilla/5.0'}),timeout=10) as r:
+                      s=html.unescape(r.read(3000000).decode('utf-8','replace')).replace('\\/','/')
+                  matches=list(re.finditer(re.escape(term),s,re.I))
+                  for m in matches[:10]:
+                      print('CONTEXT '+name+' '+re.sub(r'\s+',' ',s[max(0,m.start()-150):m.end()+180]))
               except Exception as exc: print('SOURCE '+name+' '+str(exc)[:150])
           PY
       - name: Observe fixed candidate playback twice
