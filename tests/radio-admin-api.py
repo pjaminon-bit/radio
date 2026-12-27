@@ -502,6 +502,16 @@ for path in ("/over", "/contact", "/help", "/privacy", "/rechten"):
     status, robots, html = public_response(path+"?radio-view=1", "radio.example.test")
     assert status == 200 and robots == "noindex, follow"
     assert '<link rel="canonical" href="'+origin+path+'">' in html
+# The editorial contact information uses only the explicitly published CMS
+# contact address; the about page preserves the configured brand.
+status, robots, html = public_response("/over", "radio.example.test")
+assert status == 200 and robots is None
+assert "Radio &amp; Muziek &lt;test&gt; is een onafhankelijk radio-overzicht" in html
+assert "geen omroep" in html and "eigen luisterlink" in html
+status, robots, html = public_response("/contact", "radio.example.test")
+assert status == 200 and robots is None
+assert 'href="mailto:privacy@example.test"' in html
+assert "redacties en omroepen" in html and "correctie" in html
 # Unlike disabled Christmas, Carnaval retains an indexable canonical page.
 status, robots, html = public_response("/carnavalsradio", "radio.example.test")
 assert status == 200 and robots is None
