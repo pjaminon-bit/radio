@@ -12,7 +12,7 @@ $seed = readCatalog();
 // Editorial defaults are shared by the public renderer and CMS audit, without
 // touching the persisted catalogue or replacing explicit custom fields.
 $map=array_column($seed['catalog']['stations'],null,'id');
-expect(count(SEO_EDITORIAL_REVIEW)===65,'All reviewed active stations');
+expect(count(SEO_EDITORIAL_REVIEW)===71,'All 71 reviewed active stations');
 $categories=seoPages($seed['catalog']);
 $brand=radioBrand($seed['catalog']);
 $stationPages=seoStationPages($categories,$brand);
@@ -27,8 +27,13 @@ foreach (SEO_EDITORIAL_REVIEW as $id=>$review) {
     }
     $empty=$station; $empty['seoText']='';
     expect(seoStationText($empty)==='','Explicit empty editorial preserved '.$id);
+    expect(seoReviewedStationSources($empty)===[],'No reviewed sources with empty editorial '.$id);
     $renamed=$station; $renamed['name']='Eigen zendernaam';
     expect(seoReviewedStationField($renamed,'seoDescription')===($station['seoDescription']??null),'Renamed station unchanged '.$id);
+    expect(seoReviewedStationSources($renamed)===[],'No reviewed sources for renamed station '.$id);
+    expect(seoReviewedStationSources($station)===($review['sources']??[]),'Reviewed sources match '.$id);
+    $customText=$station; $customText['seoText']='Eigen redactionele tekst';
+    expect(seoReviewedStationSources($customText)===[],'No reviewed sources for custom editorial '.$id);
     $page=$stationPages['/radio/'.$id];
     expect($page['title']===brandText($review['new']['seoTitle'],$brand),'Rendered reviewed title '.$id);
     expect($page['description']===brandText($review['new']['seoDescription'],$brand),'Rendered reviewed description '.$id);
@@ -38,7 +43,7 @@ foreach (SEO_EDITORIAL_REVIEW as $id=>$review) {
     expect(count($related)<=6 && !in_array($id,array_column($related,'id'),true),'Related links bounded '.$id);
     foreach ($related as $other) expect((bool)($other['christmas']??false)===(bool)($station['christmas']??false),'Seasonal link separation '.$id);
 }
-expect(count(array_unique($titles))===65 && count(array_unique($descriptions))===65,'Reviewed metadata unique');
+expect(count(array_unique($titles))===71 && count(array_unique($descriptions))===71,'Reviewed metadata unique for all 71 stations');
 expect(seoReviewedRelatedPriority($map['qmusic'],$map['qmusicnl'])>0,'Main Qmusic connects to new theme');
 expect(seoReviewedRelatedPriority($map['radio2limburg'],$map['radio2antwerpen'])>0,'Regional Radio2 connects to new edition');
 $custom=$map['qmusicnl'];$custom['name']='Eigen zender';
