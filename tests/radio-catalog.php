@@ -231,7 +231,7 @@ $promotionChanged=seoIndexObserve($promotionBaseline,$activePromotionHashes,seoI
 expect($promotionChanged['pending']===['/'],'Only changed homepage queued at hitlist promotion boundary');
 $promotionChanged['pending']=[];
 $withdrawn=seoIndexObserve($promotionChanged,$hiddenPromotionHashes,seoIndexSnapshotKey($hiddenPages,$brand,$localBuild),$start->getTimestamp()+1,true);
-expect(!isset($withdrawn['pages']['/radio/npo2'],$withdrawn['pages']['/top-2000']),'Withdrawn pages removed from observation');
+expect(!isset($withdrawn['pages']['/radio/npo2']) && !isset($withdrawn['pages']['/top-2000']),'Withdrawn pages removed from observation');
 expect(in_array('/radio/npo2',$withdrawn['pending'],true) && in_array('/top-2000',$withdrawn['pending'],true),'Station and dependent hitlist both queued on withdrawal');
 $withdrawnXml=seoSitemap($hiddenPages,$brand);
 expect(!str_contains($withdrawnXml,'/radio/npo2</loc>') && !str_contains($withdrawnXml,'/top-2000</loc>'),'Withdrawal removes both URLs from sitemap');
