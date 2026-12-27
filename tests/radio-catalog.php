@@ -79,6 +79,41 @@ $afterHashes=seoIndexPageHashes($changedPages,$brand,$template);
 expect($beforeHashes['/radio/538']!==$afterHashes['/radio/538'] && $beforeHashes['/radio/qmusic']===$afterHashes['/radio/qmusic'],'Page-specific SEO fingerprint');
 expect(seoIndexSnapshotKey($allPages,$brand,'build-aaaaaaaaaaaa')!==seoIndexSnapshotKey($changedPages,$brand,'build-aaaaaaaaaaaa'),'Content invalidates snapshot');
 expect(seoIndexSnapshotKey($allPages,$brand,'build-aaaaaaaaaaaa')!==seoIndexSnapshotKey($allPages,$brand,'build-bbbbbbbbbbbb'),'Release invalidates snapshot');
+
+// Exercise the actual sitemap reader and its production-origin guard without
+// starting the network observer. The file is derived state in this fresh,
+// disposable container, never a production data volume.
+$statePath=DATA_DIR.'/'.SEO_INDEX_STATE;
+expect(!file_exists($statePath) && !is_link($statePath),'Fresh isolated SEO state');
+$localBuild=seoIndexLocalBuild();
+expect($localBuild!==null,'Container build fingerprint available');
+$stateNow=time();
+$stateSnapshot=seoIndexSnapshotKey($allPages,$publicBrand,$localBuild);
+$sidecar=seoIndexObserve(null,$beforeHashes,$stateSnapshot,$stateNow,false);
+$knownDay=gmdate('Y-m-d',$stateNow);
+$sidecar['pages']['/radio/538']['lastmod']=$knownDay;
+try {
+    putenv('RADIO_SEO_TRACKING_ENABLED=1');
+    expect(seoIndexSitemapDates($allPages,$publicBrand,true)===[],'Missing state falls back safely');
+    seoIndexWriteState($statePath,$sidecar);
+    expect(seoIndexSitemapDates($allPages,$publicBrand,true)===['/radio/538'=>$knownDay],'Matching observed sitemap date');
+    $verifiedXml=seoSitemap($allPages,$publicBrand,seoIndexSitemapDates($allPages,$publicBrand,true));
+    expect(substr_count($verifiedXml,'<lastmod>')===1 && str_contains($verifiedXml,'/radio/538</loc><lastmod>'.$knownDay.'</lastmod>'),'Only verified date reaches XML');
+    expect(seoIndexSitemapDates($allPages,$publicBrand,false)===[],'Noncanonical host cannot use observation dates');
+    expect(seoIndexSitemapDates($allPages,$brand,true)===[],'Other origin cannot use production observation dates');
+    expect(seoIndexSitemapDates($changedPages,$publicBrand,true)===[],'Changed publication cannot reuse stale sitemap dates');
+    putenv('RADIO_SEO_TRACKING_ENABLED=0');
+    expect(seoIndexSitemapDates($allPages,$publicBrand,true)===[],'Disabled tracking suppresses stored dates');
+    putenv('RADIO_SEO_TRACKING_ENABLED=1');
+    $sidecar['snapshot']=seoIndexSnapshotKey($allPages,$publicBrand,$localBuild==='build-aaaaaaaaaaaa'?'build-bbbbbbbbbbbb':'build-aaaaaaaaaaaa');
+    seoIndexWriteState($statePath,$sidecar);
+    expect(seoIndexSitemapDates($allPages,$publicBrand,true)===[],'Different deployment cannot reuse stale sitemap dates');
+    file_put_contents($statePath,'invalid JSON');
+    expect(seoIndexSitemapDates($allPages,$publicBrand,true)===[],'Corrupt sidecar keeps sitemap usable');
+} finally {
+    if (is_file($statePath)) unlink($statePath);
+    putenv($trackingEnv===false?'RADIO_SEO_TRACKING_ENABLED':'RADIO_SEO_TRACKING_ENABLED='.$trackingEnv);
+}
 $titles=[]; $descriptions=[];
 foreach (SEO_EDITORIAL_REVIEW as $id=>$review) {
     $station=$map[$id];
@@ -177,6 +212,29 @@ foreach ($hiddenHitlist['stations'] as &$item) if($item['id']==='npo2') $item['h
 unset($item);
 $hiddenPages=seoPages($hiddenHitlist,$start);
 expect(!isset($hiddenPages['/top-2000'])&&!in_array('/top-2000',array_column(seoHitlistLinks($hiddenPages,'/'),'href'),true),'Hidden station cannot be promoted');
+
+// Use actual rendered page fingerprints across a deterministic Amsterdam
+// promotion boundary, then hide the only station belonging to the hitlist.
+$beforePromotion=seoPages($validatedHitlist,$before);
+$beforePromotion+=seoStationPages($beforePromotion,$brand);
+$activePromotion=seoPages($validatedHitlist,$start);
+$activePromotion+=seoStationPages($activePromotion,$brand);
+$hiddenPages+=seoStationPages($hiddenPages,$brand);
+$beforePromotionHashes=seoIndexPageHashes($beforePromotion,$brand,$template);
+$activePromotionHashes=seoIndexPageHashes($activePromotion,$brand,$template);
+$hiddenPromotionHashes=seoIndexPageHashes($hiddenPages,$brand,$template);
+expect(array_keys($beforePromotionHashes)===array_keys($activePromotionHashes),'Banner activation preserves canonical URL set');
+expect($beforePromotionHashes['/']!==$activePromotionHashes['/'],'Banner change invalidates homepage fingerprint');
+expect($beforePromotionHashes['/top-2000']===$activePromotionHashes['/top-2000'],'Banner schedule does not alter evergreen hitlist content');
+$promotionBaseline=seoIndexObserve(null,$beforePromotionHashes,seoIndexSnapshotKey($beforePromotion,$brand,$localBuild),$before->getTimestamp(),true);
+$promotionChanged=seoIndexObserve($promotionBaseline,$activePromotionHashes,seoIndexSnapshotKey($activePromotion,$brand,$localBuild),$start->getTimestamp(),true);
+expect($promotionChanged['pending']===['/'],'Only changed homepage queued at hitlist promotion boundary');
+$promotionChanged['pending']=[];
+$withdrawn=seoIndexObserve($promotionChanged,$hiddenPromotionHashes,seoIndexSnapshotKey($hiddenPages,$brand,$localBuild),$start->getTimestamp()+1,true);
+expect(!isset($withdrawn['pages']['/radio/npo2'],$withdrawn['pages']['/top-2000']),'Withdrawn pages removed from observation');
+expect(in_array('/radio/npo2',$withdrawn['pending'],true) && in_array('/top-2000',$withdrawn['pending'],true),'Station and dependent hitlist both queued on withdrawal');
+$withdrawnXml=seoSitemap($hiddenPages,$brand);
+expect(!str_contains($withdrawnXml,'/radio/npo2</loc>') && !str_contains($withdrawnXml,'/top-2000</loc>'),'Withdrawal removes both URLs from sitemap');
 
 
 $config = validateCatalog($seed['catalog']);
