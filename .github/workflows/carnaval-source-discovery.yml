@@ -1,0 +1,41 @@
+name: Carnaval source discovery (read-only)
+on:
+  pull_request:
+    branches: [main]
+    paths: ['.github/workflows/carnaval-source-discovery.yml']
+permissions: {}
+jobs:
+  discover:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Inspect fixed broadcaster and directory pages
+        run: |
+          python3 - <<'PY'
+          import urllib.request, re, html, concurrent.futures
+          pages={
+            'carnavalradio':'https://www.carnaval.radio/',
+            'l11official':'https://www.l1.nl/radio/l11-alaaf-radio/live',
+            'l11directory':'https://radioko.com/nl/l11-alaaf/',
+            'vastelaovend':'https://radiovastelaovend.nl/',
+            'moesland':'https://deoptocht.nl/carnavalsradio/',
+            'gaaas':'https://gaaas.nl/',
+            'victoria':'https://www.radiovictoria.be/',
+            'oilsjt':'https://www.oilsjtmjoezik.be/luister',
+            'enkaavee':'https://www.enkaavee.be/',
+            'lrl':'https://lrl.radio/alaaf/',
+          }
+          def inspect(item):
+              name,url=item
+              try:
+                  req=urllib.request.Request(url,headers={'User-Agent':'Mozilla/5.0 (compatible; RadioDirect source verification)'})
+                  with urllib.request.urlopen(req,timeout=15) as response:
+                      data=html.unescape(response.read(4000000).decode('utf-8','replace')).replace('\\/','/').replace('\\u0026','&')
+                  links=set(re.findall(r'https?://[^\s"\x27<>\\\x60]+',data))
+                  relevant=sorted(x for x in links if len(x)<400 and re.search(r'(stream|icecast|shoutcast|\.mp3|\.aac|\.m3u8|cloudfront|logo|\.pls|listen|radio\.co)',x,re.I) and not re.search(r'(google|schema\.org|facebook|youtube|instagram|analytics|gravatar|apple\.com|play\.google|\.css|\.woff)',x,re.I))
+                  return 'SOURCE '+name+' '+str(len(data))+'\n'+'\n'.join('LINK '+name+' '+x for x in relevant[:55])
+              except Exception as exc:
+                  return 'SOURCE '+name+' '+str(type(exc).__name__)+' '+str(exc)[:150]
+          with concurrent.futures.ThreadPoolExecutor(max_workers=5) as pool:
+              for result in pool.map(inspect,pages.items()): print(result)
+          PY
