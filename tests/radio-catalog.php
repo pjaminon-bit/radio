@@ -39,6 +39,35 @@ expect(!seoIndexStateValid($bad,$secondTime),'Private route cannot be queued');
 $payload=seoIndexPayload($changed['pending'],'test-public-key');
 expect($payload['host']==='radiodirect.nl' && $payload['keyLocation']==='https://radiodirect.nl/indexnow-key.txt' && $payload['urlList']===array_map(fn($p)=>'https://radiodirect.nl'.$p,$changed['pending']),'Only canonical public URL payload, including removed URLs');
 expect(!seoIndexKeyValid('bad') && !seoIndexKeyValid('bad/key') && seoIndexKeyValid('test-public-key'),'IndexNow key validation');
+$trackingEnv=getenv('RADIO_SEO_TRACKING_ENABLED');
+putenv('RADIO_SEO_TRACKING_ENABLED=1');
+$publicBrand=array_replace($brand,['publicOrigin'=>'https://radiodirect.nl','indexable'=>true]);
+expect(seoIndexVerificationKey($publicBrand,'radiodirect.nl','GET','test-public-key')==='test-public-key','Canonical public verification key');
+expect(seoIndexVerificationKey($publicBrand,'radiodirect.nl','HEAD','test-public-key')==='test-public-key','HEAD verification allowed');
+foreach (['radio.holox.nl','www.radiodirect.nl','attacker.example'] as $host)
+    expect(seoIndexVerificationKey($publicBrand,$host,'GET','test-public-key')===null,'Verification denied on '.$host);
+expect(seoIndexVerificationKey($publicBrand,'radiodirect.nl','POST','test-public-key')===null,'Verification accepts only GET/HEAD');
+expect(seoIndexVerificationKey(array_replace($publicBrand,['indexable'=>false]),'radiodirect.nl','GET','test-public-key')===null,'Prelaunch key denied');
+expect(seoIndexVerificationKey(array_replace($publicBrand,['publicOrigin'=>'https://radio.example.test']),'radio.example.test','GET','test-public-key')===null,'Nonproduction key denied');
+putenv('RADIO_SEO_TRACKING_ENABLED=0');
+expect(seoIndexVerificationKey($publicBrand,'radiodirect.nl','GET','test-public-key')===null,'Opt-in required');
+putenv($trackingEnv===false?'RADIO_SEO_TRACKING_ENABLED':'RADIO_SEO_TRACKING_ENABLED='.$trackingEnv);
+$trackingOnly=seoIndexObserve($baseline,['/'=>$hashB],$hashC,$secondTime,false);
+expect($trackingOnly['pending']===[] && $trackingOnly['pages']['/']['lastmod']==='2026-12-27','Tracking without network submission');
+$removedCategory=seoIndexObserve(null,['/'=>$hashA,'/old-category'=>$hashB],$hashA,$firstTime,true);
+$removedCategory=seoIndexObserve($removedCategory,['/'=>$hashA],$hashA,$secondTime,true);
+expect($removedCategory['pending']===['/old-category'],'Former category URL remains eligible for deletion notification');
+$stateFile=tempnam(sys_get_temp_dir(),'radio-seo-test-');
+expect($stateFile!==false,'Temporary SEO state file');
+try {
+    seoIndexWriteState($stateFile,$changed);
+    expect(seoIndexReadState($stateFile,$secondTime)===$changed,'Atomic SEO state roundtrip');
+    file_put_contents($stateFile,'invalid JSON');
+    try {
+        seoIndexReadState($stateFile,$secondTime);
+        throw new RuntimeException('Corrupt state accepted');
+    } catch (JsonException $expected) {}
+} finally { unlink($stateFile); }
 $xml=seoSitemap($stationPages,$brand,['/radio/538'=>'2026-12-27','/radio/qmusic'=>'invalid<date>']);
 expect(str_contains($xml,'/radio/538</loc><lastmod>2026-12-27</lastmod>') && !str_contains($xml,'invalid<date>') && substr_count($xml,'<lastmod>')===1,'Sitemap includes only known valid dates');
 $allPages=$categories+$stationPages;
