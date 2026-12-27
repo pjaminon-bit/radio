@@ -404,6 +404,31 @@ test('Category history retains its URL and directory after switching stations', 
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href',canonical);
 });
 
+
+test('Evergreen Top 2000 page and listening CTA preserve playback while browsing',async({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  await seed(page,{'radio-station-id':'npo1'});
+  await page.locator('#playButton').click();
+  await playing(page);
+  await page.evaluate(()=>window.__hitlistAudio=document.getElementById('audio'));
+  const rootBanner=page.locator('#radioHitlistBanner a[href="/top-2000"]');
+  if(await rootBanner.isVisible()) await rootBanner.click();
+  else await page.locator('.radio-seo nav[aria-label="Radio ontdekken"] a[href="/top-2000"]').click();
+  await expect(page).toHaveURL(new URL('/top-2000',ROOT).href);
+  await expect(page.locator('#radioSeoHeading')).toHaveText('Top 2000 luisteren');
+  const action=page.locator('#radioHitlistBanner a[href="/radio/npo2"]');
+  await expect(action).toBeVisible();
+  await expect(action).toBeFocused();
+  await expect(title(page)).toHaveText('NPO Radio 1');
+  await playing(page);
+  expect(await page.evaluate(()=>window.__hitlistAudio===document.getElementById('audio'))).toBe(true);
+  await action.click();
+  await expect(page).toHaveURL(new URL('/radio/npo2',ROOT).href);
+  await expect(title(page)).toHaveText('NPO Radio 2');
+  await expect(page.locator('#radioHitlistBanner')).toBeHidden();
+  expect(await page.evaluate(()=>window.__hitlistAudio===document.getElementById('audio'))).toBe(true);
+});
+
 test('Mobile genre links reveal the selected station list without interrupting playback', async ({page}) => {
   await page.setViewportSize({width:390,height:844});
   await seed(page, {'radio-station-id':'npo1'});

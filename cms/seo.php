@@ -16,6 +16,190 @@ const SEO_PAGES = [
         'heading'=>'Online radio luisteren',
         'text'=>'Met {brand} luister je online naar live radio uit Nederland en België. Kies een station in het zenderoverzicht en druk op afspelen. Zoek op zendernaam, bewaar favorieten en stel je eigen zendervolgorde in wanneer deze optie beschikbaar is. Naast landelijke stations vind je regionale radio en themakanalen met verschillende muziekstijlen. Voor zenders die deze informatie aanbieden zie je ook het actuele nummer, de artiest en het programma. Internetradio werkt rechtstreeks in je browser; een FM-ontvanger is niet nodig. Als je een zender kiest, krijgt die een eigen luisteradres dat je kunt bewaren of delen. Een zender wisselen herlaadt de speler niet.'
     ],
+    '/top-2000'=>[
+        'group'=>'','label'=>'Top 2000','hitlist'=>['npo2'=>'NPO Radio 2'],
+        'source'=>'https://www.nporadio2.nl/top2000',
+        'title'=>'Top 2000 luisteren | {brand}',
+        'description'=>'Luister naar Top 2000 via NPO Radio 2. Volg de live-uitzending wanneer de hitlijst op de radio is en luister daarbuiten naar de gewone programmering.',
+        'heading'=>'Top 2000 luisteren',
+        'text'=>'De Top 2000 is de jaarlijkse muzieklijst van NPO Radio 2, samengesteld uit stemmen van luisteraars. De aftelling brengt pop, rock en andere muziek uit verschillende decennia samen. De editie van 2026 loopt van 25 tot en met 31 december; de omroep verzorgt de doorlopende uitzending vanuit het Top 2000 Café. Op {brand} kies je de livestream van NPO Radio 2. Buiten de uitzendperiode hoor je de gewone programmering; eerdere edities zijn hier niet op aanvraag beschikbaar.'
+    ],
+    '/kink-1500'=>[
+        'group'=>'','label'=>'KINK 1500','hitlist'=>['kink'=>'KINK'],
+        'source'=>'https://kink.nl/muziek',
+        'title'=>'KINK 1500 luisteren | {brand}',
+        'description'=>'Luister naar KINK 1500 via KINK. Volg de live-uitzending wanneer de hitlijst op de radio is en luister daarbuiten naar de gewone programmering.',
+        'heading'=>'KINK 1500 luisteren',
+        'text'=>'De KINK 1500 is een door luisteraars gekozen lijst van alternatieve muziek. Rock, indie en gitaren uit meerdere decennia komen samen in de aftelling. KINK bepaalt de uitzenddagen en de uiteindelijke volgorde. Op {brand} kies je de livestream van KINK. Buiten de uitzendperiode hoor je de gewone programmering; eerdere edities zijn hier niet op aanvraag beschikbaar.'
+    ],
+    '/kink-album-top-1000'=>[
+        'group'=>'','label'=>'KINK Album Top 1000','hitlist'=>['kink'=>'KINK'],
+        'source'=>'https://kink.nl/muziek',
+        'title'=>'KINK Album Top 1000 luisteren | {brand}',
+        'description'=>'Luister naar KINK Album Top 1000 via KINK. Volg de live-uitzending wanneer de hitlijst op de radio is en luister daarbuiten naar de gewone programmering.',
+        'heading'=>'KINK Album Top 1000 luisteren',
+        'text'=>'Bij de Album Top 1000 van KINK staat het album centraal in plaats van alleen de losse hit. De lijst is onderdeel van de muzikale jaarlijsten van KINK en richt zich op albums uit de alternatieve muziek. Op {brand} kies je de livestream van KINK. Buiten de uitzendperiode hoor je de gewone programmering; eerdere edities zijn hier niet op aanvraag beschikbaar.'
+    ],
+    '/veronica-top-3000'=>[
+        'group'=>'','label'=>'Veronica Top 3000','hitlist'=>['veronica'=>'Radio Veronica'],
+        'source'=>'https://www.radioveronica.nl/artikelen/bekijk-hier-de-hele-top-3000',
+        'title'=>'Veronica Top 3000 luisteren | {brand}',
+        'description'=>'Luister naar Veronica Top 3000 via Radio Veronica. Volg de live-uitzending wanneer de hitlijst op de radio is en luister daarbuiten naar de gewone programmering.',
+        'heading'=>'Veronica Top 3000 luisteren',
+        'text'=>'Radio Veronica bracht de Top 3000 in 2025 als opvolger van de Top 1000 Allertijden. De lijst draait om favoriete nummers en muzikale herinneringen uit verschillende perioden. De omroep maakt per editie bekend wanneer de aftelling te horen is. Op {brand} kies je de livestream van Radio Veronica. Buiten de uitzendperiode hoor je de gewone programmering; eerdere edities zijn hier niet op aanvraag beschikbaar.'
+    ],
+    '/veronica-top-v-1000'=>[
+        'group'=>'','label'=>'Veronica Top V-1000','hitlist'=>['veronica'=>'Radio Veronica'],
+        'source'=>'https://www.radioveronica.nl/artikelen/dit-is-de-top-v-1000',
+        'title'=>'Veronica Top V-1000 luisteren | {brand}',
+        'description'=>'Luister naar Veronica Top V-1000 via Radio Veronica. Volg de live-uitzending wanneer de hitlijst op de radio is en luister daarbuiten naar de gewone programmering.',
+        'heading'=>'Veronica Top V-1000 luisteren',
+        'text'=>'De Top V-1000 is een andere lijst dan de Top 3000 van Radio Veronica. De eindejaarslijst zet herkenbare nummers in de schijnwerpers die een andere bekende muzieklijst niet haalden. Bekijk de eigen programmering van Veronica voor de actuele editie. Op {brand} kies je de livestream van Radio Veronica. Buiten de uitzendperiode hoor je de gewone programmering; eerdere edities zijn hier niet op aanvraag beschikbaar.'
+    ],
+    '/veronica-top-1000-80s'=>[
+        'group'=>'','label'=>'Veronica Top 1000 van de 80s','hitlist'=>['veronica'=>'Radio Veronica'],
+        'source'=>'https://www.radioveronica.nl/ontdek?category=Lijsten',
+        'title'=>'Veronica Top 1000 van de 80s luisteren | {brand}',
+        'description'=>'Luister naar Veronica Top 1000 van de 80s via Radio Veronica. Volg de live-uitzending wanneer de hitlijst op de radio is en luister daarbuiten naar de gewone programmering.',
+        'heading'=>'Veronica Top 1000 van de 80s luisteren',
+        'text'=>'Deze decenniumlijst van Veronica brengt muziek uit de jaren tachtig samen. Het gaat om de speciale aftelling op de hoofdzender, niet om de afzonderlijke dagelijkse 80s-themastream. Op {brand} kies je de livestream van Radio Veronica. Buiten de uitzendperiode hoor je de gewone programmering; eerdere edities zijn hier niet op aanvraag beschikbaar.'
+    ],
+    '/veronica-top-1000-90s'=>[
+        'group'=>'','label'=>'Veronica Top 1000 van de 90s','hitlist'=>['veronica'=>'Radio Veronica'],
+        'source'=>'https://www.radioveronica.nl/ontdek?category=Lijsten',
+        'title'=>'Veronica Top 1000 van de 90s luisteren | {brand}',
+        'description'=>'Luister naar Veronica Top 1000 van de 90s via Radio Veronica. Volg de live-uitzending wanneer de hitlijst op de radio is en luister daarbuiten naar de gewone programmering.',
+        'heading'=>'Veronica Top 1000 van de 90s luisteren',
+        'text'=>'De Top 1000 van de 90s is de Radio Veronica-aftelling met muziek uit de jaren negentig. Gitaarmuziek, pop en andere herkenbare hits uit dat decennium komen tijdens de lijst voorbij. Op {brand} kies je de livestream van Radio Veronica. Buiten de uitzendperiode hoor je de gewone programmering; eerdere edities zijn hier niet op aanvraag beschikbaar.'
+    ],
+    '/radio-10-top-4000'=>[
+        'group'=>'','label'=>'Radio 10 Top 4000','hitlist'=>['radio10'=>'Radio 10'],
+        'source'=>'https://www.radio10.nl/hitlijsten/top-4000',
+        'title'=>'Radio 10 Top 4000 luisteren | {brand}',
+        'description'=>'Luister naar Radio 10 Top 4000 via Radio 10. Volg de live-uitzending wanneer de hitlijst op de radio is en luister daarbuiten naar de gewone programmering.',
+        'heading'=>'Radio 10 Top 4000 luisteren',
+        'text'=>'De Top 4000 van Radio 10 bestaat sinds 2005 en brengt duizenden nummers uit uiteenlopende muziekperiodes samen. De jaarlijkse aftelling vindt doorgaans tegen het einde van het jaar plaats. De speciale editie van 2026 liep van 27 november tot en met 24 december. Op {brand} kies je de livestream van Radio 10. Buiten de uitzendperiode hoor je de gewone programmering; eerdere edities zijn hier niet op aanvraag beschikbaar.'
+    ],
+    '/538-party-top-1000'=>[
+        'group'=>'','label'=>'538 Party Top 1000','hitlist'=>['538'=>'Radio 538'],
+        'source'=>'https://www.538.nl/muziek/hitlijsten/artikelen/luister-naar-de-party-top-1000-op-radio-538',
+        'title'=>'538 Party Top 1000 luisteren | {brand}',
+        'description'=>'Luister naar 538 Party Top 1000 via Radio 538. Volg de live-uitzending wanneer de hitlijst op de radio is en luister daarbuiten naar de gewone programmering.',
+        'heading'=>'538 Party Top 1000 luisteren',
+        'text'=>'De Party Top 1000 van Radio 538 is een feestelijke aftelling richting de jaarwisseling. In 2026 programmeert de zender de lijst van 27 tot en met 31 december. De omroep bepaalt op welke uren de nummers worden uitgezonden. Op {brand} kies je de livestream van Radio 538. Buiten de uitzendperiode hoor je de gewone programmering; eerdere edities zijn hier niet op aanvraag beschikbaar.'
+    ],
+    '/538-00s-top-1000'=>[
+        'group'=>'','label'=>'538 00s Top 1000','hitlist'=>['538'=>'Radio 538'],
+        'source'=>'https://www.538.nl/muziek/hitlijsten/artikelen/00s-top-1000-op-radio-538-2026',
+        'title'=>'538 00s Top 1000 luisteren | {brand}',
+        'description'=>'Luister naar 538 00s Top 1000 via Radio 538. Volg de live-uitzending wanneer de hitlijst op de radio is en luister daarbuiten naar de gewone programmering.',
+        'heading'=>'538 00s Top 1000 luisteren',
+        'text'=>'In de 00s Top 1000 zet Radio 538 de hits uit 2000 tot en met 2009 bij elkaar. De lijst is een speciale programmering naast de reguliere hits en is geen continu beschikbaar on-demand archief. Op {brand} kies je de livestream van Radio 538. Buiten de uitzendperiode hoor je de gewone programmering; eerdere edities zijn hier niet op aanvraag beschikbaar.'
+    ],
+    '/q-top-1500'=>[
+        'group'=>'','label'=>'Q-top 1500','hitlist'=>['qmusic'=>'Qmusic'],
+        'source'=>'https://qmusic.nl/q-top-1500',
+        'title'=>'Q-top 1500 luisteren | {brand}',
+        'description'=>'Luister naar Q-top 1500 via Qmusic Nederland. Volg de live-uitzending wanneer de hitlijst op de radio is en luister daarbuiten naar de gewone programmering.',
+        'heading'=>'Q-top 1500 luisteren',
+        'text'=>'De Q-top 1500 van de Nederlandse Qmusic draait om nummers waaraan luisteraars persoonlijke herinneringen verbinden. De editie van 2026 werd in november uitgezonden. Verwar deze lijst niet met de Belgische Q-Top 1000. Op {brand} kies je de livestream van Qmusic Nederland. Buiten de uitzendperiode hoor je de gewone programmering; eerdere edities zijn hier niet op aanvraag beschikbaar.'
+    ],
+    '/foute-1500'=>[
+        'group'=>'','label'=>'Qmusic Foute 1500','hitlist'=>['qmusic'=>'Qmusic'],
+        'source'=>'https://qmusic.nl/foute-1500-2026',
+        'title'=>'Qmusic Foute 1500 luisteren | {brand}',
+        'description'=>'Luister naar Qmusic Foute 1500 via Qmusic Nederland. Volg de live-uitzending wanneer de hitlijst op de radio is en luister daarbuiten naar de gewone programmering.',
+        'heading'=>'Qmusic Foute 1500 luisteren',
+        'text'=>'De Foute 1500 is onderdeel van de foute muziekprogrammering van Qmusic. Het gaat om herkenbare meezingers en feestelijke hits, met een speciale lijst die de zender rond de Foute Maand bekendmaakt. Op {brand} kies je de livestream van Qmusic Nederland. Buiten de uitzendperiode hoor je de gewone programmering; eerdere edities zijn hier niet op aanvraag beschikbaar.'
+    ],
+    '/evergreen-top-1000'=>[
+        'group'=>'','label'=>'Evergreen Top 1000','hitlist'=>['npo5'=>'NPO Radio 5'],
+        'source'=>'https://www.nporadio5.nl/evergreen-top1000',
+        'title'=>'Evergreen Top 1000 luisteren | {brand}',
+        'description'=>'Luister naar Evergreen Top 1000 via NPO Radio 5. Volg de live-uitzending wanneer de hitlijst op de radio is en luister daarbuiten naar de gewone programmering.',
+        'heading'=>'Evergreen Top 1000 luisteren',
+        'text'=>'De Evergreen Top 1000 van NPO Radio 5 brengt geliefde nummers uit het brede evergreenrepertoire bij elkaar. De luisteraars stemmen op hun favorieten. De aftelling van 2026 was in november op NPO Radio 5 te horen. Op {brand} kies je de livestream van NPO Radio 5. Buiten de uitzendperiode hoor je de gewone programmering; eerdere edities zijn hier niet op aanvraag beschikbaar.'
+    ],
+    '/sky-radio-christmas-top-50'=>[
+        'group'=>'','label'=>'Sky Radio Christmas Top 50','hitlist'=>['skyradio'=>'Sky Radio'],
+        'source'=>'https://www.skyradio.nl/hitlijsten/christmas-top-50',
+        'title'=>'Sky Radio Christmas Top 50 luisteren | {brand}',
+        'description'=>'Luister naar Sky Radio Christmas Top 50 via Sky Radio. Volg de live-uitzending wanneer de hitlijst op de radio is en luister daarbuiten naar de gewone programmering.',
+        'heading'=>'Sky Radio Christmas Top 50 luisteren',
+        'text'=>'De Christmas Top 50 van Sky Radio telt favoriete kerstliedjes af, van bekende klassiekers tot recentere kersthits. Sky Radio programmeert deze lijst op specifieke dagen en uren tijdens de kerstperiode. Op {brand} kies je de livestream van Sky Radio. Buiten de uitzendperiode hoor je de gewone programmering; eerdere edities zijn hier niet op aanvraag beschikbaar.'
+    ],
+    '/sky-radio-valentine-top-101'=>[
+        'group'=>'','label'=>'Sky Radio Valentine Top 101','hitlist'=>['skyradio'=>'Sky Radio'],
+        'source'=>'https://www.skyradio.nl/over-sky-radio',
+        'title'=>'Sky Radio Valentine Top 101 luisteren | {brand}',
+        'description'=>'Luister naar Sky Radio Valentine Top 101 via Sky Radio. Volg de live-uitzending wanneer de hitlijst op de radio is en luister daarbuiten naar de gewone programmering.',
+        'heading'=>'Sky Radio Valentine Top 101 luisteren',
+        'text'=>'De Valentine Top 101 van Sky Radio is een lijst rond Valentijnsdag met romantische muziek en lovesongs. De datum en het aantal uitzendingen worden door de zender vastgesteld. Op {brand} kies je de livestream van Sky Radio. Buiten de uitzendperiode hoor je de gewone programmering; eerdere edities zijn hier niet op aanvraag beschikbaar.'
+    ],
+    '/joe-top-2000'=>[
+        'group'=>'','label'=>'JOE Top 2000 België','hitlist'=>['joebe'=>'JOE België'],
+        'source'=>'https://joe.be/top-2000',
+        'title'=>'JOE Top 2000 België luisteren | {brand}',
+        'description'=>'Luister naar JOE Top 2000 België via JOE België. Volg de live-uitzending wanneer de hitlijst op de radio is en luister daarbuiten naar de gewone programmering.',
+        'heading'=>'JOE Top 2000 België luisteren',
+        'text'=>'JOE heeft in Vlaanderen een eigen Top 2000 met de favoriete platen van zijn luisteraars. Dit is niet de Top 2000 van NPO Radio 2 in Nederland. Tijdens de officiële uitzending volg je de aftelling via de Belgische JOE-hoofdzender. Op {brand} kies je de livestream van JOE België. Buiten de uitzendperiode hoor je de gewone programmering; eerdere edities zijn hier niet op aanvraag beschikbaar.'
+    ],
+    '/qmusic-belgie-top-1000'=>[
+        'group'=>'','label'=>'Qmusic België Q-Top 1000','hitlist'=>['qmusicbe'=>'Qmusic België'],
+        'source'=>'https://qmusic.be/volg-hier-de-q-top-1000',
+        'title'=>'Qmusic België Q-Top 1000 luisteren | {brand}',
+        'description'=>'Luister naar Qmusic België Q-Top 1000 via Qmusic België. Volg de live-uitzending wanneer de hitlijst op de radio is en luister daarbuiten naar de gewone programmering.',
+        'heading'=>'Qmusic België Q-Top 1000 luisteren',
+        'text'=>'De Vlaamse Q-Top 1000 verzamelt de favoriete hits aller tijden van de Belgische Qmusic-luisteraars. De lijst is apart van de Q-top 1500 van Qmusic Nederland. Bekijk de Belgische zender voor de uren waarop de aftelling wordt uitgezonden. Op {brand} kies je de livestream van Qmusic België. Buiten de uitzendperiode hoor je de gewone programmering; eerdere edities zijn hier niet op aanvraag beschikbaar.'
+    ],
+    '/radio2-belgie-top-2000'=>[
+        'group'=>'','label'=>'Radio2 Top 2000 België','hitlist'=>['radio2limburg'=>'Radio 2 Limburg'],
+        'source'=>'https://communicatie.vrt.be/vrt-houdt-je-warm-tijdens-het-eindejaar',
+        'title'=>'Radio2 Top 2000 België luisteren | {brand}',
+        'description'=>'Luister naar Radio2 Top 2000 België via VRT Radio2. Volg de live-uitzending wanneer de hitlijst op de radio is en luister daarbuiten naar de gewone programmering.',
+        'heading'=>'Radio2 Top 2000 België luisteren',
+        'text'=>'Radio2 van de VRT verzorgt een eigen Vlaamse Top 2000 rond de jaarwisseling. Deze pagina verwijst naar de Belgische Radio2-uitzending voor Limburg. De lijst en presentatie staan los van de Nederlandse NPO Radio 2 Top 2000. Op {brand} kies je de livestream van VRT Radio2. Buiten de uitzendperiode hoor je de gewone programmering; eerdere edities zijn hier niet op aanvraag beschikbaar.'
+    ],
+    '/de-tijdloze-100'=>[
+        'group'=>'','label'=>'De Tijdloze 100','hitlist'=>['tijdloze'=>'De Tijdloze'],
+        'source'=>'https://communicatie.vrt.be/vrt-houdt-je-warm-tijdens-het-eindejaar',
+        'title'=>'De Tijdloze 100 luisteren | {brand}',
+        'description'=>'Luister naar De Tijdloze 100 via Studio Brussel en De Tijdloze. Volg de live-uitzending wanneer de hitlijst op de radio is en luister daarbuiten naar de gewone programmering.',
+        'heading'=>'De Tijdloze 100 luisteren',
+        'text'=>'De Tijdloze 100 brengt de favoriete tijdloze nummers van Studio Brussel-luisteraars samen. De jaarlijkse finale wordt op oudejaarsdag uitgezonden. De Tijdloze Countdown in de voorafgaande dagen is een afzonderlijk onderdeel van de programmering. Op {brand} kies je de livestream van Studio Brussel en De Tijdloze. Buiten de uitzendperiode hoor je de gewone programmering; eerdere edities zijn hier niet op aanvraag beschikbaar.'
+    ],
+    '/nederlandstalige-top-1000'=>[
+        'group'=>'','label'=>'Nederlandstalige Top 1000','hitlist'=>['sterrennl'=>'NPO Sterren NL'],
+        'source'=>'https://www.nporadio5.nl/sterrennl/programmas/nederlandstalige-top-1000',
+        'title'=>'Nederlandstalige Top 1000 luisteren | {brand}',
+        'description'=>'Luister naar Nederlandstalige Top 1000 via NPO Sterren NL. Volg de live-uitzending wanneer de hitlijst op de radio is en luister daarbuiten naar de gewone programmering.',
+        'heading'=>'Nederlandstalige Top 1000 luisteren',
+        'text'=>'NPO Sterren NL telt duizend Nederlandstalige nummers af in de Nederlandstalige Top 1000. De lijst biedt muziek van eigen bodem uit verschillende perioden. De omroep kan de aftelling op specifieke dagen ook opnieuw uitzenden. Op {brand} kies je de livestream van NPO Sterren NL. Buiten de uitzendperiode hoor je de gewone programmering; eerdere edities zijn hier niet op aanvraag beschikbaar.'
+    ],
+    '/willy-new-wave-100'=>[
+        'group'=>'','label'=>'Willy New Wave 100','hitlist'=>['willy'=>'Willy'],
+        'source'=>'https://www.willy.radio/programmas/new-wave-100',
+        'title'=>'Willy New Wave 100 luisteren | {brand}',
+        'description'=>'Luister naar Willy New Wave 100 via Willy. Volg de live-uitzending wanneer de hitlijst op de radio is en luister daarbuiten naar de gewone programmering.',
+        'heading'=>'Willy New Wave 100 luisteren',
+        'text'=>'De New Wave 100 van de Vlaamse zender Willy is een thematische lijst rond new wave. Het is een speciale muzieklijst binnen het aanbod van Willy, los van de reguliere dagelijkse rockprogrammering. Op {brand} kies je de livestream van Willy. Buiten de uitzendperiode hoor je de gewone programmering; eerdere edities zijn hier niet op aanvraag beschikbaar.'
+    ],
+    '/nostalgie-top-3000'=>[
+        'group'=>'','label'=>'Nostalgie Top 3000','hitlist'=>['playnostalgie'=>'Play Nostalgie'],
+        'source'=>'https://nl.nostalgie.be/top-lijsten',
+        'title'=>'Nostalgie Top 3000 luisteren | {brand}',
+        'description'=>'Luister naar Nostalgie Top 3000 via Play Nostalgie. Volg de live-uitzending wanneer de hitlijst op de radio is en luister daarbuiten naar de gewone programmering.',
+        'heading'=>'Nostalgie Top 3000 luisteren',
+        'text'=>'De Top 3000 van het Vlaamse Nostalgie brengt geliefde nummers uit meerdere decennia samen. Het is een eigen Belgische hitlijst, geen onderdeel van de Nederlandse Top 3000 van Veronica. Op {brand} kies je de livestream van Play Nostalgie. Buiten de uitzendperiode hoor je de gewone programmering; eerdere edities zijn hier niet op aanvraag beschikbaar.'
+    ],
+    '/nostalgie-80s-90s-top-2000'=>[
+        'group'=>'','label'=>'Nostalgie 80s & 90s Top 2000','hitlist'=>['playnostalgie'=>'Play Nostalgie'],
+        'source'=>'https://nl.nostalgie.be/top-lijsten',
+        'title'=>'Nostalgie 80s & 90s Top 2000 luisteren | {brand}',
+        'description'=>'Luister naar Nostalgie 80s & 90s Top 2000 via Play Nostalgie. Volg de live-uitzending wanneer de hitlijst op de radio is en luister daarbuiten naar de gewone programmering.',
+        'heading'=>'Nostalgie 80s & 90s Top 2000 luisteren',
+        'text'=>'De 80s & 90s Top 2000 van Nostalgie verzamelt muziek uit de jaren tachtig en negentig. Deze decenniumlijst is een andere uitzending dan de bredere Nostalgie Top 3000. Op {brand} kies je de livestream van Play Nostalgie. Buiten de uitzendperiode hoor je de gewone programmering; eerdere edities zijn hier niet op aanvraag beschikbaar.'
+    ],
     '/carnavalsradio'=>[
         'group'=>'CARNIVAL','label'=>'Carnavalsradio','evergreen'=>true,
         'title'=>'Carnavalsradio luisteren – Carnaval & Vastelaovend | {brand}',
@@ -207,6 +391,50 @@ const SEO_LIMITS = ['title'=>160,'description'=>400,'heading'=>160,'text'=>4000]
 function seoEscape(string $value): string {
     return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
+
+const RADIO_HITLIST_DEFAULT_PROMOTIONS = [
+    '/top-2000'=>['mode'=>'auto','start'=>'2026-12-25','end'=>'2026-12-31'],
+    '/538-party-top-1000'=>['mode'=>'auto','start'=>'2026-12-27','end'=>'2026-12-31'],
+    '/de-tijdloze-100'=>['mode'=>'auto','start'=>'2026-12-31','end'=>'2026-12-31']
+];
+function radioHitlistPromotion(array $settings,string $path): array {
+    return $settings['hitlistPromotions'][$path] ?? RADIO_HITLIST_DEFAULT_PROMOTIONS[$path] ?? ['mode'=>'off','start'=>'','end'=>''];
+}
+function radioValidHitlistPromotion(mixed $value): bool {
+    if (!is_array($value) || count($value)!==3 || !in_array($value['mode']??null,['off','on','auto'],true)) return false;
+    $start=$value['start']??null; $end=$value['end']??null;
+    return ($value['mode']!=='auto' && $start==='' && $end==='') ||
+        radioValidChristmasSchedule(['start'=>$start,'end'=>$end]);
+}
+function radioHitlistPromotionActive(array $settings,string $path,?DateTimeImmutable $now=null): bool {
+    $plan=radioHitlistPromotion($settings,$path);
+    if (!radioValidHitlistPromotion($plan)) return false;
+    if ($plan['mode']==='on') return true;
+    if ($plan['mode']!=='auto') return false;
+    $zone=new DateTimeZone('Europe/Amsterdam');
+    $today=($now??new DateTimeImmutable('now',$zone))->setTimezone($zone)->format('Y-m-d');
+    return $today>=$plan['start'] && $today<=$plan['end'];
+}
+// Public data contains only visible destinations and plain labels, never CMS settings.
+function seoHitlistLinks(array $pages,string $path): array {
+    $links=[];
+    if ($path==='/') {
+        foreach ($pages as $url=>$page) if (!empty($page['hitlistActive'])) {
+            $links[]=['href'=>$url,'label'=>$page['label'].' luisteren? Klik hier!','directory'=>true];
+        }
+    } elseif (isset($pages[$path]['hitlist'])) {
+        foreach ($pages[$path]['stations'] as $station) {
+            $links[]=['href'=>seoStationPath($station),'label'=>'Luister live naar '.$station['name'],'directory'=>false];
+        }
+    }
+    return $links;
+}
+function seoHitlistBanner(array $links): string {
+    $html='<nav id="radioHitlistBanner" class="radio-hitlist-banner" aria-label="Hitlijsten luisteren"'.(!$links?' hidden':'').'>';
+    foreach ($links as $link) $html.='<a href="'.seoEscape($link['href']).'"'.($link['directory']?' data-seo-directory=""':'').'>'.seoEscape($link['label']).'</a>';
+    return $html.'</nav>';
+}
+
 function seoPages(array $catalog,?DateTimeImmutable $now=null): array {
     $brand=radioBrand($catalog);
     $pages = SEO_PAGES;
@@ -218,6 +446,11 @@ function seoPages(array $catalog,?DateTimeImmutable $now=null): array {
             $group==='' || ($group==='CARNIVAL' ? !empty($s['carnival']) && radioCarnivalStationAvailable($s,$catalog['settings'],$now) :
                 ($group==='CHRISTMAS' ? !empty($s['christmas']) : empty($s['christmas']) && empty($s['carnival']) && $s['country']===$group))));
         if (!empty($page['info'])) $page['stations']=[];
+        if (isset($page['hitlist'])) {
+            $page['stations']=array_values(array_filter($page['stations'],fn($s)=>($page['hitlist'][$s['id']]??null)===$s['name']));
+            if (!$page['stations']) { unset($pages[$path]); continue; }
+            $page['hitlistActive']=radioHitlistPromotionActive($catalog['settings'],$path,$now);
+        }
         if (isset($page['genre'])) $page['stations']=array_values(array_filter($page['stations'],fn($s)=>empty($s['christmas']) && empty($s['carnival']) && in_array($page['genre'],seoStationGenres($s),true)));
         if (empty($page['evergreen']) && ($group!=='' || isset($page['genre'])) && !$page['stations']) { unset($pages[$path]); continue; }
         foreach (SEO_LIMITS as $field=>$limit) {
@@ -519,9 +752,10 @@ function seoContent(array $pages,string $path): string {
         $html.='</nav>';
     }
     foreach (preg_split('/\R\s*\R/u',$page['text']) as $paragraph) $html.='<p>'.seoEscape($paragraph).'</p>';
+    if (isset($page['hitlist'])) $html.='<p><a href="'.seoEscape($page['source']).'" target="_blank" rel="noopener noreferrer">Bekijk de hitlijst en programmering bij de omroep</a>.</p>';
     if ($path==='/carnavalsradio' && !$page['stations']) $html.='<p>Er zijn momenteel geen carnavalszenders in het openbare aanbod. Bekijk de andere radiozenders via de onderstaande links.</p>';
     if (!isset($page['station']) && $page['stations']) {
-        $html.='<details data-seo-stations=""'.(isset($page['genre'])?' open':'').'><summary>Beschikbare zenders ('.count($page['stations']).')</summary><ul>';
+        $html.='<details data-seo-stations=""'.(isset($page['genre'])||isset($page['hitlist'])?' open':'').'><summary>Beschikbare zenders ('.count($page['stations']).')</summary><ul>';
         foreach ($page['stations'] as $station) {
             $html.='<li><a href="'.seoEscape(seoStationPath($station)).'">'.seoEscape($station['name']).'</a></li>';
         }

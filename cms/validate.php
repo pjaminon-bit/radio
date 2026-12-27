@@ -84,7 +84,7 @@ function validateCatalog(mixed $catalog): array {
         if (empty($s['hidden']) && empty($s['christmas']) && empty($s['carnival'])) $visible[$id] = true;
     }
     unset($s);
-    check(is_array($settings) && !array_diff(array_keys($settings), ['defaultStation','showThemes','disabledMenu','christmasEnabled','christmasSchedule','carnivalEnabled','carnivalMode','carnivalSchedule','seo','branding']) && is_string($settings['defaultStation'] ?? null) && isset($visible[$settings['defaultStation']]), 'Kies een zichtbare standaardzender die geen seizoenszender is.');
+    check(is_array($settings) && !array_diff(array_keys($settings), ['defaultStation','showThemes','disabledMenu','christmasEnabled','christmasSchedule','carnivalEnabled','carnivalMode','carnivalSchedule','hitlistPromotions','seo','branding']) && is_string($settings['defaultStation'] ?? null) && isset($visible[$settings['defaultStation']]), 'Kies een zichtbare standaardzender die geen seizoenszender is.');
     check(is_bool($settings['showThemes'] ?? null), 'Kies of themakanalen standaard zichtbaar zijn.');
     check(!array_key_exists('christmasEnabled',$settings) || is_bool($settings['christmasEnabled']), 'Ongeldige globale kerstinstelling.');
     // Older restored catalogues remain exact except for this explicit off
@@ -113,6 +113,14 @@ function validateCatalog(mixed $catalog): array {
         check(is_array($disabled) && array_is_list($disabled) && count($disabled) <= count($keys), 'Ongeldige menuopties.');
         foreach ($disabled as $key) check(in_array($key,$keys,true), 'Onbekende menuoptie.');
         $result['disabledMenu'] = array_values(array_unique($disabled));
+    }
+    if (array_key_exists('hitlistPromotions',$settings)) {
+        $promotions=$settings['hitlistPromotions'];
+        check(is_array($promotions) && count($promotions)<=count(SEO_PAGES),'Ongeldige hitlijstpromoties.');
+        foreach ($promotions as $path=>$plan) {
+            check(isset(SEO_PAGES[$path]['hitlist']) && radioValidHitlistPromotion($plan),'Kies een geldige hitlijst, modus en planning.');
+        }
+        $result['hitlistPromotions']=$promotions;
     }
     if (array_key_exists('seo',$settings)) {
         $seo=$settings['seo'];

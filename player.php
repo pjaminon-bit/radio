@@ -98,6 +98,7 @@ try {
         return;
     }
     $content=seoContent($pages,$path);
+    $hitlistLinks=seoHitlistLinks($pages,$path);
     // The player requests only the SEO fragment, never a second audio/player shell.
     // The ordinary URL remains the server-rendered, crawlable HTML document.
     if ($isFragment) {
@@ -107,7 +108,8 @@ try {
         echo json_encode([
             'path'=>$path,
             'head'=>$head,
-            'content'=>$content
+            'content'=>$content,
+            'hitlistLinks'=>$hitlistLinks
         ],ENCODE|JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT);
         return;
     }
@@ -123,7 +125,7 @@ try {
         unset($catalog['settings']['carnivalSchedule'],$catalog['settings']['carnivalMode'],$catalog['settings']['carnivalEnabled']);
         foreach ($catalog['stations'] as &$publicStation) unset($publicStation['seoText'],$publicStation['seoTitle'],$publicStation['seoDescription'],$publicStation['genres']);
         unset($publicStation);
-        unset($catalog['settings']['seo'],$catalog['settings']['branding']);
+        unset($catalog['settings']['seo'],$catalog['settings']['branding'],$catalog['settings']['hitlistPromotions']);
         $json=json_encode($catalog,ENCODE|JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT);
         $start=strpos($html,'const radioCatalog = null;');
         $end=$start===false?false:strpos($html,'/* End of bundled station catalog */',$start);
@@ -133,11 +135,12 @@ try {
     }
     $html=str_replace('<title>radio.</title>',$head,$html,$headCount);
     $html=str_replace('<!-- radio:seo-content -->',$content,$html,$bodyCount);
+    $html=str_replace('<!-- radio:hitlist-banner -->',seoHitlistBanner($hitlistLinks),$html,$bannerCount);
     // Give the raw HTML the same initial identity as the player without a saved station.
     // The existing route-specific SEO heading and client-side station selection are unchanged.
     $playerHeading=$pages[$path]['station']['name'] ?? $brand['name'];
     $html=str_replace('<h1 id="stationTitle"></h1>','<h1 id="stationTitle">'.seoEscape($playerHeading).'</h1>',$html,$headingCount);
-    if ($headCount!==1 || $bodyCount!==1 || $headingCount!==1) throw new RuntimeException('SEO template');
+    if ($headCount!==1 || $bodyCount!==1 || $bannerCount!==1 || $headingCount!==1) throw new RuntimeException('SEO template');
     // Fixed template markers, escaped once. No user-provided HTML.
     $name=seoEscape($brand['name']);
     $favicon=seoEscape($brand['favicon']!==''?$brand['favicon']:'/android-chrome-192x192.png');

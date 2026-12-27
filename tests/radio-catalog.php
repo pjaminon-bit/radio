@@ -48,6 +48,41 @@ $visible=seoPages($filtered);
 expect(!in_array('qmusicnl',array_column(seoRelatedStations($visible['/']['stations'],$map['qmusic']),'id'),true),'Hidden related excluded');
 expect(readCatalog()===$seed,'SEO review does not modify catalog');
 
+$hitlistCatalog=$seed['catalog'];
+$hitlistCatalog['settings']['hitlistPromotions']=[
+    '/top-2000'=>['mode'=>'auto','start'=>'2027-12-25','end'=>'2027-12-31'],
+    '/kink-1500'=>['mode'=>'on','start'=>'','end'=>''],
+    '/538-party-top-1000'=>['mode'=>'off','start'=>'','end'=>'']
+];
+$validatedHitlist=validateCatalog($hitlistCatalog);
+expect($validatedHitlist['settings']['hitlistPromotions']===$hitlistCatalog['settings']['hitlistPromotions'],'Promotion roundtrip');
+$before=new DateTimeImmutable('2027-12-24T22:59:59Z');
+$start=new DateTimeImmutable('2027-12-24T23:00:00Z');
+$end=new DateTimeImmutable('2027-12-31T23:00:00Z');
+foreach ([$before,$start,$end] as $moment) {
+    $pages=seoPages($validatedHitlist,$moment);
+    expect(isset($pages['/top-2000'],$pages['/kink-1500']),'Evergreen hitlists');
+    expect(array_column($pages['/top-2000']['stations'],'id')===['npo2'],'NPO Radio 2 exact stream identity');
+    $links=array_column(seoHitlistLinks($pages,'/'),'href');
+    expect(in_array('/top-2000',$links,true)===($moment===$start),'Inclusive Amsterdam date boundary');
+    expect(in_array('/kink-1500',$links,true)&&!in_array('/538-party-top-1000',$links,true),'Manual override');
+    expect(seoHitlistLinks($pages,'/top-2000')===[['href'=>'/radio/npo2','label'=>'Luister live naar NPO Radio 2','directory'=>false]],'Direct listening CTA');
+    expect(str_contains(seoSitemap($pages,$brand),$brand['publicOrigin'].'/top-2000'),'Stable sitemap off season');
+}
+expect(radioHitlistPromotionActive([], '/top-2000',new DateTimeImmutable('2026-12-27T12:00:00Z')),'Verified 2026 initial banner');
+expect(!radioHitlistPromotionActive([], '/top-2000',new DateTimeImmutable('2027-01-01T00:00:00Z')),'No unverified annual dates');
+foreach (['/unknown'=>['mode'=>'on','start'=>'','end'=>''],'/top-2000'=>['mode'=>'auto','start'=>'2027-02-30','end'=>'2027-03-01']] as $path=>$badPlan) {
+    $bad=$hitlistCatalog;$bad['settings']['hitlistPromotions']=[$path=>$badPlan];
+    try { validateCatalog($bad); throw new RuntimeException('Invalid promotion accepted'); }
+    catch (InvalidArgumentException $expected) {}
+}
+$hiddenHitlist=$validatedHitlist;
+foreach ($hiddenHitlist['stations'] as &$item) if($item['id']==='npo2') $item['hidden']=true;
+unset($item);
+$hiddenPages=seoPages($hiddenHitlist,$start);
+expect(!isset($hiddenPages['/top-2000'])&&!in_array('/top-2000',array_column(seoHitlistLinks($hiddenPages,'/'),'href'),true),'Hidden station cannot be promoted');
+
+
 $config = validateCatalog($seed['catalog']);
 expect($config === $seed['catalog'], 'Seed fields must round-trip without changes.');
 expect($seed['revision'] === 0 && count($config['stations']) === 152, 'Bundled catalog');

@@ -120,6 +120,18 @@ $cmsName=$cmsBrand['name']==='radio.'?'RADIO':$cmsBrand['name'];
 </div>
 <small>Europe/Amsterdam. Beide dagen zijn inclusief. De planning herhaalt niet jaarlijks en geldt bij opnieuw openen van de speler. Een bestaande uitzending stopt niet door de planning.</small>
 <p id="carnivalScheduleStatus" class="muted" role="status" aria-live="polite"></p></fieldset>
+<fieldset aria-labelledby="hitlistSettingsTitle"><legend id="hitlistSettingsTitle">Hitlijsten en homepagebanner</legend>
+<small>SEO-luisterpagina's blijven beschikbaar zolang de gekoppelde zender gepubliceerd is. Kies per hitlijst wanneer de subtiele homepagebanner verschijnt. De datums gelden inclusief, in Europe/Amsterdam, en herhalen niet automatisch. Controleer ieder jaar de werkelijke uitzendperiode bij de omroep.</small>
+<?php foreach (SEO_PAGES as $path=>$page): if (!isset($page['hitlist'])) continue; ?>
+<div class="editor-group" data-hitlist-promotion="<?=seoEscape($path)?>" data-default="<?=seoEscape(json_encode(radioHitlistPromotion([],$path),JSON_THROW_ON_ERROR))?>">
+<h3><?=seoEscape($page['label'])?></h3>
+<label>Homepagebanner<select data-hitlist-mode><option value="off">Uit</option><option value="on">Handmatig aan</option><option value="auto">Automatisch volgens planning</option></select></label>
+<div class="pair"><label>Begindatum<input type="date" data-hitlist-start min="0001-01-01" max="9999-12-31"></label>
+<label>Einddatum (inclusief)<input type="date" data-hitlist-end min="0001-01-01" max="9999-12-31"></label></div>
+<p class="muted" data-hitlist-status role="status" aria-live="polite"></p>
+</div>
+<?php endforeach; ?>
+</fieldset>
 <small>De standaardzender en thema-instelling gelden voor luisteraars die nog geen eigen voorkeur hebben opgeslagen.</small></section><section data-view="gebruikersmenu" hidden><h2>Gebruikersmenu</h2>
 <p>Kies welke opties rechtsboven in de speler beschikbaar zijn. Zet je de eigen zendervolgorde uit, dan gebruikt iedereen de normale volgorde.</p>
 <div id="menuOptions" class="menu-option-groups"></div></section>

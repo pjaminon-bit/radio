@@ -123,9 +123,11 @@ today = datetime.now(ZoneInfo("Europe/Amsterdam")).date().isoformat()
 carnival_active = "2027-01-07" <= today <= "2027-02-10"
 carnival_ids = {"cvzak", "ajoinmusic"}
 assert audit["stationCount"] == 150 + 2 * carnival_active
-assert audit["categoryCount"] == 19
+hitlist_paths = set(["/top-2000","/kink-1500","/kink-album-top-1000","/veronica-top-3000","/veronica-top-v-1000","/veronica-top-1000-80s","/veronica-top-1000-90s","/radio-10-top-4000","/538-party-top-1000","/538-00s-top-1000","/q-top-1500","/foute-1500","/evergreen-top-1000","/sky-radio-christmas-top-50","/sky-radio-valentine-top-101","/joe-top-2000","/qmusic-belgie-top-1000","/radio2-belgie-top-2000","/de-tijdloze-100","/nederlandstalige-top-1000","/willy-new-wave-100","/nostalgie-top-3000","/nostalgie-80s-90s-top-2000"])
+assert hitlist_paths <= {row["path"] for row in audit["rows"] if row["stationId"] is None}
+assert audit["categoryCount"] == 19 + len(hitlist_paths)
 assert audit["informationCount"] == 5
-assert len(audit["rows"]) == 174 + 2 * carnival_active
+assert len(audit["rows"]) == 174 + len(hitlist_paths) + 2 * carnival_active
 # The new evergreen category is audited even with an empty public station list.
 carnival_rows = [row for row in audit["rows"] if row["path"] == "/carnavalsradio"]
 assert len(carnival_rows) == 1

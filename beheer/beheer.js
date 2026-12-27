@@ -250,6 +250,49 @@ for (const [title,keys] of optionGroups) {
   label.append(input, name); group.append(label);
   }
 }
+
+const hitlistRows=[...document.querySelectorAll('[data-hitlist-promotion]')];
+function hitlistInputs(row) {
+  return {mode:row.querySelector('[data-hitlist-mode]'),start:row.querySelector('[data-hitlist-start]'),end:row.querySelector('[data-hitlist-end]'),status:row.querySelector('[data-hitlist-status]')};
+}
+function hitlistPlan(row) {
+  const {mode,start,end}=hitlistInputs(row);
+  return {mode:mode.value,start:start.value,end:end.value};
+}
+function validHitlistPlan(plan) {
+  return ['off','on','auto'].includes(plan.mode) &&
+    ((plan.mode!=='auto'&&!plan.start&&!plan.end)||validChristmasSchedule({start:plan.start,end:plan.end}));
+}
+function updateHitlistStatus(row) {
+  const {mode,start,end,status}=hitlistInputs(row);
+  const plan=hitlistPlan(row);
+  start.required=end.required=mode.value==='auto';
+  const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Amsterdam',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+  status.textContent=!validHitlistPlan(plan)?'Kies geldige begin- en einddatums.':
+    plan.mode==='off'?'Banner uit.':plan.mode==='on'?'Banner handmatig aan.':
+    today>=plan.start&&today<=plan.end?'Banner binnen de geplande periode.':'Banner buiten de geplande periode.';
+}
+function renderHitlistPromotions() {
+  for(const row of hitlistRows) {
+    const plan=catalog.settings.hitlistPromotions?.[row.dataset.hitlistPromotion]??JSON.parse(row.dataset.default);
+    const {mode,start,end}=hitlistInputs(row);
+    mode.value=plan.mode;start.value=plan.start;end.value=plan.end;
+    updateHitlistStatus(row);
+  }
+}
+for(const row of hitlistRows) {
+  const {mode,start,end}=hitlistInputs(row);
+  const read=()=>{
+    catalog.settings.hitlistPromotions??={};
+    catalog.settings.hitlistPromotions[row.dataset.hitlistPromotion]=hitlistPlan(row);
+    updateHitlistStatus(row);
+    changed();
+  };
+  mode.addEventListener('change',read);
+  start.addEventListener('input',read);
+  end.addEventListener('input',read);
+}
+
 const seoFields = [...byId('seoSettings').querySelectorAll('[data-seo-field]')];
 for (const input of seoFields) {
   input.addEventListener('input',()=>{
@@ -434,6 +477,7 @@ function settings() {
   byId('carnivalScheduleStart').value=catalog.settings.carnivalSchedule?.start??CARNIVAL_DEFAULT_PLAN.start;
   byId('carnivalScheduleEnd').value=catalog.settings.carnivalSchedule?.end??CARNIVAL_DEFAULT_PLAN.end;
   updateCarnivalScheduleStatus();
+  renderHitlistPromotions();
   updateSeoOverview();
   updatePrivacyReadiness();
 }
@@ -669,6 +713,13 @@ byId('publish').onclick=async()=>{
     showView('speler');message('Kies geldige begin- en einddatums voor Carnaval.',true);
     const input=validChristmasDate(byId('carnivalScheduleStart').value)?byId('carnivalScheduleEnd'):byId('carnivalScheduleStart');
     input.focus();input.reportValidity();return;
+  }
+  const invalidHitlist=hitlistRows.find(row=>!validHitlistPlan(hitlistPlan(row)));
+  if(invalidHitlist) {
+    showView('speler');
+    message('Kies geldige begin- en einddatums voor de hitlijstbanner.',true);
+    hitlistInputs(invalidHitlist).start.focus();
+    return;
   }
   const invalidBrand=brandFields.find(input=>input.willValidate&&!input.validity.valid);
   if(invalidBrand) {
