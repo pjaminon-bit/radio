@@ -122,7 +122,15 @@ def check_breadcrumbs(page, graph, path):
     assert [i["position"] for i in items] == list(range(1, len(items)+1))
     assert all(i["item"][len(ORIGIN):] in page.links for i in items[:-1])
 
+# Default prelaunch fixture has no verified observation or public key.
 root = ET.fromstring(get("/sitemap.xml"))
+assert not root.findall(".//{*}lastmod"), "No invented sitemap modification dates"
+try:
+    urllib.request.urlopen(BASE+"/indexnow-key.txt", timeout=10)
+    raise AssertionError("Disabled IndexNow key unexpectedly available")
+except urllib.error.HTTPError as error:
+    assert error.code == 404
+    assert error.headers.get("X-Robots-Tag") == "noindex"
 urls = [node.text for node in root.findall(".//{*}loc")]
 assert len(urls) == len(set(urls))
 assert all(url.startswith(ORIGIN+"/") for url in urls)

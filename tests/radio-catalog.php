@@ -16,6 +16,69 @@ expect(count(SEO_EDITORIAL_REVIEW)===71,'All 71 reviewed active stations');
 $categories=seoPages($seed['catalog']);
 $brand=radioBrand($seed['catalog']);
 $stationPages=seoStationPages($categories,$brand);
+// SEO observation state is derived, not a catalog migration. All clocks and
+// notifications are simulated: CI never contacts a production site or IndexNow.
+require_once '/opt/radio/seo-indexing.php';
+$firstTime=strtotime('2026-12-27T10:00:00Z');
+$secondTime=$firstTime+3600;
+$hashA=str_repeat('a',64); $hashB=str_repeat('b',64); $hashC=str_repeat('c',64);
+$baseline=seoIndexObserve(null,['/'=>$hashA,'/radio/538'=>$hashA,'/radio/old'=>$hashB],$hashA,$firstTime,true);
+expect($baseline['pending']===[] && $baseline['pages']['/']['lastmod']===null,'First observation never invents dates or submits existing URLs');
+$changed=seoIndexObserve($baseline,['/'=>$hashA,'/radio/538'=>$hashB,'/radio/new'=>$hashC],$hashB,$secondTime,true);
+expect($changed['pending']===['/radio/538','/radio/new','/radio/old'],'Only added changed and removed URLs');
+expect($changed['pages']['/']['lastmod']===null && $changed['pages']['/radio/538']['lastmod']==='2026-12-27' && $changed['pages']['/radio/new']['lastmod']==='2026-12-27','Only changes within a known UTC day receive lastmod');
+$retry=seoIndexObserve($changed,['/'=>$hashA,'/radio/538'=>$hashB,'/radio/new'=>$hashC],$hashB,$secondTime+60,true);
+expect($retry['pending']===$changed['pending'] && $retry['pages']===$changed['pages'],'Unchanged content retains dates and pending retry without duplication');
+$retry['pending']=[];
+$nextDay=seoIndexObserve($retry,['/'=>$hashB,'/radio/538'=>$hashB,'/radio/new'=>$hashC],$hashC,$firstTime+86400,true);
+expect($nextDay['pending']===['/'] && $nextDay['pages']['/']['lastmod']===null && $nextDay['pages']['/radio/538']['lastmod']==='2026-12-27','Unknown cross-day change date omitted, known dates retained');
+expect(seoIndexDates($changed,$hashB)===['/radio/538'=>'2026-12-27','/radio/new'=>'2026-12-27'] && seoIndexDates($changed,$hashA)===[],'Stale snapshot cannot publish lastmod');
+expect(seoIndexStateValid($changed,$secondTime) && !seoIndexStateValid($changed,$firstTime),'Future or malformed state rejected');
+$bad=$changed; $bad['pending'][]='/beheer/api.php';
+expect(!seoIndexStateValid($bad,$secondTime),'Private route cannot be queued');
+$payload=seoIndexPayload($changed['pending'],'test-public-key');
+expect($payload['host']==='radiodirect.nl' && $payload['keyLocation']==='https://radiodirect.nl/indexnow-key.txt' && $payload['urlList']===array_map(fn($p)=>'https://radiodirect.nl'.$p,$changed['pending']),'Only canonical public URL payload, including removed URLs');
+expect(!seoIndexKeyValid('bad') && !seoIndexKeyValid('bad/key') && seoIndexKeyValid('test-public-key'),'IndexNow key validation');
+$trackingEnv=getenv('RADIO_SEO_TRACKING_ENABLED');
+putenv('RADIO_SEO_TRACKING_ENABLED=1');
+$publicBrand=array_replace($brand,['publicOrigin'=>'https://radiodirect.nl','indexable'=>true]);
+expect(seoIndexVerificationKey($publicBrand,'radiodirect.nl','GET','test-public-key')==='test-public-key','Canonical public verification key');
+expect(seoIndexVerificationKey($publicBrand,'radiodirect.nl','HEAD','test-public-key')==='test-public-key','HEAD verification allowed');
+foreach (['radio.holox.nl','www.radiodirect.nl','attacker.example'] as $host)
+    expect(seoIndexVerificationKey($publicBrand,$host,'GET','test-public-key')===null,'Verification denied on '.$host);
+expect(seoIndexVerificationKey($publicBrand,'radiodirect.nl','POST','test-public-key')===null,'Verification accepts only GET/HEAD');
+expect(seoIndexVerificationKey(array_replace($publicBrand,['indexable'=>false]),'radiodirect.nl','GET','test-public-key')===null,'Prelaunch key denied');
+expect(seoIndexVerificationKey(array_replace($publicBrand,['publicOrigin'=>'https://radio.example.test']),'radio.example.test','GET','test-public-key')===null,'Nonproduction key denied');
+putenv('RADIO_SEO_TRACKING_ENABLED=0');
+expect(seoIndexVerificationKey($publicBrand,'radiodirect.nl','GET','test-public-key')===null,'Opt-in required');
+putenv($trackingEnv===false?'RADIO_SEO_TRACKING_ENABLED':'RADIO_SEO_TRACKING_ENABLED='.$trackingEnv);
+$trackingOnly=seoIndexObserve($baseline,['/'=>$hashB],$hashC,$secondTime,false);
+expect($trackingOnly['pending']===[] && $trackingOnly['pages']['/']['lastmod']==='2026-12-27','Tracking without network submission');
+$removedCategory=seoIndexObserve(null,['/'=>$hashA,'/old-category'=>$hashB],$hashA,$firstTime,true);
+$removedCategory=seoIndexObserve($removedCategory,['/'=>$hashA],$hashA,$secondTime,true);
+expect($removedCategory['pending']===['/old-category'],'Former category URL remains eligible for deletion notification');
+$stateFile=tempnam(sys_get_temp_dir(),'radio-seo-test-');
+expect($stateFile!==false,'Temporary SEO state file');
+try {
+    seoIndexWriteState($stateFile,$changed);
+    expect(seoIndexReadState($stateFile,$secondTime)===$changed,'Atomic SEO state roundtrip');
+    file_put_contents($stateFile,'invalid JSON');
+    try {
+        seoIndexReadState($stateFile,$secondTime);
+        throw new RuntimeException('Corrupt state accepted');
+    } catch (JsonException $expected) {}
+} finally { unlink($stateFile); }
+$xml=seoSitemap($stationPages,$brand,['/radio/538'=>'2026-12-27','/radio/qmusic'=>'invalid<date>']);
+expect(str_contains($xml,'/radio/538</loc><lastmod>2026-12-27</lastmod>') && !str_contains($xml,'invalid<date>') && substr_count($xml,'<lastmod>')===1,'Sitemap includes only known valid dates');
+$allPages=$categories+$stationPages;
+$template=(string)file_get_contents('/var/www/html/radio.html');
+$beforeHashes=seoIndexPageHashes($allPages,$brand,$template);
+$changedPages=$allPages;
+$changedPages['/radio/538']['description']='Andere werkelijk gepubliceerde beschrijving';
+$afterHashes=seoIndexPageHashes($changedPages,$brand,$template);
+expect($beforeHashes['/radio/538']!==$afterHashes['/radio/538'] && $beforeHashes['/radio/qmusic']===$afterHashes['/radio/qmusic'],'Page-specific SEO fingerprint');
+expect(seoIndexSnapshotKey($allPages,$brand,'build-aaaaaaaaaaaa')!==seoIndexSnapshotKey($changedPages,$brand,'build-aaaaaaaaaaaa'),'Content invalidates snapshot');
+expect(seoIndexSnapshotKey($allPages,$brand,'build-aaaaaaaaaaaa')!==seoIndexSnapshotKey($allPages,$brand,'build-bbbbbbbbbbbb'),'Release invalidates snapshot');
 $titles=[]; $descriptions=[];
 foreach (SEO_EDITORIAL_REVIEW as $id=>$review) {
     $station=$map[$id];

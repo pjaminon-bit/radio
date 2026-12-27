@@ -857,9 +857,15 @@ function seoContent(array $pages,string $path): string {
     }
     return $html.implode('', $matching).implode('', $other).'</nav></section>';
 }
-function seoSitemap(array $pages,array $brand): string {
+function seoSitemap(array $pages,array $brand,array $lastmods=[]): string {
     $xml='<?xml version="1.0" encoding="UTF-8"?>'."\n".'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">';
-    foreach ($pages as $path=>$page) if ($page['indexable'] ?? true) $xml.='<url><loc>'.$brand['publicOrigin'].$path.'</loc></url>';
+    foreach ($pages as $path=>$page) {
+        if (!($page['indexable']??true)) continue;
+        $xml.='<url><loc>'.htmlspecialchars($brand['publicOrigin'].$path,ENT_XML1|ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').'</loc>';
+        $date=$lastmods[$path]??null;
+        if (radioChristmasDate($date)) $xml.='<lastmod>'.$date.'</lastmod>';
+        $xml.='</url>';
+    }
     return $xml.'</urlset>';
 }
 
