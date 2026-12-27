@@ -169,8 +169,11 @@
         const stationCountry=seasonal && normalise(
           COUNTRIES.find(item=>item.code===card.dataset.stationCountry)?.name);
         const province=normalise(card.querySelector(".station-province")?.textContent);
-        const matchesMain=!query || entireCountry || (card.dataset.stationCarnival==="true"&&carnivalQuery) || name.includes(query) || Boolean(query && province.includes(query)) ||
-          Boolean(seasonal && stationCountry && stationCountry.includes(query));
+        const matchesMain=!query
+          ? (!carnival || !radioCarnivalRegionFilter || card.dataset.stationCarnivalRegion===radioCarnivalRegionFilter)
+          : entireCountry || (card.dataset.stationCarnival==="true"&&carnivalQuery) || name.includes(query) || Boolean(province.includes(query)) ||
+            Boolean(seasonal && stationCountry && stationCountry.includes(query)) ||
+            Boolean(card.dataset.stationCarnivalRegion && card.dataset.stationCarnivalRegion.includes(query));
         if (!familyId) {
           card.hidden=!matchesMain;
           if (matchesMain) visible++;
@@ -204,6 +207,18 @@
             (expanded?"Verberg ":"Toon ")+
             radioThemeCountLabel(family.themes.length)+" van "+family.name);
         }
+      }
+      if (carnival) {
+        const nav=group.querySelector(".radio-carnival-regions");
+        if (nav) {
+          nav.hidden=Boolean(query);
+          for (const link of nav.querySelectorAll("a[data-carnival-region]")) {
+            if (link.dataset.carnivalRegion===radioCarnivalRegionFilter) link.setAttribute("aria-current","page");
+            else link.removeAttribute("aria-current");
+          }
+        }
+        const empty=group.querySelector("[data-carnival-empty]");
+        if (empty) empty.hidden=Boolean(query)||visible>0;
       }
       const isDutch=radioCountryTab==="NL" || radioCountryTab==="LOCAL_NL";
       const regional=group.dataset.country==="LOCAL_NL";

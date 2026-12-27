@@ -244,7 +244,14 @@ function cancelRadioSeoView() {
   radioViewController = null;
 }
 async function syncRadioView(path,station=null) {
-  if (location.pathname !== path || radioResolvedViewPath === path) return;
+  if (location.pathname !== path) return;
+  const carnivalRegion=RADIO_CARNIVAL_REGIONS.find(r=>r.path===path);
+  if (carnivalRegion) {
+    radioCarnivalRegionFilter=carnivalRegion.code;
+    if (hasCarnivalTab()) window.selectRadioCountryTab?.("CARNIVAL");
+    window.refreshGroupedRadioSearch?.();
+  }
+  if (radioResolvedViewPath === path) return;
   cancelRadioSeoView();
   if (radioInitialView?.path === path && applyRadioSeoView(radioInitialView)) return;
   const cached = radioViewCache.get(path);
@@ -366,8 +373,7 @@ function initialiseRadioNavigation() {
     else {
       const directory = event.state?.radioDirectory || (path === radioInitialPath ? radioInitialDirectory : null);
       if (directory) window.selectRadioCountryTab?.(directory);
-      if (path === radioInitialView?.path) applyRadioSeoView(radioInitialView);
-      else void syncRadioView(path);
+      void syncRadioView(path);
     }
   });
   document.querySelector(".radio-home-link")?.addEventListener("click",event=>{
@@ -381,14 +387,15 @@ function initialiseRadioNavigation() {
   });
   document.addEventListener("click", event => {
     if (!isRadioNavigationClick(event)) return;
-    const link = event.target?.closest?.(".radio-seo a[href], #radioHitlistBanner a[href]");
+    const link = event.target?.closest?.(".radio-seo a[href], .radio-carnival-regions a[href], #radioHitlistBanner a[href]");
     if (!link || link.target || link.hasAttribute("download")) return;
     const url = new URL(link.href);
     if (url.origin !== location.origin || url.search || url.hash) return;
     // Every server-rendered directory/breadcrumb link uses the existing SEO
     // fragment renderer on mobile AND desktop. Do not reload the audio node.
     // Station links below remain explicit station selections.
-    const directoryLink = link.hasAttribute("data-seo-genre") ||
+    const regionControl = link.hasAttribute("data-carnival-region");
+    const directoryLink = regionControl || link.hasAttribute("data-seo-genre") ||
       link.hasAttribute("data-seo-directory") ||
       link.closest('nav[aria-label="Radio ontdekken"], nav[data-seo-breadcrumbs]');
     if (directoryLink && (url.pathname === "/" || /^\/[a-z0-9][a-z0-9-]{0,79}$/.test(url.pathname))) {
@@ -409,6 +416,7 @@ function initialiseRadioNavigation() {
       const generation = radioViewGeneration;
       void request.then(() => {
         if (location.pathname !== url.pathname || radioViewGeneration !== generation) return;
+        if (regionControl) return; // Filter controls keep focus and the player in view.
         const section = document.querySelector(".radio-seo");
         if (!section) return;
         if (radioResolvedViewPath !== url.pathname) {
@@ -425,7 +433,6 @@ function initialiseRadioNavigation() {
           section.scrollIntoView({block:"start",behavior:"instant"});
           return;
         }
-        if (url.pathname==="/carnavalsradio" && hasCarnivalTab()) window.selectRadioCountryTab?.("CARNIVAL");
         const hitlistAction=document.querySelector("#radioHitlistBanner:not([hidden]) a:not([data-seo-directory])");
         if (hitlistAction) {
           hitlistAction.focus({preventScroll:true});

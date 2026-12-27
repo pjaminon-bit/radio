@@ -116,30 +116,34 @@ admin.call("saveSecurity", security_policy, expected=409)
 assert admin.call()["revision"] == 0
 
 audit = admin.call("seoAudit", {"catalog": initial})
-assert len(initial["stations"]) == 152
+assert len(initial["stations"]) == 160
 from datetime import datetime
 from zoneinfo import ZoneInfo
 today = datetime.now(ZoneInfo("Europe/Amsterdam")).date().isoformat()
 carnival_active = "2027-01-07" <= today <= "2027-02-10"
-carnival_ids = {"cvzak", "ajoinmusic"}
-assert audit["stationCount"] == 150 + 2 * carnival_active
+carnival_ids = {"cvzak", "ajoinmusic", "l11alaaf", "vastelaovend", "oilsjtmjoezik", "enkaavee", "radiokamiel", "de3kes", "venlostedje", "schuimkoppen"}
+visible_carnival = 3 + 7 * carnival_active
+assert audit["stationCount"] == 150 + visible_carnival
 hitlist_paths = set(["/top-2000","/kink-1500","/kink-album-top-1000","/veronica-top-3000","/veronica-top-v-1000","/veronica-top-1000-80s","/veronica-top-1000-90s","/radio-10-top-4000","/538-party-top-1000","/538-00s-top-1000","/q-top-1500","/foute-1500","/evergreen-top-1000","/sky-radio-christmas-top-50","/sky-radio-valentine-top-101","/joe-top-2000","/qmusic-belgie-top-1000","/radio2-belgie-top-2000","/de-tijdloze-100","/nederlandstalige-top-1000","/willy-new-wave-100","/nostalgie-top-3000","/nostalgie-80s-90s-top-2000"])
 assert hitlist_paths <= {row["path"] for row in audit["rows"] if row["stationId"] is None}
-assert audit["categoryCount"] == 19 + len(hitlist_paths)
+assert audit["categoryCount"] == 22 + len(hitlist_paths)
 assert audit["informationCount"] == 5
-assert len(audit["rows"]) == 174 + len(hitlist_paths) + 2 * carnival_active
+assert len(audit["rows"]) == 177 + visible_carnival + len(hitlist_paths)
 # The new evergreen category is audited even with an empty public station list.
 carnival_rows = [row for row in audit["rows"] if row["path"] == "/carnavalsradio"]
 assert len(carnival_rows) == 1
 assert carnival_rows[0]["stationId"] is None
-assert carnival_rows[0]["stationCount"] == 2 * carnival_active
+assert carnival_rows[0]["stationCount"] == visible_carnival
+for region, count in (("limburg", 3 + int(carnival_active)), ("brabant", 2 * carnival_active), ("belgie", 4 * carnival_active)):
+    row = next(r for r in audit["rows"] if r["path"] == "/carnavalsradio-" + region)
+    assert row["stationCount"] == count and not row["issues"]
 assert carnival_rows[0]["canonical"] == "https://radio.holox.nl/carnavalsradio"
 assert not carnival_rows[0]["issues"]
 assert not any(row["path"] == "/carnavalsradio" for row in audit["inactive"])
 assert not any(row["stationId"] == "veronicarock" for row in audit["rows"])
 assert not any(row["stationId"] == "pinguinfiesta" for row in audit["rows"])
 # Verify every visible station has exactly one audit row, not just the total.
-expected_station_ids = {s["id"] for s in initial["stations"] if not s.get("hidden") and (not s.get("christmas") or initial["settings"]["christmasEnabled"]) and (not s.get("carnival") or carnival_active)}
+expected_station_ids = {s["id"] for s in initial["stations"] if not s.get("hidden") and (not s.get("christmas") or initial["settings"]["christmasEnabled"]) and (not s.get("carnivalSeasonal") or carnival_active)}
 station_rows = [row for row in audit["rows"] if row["stationId"] is not None]
 assert len(station_rows) == len(expected_station_ids)
 assert {row["stationId"] for row in station_rows} == expected_station_ids

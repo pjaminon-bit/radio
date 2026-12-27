@@ -3054,9 +3054,9 @@ test('Carnaval and Christmas coexist; search, favourites and playback retain a s
   await page.evaluate(()=>{window.__carnivalAudio=document.getElementById('audio');window.__carnivalSrc=window.__carnivalAudio.src;});
   await tab(page,'CARNIVAL').click();
   await expect(tab(page,'CARNIVAL')).toHaveAttribute('aria-selected','true');
-  await expect(page.locator('#radioPanel-CARNIVAL .station')).toHaveCount(2);
-  expect(await page.locator('#radioPanel-CARNIVAL .station').evaluateAll(nodes=>nodes.map(el=>el.dataset.stationId))).toEqual(['ajoinmusic','cvzak']);
-  for(const id of ['cvzak','ajoinmusic']) {
+  await expect(page.locator('#radioPanel-CARNIVAL .station')).toHaveCount(10);
+  expect(await page.locator('#radioPanel-CARNIVAL .station').evaluateAll(nodes=>nodes.map(el=>el.dataset.stationId))).toEqual(['ajoinmusic','cvzak','l11alaaf','vastelaovend','oilsjtmjoezik','enkaavee','radiokamiel','de3kes','venlostedje','schuimkoppen']);
+  for(const id of ['cvzak','ajoinmusic','l11alaaf','vastelaovend','oilsjtmjoezik','enkaavee','radiokamiel','de3kes','venlostedje','schuimkoppen']) {
     await expect(card(page,id)).toHaveCount(1);
     await expect(card(page,id)).toBeVisible();
     const logo=card(page,id).locator('img.station-logo');
@@ -3107,4 +3107,78 @@ test('Direct Carnaval discovery keeps welcome state and enables keyboard tab nav
   await expect(tab(page,'NL')).toHaveAttribute('aria-selected','true');
   await tab(page,'NL').press('ArrowLeft');
   await expect(tab(page,'CARNIVAL')).toHaveAttribute('aria-selected','true');
+});
+
+test('Carnaval regions have real URLs, distinct results and preserve audio',async({page})=>{
+  expect(CARNIVAL).toBeTruthy();
+  await page.setViewportSize({width:320,height:844});
+  await page.goto(new URL('/carnavalsradio-limburg',CARNIVAL).href);
+  const panel=page.locator('#radioPanel-CARNIVAL');
+  const visible=()=>panel.locator('.station:not([hidden])').evaluateAll(nodes=>nodes.map(el=>el.dataset.stationId));
+  const links=panel.getByRole('navigation',{name:'Carnavalsregio'});
+  await expect(tab(page,'CARNIVAL')).toHaveAttribute('aria-selected','true');
+  await expect.poll(visible).toEqual(['l11alaaf','vastelaovend','de3kes','venlostedje']);
+  await expect(links.getByRole('link',{name:'Limburg'})).toHaveAttribute('aria-current','page');
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href','https://radiodirect.nl/carnavalsradio-limburg');
+  await card(page,'l11alaaf').locator('.station-select').click();
+  await playing(page);
+  await page.evaluate(()=>{window.__regionAudio=document.getElementById('audio');window.__regionSrc=window.__regionAudio.src;});
+  await links.getByRole('link',{name:'Brabant'}).click();
+  await expect(page).toHaveURL(new URL('/carnavalsradio-brabant',CARNIVAL).href);
+  await expect.poll(visible).toEqual(['cvzak','schuimkoppen']);
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href','https://radiodirect.nl/carnavalsradio-brabant');
+  await links.getByRole('link',{name:'België'}).click();
+  await expect.poll(visible).toEqual(['ajoinmusic','oilsjtmjoezik','enkaavee','radiokamiel']);
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href','https://radiodirect.nl/carnavalsradio-belgie');
+  await page.goBack();
+  await expect.poll(visible).toEqual(['cvzak','schuimkoppen']);
+  await expect(await page.evaluate(()=>window.__regionAudio===document.getElementById('audio')&&window.__regionSrc===document.getElementById('audio').src)).toBe(true);
+  await playing(page);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1)).toBe(true);
+  await links.getByRole('link',{name:'Alle',exact:true}).click();
+  await expect.poll(visible).toHaveLength(10);
+});
+
+// Preserve the frozen equal-height ordinary directory AND theme layout.
+// Province labels remain searchable and appear in the dedicated Carnaval tab.
+test('Year-round Carnaval province labels do not resize ordinary mobile cards',async({page})=>{
+  expect(CARNIVAL).toBeTruthy();
+  await page.setViewportSize({width:390,height:900});
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await seed(page,{'radio-station-id':'538','radio-show-theme-stations':'true','radio-show-carnival-stations':'false'},CARNIVAL);
+  const normal=card(page,'npo1').locator('.station-select');
+  const yearly=card(page,'venlostedje').locator('.station-select');
+  await expect(normal).toBeVisible();
+  await expect(yearly).toBeVisible();
+  const province=card(page,'venlostedje').locator('.station-province');
+  await expect(province).toHaveText('Limburg');
+  await expect(province).toBeHidden();
+  for(const width of [360,390,760]){
+    await page.setViewportSize({width,height:900});
+    await expect(yearly).toHaveCSS('min-height','98px');
+    await expect(normal).toHaveCSS('min-height','98px');
+    const heights=await page.locator('#radioPanel-NL .country-stations > .station:not([hidden])').evaluateAll(cards=>cards.map(card=>card.getBoundingClientRect().height));
+    expect(heights.length).toBeGreaterThan(2);
+    expect(Math.max(...heights)-Math.min(...heights),'ordinary grid heights at '+width+'px').toBeLessThan(2);
+  }
+  await page.setViewportSize({width:390,height:900});
+  const search=await openSearch(page);
+  await search.fill('Limburg');
+  await expect(yearly).toBeVisible();
+  await expect(normal).toBeHidden();
+  await search.fill('');
+  await tab(page,'NL').click();
+  await page.locator('.station[data-radio-family="538"] .station-family-toggle').click();
+  const panel=page.locator('#radioThemePanel-538');
+  await expect(panel).toBeVisible();
+  for(const tile of await panel.locator('.station-select').all()) await expect(tile).toHaveCSS('min-height','98px');
+  await menu(page);
+  await page.locator('#showCarnivalStationsToggle').check();
+  await closeSettingsMenu(page);
+  await tab(page,'CARNIVAL').click();
+  await expect(yearly).toBeVisible();
+  await expect(province).toBeVisible();
+  await expect(yearly).toHaveCSS('min-height','116px');
+  await tab(page,'NL').click();
+  await expect(normal).toHaveCSS('min-height','98px');
 });

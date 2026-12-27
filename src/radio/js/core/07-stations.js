@@ -2,6 +2,21 @@
    FAVORITES / COUNTRIES
    ========================================================= */
 
+const RADIO_CARNIVAL_REGIONS=[
+  {code:"",label:"Alle",path:"/carnavalsradio"},
+  {code:"limburg",label:"Limburg",path:"/carnavalsradio-limburg"},
+  {code:"brabant",label:"Brabant",path:"/carnavalsradio-brabant"},
+  {code:"belgie",label:"België",path:"/carnavalsradio-belgie"}
+];
+function radioCarnivalRegion(station) {
+  if (!station.carnival) return "";
+  if (station.country==="BE") return "belgie";
+  if (station.country!=="NL") return "";
+  const province=String(station.province||"").trim().toLowerCase();
+  return province==="limburg"?"limburg":["noord-brabant","brabant"].includes(province)?"brabant":"";
+}
+let radioCarnivalRegionFilter=RADIO_CARNIVAL_REGIONS.find(r=>r.path===location.pathname)?.code||"";
+
 function getCountryDisplayOrder() {
 
   return [...COUNTRIES]
@@ -570,7 +585,10 @@ function createStationCard(
     station.id;
   card.dataset.searchName = station.name;
   card.dataset.stationCountry = station.country;
-  if (station.carnival) card.dataset.stationCarnival = "true";
+  if (station.carnival) {
+    card.dataset.stationCarnival = "true";
+    card.dataset.stationCarnivalRegion=radioCarnivalRegion(station);
+  }
 
 
   card.classList.toggle(
@@ -782,6 +800,25 @@ function renderStations() {
       group.append(header);
       grid.id="radioRegionalGrid";
       grid.hidden=selectedTab!=="LOCAL_NL";
+    }
+    if (country.code==="CARNIVAL") {
+      const nav=document.createElement("nav");
+      nav.className="radio-carnival-regions";
+      nav.setAttribute("aria-label","Carnavalsregio");
+      for (const region of RADIO_CARNIVAL_REGIONS) {
+        const link=document.createElement("a");
+        link.href=region.path;
+        link.dataset.carnivalRegion=region.code;
+        link.textContent=region.label;
+        if (region.code===radioCarnivalRegionFilter) link.setAttribute("aria-current","page");
+        nav.append(link);
+      }
+      const empty=document.createElement("p");
+      empty.dataset.carnivalEmpty="";
+      empty.className="radio-carnival-empty";
+      empty.textContent="Er zijn momenteel geen carnavalszenders in deze regio beschikbaar.";
+      empty.hidden=true;
+      group.append(nav,empty);
     }
     const alreadyShown=new Set();
     // De instelling geldt voor het normale overzicht, nooit voor de zoekfunctie.

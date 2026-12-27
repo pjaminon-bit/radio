@@ -85,7 +85,7 @@ expect(!isset($hiddenPages['/top-2000'])&&!in_array('/top-2000',array_column(seo
 
 $config = validateCatalog($seed['catalog']);
 expect($config === $seed['catalog'], 'Seed fields must round-trip without changes.');
-expect($seed['revision'] === 0 && count($config['stations']) === 152, 'Bundled catalog');
+expect($seed['revision'] === 0 && count($config['stations']) === 160, 'Bundled catalog');
 $seasonal = array_values(array_filter($config['stations'],fn($s)=>!empty($s['christmas'])));
 expect(count($seasonal)===6,'Six Christmas channels');
 expect(array_column($seasonal,'country')===['NL','NL','BE','BE','BE','BE'],'Country classification');

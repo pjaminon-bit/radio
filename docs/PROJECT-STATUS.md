@@ -306,6 +306,13 @@ Tests: drie nieuwe geïsoleerde CMS-browsercases (lokale wijzigingen bij logout/
 - Originele PNG van AjoinMusic eigen website en van de door CV ZAK gelinkte TuneIn-zendervermelding opgehaald; dimensies/CRC/hash gecontroleerd in 52081508793. Tijdelijke workflow verwijderd. Beide lokale assets met bronmanifest en bestaande social-builder, geen externe runtime-fetch. Zie CARNAVAL-2027.md.
 - Exacte identiteit en leeg logo vereist voor eenmalige herstelde cataloguspublicatie; behoud eigen gegevens, IDs, historie en planning. Nieuwe seed bevat logo's. Unittests, PHP migratie/herstel, audit, HTTP/social en bestaande browseroverlaptest uitgebreid. Geen layout-, stream- of beveiligingswijziging. Projectskills radio-design, functional-contract en quality-gate geraadpleegd; actuele volledige CI en releasecontrole vereist. Geen lokale volledige checkout/CI. Niet automatisch mergen.
 
+### 27 december 2026 — PR #155 Carnaval regionaal
+PR #154 is gemerged op 63b5c5301e63483b5fde9d05340c008abcd7420b; productie-build build-014b468de444 bevestigd in run 52087444149. PR #155 voegt vijf daadwerkelijk afspeelbare HTTPS-zenders en vijf lokaal opgeslagen logo's toe, plus drie evergreen regionale SEO-pagina's en een regioschakelaar in de speler. Zie docs/CARNAVAL-2027.md voor zoekonderzoek, bronnen, migratie en uitsluitingen. Twee Limburgse zenders blijven buiten de carnavalsperiode gepubliceerd. Volledige CI en productiecontrole nog vereist; niet automatisch mergen.
+
+### PR #155 — uitgebreide lokale carnavalsradio (27 december)
+De tweede onderzoeksronde voegt De 3-kes Radio, Radio Venlostedje en Carnaval Radio Schuimkoppen toe na herhaalde HTTPS-audiotests; totaal 10 Carnaval-stations met lokaal logo, 160 seed-stations. Alle eerder genoemde overige Limburgse en Brabantse kandidaten onderzocht; onbeschikbare, verkeerde of niet-afzonderlijke streams niet gepubliceerd. Regionale SEO-gids bevat hun officiële externe bronnen en scheidt deze van beschikbare stations. Zie CARNAVAL-2027.md voor controle-uitkomsten en SEO-metrics. Tijdelijke workflows verwijderd. Geen automatische merge; actuele CI vereist.
+
+
 
 ## 27 december 2026 – Hitlijsten en planbare homepagepromoties
 
@@ -337,3 +344,6 @@ Tests: drie nieuwe geïsoleerde CMS-browsercases (lokale wijzigingen bij logout/
   - Nostalgie Top 3000: https://nl.nostalgie.be/top-lijsten
   - Nostalgie 80s & 90s Top 2000: https://nl.nostalgie.be/top-lijsten
 - Projectskills radio-design/functional contract/quality gate, radio-seo, ECC en lokale UI-richtlijnen geraadpleegd; taste-submodule niet beschikbaar via connector. Statische bronfragmenten in gegenereerde radio.html exact vervangen, regressies voor gevalideerde configuratie, tijdgrenzen, hidden, audit, navigatie en audio-element. Volledige lokale checkout niet bereikbaar (DNS); Docker/Playwright en visuele acceptatie niet lokaal uitgevoerd. Volledige actuele CI vereist; geen mergeadvies vooraf. Rollback: zet promoties uit, publiceer zo nodig een historisch catalogus zonder hitlistPromotions voordat oude validator opnieuw in gebruik komt. Google-rangschikking niet gegarandeerd.
+
+### Integratie na merge #155
+Main `623b11ea0dfab763a186a94f351ef8c3627f9faf` bevat de volledige regionale Carnaval-uitbreiding (10 zenders, 160 seed-stations), met succesvolle productiecontrole 52099635102. #156 combineert beide SEO-registry's en de navigatie, inclusief regionale filters en de hitlijstbanner, met behoud van alle bestaande testcontracten. Categorietelling: 22 + 23; bestaande seizoensafhankelijke stationtelling ongewijzigd. Gecombineerde CI opnieuw vereist. Geen automatische merge.

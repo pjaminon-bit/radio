@@ -134,7 +134,19 @@ foreach ([$overlap,new DateTimeImmutable('2027-02-07T12:00:00Z'),new DateTimeImm
 echo "Evergreen Carnaval landing page passed.\n";
 
 $active=seoPages($seed,new DateTimeImmutable('2027-02-07T12:00:00Z'));
-expect(array_column($active['/carnavalsradio']['stations'],'id')===['cvzak','ajoinmusic'],'Verified seasonal NL/BE stations');
+expect(array_column($active['/carnavalsradio']['stations'],'id')===['cvzak','ajoinmusic','l11alaaf','vastelaovend','oilsjtmjoezik','enkaavee','radiokamiel','de3kes','venlostedje','schuimkoppen'],'Verified regional stations');
+foreach (['limburg'=>['l11alaaf','vastelaovend','de3kes','venlostedje'],'brabant'=>['cvzak','schuimkoppen'],'belgie'=>['ajoinmusic','oilsjtmjoezik','enkaavee','radiokamiel']] as $region=>$ids) {
+    $route='/carnavalsradio-'.$region;
+    expect(array_column($active[$route]['stations'],'id')===$ids,'Correct region '.$region);
+    expect(seoBreadcrumbs($active,$route)[1]['path']==='/carnavalsradio','Regional breadcrumb');
+    expect(isset($pages[$route])&&$pages[$route]['stations']===[],'Regional empty evergreen page');
+}
+expect(radioCarnivalRegion(['country'=>'BE','province'=>'Limburg','carnival'=>true])==='belgie','Belgian Limburg belongs to Belgium');
+$limburgGuide=seoContent($pages,'/carnavalsradio-limburg');
+$brabantGuide=seoContent($pages,'/carnavalsradio-brabant');
+expect(str_contains($limburgGuide,'https://radiononnevot.nl/')&&str_contains($limburgGuide,'https://weertfm.nl/wieertfm/')&&str_contains($limburgGuide,'https://gaaas.nl/')&&str_contains($limburgGuide,'https://www.carnaval-radio.nl/'),'External Limburg guide');
+expect(str_contains($brabantGuide,'https://www.radiopeejenland.nl/')&&str_contains($brabantGuide,'https://deoptocht.nl/carnavalsradio/')&&str_contains($brabantGuide,'Sanseveria FM')&&str_contains($brabantGuide,'Dweilradio'),'External Brabant guide');
+expect(!str_contains($brabantGuide,'href="/radio/peejenland"')&&!str_contains($limburgGuide,'href="/radio/nonnevot"'),'Unverified streams are never presented as RadioDirect stations');
 $activePages=$active+seoStationPages($active,radioBrand($seed));
 expect(isset($activePages['/radio/cvzak'],$activePages['/radio/ajoinmusic']),'Station URLs active');
 expect(seoBreadcrumbs($activePages,'/radio/cvzak')[1]['path']==='/carnavalsradio','Station breadcrumb');

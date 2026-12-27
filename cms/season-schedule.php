@@ -52,3 +52,13 @@ function radioCarnivalStationAvailable(array $station,array $settings,?DateTimeI
         !radioValidCarnivalSchedule((array_key_exists('carnivalSchedule',$settings)?$settings['carnivalSchedule']:RADIO_CARNIVAL_FIRST_WINDOW))) return false;
     return empty($station['carnivalSeasonal']) || radioCarnivalAvailable($settings,$now);
 }
+
+// Belgium takes precedence over province names (including Belgian Limburg).
+function radioCarnivalRegion(array $station): string {
+    if (empty($station['carnival'])) return '';
+    if (($station['country']??'')==='BE') return 'belgie';
+    if (($station['country']??'')!=='NL') return '';
+    return match(strtolower(trim($station['province']??''))) {
+        'limburg'=>'limburg','noord-brabant','brabant'=>'brabant',default=>''
+    };
+}

@@ -12,6 +12,7 @@ if [ -f /var/lib/radio/catalog.sqlite ]; then
     su -s /bin/sh www-data -c 'php /opt/radio/retire-veronica-rock.php'
     su -s /bin/sh www-data -c 'php /opt/radio/carnival-expansion.php'
     su -s /bin/sh www-data -c 'php /opt/radio/carnival-logos.php'
+    su -s /bin/sh www-data -c 'php /opt/radio/carnival-expansion-v2.php'
 fi
 (
     while true; do

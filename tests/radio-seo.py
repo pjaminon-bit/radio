@@ -9,7 +9,7 @@ import re
 
 BASE = "http://127.0.0.1:8080"
 ORIGIN = "https://radio.holox.nl"
-PATHS = ["/", "/kerstradio", "/carnavalsradio", "/nederlandse-radio", "/belgische-radio", "/regionale-radio"]
+PATHS = ["/", "/kerstradio", "/carnavalsradio", "/carnavalsradio-limburg", "/carnavalsradio-brabant", "/carnavalsradio-belgie", "/nederlandse-radio", "/belgische-radio", "/regionale-radio"]
 
 class Page(HTMLParser):
     def __init__(self):
@@ -191,7 +191,7 @@ for path in sorted(category_paths):
     # Carnaval is explicitly evergreen: outside the season a truthful,
     # empty list is valid, but schema and visible content must still agree.
     assert graph[2]["numberOfItems"] == len(page.station_names), path
-    if path == "/carnavalsradio":
+    if path.startswith("/carnavalsradio"):
         if not page.station_names:
             assert "Er zijn momenteel geen carnavalszenders in het openbare aanbod." in html
             assert not any(p and p.startswith("/radio/") for p in page.links)

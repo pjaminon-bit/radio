@@ -207,6 +207,27 @@ const SEO_PAGES = [
         'heading'=>'Carnavalsradio en vastelaovend',
         'text'=>"Carnavalsmuziek klinkt in Limburg, Noord-Brabant en België op verschillende manieren. In Limburg heet carnaval ook vastelaovend: naast de bekende carnavalskrakers spelen dialectliedjes en het Limburgs Vastelaovesleedjes Konkoer (LVK) een belangrijke rol. Brabant kent eigen optochten, dweilorkesten en feestmuziek. In het Belgische Aalst horen daar onder meer de Oilsjterse carnavalsliedjes bij.\n\nCarnaval valt in 2027 op 7 tot en met 9 februari. De data verschuiven ieder jaar. Sommige radiostations zenden het hele jaar carnavalsmuziek uit; andere zijn alleen in het seizoen actief. De omroep bepaalt de uitzending. Op deze pagina staat uitsluitend het carnavalsaanbod dat op dit moment in {brand} is gepubliceerd. Buiten het seizoen blijft dit overzicht beschikbaar."
     ],
+    '/carnavalsradio-limburg'=>[
+        'group'=>'CARNIVAL','carnivalRegion'=>'limburg','label'=>'Carnavalsradio Limburg','evergreen'=>true,
+        'title'=>'Carnavalsradio Limburg – Vastelaovend radio luisteren | {brand}',
+        'description'=>'Luister naar Limburgse carnavalsmuziek, vastelaovesleedjes en vastelaovend radio. Ontdek de Limburgse carnavalszenders op {brand}.',
+        'heading'=>'Limburgse carnavalsradio en vastelaovesleedjes',
+        'text'=>"In Nederlands Limburg heet carnaval vaak vastelaovend. Van Maastricht en Parkstad tot Roermond en Venlo zijn er lokale dialectliedjes, optochten en eigen muzikale tradities. Het Limburgs Vastelaovesleedjes Konkoer (LVK) is een belangrijke wedstrijd voor nieuwe vastelaovesleedjes. Wie thuis, onderweg of tijdens een feestje Limburgse carnavalsmuziek wil luisteren, kan hieronder de beschikbare online zenders kiezen.\n\nL11 Alaaf en Radio Vastelaovend richten zich op Limburgse vastelaovesmuziek. De 3-kes Radio en Radio Venlostedje brengen de Venlose traditie in beeld. De luisterlijst bevat alleen de stations die op dit moment in het openbare aanbod zijn opgenomen. Sommige zenders zijn ook buiten carnaval beschikbaar. Voor Brabantse of Belgische carnavalsmuziek kies je het betreffende regio-overzicht. De omroep bepaalt welke nummers er spelen en wanneer de uitzending beschikbaar is."
+    ],
+    '/carnavalsradio-brabant'=>[
+        'group'=>'CARNIVAL','carnivalRegion'=>'brabant','label'=>'Carnavalsradio Brabant','evergreen'=>true,
+        'title'=>'Carnavalsradio Brabant – Brabantse carnavalsmuziek | {brand}',
+        'description'=>'Ontdek Brabantse carnavalsradio, feestmuziek en carnavalsliedjes uit Noord-Brabant. Luister online naar beschikbare zenders op {brand}.',
+        'heading'=>'Brabantse carnavalsmuziek en carnavalsradio',
+        'text'=>"Carnaval in Noord-Brabant kent veel lokale feesttradities. Tijdens de feestdagen veranderen plaatsnamen, zoals Prinsenbeek in Boemeldonck en Den Bosch in Oeteldonk. Dweilorkesten, meezingers en lokale carnavalskrakers horen bij die cultuur. De muziek en de plaatselijke tradities verschillen per dorp en stad.\n\nDit overzicht verzamelt de gepubliceerde Brabantse carnavalszenders, zoals CV ZAK Carnaval Radio uit Boemeldonck en Carnaval Radio Schuimkoppen wanneer deze beschikbaar zijn. Kies een station om de live-uitzending te starten. Buiten de carnavalsperiode kan het aanbod kleiner of leeg zijn. De pagina blijft bereikbaar, zodat je het Brabantse aanbod later opnieuw kunt bekijken. Zoek je Limburgse vastelaovesleedjes of Belgische ambiancemuziek, gebruik dan de andere regio-overzichten."
+    ],
+    '/carnavalsradio-belgie'=>[
+        'group'=>'CARNIVAL','carnivalRegion'=>'belgie','label'=>'Carnavalsradio België','evergreen'=>true,
+        'title'=>'Carnavalsradio België – Aalst, Ninove en Vlaamse carnaval | {brand}',
+        'description'=>'Luister naar Belgische carnavalsradio en Vlaamse ambiancemuziek. Ontdek carnavalsliedjes uit Aalst (Oilsjt), Ninove en andere Belgische steden.',
+        'heading'=>'Belgische carnavalsradio en Vlaamse carnavalsmuziek',
+        'text'=>"In België hebben carnavalssteden hun eigen muzikale identiteit. In Aalst (Oilsjt) maken dialectliedjes deel uit van de feestcultuur, terwijl Ninove eveneens een eigen carnavalstraditie heeft. De Belgische radiozenders in dit overzicht onderscheiden zich van de Brabantse en Nederlands-Limburgse carnavalsradio.\n\nAjoinMusic, Oilsjt Mjoezik en Radio Kamiel zijn voorbeelden van Aalsterse carnavalsradio; ENKAAVEE is verbonden met Ninove. Kies hieronder uit de op dit moment gepubliceerde zenders om de live-uitzending te beluisteren. De beschikbare streams kunnen per seizoen veranderen. Ook Belgische zenders uit de provincie Limburg horen bij dit Belgische overzicht. De regionale links maken het mogelijk om andere carnavalsmuziek te ontdekken."
+    ],
     '/kerstradio'=>[
         'group'=>'CHRISTMAS','label'=>'Kerstradio',
         'title'=>'Kerstradio luisteren | Live kerstzenders en kerstmuziek | {brand}',
@@ -445,6 +466,7 @@ function seoPages(array $catalog,?DateTimeImmutable $now=null): array {
         $page['stations']=array_values(array_filter($stations,fn($s)=>
             $group==='' || ($group==='CARNIVAL' ? !empty($s['carnival']) && radioCarnivalStationAvailable($s,$catalog['settings'],$now) :
                 ($group==='CHRISTMAS' ? !empty($s['christmas']) : empty($s['christmas']) && empty($s['carnival']) && $s['country']===$group))));
+        if (isset($page['carnivalRegion'])) $page['stations']=array_values(array_filter($page['stations'],fn($s)=>radioCarnivalRegion($s)===$page['carnivalRegion']));
         if (!empty($page['info'])) $page['stations']=[];
         if (isset($page['hitlist'])) {
             $page['stations']=array_values(array_filter($page['stations'],fn($s)=>($page['hitlist'][$s['id']]??null)===$s['name']));
@@ -637,6 +659,12 @@ function seoBreadcrumbs(array $pages,string $path): array {
     if (isset($page['station'])) {
         $parent=['NL'=>'/nederlandse-radio','BE'=>'/belgische-radio','LOCAL_NL'=>'/regionale-radio','CHRISTMAS'=>'/kerstradio','CARNIVAL'=>'/carnavalsradio'][$page['group']];
         if (isset($pages[$parent])) $crumbs[]=['path'=>$parent,'label'=>$pages[$parent]['label']];
+        if ($page['group']==='CARNIVAL') {
+            $regional='/carnavalsradio-'.radioCarnivalRegion($page['station']);
+            if (isset($pages[$regional])) $crumbs[]=['path'=>$regional,'label'=>$pages[$regional]['label']];
+        }
+    } elseif (isset($page['carnivalRegion'])) {
+        $crumbs[]=['path'=>'/carnavalsradio','label'=>$pages['/carnavalsradio']['label']];
     }
     $crumbs[]=['path'=>$path,'label'=>$page['label']];
     return $crumbs;
@@ -738,6 +766,31 @@ function seoHead(array $page,string $path,array $brand,array $crumbs=[]): string
         ."<meta name=\"twitter:image\" content=\"{$social}\"><meta name=\"twitter:image:alt\" content=\"$socialAlt\">\n"
         ."<script type=\"application/ld+json\">$schema</script>";
 }
+// Independently sourced local broadcasting guide. These are broadcaster
+// websites and programme pages, not additional published audio streams.
+// Keep them outside the ItemList so the structured data remains accurate.
+function seoCarnivalLocalGuide(string $region,array $stations): string {
+    $guides=[
+        'limburg'=>[
+            ['nonnevot','Radio Nónnevot (Sittard)','https://radiononnevot.nl/','Zittesje vastelaovesradio; volgens de omroep seizoensgebonden.'],
+            ['wieertfm','WieertFM (Weert en Nederweert)','https://weertfm.nl/wieertfm/','Het aparte carnavalskanaal van de lokale omroep.'],
+            ['gaaas','GAAAS Radio (Urmond)','https://gaaas.nl/','Vastelaovesmuziek en een lokaal goed doel.'],
+            ['carnavalradio','Carnaval Radio (Brunssum)','https://www.carnaval-radio.nl/','Limburgse en Duitse carnavalsmuziek.'],
+        ],
+        'brabant'=>[
+            ['peejenland','Radio Peejenland (Hoeven)','https://www.radiopeejenland.nl/','Lokale leutzender tijdens het D’oevense carnaval.'],
+            ['moesland','Carnavalsradio Moesland (Schaijk)','https://deoptocht.nl/carnavalsradio/','Feestmuziek van deoptocht.nl.'],
+            ['','Sanseveria FM (Breda)','https://bredanu.nl/nieuws/beleef-carnaval-bij-sanseveria-o-bredanu/','Tijdelijke carnavalsprogrammering op BredaNu; geen aparte stream bevestigd.'],
+            ['','Dweilradio (Omroep Brabant)','https://www.omroepbrabant.nl/radio/programma/9900772/dweilradio','Carnavalsprogramma vanuit de studio in Roeptoetgat; geen aparte stream bevestigd.'],
+        ],
+    ];
+    $visible=array_column($stations,'id');
+    $items=array_filter($guides[$region]??[],fn($entry)=>$entry[0]==='' || !in_array($entry[0],$visible,true));
+    if (!$items) return '';
+    $html='<div data-seo-carnival-guide=""><h3>Meer lokale carnavalsradio en programma’s</h3><p>Dit zijn verwijzingen naar websites van omroepen en carnavalsinitiatieven. Deze vermeldingen zijn geen extra afspeelbare zenders in de speler. Controleer bij de omroep of en wanneer er een uitzending is.</p><ul>';
+    foreach ($items as $entry) $html.='<li><a href="'.seoEscape($entry[2]).'" target="_blank" rel="noopener noreferrer">'.seoEscape($entry[1]).'</a> – '.seoEscape($entry[3]).'</li>';
+    return $html.'</ul></div>';
+}
 function seoContent(array $pages,string $path): string {
     $page=$pages[$path];
     $html='<section class="radio-seo" aria-labelledby="radioSeoHeading"><h2 id="radioSeoHeading">'.seoEscape($page['heading']).'</h2>';
@@ -753,9 +806,9 @@ function seoContent(array $pages,string $path): string {
     }
     foreach (preg_split('/\R\s*\R/u',$page['text']) as $paragraph) $html.='<p>'.seoEscape($paragraph).'</p>';
     if (isset($page['hitlist'])) $html.='<p><a href="'.seoEscape($page['source']).'" target="_blank" rel="noopener noreferrer">Bekijk de hitlijst en programmering bij de omroep</a>.</p>';
-    if ($path==='/carnavalsradio' && !$page['stations']) $html.='<p>Er zijn momenteel geen carnavalszenders in het openbare aanbod. Bekijk de andere radiozenders via de onderstaande links.</p>';
+    if ($page['group']==='CARNIVAL' && !isset($page['station']) && !$page['stations']) $html.='<p>Er zijn momenteel geen carnavalszenders in het openbare aanbod. Bekijk de andere radiozenders via de onderstaande links.</p>';
     if (!isset($page['station']) && $page['stations']) {
-        $html.='<details data-seo-stations=""'.(isset($page['genre'])||isset($page['hitlist'])?' open':'').'><summary>Beschikbare zenders ('.count($page['stations']).')</summary><ul>';
+        $html.='<details data-seo-stations=""'.(isset($page['genre']) || isset($page['hitlist']) || $page['group']==='CARNIVAL'?' open':'').'><summary>Beschikbare zenders ('.count($page['stations']).')</summary><ul>';
         foreach ($page['stations'] as $station) {
             $html.='<li><a href="'.seoEscape(seoStationPath($station)).'">'.seoEscape($station['name']).'</a></li>';
         }
@@ -769,6 +822,7 @@ function seoContent(array $pages,string $path): string {
             $html.='</ul></details>';
         }
     }
+    if (isset($page['carnivalRegion'])) $html.=seoCarnivalLocalGuide($page['carnivalRegion'],$page['stations']);
     $html.='<nav aria-label="Radio ontdekken">';
     foreach ($pages as $url=>$entry) if ($url!==$path && !isset($entry['station']) && empty($entry['info'])) $html.='<a href="'.seoEscape($url).'"'.(isset($entry['genre'])?' data-seo-genre=""':'').'>'.seoEscape($entry['label']).'</a> ';
     return $html.'</nav></section>';
