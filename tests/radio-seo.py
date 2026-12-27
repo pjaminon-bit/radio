@@ -224,12 +224,25 @@ assert station_paths and len(station_paths) == len(home.station_names)
 assert {"/radio/npo2", "/radio/538", "/radio/qmusic", "/radio/skyradio", "/radio/stubru", "/radio/npo1"} <= station_paths
 assert sitemap_paths == category_paths | station_paths | info_paths
 assert {entry["url"] for entry in json.loads(home.schema)["@graph"][2]["itemListElement"]} == {ORIGIN+p for p in station_paths}
+reviewed_sources = {
+    "/radio/qmusic": ("https://qmusic.nl/online-radio-luisteren", "Het Foute Uur"),
+    "/radio/538top50": ("https://www.538.nl/muziek/hitlijsten/538-top-50", "1 januari 2027"),
+    "/radio/stubru": ("https://www.vrt.be/nl/ons-aanbod/studio-brussel", "concerten"),
+    "/radio/willy": ("https://www.willy.radio/programmas/het-beste-uit-de-willy-1000", "Willy 1000"),
+    "/radio/tijdloze": ("https://www.vrt.be/nl/ons-aanbod/de-tijdloze", "De Tijdloze 100"),
+    "/radio/npo2": ("https://www.nporadio2.nl/top2000", "Top 2000"),
+}
+assert set(reviewed_sources) <= station_paths
 for path in sorted(station_paths):
     html = get(path)
     station_page = Page()
     station_page.feed(html)
     assert station_page.canonicals == [ORIGIN+path]
     check_social(station_page, path)
+    if path in reviewed_sources:
+        source, detail = reviewed_sources[path]
+        assert source in station_page.links and detail in html, path
+        assert 'data-seo-source=""' in html
     assert 'name="radio-entry-station" content="'+path.split("/")[-1]+'"' in html
     assert "/" in station_page.links
     graph = json.loads(station_page.schema)["@graph"]
