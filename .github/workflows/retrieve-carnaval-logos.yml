@@ -1,0 +1,34 @@
+name: Retrieve two public Carnaval logos (one-off)
+on:
+  push:
+    branches: [feature/carnaval-logos]
+    paths: ['.github/workflows/retrieve-carnaval-logos.yml']
+permissions: {}
+jobs:
+  retrieve:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Fetch fixed public PNGs and verify bounded images
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --max-time 25 --max-filesize 1000000 'https://ajoinmusic.be/wp-content/uploads/2024/12/Ajoin_music-logo-800.png' -o /tmp/ajoinmusic.png
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --max-time 25 --max-filesize 1000000 'https://cdn-radiotime-logos.tunein.com/s167688d.png' -o /tmp/cvzak.png
+          python3 - <<'PY'
+          from PIL import Image, ImageOps
+          import base64, hashlib, io
+          for name in ('ajoinmusic','cvzak'):
+              raw=open('/tmp/'+name+'.png','rb').read()
+              with Image.open(io.BytesIO(raw)) as im:
+                  assert im.format=='PNG' and max(im.size)<=2048
+                  im.load()
+                  image=ImageOps.contain(im.convert('RGBA'), (320,320))
+              out=io.BytesIO()
+              image.save(out,format='PNG',optimize=True)
+              data=out.getvalue()
+              print('LOGO_INFO '+name+' '+str(image.size)+' '+hashlib.sha256(data).hexdigest()+' '+str(len(data)))
+              enc=base64.b64encode(data).decode('ascii')
+              for i in range(0,len(enc),2000):
+                  print('LOGO_PART '+name+' '+str(i//2000)+' '+enc[i:i+2000])
+          PY
