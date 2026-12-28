@@ -229,3 +229,58 @@ test('artwork observations distinguish lookup failures, bad responses and image 
   assert.equal(unsampled.artwork,'not_sampled');
   assert.equal(unsampled.artworkDiagnostic,undefined);
 });
+
+
+test('public SEO probe checks permanent redirects and preserves exact listening path and query',async()=>{
+  const {probe,checks}=require('../scripts/radio-public-seo-check.cjs');
+  const spec=checks.find(x=>x.id==='old-station-query');
+  const visited=[];
+  const redirect=(location,status=301)=>new Response(null,{status,headers:{location}});
+  const canonical='<link rel="canonical" href="https://radiodirect.nl/radio/538">';
+  const result=await probe(spec,async(url,options)=>{
+    visited.push(url);
+    assert.equal(options.redirect,'manual');
+    assert.equal(options.credentials,'omit');
+    return url===spec.url?redirect(spec.expected):new Response(canonical);
+  });
+  assert.equal(result.state,'ok');
+  assert.deepEqual(result.statuses,[301,200]);
+  assert.deepEqual(visited,[spec.url,spec.expected]);
+  const temporary=await probe(spec,async(url)=>url===spec.url?redirect(spec.expected,302):new Response(canonical));
+  assert.equal(temporary.state,'nonpermanent_redirect');
+  const wrongPath=await probe(spec,async()=>redirect('https://radiodirect.nl/'));
+  assert.equal(wrongPath.state,'unexpected_redirect');
+  const external=await probe(spec,async()=>redirect('https://other.invalid/radio/538?utm_source=redirect-check'));
+  assert.equal(external.state,'unexpected_redirect');
+  const missingQuery=await probe(spec,async()=>redirect('https://radiodirect.nl/radio/538'));
+  assert.equal(missingQuery.state,'unexpected_redirect');
+});
+
+test('public SEO probe distinguishes inaccessible key, valid public key, and challenge without printing bodies',async()=>{
+  const {probe,checks}=require('../scripts/radio-public-seo-check.cjs');
+  const spec=checks.find(x=>x.id==='indexnow-key');
+  assert.equal((await probe(spec,async()=>new Response(null,{status:404}))).state,'key_unavailable');
+  const key='b'.repeat(32);
+  const present=await probe(spec,async()=>new Response(key));
+  assert.equal(present.state,'key_present');
+  assert.ok(!JSON.stringify(present).includes(key));
+  assert.equal((await probe(spec,async()=>new Response('not a key'))).state,'invalid_key');
+  assert.equal((await probe(spec,async()=>new Response('challenge',{status:200,headers:{'cf-mitigated':'challenge'}}))).state,'edge_challenge');
+});
+
+test('public SEO probe checks canonical and noindex, sitemap origin and robots announcement',async()=>{
+  const {probe,checks}=require('../scripts/radio-public-seo-check.cjs');
+  const home=checks.find(x=>x.id==='home');
+  assert.equal((await probe(home,async()=>new Response('<link rel="canonical" href="https://radiodirect.nl/">'))).state,'ok');
+  assert.equal((await probe(home,async()=>new Response('<link rel="canonical" href="https://radio.holox.nl/">'))).state,'bad_canonical');
+  assert.equal((await probe(home,async()=>new Response('<link rel="canonical" href="https://radiodirect.nl/">',{headers:{'x-robots-tag':'noindex, follow'}}))).state,'noindex');
+  const robots=checks.find(x=>x.id==='robots');
+  assert.equal((await probe(robots,async()=>new Response('User-agent: *\nAllow: /\nSitemap: https://radiodirect.nl/sitemap.xml\n'))).state,'ok');
+  assert.equal((await probe(robots,async()=>new Response('User-agent: *\nAllow: /\n'))).state,'missing_sitemap');
+  const sitemap=checks.find(x=>x.id==='sitemap');
+  const xml='<urlset><url><loc>https://radiodirect.nl/</loc><lastmod>2026-12-27</lastmod></url></urlset>';
+  assert.deepEqual(await probe(sitemap,async()=>new Response(xml)),{id:'sitemap',state:'ok',statuses:[200],urls:1,lastmods:1});
+  assert.equal((await probe(sitemap,async()=>new Response(xml.replace('radiodirect.nl','radio.holox.nl')))).state,'bad_sitemap');
+  assert.equal((await probe(sitemap,async()=>new Response(xml.replace('</urlset>','<url><loc>https://radiodirect.nl/</loc></url></urlset>')))).state,'bad_sitemap');
+  assert.equal((await probe(sitemap,async()=>{throw new Error('private upstream url');})).state,'network_error');
+});
