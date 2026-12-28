@@ -171,3 +171,61 @@ test('fallback evidence never conceals a repeat primary failure',()=>{
   assert.equal(merged.latest.streamFallback,'observed');
   assert.equal(summarize([merged]).alerts,1);
 });
+
+
+test('artwork monitor gives the bounded backend sufficient lookup time',()=>{
+  const {ARTWORK_LOOKUP_TIMEOUT_MS}=require('../scripts/radio-quality.cjs');
+  const php=require('node:fs').readFileSync(require('node:path').join(__dirname,'../radio-artwork.php'),'utf8');
+  const deadline=Number(php.match(/\['artworkDeadline'\] = microtime\(true\) \+ (\d+);/)?.[1]);
+  assert.ok(Number.isFinite(deadline),'read the actual lookup deadline');
+  assert.ok(ARTWORK_LOOKUP_TIMEOUT_MS>=deadline*1000+1000 && ARTWORK_LOOKUP_TIMEOUT_MS<=25000);
+});
+
+test('artwork observations distinguish lookup failures, bad responses and image failures without changing alerts',async t=>{
+  const {observeStation,ARTWORK_LOOKUP_TIMEOUT_MS}=require('../scripts/radio-quality.cjs');
+  const saved=new Map();
+  function install(name,value){
+    saved.set(name,Object.getOwnPropertyDescriptor(globalThis,name));
+    Object.defineProperty(globalThis,name,{value,writable:true,configurable:true});
+  }
+  t.after(()=>{for(const [name,descriptor] of saved) {
+    if(descriptor)Object.defineProperty(globalThis,name,descriptor);else delete globalThis[name];
+  }});
+  install('stations',[{id:'sample',stream:'https://example.test/stream',logo:'/logo.png',metadata:[{type:'test'}]}]);
+  install('resolveMetadataProvider',async()=>({artist:'private artist',title:'private track'}));
+  install('radioStationStreamUrls',station=>[station.stream]);
+  install('safeArtworkResult',data=>data?.image?data:null);
+  install('Audio',class {
+    play(){queueMicrotask(()=>{this.currentTime=1;this.ontimeupdate?.();});return Promise.resolve();}
+    pause(){}
+    load(){}
+    removeAttribute(){}
+  });
+  install('Image',class {
+    set src(value){queueMicrotask(()=>{if(value==='/bad-image')this.onerror?.();else{this.naturalWidth=12;this.onload?.();}});}
+    removeAttribute(){}
+  });
+  let response;
+  install('fetch',async()=>response);
+  async function check(next,expectedStatus,expectedDiagnostic){
+    response=next;
+    const row=await observeStation({id:'sample',checkArtwork:true,artworkLookupTimeoutMs:ARTWORK_LOOKUP_TIMEOUT_MS});
+    assert.equal(row.artwork,expectedStatus);
+    assert.deepEqual(row.artworkDiagnostic,expectedDiagnostic);
+    assert.ok(!JSON.stringify(row).includes('private artist')&&!JSON.stringify(row).includes('private track'));
+    if(expectedStatus==='error'||expectedStatus==='timeout')assert.deepEqual(mergeObservations(row,row).alerts,['artwork']);
+  }
+  await check(new Response('untrusted body',{status:503}),'error',{stage:'lookup',reason:'http',httpStatus:503});
+  await check(new Response('blocked',{status:403,headers:{'cf-mitigated':'challenge'}}),'error',{stage:'lookup',reason:'edge_challenge',httpStatus:403});
+  await check(new Response('invalid json'),'error',{stage:'decode',reason:'invalid_json'});
+  await check(Response.json({status:'temporary_error'}),'error',{stage:'lookup',reason:'temporary_error'});
+  await check(Response.json({status:'not_found'}),'no_data',{stage:'lookup',reason:'not_found'});
+  await check(Response.json({status:'ok',image:null}),'error',{stage:'decode',reason:'invalid_result'});
+  await check(Response.json({status:'ok',image:'/good-image'}),'observed',{stage:'image',reason:'observed'});
+  await check(Response.json({status:'ok',image:'/bad-image'}),'error',{stage:'image',reason:'error'});
+  await check(Response.json({status:'ok',image:'/bad-image',imageFallback:'/good-image'}),'observed',{stage:'fallback_image',reason:'observed'});
+  await check(Response.json({status:'ok',image:'/bad-image',imageFallback:'/bad-image'}),'error',{stage:'fallback_image',reason:'error'});
+  const unsampled=await observeStation({id:'sample',checkArtwork:false,artworkLookupTimeoutMs:ARTWORK_LOOKUP_TIMEOUT_MS});
+  assert.equal(unsampled.artwork,'not_sampled');
+  assert.equal(unsampled.artworkDiagnostic,undefined);
+});
