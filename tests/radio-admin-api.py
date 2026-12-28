@@ -6,6 +6,8 @@ import copy
 import http.client
 import json
 import os
+import xml.etree.ElementTree as ET
+from html.parser import HTMLParser
 from http.cookies import SimpleCookie
 
 HOST = "127.0.0.1:8082"
@@ -60,6 +62,82 @@ class Client:
         finally:
             conn.close()
 
+
+# Verify both public and technical-host requests using the real HTTP app,
+# never use public DNS or a production database.
+def public_response(path, host, forwarded=None):
+    headers = {"Host": host}
+    if forwarded: headers["X-Forwarded-Host"] = forwarded
+    conn = http.client.HTTPConnection("127.0.0.1",8082,timeout=20)
+    conn.request("GET",path,headers=headers)
+    response=conn.getresponse()
+    content=response.read().decode()
+    result=(response.status,response.getheader("X-Robots-Tag"),content)
+    conn.close()
+    return result
+
+
+class PublicSEO(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.canonicals, self.descriptions, self.robots, self.titles = [], [], [], []
+        self.in_title = False
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        if tag == "link" and attrs.get("rel") == "canonical":
+            self.canonicals.append(attrs.get("href"))
+        if tag == "meta" and attrs.get("name") == "description":
+            self.descriptions.append(attrs.get("content"))
+        if tag == "meta" and attrs.get("name") == "robots":
+            self.robots.append(attrs.get("content"))
+        if tag == "title":
+            self.in_title = True
+
+    def handle_data(self, data):
+        if self.in_title:
+            self.titles.append(data)
+
+    def handle_endtag(self, tag):
+        if tag == "title":
+            self.in_title = False
+
+
+def assert_published_seo(client, revision, sample_paths):
+    # Compare independent HTTP rendering to the authenticated published audit.
+    # No extra publication, DNS lookup or production access. The expected
+    # sitemap is derived from the current revision, not a fixed station count.
+    audit = client.call("seoAudit", {"scope": "published"})
+    assert audit["revision"] == revision and audit["scope"] == "published"
+    host = audit["origin"].split("://", 1)[1]
+    expected_robots = None if audit["indexable"] else "noindex, follow"
+    status, robots, xml = public_response("/sitemap.xml", host)
+    assert status == 200 and robots == expected_robots
+    root = ET.fromstring(xml)
+    assert root.tag == "{http://www.sitemaps.org/schemas/sitemap/0.9}urlset"
+    locations = [node.text for node in root.findall(".//{*}loc")]
+    rows = {row["path"]: row for row in audit["rows"]}
+    assert len(locations) == len(set(locations))
+    assert set(locations) == {row["canonical"] for row in rows.values()}
+    assert all(row["canonical"] == audit["origin"] + path for path, row in rows.items())
+    assert not root.findall(".//{*}lastmod"), "Tracking disabled: no invented modification dates"
+    status, robots, body = public_response("/robots.txt", host)
+    assert status == 200 and robots == expected_robots
+    assert ("Sitemap: " + audit["origin"] + "/sitemap.xml" in body) == audit["indexable"]
+    for path in sample_paths:
+        status, robots, html = public_response(path, host)
+        if path not in rows:
+            assert status == 404 and robots == "noindex", path
+            continue
+        assert status == 200 and robots == expected_robots, path
+        page = PublicSEO()
+        page.feed(html)
+        row = rows[path]
+        assert page.canonicals == [row["canonical"]], path
+        assert "".join(page.titles) == row["title"], path
+        assert page.descriptions == [row["description"]], path
+        assert all("noindex" not in tag.lower() for tag in page.robots), path
+    return set(rows)
 
 admin = Client()
 state = admin.call()
@@ -320,6 +398,10 @@ assert published["revision"] == 1 and published["catalog"] == changed
 published_audit = admin.call("seoAudit", {"scope": "published", "catalog": initial})
 assert published_audit["scope"] == "published" and published_audit["revision"] == 1
 assert published_audit["rows"] == audit["rows"]
+seo_samples = ("/", "/over", "/radio/538", "/radio/stubru", "/radio/test-future-seo", "/radio/test-hidden-private", "/kerstradio")
+published_paths = assert_published_seo(admin, 1, seo_samples)
+assert "/radio/test-future-seo" in published_paths
+assert "/radio/test-hidden-private" not in published_paths and "/kerstradio" not in published_paths
 assert admin.call()["revision"] == 1
 history = admin.call("history")
 assert [row["revision"] for row in history["history"]] == [1, 0]
@@ -333,12 +415,15 @@ admin.call("restore", {"revision": 0, "sourceRevision": 0}, expected=400)
 admin.call("restore", {"revision": 1, "sourceRevision": -1}, expected=400)
 restored = admin.call("restore", {"revision": 1, "sourceRevision": 0})
 assert restored["revision"] == 2 and restored["catalog"] == initial
+restored_paths = assert_published_seo(admin, 2, seo_samples)
+assert "/radio/test-future-seo" not in restored_paths and "/radio/test-hidden-private" not in restored_paths
 second.call("restore", {"revision": 1, "sourceRevision": 0}, expected=409)
 second.call("publish", {"revision": 1, "catalog": changed}, expected=409)
 history = admin.call("history")
 assert history["history"][0]["kind"] == "restore"
 assert history["history"][0]["restored_from"] == 0
 admin.call("restore", {"revision": 2, "sourceRevision": 1})
+assert assert_published_seo(admin, 3, seo_samples) == published_paths
 conn = http.client.HTTPConnection("127.0.0.1", 8082, timeout=20)
 conn.request("GET", "/")
 response = conn.getresponse()
@@ -364,18 +449,6 @@ for path, status in [("/kerstradio",404),("/sitemap.xml",200)]:
     content = response.read().decode()
     if path == "/sitemap.xml": assert "/kerstradio" not in content
     conn.close()
-# Verify both public and technical-host requests using the real HTTP app,
-# never use public DNS or a production database.
-def public_response(path, host, forwarded=None):
-    headers = {"Host": host}
-    if forwarded: headers["X-Forwarded-Host"] = forwarded
-    conn = http.client.HTTPConnection("127.0.0.1",8082,timeout=20)
-    conn.request("GET",path,headers=headers)
-    response=conn.getresponse()
-    content=response.read().decode()
-    result=(response.status,response.getheader("X-Robots-Tag"),content)
-    conn.close()
-    return result
 
 origin="https://radio.example.test"
 # The public www alias must consolidate to the configured HTTPS origin.
