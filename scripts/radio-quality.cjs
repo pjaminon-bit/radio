@@ -1,6 +1,9 @@
 'use strict';
 const fs=require('node:fs/promises');
 const ROOT='https://radiodirect.nl/';
+// The PHP lookup has a 14s provider budget, before response/registration overhead.
+// This diagnostic deadline must not cut off a valid late backend response.
+const ARTWORK_LOOKUP_TIMEOUT_MS=20000;
 const FIELDS=['stream','track','program','logo','artwork'];
 const FAILURE=new Set(['error','timeout']);
 function needsRetry(row){return FIELDS.some(f=>FAILURE.has(row[f])||row[f]==='unverified'||(f!=='artwork'&&row[f]==='no_data'));}
@@ -61,7 +64,7 @@ function readPublicCatalog(){
 
 // Use the public player's actual provider parsers; never select a station,
 // record audio, or modify the catalog. No CMS/provider credentials are used.
-async function observeStation({id,checkArtwork}){
+async function observeStation({id,checkArtwork,artworkLookupTimeoutMs}){
   const station=stations.find(s=>s.id===id);
   if(!station)throw new Error('Station disappeared');
   function boundedMedia(kind,url){
@@ -136,34 +139,51 @@ async function observeStation({id,checkArtwork}){
   }
   const [streamResult,logo,meta]=await Promise.all([observeStream(),boundedMedia('logo',station.logo),metadata()]);
   const stream=streamResult.primary;
-  let artwork='not_sampled';
+  let artwork='not_sampled',artworkDiagnostic;
   if(checkArtwork){
     // Use the player's existing same-origin resolver and safe image contract.
-    // No track strings, image URLs or raw errors are retained in the report.
+    // Only fixed stage/reason enums and HTTP status are retained; no track
+    // strings, image URLs, response bodies, credentials or raw errors.
     artwork='no_data';
     if(meta.track==='observed'&&meta.trackArtist&&meta.trackTitle){
       const controller=new AbortController();
-      const timer=setTimeout(()=>controller.abort(),12000);
+      const timer=setTimeout(()=>controller.abort(),artworkLookupTimeoutMs);
+      let stage='lookup';
       try{
         const response=await fetch('/radio-artwork.php?'+new URLSearchParams({artist:meta.trackArtist,title:meta.trackTitle}),
           {signal:controller.signal,headers:{Accept:'application/json'},cache:'no-store'});
-        if(!response.ok)artwork='error';
-        else{
+        if(response.headers.get('cf-mitigated')==='challenge'){
+          artwork='error';artworkDiagnostic={stage,reason:'edge_challenge',httpStatus:response.status};
+        }else if(!response.ok){
+          artwork='error';artworkDiagnostic={stage,reason:'http',httpStatus:response.status};
+        }else{
+          stage='decode';
           const data=await response.json();
-          if(data?.status==='temporary_error')artwork='error';
-          else{
+          if(data?.status==='temporary_error'){
+            artwork='error';artworkDiagnostic={stage:'lookup',reason:'temporary_error'};
+          }else{
             const result=safeArtworkResult(data);
             if(result){
+              stage='image';
               artwork=await boundedMedia('image',result.image);
-              if(artwork!=='observed'&&result.imageFallback)artwork=await boundedMedia('image',result.imageFallback);
-            }else if(data?.status==='ok'||data?.image)artwork='error';
+              if(artwork!=='observed'&&result.imageFallback){
+                stage='fallback_image';
+                artwork=await boundedMedia('image',result.imageFallback);
+              }
+              artworkDiagnostic={stage,reason:artwork};
+            }else if(data?.status==='ok'||data?.image){
+              artwork='error';artworkDiagnostic={stage,reason:'invalid_result'};
+            }else artworkDiagnostic={stage:'lookup',reason:data?.status==='not_found'?'not_found':'no_data'};
           }
         }
-      }catch{artwork=controller.signal.aborted?'timeout':'error';}
-      finally{clearTimeout(timer);}
+      }catch{
+        artwork=controller.signal.aborted?'timeout':'error';
+        artworkDiagnostic={stage,reason:artwork==='timeout'?'timeout':stage==='decode'?'invalid_json':'network_error'};
+      }finally{clearTimeout(timer);}
     }
   }
-  return {stream,logo,track:meta.track,program:meta.program,artwork,streamFallback:streamResult.fallback};
+  return {stream,logo,track:meta.track,program:meta.program,artwork,streamFallback:streamResult.fallback,
+    ...(artworkDiagnostic?{artworkDiagnostic}:{})};
 }
 async function main(){
   const {chromium}=require('@playwright/test');
@@ -213,7 +233,7 @@ async function main(){
       await Promise.all(pages.map(async page=>{
         while(next<targets.length){
           const id=targets[next++], checkArtwork=sampled.has(id);
-          try{result.set(id,await page.evaluate(observeStation,{id,checkArtwork}));}
+          try{result.set(id,await page.evaluate(observeStation,{id,checkArtwork,artworkLookupTimeoutMs:ARTWORK_LOOKUP_TIMEOUT_MS}));}
           catch{
             // A runner/context/script failure is not a provider failure.
             const row=Object.fromEntries(FIELDS.map(f=>[f,'unverified']));
@@ -259,4 +279,4 @@ async function main(){
   }finally{if(browser)await browser.close();}
 }
 if(require.main===module)main().catch(error=>{console.error('Live audit could not complete:',error.name);process.exitCode=2;});
-module.exports={summarize,needsRetry,mergeObservations,safeCell,artworkSample,publicPageProblem,startupDiagnostic,edgeDiagnostic,monitorCookie,auditPageReady,readPublicCatalog};
+module.exports={ARTWORK_LOOKUP_TIMEOUT_MS,observeStation,summarize,needsRetry,mergeObservations,safeCell,artworkSample,publicPageProblem,startupDiagnostic,edgeDiagnostic,monitorCookie,auditPageReady,readPublicCatalog};

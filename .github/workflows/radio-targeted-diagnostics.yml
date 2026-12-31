@@ -7,6 +7,9 @@ on:
       - 'src/radio/js/core/11-programs.js'
       - 'src/radio/js/core/10-metadata.js'
       - 'scripts/radio-stream-candidates.cjs'
+      - 'scripts/radio-public-seo-check.cjs'
+      - 'scripts/radio-quality.cjs'
+      - 'tests/radio-quality.test.cjs'
       - 'tests/radio-fixed-provider-live.py'
       - '.github/workflows/radio-targeted-diagnostics.yml'
   workflow_dispatch:
@@ -55,4 +58,25 @@ jobs:
         with:
           name: radio-stream-candidates
           path: radio-stream-candidates.json
+          retention-days: 7
+
+  public-seo:
+    # Observe public endpoints without edge credentials or pretending to be
+    # a verified crawler. This is diagnostic only, never a deployment step.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - name: Observe public redirects, sitemap, robots and IndexNow readiness
+        run: node scripts/radio-public-seo-check.cjs
+      - uses: actions/upload-artifact@v7
+        if: always() && !cancelled() && hashFiles('radio-public-seo.json') != ''
+        with:
+          name: radio-public-seo
+          path: radio-public-seo.json
           retention-days: 7

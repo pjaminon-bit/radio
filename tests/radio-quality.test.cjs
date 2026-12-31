@@ -171,3 +171,116 @@ test('fallback evidence never conceals a repeat primary failure',()=>{
   assert.equal(merged.latest.streamFallback,'observed');
   assert.equal(summarize([merged]).alerts,1);
 });
+
+
+test('artwork monitor gives the bounded backend sufficient lookup time',()=>{
+  const {ARTWORK_LOOKUP_TIMEOUT_MS}=require('../scripts/radio-quality.cjs');
+  const php=require('node:fs').readFileSync(require('node:path').join(__dirname,'../radio-artwork.php'),'utf8');
+  const deadline=Number(php.match(/\['artworkDeadline'\] = microtime\(true\) \+ (\d+);/)?.[1]);
+  assert.ok(Number.isFinite(deadline),'read the actual lookup deadline');
+  assert.ok(ARTWORK_LOOKUP_TIMEOUT_MS>=deadline*1000+1000 && ARTWORK_LOOKUP_TIMEOUT_MS<=25000);
+});
+
+test('artwork observations distinguish lookup failures, bad responses and image failures without changing alerts',async t=>{
+  const {observeStation,ARTWORK_LOOKUP_TIMEOUT_MS}=require('../scripts/radio-quality.cjs');
+  const saved=new Map();
+  function install(name,value){
+    saved.set(name,Object.getOwnPropertyDescriptor(globalThis,name));
+    Object.defineProperty(globalThis,name,{value,writable:true,configurable:true});
+  }
+  t.after(()=>{for(const [name,descriptor] of saved) {
+    if(descriptor)Object.defineProperty(globalThis,name,descriptor);else delete globalThis[name];
+  }});
+  install('stations',[{id:'sample',stream:'https://example.test/stream',logo:'/logo.png',metadata:[{type:'test'}]}]);
+  install('resolveMetadataProvider',async()=>({artist:'private artist',title:'private track'}));
+  install('radioStationStreamUrls',station=>[station.stream]);
+  install('safeArtworkResult',data=>data?.image?data:null);
+  install('Audio',class {
+    play(){queueMicrotask(()=>{this.currentTime=1;this.ontimeupdate?.();});return Promise.resolve();}
+    pause(){}
+    load(){}
+    removeAttribute(){}
+  });
+  install('Image',class {
+    set src(value){queueMicrotask(()=>{if(value==='/bad-image')this.onerror?.();else{this.naturalWidth=12;this.onload?.();}});}
+    removeAttribute(){}
+  });
+  let response;
+  install('fetch',async()=>response);
+  async function check(next,expectedStatus,expectedDiagnostic){
+    response=next;
+    const row=await observeStation({id:'sample',checkArtwork:true,artworkLookupTimeoutMs:ARTWORK_LOOKUP_TIMEOUT_MS});
+    assert.equal(row.artwork,expectedStatus);
+    assert.deepEqual(row.artworkDiagnostic,expectedDiagnostic);
+    assert.ok(!JSON.stringify(row).includes('private artist')&&!JSON.stringify(row).includes('private track'));
+    if(expectedStatus==='error'||expectedStatus==='timeout')assert.deepEqual(mergeObservations(row,row).alerts,['artwork']);
+  }
+  await check(new Response('untrusted body',{status:503}),'error',{stage:'lookup',reason:'http',httpStatus:503});
+  await check(new Response('blocked',{status:403,headers:{'cf-mitigated':'challenge'}}),'error',{stage:'lookup',reason:'edge_challenge',httpStatus:403});
+  await check(new Response('invalid json'),'error',{stage:'decode',reason:'invalid_json'});
+  await check(Response.json({status:'temporary_error'}),'error',{stage:'lookup',reason:'temporary_error'});
+  await check(Response.json({status:'not_found'}),'no_data',{stage:'lookup',reason:'not_found'});
+  await check(Response.json({status:'ok',image:null}),'error',{stage:'decode',reason:'invalid_result'});
+  await check(Response.json({status:'ok',image:'/good-image'}),'observed',{stage:'image',reason:'observed'});
+  await check(Response.json({status:'ok',image:'/bad-image'}),'error',{stage:'image',reason:'error'});
+  await check(Response.json({status:'ok',image:'/bad-image',imageFallback:'/good-image'}),'observed',{stage:'fallback_image',reason:'observed'});
+  await check(Response.json({status:'ok',image:'/bad-image',imageFallback:'/bad-image'}),'error',{stage:'fallback_image',reason:'error'});
+  const unsampled=await observeStation({id:'sample',checkArtwork:false,artworkLookupTimeoutMs:ARTWORK_LOOKUP_TIMEOUT_MS});
+  assert.equal(unsampled.artwork,'not_sampled');
+  assert.equal(unsampled.artworkDiagnostic,undefined);
+});
+
+
+test('public SEO probe checks permanent redirects and preserves exact listening path and query',async()=>{
+  const {probe,checks}=require('../scripts/radio-public-seo-check.cjs');
+  const spec=checks.find(x=>x.id==='old-station-query');
+  const visited=[];
+  const redirect=(location,status=301)=>new Response(null,{status,headers:{location}});
+  const canonical='<link rel="canonical" href="https://radiodirect.nl/radio/538">';
+  const result=await probe(spec,async(url,options)=>{
+    visited.push(url);
+    assert.equal(options.redirect,'manual');
+    assert.equal(options.credentials,'omit');
+    return url===spec.url?redirect(spec.expected):new Response(canonical);
+  });
+  assert.equal(result.state,'ok');
+  assert.deepEqual(result.statuses,[301,200]);
+  assert.deepEqual(visited,[spec.url,spec.expected]);
+  const temporary=await probe(spec,async(url)=>url===spec.url?redirect(spec.expected,302):new Response(canonical));
+  assert.equal(temporary.state,'nonpermanent_redirect');
+  const wrongPath=await probe(spec,async()=>redirect('https://radiodirect.nl/'));
+  assert.equal(wrongPath.state,'unexpected_redirect');
+  const external=await probe(spec,async()=>redirect('https://other.invalid/radio/538?utm_source=redirect-check'));
+  assert.equal(external.state,'unexpected_redirect');
+  const missingQuery=await probe(spec,async()=>redirect('https://radiodirect.nl/radio/538'));
+  assert.equal(missingQuery.state,'unexpected_redirect');
+});
+
+test('public SEO probe distinguishes inaccessible key, valid public key, and challenge without printing bodies',async()=>{
+  const {probe,checks}=require('../scripts/radio-public-seo-check.cjs');
+  const spec=checks.find(x=>x.id==='indexnow-key');
+  assert.equal((await probe(spec,async()=>new Response(null,{status:404}))).state,'key_unavailable');
+  const key='b'.repeat(32);
+  const present=await probe(spec,async()=>new Response(key));
+  assert.equal(present.state,'key_present');
+  assert.ok(!JSON.stringify(present).includes(key));
+  assert.equal((await probe(spec,async()=>new Response('not a key'))).state,'invalid_key');
+  assert.equal((await probe(spec,async()=>new Response('challenge',{status:200,headers:{'cf-mitigated':'challenge'}}))).state,'edge_challenge');
+});
+
+test('public SEO probe checks canonical and noindex, sitemap origin and robots announcement',async()=>{
+  const {probe,checks}=require('../scripts/radio-public-seo-check.cjs');
+  const home=checks.find(x=>x.id==='home');
+  assert.equal((await probe(home,async()=>new Response('<link rel="canonical" href="https://radiodirect.nl/">'))).state,'ok');
+  assert.equal((await probe(home,async()=>new Response('<link rel="canonical" href="https://radio.holox.nl/">'))).state,'bad_canonical');
+  assert.equal((await probe(home,async()=>new Response('<link rel="canonical" href="https://radiodirect.nl/">',{headers:{'x-robots-tag':'noindex, follow'}}))).state,'noindex');
+  const robots=checks.find(x=>x.id==='robots');
+  assert.equal((await probe(robots,async()=>new Response('User-agent: *\nAllow: /\nSitemap: https://radiodirect.nl/sitemap.xml\n'))).state,'ok');
+  assert.equal((await probe(robots,async()=>new Response('User-agent: *\nAllow: /\n'))).state,'missing_sitemap');
+  const sitemap=checks.find(x=>x.id==='sitemap');
+  const xml='<urlset><url><loc>https://radiodirect.nl/</loc><lastmod>2026-12-27</lastmod></url></urlset>';
+  assert.deepEqual(await probe(sitemap,async()=>new Response(xml)),{id:'sitemap',state:'ok',statuses:[200],urls:1,lastmods:1});
+  assert.equal((await probe(sitemap,async()=>new Response(xml.replace('radiodirect.nl','radio.holox.nl')))).state,'bad_sitemap');
+  assert.equal((await probe(sitemap,async()=>new Response(xml.replace('</urlset>','<url><loc>https://radiodirect.nl/</loc></url></urlset>')))).state,'bad_sitemap');
+  assert.equal((await probe(sitemap,async()=>{throw new Error('private upstream url');})).state,'network_error');
+});
